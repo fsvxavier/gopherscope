@@ -48,6 +48,9 @@ Nunca, em nenhuma tarefa:
 - **Framework HTTP no módulo raiz.** gin, echo, fiber e fasthttp só em `adapters/<nome>` (ADR-0002).
 - **OpenTelemetry no módulo raiz,** ou SDK e exportador do OTel em `integrations/otel`. O módulo de integração usa só a API (ADR-0016).
 - **Dependência nova no módulo raiz** além de `github.com/google/pprof/profile` e `golang.org/x/exp/trace`, sem ADR (PRJ-05 §3).
+- **Importar driver, cliente ou SDK de infraestrutura fora dos wrappers `pkg/`.** Banco, cache, fila, storage, HTTP externo e KMS só entram pelo wrapper correspondente em `pkg/`; o domínio não conhece o fornecedor. Neste projeto: a biblioteca não tem banco, cache, fila, storage nem KMS, e o módulo raiz não abre conexão de rede; o único HTTP externo é o do `gopherscope collect`, que passa pelo wrapper `cmd/gopherscope/pkg/httpclient`. Se uma dessas infraestruturas entrar, entra por ADR e por um wrapper em `pkg/` (ADR-0017 §11; PRJ-05 §3 regra 6).
+- **Biblioteca decimal fora de `github.com/cockroachdb/apd/v3`, ou `apd` fora de `pkg/decimal`.** A biblioteca decimal é só a do ADR-0018. `shopspring/decimal`, `ericlagergren/decimal`, `govalues/decimal`, `alpacahq/alpacadecimal`, `db47h/decimal`, `robaho/fixed` e `Rhymond/go-money` são proibidas em todo pacote, teste e fixture, e nem como dependência direta do `go.mod` (teste de arquitetura do ADR-0018). `pkg/decimal` só nasce na primeira tarefa que precisar de decimal.
+- **`float64` ou `float32` em valor monetário,** se o projeto vier a ter um (ADR-0018 §5). Frações estatísticas de perfil continuam em `float64` (DER-01).
 - **`golang.org/x/exp/trace` fora de `tracex`** e **`github.com/google/pprof/profile` fora de `analysis`** (ADR-0003, ADR-0007).
 - **Binário externo** no caminho de execução: `go tool pprof`, Chrome, Graphviz, LibreOffice (ADR-0003, ADR-0010).
 - **Recurso externo na página:** nenhuma URL de script, estilo, fonte ou imagem (ADR-0009).
@@ -99,8 +102,14 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
 
 - **No máximo 3 subagentes em paralelo.** Um quarto só começa quando um dos três termina.
 - **Nunca use worktree.** Todo subagente trabalha no mesmo checkout. Por isso, dois subagentes em paralelo nunca editam o mesmo arquivo: o orquestrador divide o trabalho por arquivo antes de disparar.
-- **`anti-hallucination` primeiro (ADR-0015).** Todo agente, orquestrador ou subagente, invoca a skill `/anti-hallucination` antes de definir qual skill usar, e informa na entrega a skill escolhida pelo caminho do `SKILL.md` lido.
-- **Skill antes de agir.** Antes de começar, cada subagente procura a skill necessária em `.claude/skills/**/*` dentro do repositório, lê o `SKILL.md` que se aplica e segue o que ele manda. As skills indicadas pelo owner para este projeto são `brainstorming`, `anti-hallucination` e `engenheiro-senior-golang`. Se nenhuma se aplica, o subagente diz isso na entrega.
+- **Skill antes de agir (ADR-0015).** Antes de definir qual skill usar, todo agente e subagente
+  invoca a skill `/anti-hallucination`. Só então procura a skill necessária em
+  `.claude/skills/**/*` dentro do repositório do projeto, lê o `SKILL.md` que se aplica, define a
+  skill no momento de implementar (nunca de memória) e segue o que ele manda. Se nenhuma skill se
+  aplica, diz isso na entrega. O orquestrador cita no pedido ao subagente a skill esperada quando
+  já souber qual é. Na entrega, o agente informa a skill escolhida pelo caminho do `SKILL.md` lido.
+  As skills indicadas pelo owner para este projeto são `brainstorming`, `anti-hallucination` e
+  `engenheiro-senior-golang`.
 - **Modelo por tipo de trabalho:**
 
   | Trabalho | Modelo |
@@ -109,7 +118,15 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
   | Desenvolvimento (implementar os passos de uma tarefa) | Haiku 5.5 (`claude-haiku-5-5`) |
   | Análise, questionamentos, pensamento profundo e pesquisa | Opus 5.5 (`claude-opus-5-5`) |
 
-  A tabela é a do projeto de origem deste modelo; o owner confirma se vale aqui.
+  Tabela confirmada pelo owner em 2026-11-23; vale para toda tarefa do Plano.
+
+  Exemplo de ciclo de uma tarefa: se uma decisão da tarefa parecer errada, um subagente Opus a
+  questiona antes da implementação e devolve a análise ao orquestrador; um subagente Haiku
+  implementa os passos do arquivo `Arch/Plano/Backend/Tarefas/F<n>/<ID>.md`; um subagente Sonnet
+  revisa o diff contra o `Foco de revisão`, completa os testes unitários que faltarem, escreve e
+  roda os testes E2E pedidos e faz o QA da tarefa contra os `Critérios de aceite`. O Opus também
+  entra quando a tarefa esbarra em furo do acervo, conflito entre documentos ou pesquisa (fato
+  externo, assinatura de biblioteca).
 - O subagente devolve ao orquestrador o que fez, os comandos de verificação com a saída e qualquer diferença em relação à tarefa. Quem marca a tarefa como concluída (`PLANO_STATUS.md`) é o orquestrador, depois da revisão.
 
 ## 6. Ambiente do agente

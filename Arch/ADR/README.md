@@ -37,6 +37,7 @@ proposto pode ser editado; ao ser aceito, o status passa a `✅ Aceito` e ele vi
 | [ADR-0015](backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md) | Skill `anti-hallucination` antes de escolher a skill de implementação | 🟡 Proposto |
 | [ADR-0016](backend/ADR-0016-integracao-opentelemetry-opcional.md) | Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino | 🟡 Proposto |
 | [ADR-0017](backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md) | Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites | 🟡 Proposto |
+| [ADR-0018](backend/ADR-0018-biblioteca-decimal-unica-apd.md) | Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas | 🟡 Proposto |
 
 ## 2. Decisões que mais mudam o projeto
 
@@ -48,11 +49,11 @@ padrão), ADR-0012 (Go 1.26 como mínimo) e ADR-0016 (OpenTelemetry opcional, em
 
 Os ADRs de exemplo enviados pelo owner incluem decisões de um SaaS com banco e mensageria. As que
 têm equivalente aqui viraram ADR: estrutura do código (ADR-0017), observabilidade por OpenTelemetry
-(ADR-0016) e `anti-hallucination` antes da skill (ADR-0015). As que não têm objeto numa biblioteca
+(ADR-0016), `anti-hallucination` antes da skill (ADR-0015) e biblioteca decimal única (ADR-0018). As que não têm objeto numa biblioteca
 de diagnóstico ficaram de fora, e isso fica registrado para ninguém criá-las por analogia:
 
 | Decisão do projeto de origem | Por que não há ADR equivalente |
 |---|---|
 | Monólito modular com outbox transacional | Não há banco, fila nem evento de domínio; os eventos de sessão saem por um observador em memória (RFC-0012 §8). |
-| Zero `float64`, decimal de precisão arbitrária | Não há valor monetário. Frações e percentuais de perfil são estatística; contagens e bytes são inteiros (DER-01). |
+| Zero `float64` em valor monetário | Não há valor monetário hoje. Frações e percentuais de perfil são estatística; contagens e bytes são inteiros (DER-01). A parte que vale aqui, a biblioteca decimal única e a proibição de ponto flutuante em dinheiro se ele surgir, está em ADR-0018. |
 | UUID v7 como chave primária | Não há tabela. O identificador de sessão é definido em DER-02 §2. |

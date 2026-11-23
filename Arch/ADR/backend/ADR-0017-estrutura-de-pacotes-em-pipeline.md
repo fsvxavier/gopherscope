@@ -5,6 +5,7 @@
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de estrutura do projeto de origem, enviado pelo owner como exemplo em 2026-11-23; conteúdo antes só em PRJ-05 §3
 - **Referências:** ADR-0001, ADR-0002, ADR-0003, ADR-0007, ADR-0010, ADR-0016 · RFC de fundação do módulo (RFC-0001) · PRJ-05, PRJ-08
+- **Nota de revisão (2026-11-23, wrappers):** por determinação do owner, acrescentado o item 11: driver, cliente ou SDK de infraestrutura só entra por wrapper em `pkg/`. Os demais itens não mudam.
 
 ## Contexto
 
@@ -24,6 +25,7 @@ O projeto de origem resolve isso com arquitetura hexagonal em camadas e bounded 
 8. **Injeção manual.** `gopherscope.New` monta as dependências com opções funcionais (RFC-0001 §4.1). Sem framework de injeção, sem variável global mutável além do registro de detectores padrão.
 9. **Regras impostas por teste de arquitetura no CI.** (a) módulo raiz só importa a biblioteca padrão e as duas dependências do item 4; (b) nenhum framework HTTP e nenhum pacote `go.opentelemetry.io` no módulo raiz; (c) `detector/**` não importa `collector`, `httpapi` nem `render/**`; (d) só `tracex` importa o leitor de trace e só `analysis` importa o leitor de perfil. Cada regra tem um arquivo de fixture que a viola e precisa falhar (PRJ-08 §2).
 10. **Programas-cobaia dentro de `internal/testprog`,** um por problema, cada um com a versão defeituosa e a corrigida (PRJ-08 §3). Não são importáveis de fora.
+11. **Infraestrutura só por wrapper em `pkg/`.** Driver, cliente ou SDK de infraestrutura (banco, cache, fila, storage, HTTP externo, KMS) só é importado por um wrapper em `pkg/`; os pacotes do pipeline não conhecem o fornecedor. Hoje o módulo raiz não tem nenhuma dessas infraestruturas e não abre conexão de rede; o único HTTP de saída do repositório é o do `gopherscope collect`, isolado em `cmd/gopherscope/pkg/httpclient`. Os casos equivalentes já decididos seguem a mesma forma: `pprof/profile` só em `analysis`, `x/exp/trace` só em `tracex`, `apd` só em `pkg/decimal` (ADR-0018). Infraestrutura nova entra por ADR e por wrapper.
 
 ## Estrutura de pastas
 

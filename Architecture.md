@@ -41,7 +41,7 @@ Detalhe em `Arch/Diagramas/c4/c4-1-contexto.md`.
 
 ## 3. Organização do repositório
 
-A árvore completa e as quatro regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>` e `exporters/pdf` como módulos separados, `cmd/gopherscope` e `internal/testprog`.
+A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>` e `exporters/pdf` como módulos separados, `cmd/gopherscope` e `internal/testprog`.
 
 ## 4. Pipeline
 

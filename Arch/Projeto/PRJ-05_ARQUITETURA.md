@@ -52,6 +52,8 @@ Regras de dependência (impostas por teste de arquitetura, PRJ-08 §2):
 2. Nenhum pacote do módulo raiz importa framework HTTP nem pacote `go.opentelemetry.io`. Framework só entra em `adapters/<nome>` (ADR-0002); o OTel só entra em `integrations/otel` (ADR-0016).
 3. `detector/**` não importa `collector`, `httpapi` nem `render/**`.
 4. Só `tracex` importa `golang.org/x/exp/trace`; só `analysis` importa `github.com/google/pprof/profile`.
+5. Biblioteca decimal: só `github.com/cockroachdb/apd/v3`, e só dentro de `pkg/decimal`, que nasce quando a primeira tarefa precisar. As sete bibliotecas listadas no ADR-0018 §3 são proibidas em todo pacote, teste e fixture de todos os módulos, e nem como dependência direta de `go.mod` (ADR-0018).
+6. Driver, cliente ou SDK de infraestrutura (banco, cache, fila, storage, HTTP externo, KMS) só é importado por um wrapper em `pkg/`; os pacotes do pipeline não conhecem o fornecedor. Hoje não existe nenhum no módulo raiz, que não abre conexão de rede; o cliente HTTP do `gopherscope collect` fica em `cmd/gopherscope/pkg/httpclient` (ADR-0017 §11).
 
 ## 4. API pública (visão)
 

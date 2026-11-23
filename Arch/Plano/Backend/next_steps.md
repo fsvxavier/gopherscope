@@ -32,7 +32,7 @@ Colunas do esqueleto:
 | ID | Título | Depende de | Marco | Referências | pd |
 |---|---|---|---|---|---:|
 | BE-F0-001 | Criar o repositório `gopherscope` com a árvore de referência | — | — | RFC-0001 §3; PRJ-05 §3; ADR-0012 | 1 |
-| BE-F0-002 | Configurar o CI com lint, `-race`, cobertura, teste de arquitetura e validadores do acervo | BE-F0-001 | — | PRJ-08 §2; PRJ-05 §3; RFC-0001 §9 T4, T5 | 1,5 |
+| BE-F0-002 | Configurar o CI com lint, `-race`, cobertura, teste de arquitetura e validadores do acervo | BE-F0-001 | — | PRJ-08 §2; PRJ-05 §3; RFC-0001 §9 T4, T5; ADR-0018 | 1,5 |
 | BE-F0-003 | Implementar o pacote `report` com o modelo do relatório e JSON determinístico | BE-F0-002 | — | DER-01; DER-02; RFC-0011 §4.1, §5 R1; RFC-0002 §10.1 | 1,5 |
 | BE-F0-004 | Implementar a leitura de perfis e o `ProfileView` com próprio e acumulado | BE-F0-003 | — | RFC-0003 §3, §4.1, §5 R1, §9 T4, T5; ADR-0003; PRJ-12 §2 V9, V15 | 2 |
 | BE-F0-005 | Implementar a origem dos quadros e a atribuição ao quadro do usuário | BE-F0-004 | — | ADR-0005; RFC-0003 §5 R2, R3, R4, R5, §9 T1, T2, T3 | 2 |

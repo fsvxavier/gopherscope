@@ -40,6 +40,7 @@ Nenhuma afirmação de API neste acervo vem só de memória; onde não houve con
 | V18 | Rótulos de pprof (`pprof.Do`, `pprof.WithLabels`, `pprof.SetGoroutineLabels`; goroutine nova herda os rótulos de quem a criou) aparecem nas amostras do perfil de CPU e nos perfis `goroutine` e `goroutineleak`. Os perfis de pilha (`heap`, `allocs`, `block`, `mutex`, `threadcreate`) não carregam rótulo: `stackProfile.Label` devolve `nil` | `go doc runtime/pprof`; `runtime/pprof/pprof.go` e `proto.go` do Go 1.27.4 | ALTA |
 | V19 | `github.com/grafana/otel-profiling-go` v0.7.0 (2026-10-06): `NewTracerProvider(tp, ...)` embrulha o `TracerProvider` e grava os rótulos de pprof `span_id` e `span_name`; marca o span com o atributo `pyroscope.profile.id` | `go doc` e código do módulo | ALTA |
 | V20 | Convenções semânticas no módulo do OTel v1.47.0 (pacote `semconv/v1.43.0`): `code.function.name`, `code.file.path`, `code.line.number`, `code.stacktrace` | código do módulo | ALTA |
+| V21 | Biblioteca decimal do ADR-0018: `github.com/cockroachdb/apd/v3` está na v3.2.3 (2026-03-23) e declara `go 1.17`. A API não foi conferida, porque nenhuma tarefa a usa ainda; confere-se com `go doc` na tarefa que criar `pkg/decimal` | `go list -m -json github.com/cockroachdb/apd/v3@latest` em 2026-11-23 | ALTA para versão e data |
 
 ## 3. Possibilidades avaliadas por tema
 
