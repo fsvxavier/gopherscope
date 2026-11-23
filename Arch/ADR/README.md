@@ -1,0 +1,58 @@
+# ADR — Architecture Decision Records do GopherScope
+
+Registro das decisões estruturais. O ADR registra **a decisão**; o RFC registra o desenho
+implementável. ADR aceito não é editado: mudança gera um novo ADR que substitui o anterior e cita
+os dois (`AGENTS.md` §3); esclarecimento que não muda a decisão entra como **nota de revisão** no
+cabeçalho. Modelo em `TEMPLATE.md`.
+
+- Arquivos em `backend/ADR-NNNN-<slug>.md`. Não há trilha de frontend (ADR-0014).
+- Todo ID está em `Arch/_meta/ids.tsv`; `python3 Arch/_tools/check_ids.py Arch` valida citações.
+- Formato: o dos ADRs de exemplo enviados pelo owner em 2026-11-23. Cabeçalho com Status, Data,
+  Decisores, Origem e Referências; notas de revisão; Contexto; Decisão numerada; Estrutura de
+  pastas quando a decisão desenha uma árvore; Alternativas em tabela; Consequências (positivas,
+  negativas, neutras e impacto em outros documentos); Reversibilidade e gatilhos.
+
+**Estado desta linha de base:** todos os ADRs estão como `🟡 Proposto`. Eles registram a recomendação
+do construtor do acervo depois da pesquisa (PRJ-12) e esperam a confirmação do owner. Um ADR
+proposto pode ser editado; ao ser aceito, o status passa a `✅ Aceito` e ele vira imutável.
+
+## 1. Índice
+
+| ID | Título | Status |
+|---|---|---|
+| [ADR-0001](backend/ADR-0001-biblioteca-embutivel-e-cli.md) | GopherScope é uma biblioteca Go embutível, com um CLI do mesmo código para análise offline | 🟡 Proposto |
+| [ADR-0002](backend/ADR-0002-nucleo-sem-framework-adaptadores-em-modulos.md) | Núcleo sem framework: um `http.Handler` único e um módulo Go por adaptador | 🟡 Proposto |
+| [ADR-0003](backend/ADR-0003-leitura-de-perfis-com-google-pprof-profile.md) | Perfis são lidos com `github.com/google/pprof/profile`, nunca por subprocesso | 🟡 Proposto |
+| [ADR-0004](backend/ADR-0004-deteccao-deterministica-por-regras.md) | Detecção exclusivamente determinística, por regras documentadas; nenhuma IA no caminho de decisão | 🟡 Proposto |
+| [ADR-0005](backend/ADR-0005-atribuicao-ao-quadro-do-usuario.md) | Todo problema é atribuído ao primeiro quadro de pilha do código do usuário | 🟡 Proposto |
+| [ADR-0006](backend/ADR-0006-coleta-in-process-uma-sessao-por-vez.md) | Coleta in-process pelo `runtime/pprof`, uma sessão por vez, com `block` e `mutex` ligados só na janela | 🟡 Proposto |
+| [ADR-0007](backend/ADR-0007-trace-com-flight-recorder-e-x-exp-trace.md) | Execution trace coletado pela biblioteca padrão e lido com `golang.org/x/exp/trace`, isolado num pacote | 🟡 Proposto |
+| [ADR-0008](backend/ADR-0008-goroutine-leak-pelo-runtime-com-heuristica.md) | Goroutine leak: perfil `goroutineleak` do runtime quando existe, heurística de crescimento quando não | 🟡 Proposto |
+| [ADR-0009](backend/ADR-0009-relatorio-html-autocontido.md) | Relatório em HTML autocontido, renderizado no servidor, sem recurso externo | 🟡 Proposto |
+| [ADR-0010](backend/ADR-0010-exportadores-csv-docx-pdf.md) | Exportação: CSV e DOCX só com a biblioteca padrão; PDF em módulo separado, em Go puro | 🟡 Proposto |
+| [ADR-0011](backend/ADR-0011-endpoint-fechado-por-padrao.md) | Endpoint fechado por padrão: sem função de autorização, o handler recusa tudo | 🟡 Proposto |
+| [ADR-0012](backend/ADR-0012-go-minimo-1-26.md) | Versão mínima do Go: 1.26 | 🟡 Proposto |
+| [ADR-0013](backend/ADR-0013-limiares-configuraveis-com-padrao-documentado.md) | Todo limiar de detector é configurável e tem valor padrão documentado no RFC | 🟡 Proposto |
+| [ADR-0014](backend/ADR-0014-acervo-no-modelo-checkio.md) | A documentação segue o modelo de acervo do projeto Checkio | 🟡 Proposto |
+| [ADR-0015](backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md) | Skill `anti-hallucination` antes de escolher a skill de implementação | 🟡 Proposto |
+| [ADR-0016](backend/ADR-0016-integracao-opentelemetry-opcional.md) | Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino | 🟡 Proposto |
+| [ADR-0017](backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md) | Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites | 🟡 Proposto |
+
+## 2. Decisões que mais mudam o projeto
+
+Se o owner for revisar só algumas, estas são as que redefinem escopo: ADR-0001 (biblioteca e não
+serviço), ADR-0004 (regras e não IA), ADR-0010 (como exportar DOCX e PDF), ADR-0011 (fechado por
+padrão), ADR-0012 (Go 1.26 como mínimo) e ADR-0016 (OpenTelemetry opcional, em módulo separado).
+
+## 3. Decisões do projeto de origem que não se aplicam
+
+Os ADRs de exemplo enviados pelo owner incluem decisões de um SaaS com banco e mensageria. As que
+têm equivalente aqui viraram ADR: estrutura do código (ADR-0017), observabilidade por OpenTelemetry
+(ADR-0016) e `anti-hallucination` antes da skill (ADR-0015). As que não têm objeto numa biblioteca
+de diagnóstico ficaram de fora, e isso fica registrado para ninguém criá-las por analogia:
+
+| Decisão do projeto de origem | Por que não há ADR equivalente |
+|---|---|
+| Monólito modular com outbox transacional | Não há banco, fila nem evento de domínio; os eventos de sessão saem por um observador em memória (RFC-0012 §8). |
+| Zero `float64`, decimal de precisão arbitrária | Não há valor monetário. Frações e percentuais de perfil são estatística; contagens e bytes são inteiros (DER-01). |
+| UUID v7 como chave primária | Não há tabela. O identificador de sessão é definido em DER-02 §2. |

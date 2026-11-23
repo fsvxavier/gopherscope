@@ -1,0 +1,106 @@
+# RFC-0009 — Handler HTTP e adaptadores de framework
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0002, ADR-0009, ADR-0011
+- **Origem:** pedido do owner na thread do projeto
+- **Referências:** PRJ-03, PRJ-06, PRJ-12, RFC-0001, RFC-0002, RFC-0012, DER-02
+
+## 1. Problema
+
+Servir a página, a API e os downloads por um `http.Handler` que funcione igual em qualquer framework, sem depender de conexão longa.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** rotas, sessão assíncrona, prefixo, adaptadores.
+- **Fora de escopo:** conteúdo da página (RFC-0010); formatos de exportação (RFC-0011); regras de autorização e limite (RFC-0012).
+
+## 3. Modelo
+
+A coleta leva dezenas de segundos. Manter a requisição aberta esbarra no `WriteTimeout` do servidor e em tempo limite de proxy. Por isso a sessão é **assíncrona**: `POST` cria e devolve o identificador na hora; a página consulta o estado; quando termina, lê o relatório.
+
+Sessões vivem num armazenamento em memória com limite (RFC-0012 §5 R6). O identificador é aleatório (`crypto/rand`, 128 bits).
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+```go
+package httpapi
+
+func New(svc Service, cfg Config) http.Handler
+
+type Config struct {
+	BasePath string // prefixo público, ex.: "/debug/gopherscope"; vazio = detectar
+}
+
+// adapters/gin
+func Mount(r gin.IRouter, path string, s *gopherscope.Scope)
+// adapters/echo
+func Mount(e *echo.Echo, path string, s *gopherscope.Scope)
+// adapters/fiber (v3) e adapters/fiberv2
+func Mount(r fiber.Router, path string, s *gopherscope.Scope)
+// adapters/fasthttp
+func Handler(path string, s *gopherscope.Scope) fasthttp.RequestHandler
+```
+
+### 4.2 Rotas HTTP
+
+Caminhos relativos ao prefixo. Toda rota passa pela autorização (RFC-0012 §5 R1).
+
+| Método | Rota | Função | Respostas |
+|---|---|---|---|
+| GET | `/` | página inicial: receitas e sessões recentes | 200 HTML |
+| POST | `/sessions` | cria sessão; corpo JSON `{"recipe":"full","window":"30s"}` | 202 com `{"id":…}`; 409 se ocupado; 429 se acima do limite; 400 se parâmetro inválido |
+| GET | `/sessions/{id}` | estado da sessão (DER-02 §2) | 200 JSON; 404 |
+| DELETE | `/sessions/{id}` | cancela ou descarta | 204; 404 |
+| GET | `/sessions/{id}/report` | relatório em HTML | 200; 409 se não terminou |
+| GET | `/sessions/{id}/report.{json,csv,docx,pdf}` | exportação | 200 com `Content-Disposition`; 404 se o exportador não está registrado |
+| GET | `/sessions/{id}/profiles/{kind}` | perfil bruto para `go tool pprof` | 200 `application/octet-stream` |
+| GET | `/healthz` | a biblioteca está montada; não revela nada | 204 |
+
+Erros em JSON no formato `{"error":{"code":"busy","message":"…"}}`.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1.** O roteamento interno usa `http.ServeMux` com padrões de método e curinga, da biblioteca padrão.
+- **R2.** `POST /sessions` inicia a sessão numa goroutine ligada a um contexto próprio (não ao da requisição) com prazo igual à duração máxima da receita mais folga. Essa é a única goroutine que a biblioteca cria, e só enquanto a sessão roda.
+- **R3 — Prefixo.** Todo link e formulário da página é relativo ao prefixo. Ordem para descobri-lo: `Config.BasePath`; senão o cabeçalho `X-Forwarded-Prefix`, só se a opção de confiar em proxy estiver ligada; senão a diferença entre `r.URL.Path` e o caminho interno. Os adaptadores passam o `path` de montagem como `BasePath`.
+- **R4 — Sem conexão longa.** Nenhuma rota escreve por mais de alguns segundos. A página consulta `/sessions/{id}` a cada 2 s, com `<meta http-equiv="refresh">` quando não há script.
+- **R5 — Adaptadores.** Cada `Mount` registra o prefixo e o curinga do framework, para todos os métodos usados, e delega ao conversor de PRJ-06 §2. Nada além disso (ADR-0002).
+- **R6 — Cabeçalhos.** `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Content-Security-Policy` que só permite recursos da própria resposta, `Referrer-Policy: no-referrer`.
+- **R7 — Mudança de estado só por `POST` e `DELETE`,** com verificação de origem (`Origin` ou `Sec-Fetch-Site`) contra requisição forjada entre sites.
+
+## 6. Estados e erros
+
+Estados da sessão em RFC-0002 §6. Códigos de erro: `unauthorized`, `busy`, `rate_limited`, `invalid_recipe`, `invalid_window`, `not_found`, `not_ready`, `exporter_unavailable`.
+
+## 7. Segurança
+
+RFC-0012 inteiro. O handler nunca reflete entrada do usuário na página sem escape (`html/template`).
+
+## 8. Observabilidade
+
+Log por requisição que muda estado: quem (o que o autorizador devolver como identidade), receita, resultado.
+
+## 9. Plano de teste
+
+- **T1.** Tabela de rotas com `httptest`: cada linha de §4.2, com e sem autorização.
+- **T2.** Sessão completa pelo HTTP com janela de 1 s: `POST`, consulta até `done`, relatório.
+- **T3.** Segundo `POST` durante sessão: 409.
+- **T4.** R3: montado em `/`, em `/debug/gs` e atrás de prefixo de proxy; todos os links resolvem.
+- **T5.** R7: `POST` com `Origin` de outro site é recusado.
+- **T6.** Por adaptador, com o framework real: `GET /`, `POST /sessions`, download de arquivo binário íntegro (compara hash) e resposta 404 dentro do prefixo.
+- **T7.** Exemplo executável por framework em `examples/`, compilado no CI.
+
+## 10. Abertos
+
+- Adaptador para echo v4 além do v5: owner (PRJ-06 §4).
+
+### 10.1 Revisões registradas
+
+- **2026-11-23 — interface `Service` e rota de exportação.** (1) `httpapi.New(svc Service, cfg Config)` recebe `type Service interface{ Session(ctx context.Context, recipe collector.Recipe, meta Meta) Result }`, com `Meta{ID, Actor, Trigger}` e `Result{Report, Raw, Err}`; o `Scope` passa um adaptador interno. Assim `httpapi` não importa o pacote raiz e recebe também os perfis brutos, que a rota `/sessions/{id}/profiles/{kind}` serve. (2) O curinga do `http.ServeMux` casa só segmento inteiro, então a linha `report.{json,csv,docx,pdf}` de §4.2 é registrada como `GET /sessions/{id}/{file}`, e o handler separa nome e extensão; a URL pública não muda. (3) `Config` ganha, além de `BasePath`, os campos de exportadores, autorização, limites e confiança em proxy, cada um na tarefa que o usa (BE-F2-002, BE-F2-003, BE-F2-006). Motivo: achados ao escrever os arquivos de `Tarefas/`.

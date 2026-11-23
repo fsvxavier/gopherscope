@@ -1,1 +1,79 @@
-# gopherscope
+# GopherScope
+
+GopherScope é uma **biblioteca Go que lê os perfis do pprof do próprio processo e devolve uma
+lista de problemas, cada um com a função e a linha do seu código, a evidência e a correção
+sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp, mostra o
+resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
+de perfil já coletados.
+
+> **Estado: projeto em definição.** Este repositório contém, por enquanto, só o acervo de
+> documentação em `Arch/`. Nenhum código foi escrito. Os ADRs estão como `proposto` e esperam a
+> confirmação do owner.
+
+## Resumo do produto
+
+- **O que analisa:** CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e execution trace (PRJ-04 §1).
+- **O que encontra:** 22 problemas em cinco áreas (PRJ-04 §3): CPU (função quente, serialização, regex por requisição, pressão de GC, log, laço sem bloqueio), memória (vazamento, alocação excessiva, leitura inteira em memória, escape para o heap, concatenação em laço), concorrência (goroutine leak, travamento, contenção de mutex, bloqueio em channel, falta de paralelismo, excesso de threads), I/O (chamada externa lenta, pool de conexões, N+1) e runtime (latência de GC e de escalonador).
+- **Como aponta:** todo problema traz função, arquivo e linha do código do usuário, não do runtime (ADR-0005), com severidade, confiança e a evidência numérica.
+- **Como decide:** por regras documentadas e reproduzíveis; nenhuma IA no caminho de decisão (ADR-0004).
+- **O que não é:** não é profiling contínuo, não é tracing distribuído e não corrige código (PRJ-01 §5).
+
+## Stack proposta
+
+- **Go 1.26 ou mais novo** (ADR-0012).
+- **Núcleo:** biblioteca padrão, `github.com/google/pprof/profile` e `golang.org/x/exp/trace` (ADR-0003, ADR-0007).
+- **HTTP:** um `http.Handler`; adaptadores por framework em módulos Go separados (ADR-0002).
+- **Página:** `html/template` e `embed`, autocontida, sem recurso externo (ADR-0009).
+- **Exportação:** CSV e DOCX só com a biblioteca padrão; PDF em módulo separado, em Go puro (ADR-0010).
+
+## Regras que valem em todo o código
+
+- Endpoint fechado por padrão: sem função de autorização, tudo responde `403` (ADR-0011).
+- Uma sessão de coleta por vez; `block` e `mutex` ligados só na janela e restaurados depois (ADR-0006).
+- Todo limiar de detector é configurável e documentado (ADR-0013).
+- Todo detector tem um programa-cobaia que prova que ele acha o defeito na linha certa (PRJ-08 §3).
+- Todo `go test` roda com `-race -timeout 30s`; cobertura mínima de 98% (PRJ-08 §2).
+- Toda interação é em português do Brasil; identificadores e códigos de problema em inglês.
+
+## Documentos de síntese
+
+| Documento | Conteúdo |
+|---|---|
+| [`PRD.md`](PRD.md) | requisitos de produto: problema, usuários, módulos, jornadas, metas e fases |
+| [`Architecture.md`](Architecture.md) | arquitetura da biblioteca |
+
+São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se divergirem.
+
+## Por onde começar
+
+1. [`Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md`](Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md): o que a ferramenta detecta.
+2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as 14 decisões propostas, que esperam confirmação.
+3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
+4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 52 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
+
+Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade (v1.0.0).
+
+## Onde está cada coisa
+
+| Pasta | Conteúdo |
+|---|---|
+| [`Arch/Projeto/`](Arch/Projeto/) | o quê e o porquê (`PRJ-NN`) |
+| [`Arch/ADR/`](Arch/ADR/) | decisões (`ADR-NNNN`) |
+| [`Arch/RFC/`](Arch/RFC/) | desenho implementável de cada subsistema (`RFC-NNNN`) |
+| [`Arch/DER/`](Arch/DER/) | modelo de dados do relatório |
+| [`Arch/Plano/`](Arch/Plano/) | roadmap, fila e tarefas |
+| [`Arch/Runbooks/`](Arch/Runbooks/) | guias de diagnóstico, um por problema |
+| [`Arch/Diagramas/`](Arch/Diagramas/) | C4, sequências, estados e ER |
+| [`Arch/Concorrentes/`](Arch/Concorrentes/) | dossiês de ferramentas relacionadas |
+
+Regra de autoridade quando dois documentos divergem: `ADR > RFC > DER > Projeto > Plano`.
+
+## Validadores
+
+```bash
+python3 Arch/_tools/check_ids.py Arch
+python3 Arch/Plano/check_order.py Arch/Plano/Backend
+```
+
+Status das tarefas em [`PLANO_STATUS.md`](PLANO_STATUS.md).

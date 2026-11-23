@@ -1,0 +1,86 @@
+# Plano Backend — roadmap
+
+Roadmap de engenharia da trilha única do GopherScope. Diz **o que cada fase entrega, como se sabe
+que ela terminou e que versão sai em cada ponto**. A fila de tarefas está em
+[`next_steps.md`](next_steps.md) (índice e esqueleto) e em `next_steps/F<n>.md` (blocos completos).
+O funcionamento do Plano está em [`../README.md`](../README.md); o roadmap funcional por requisito
+está em PRJ-03 §4.
+
+Este arquivo é a **fonte única dos marcos `MS-NN`**: `Arch/Plano/check_order.py` lê os marcos
+declarados na tabela de §5.
+
+## 1. Princípios da sequência
+
+1. **Do zero e linear:** a primeira tarefa é o bootstrap do repositório; cada tarefa só depende de tarefas anteriores.
+2. **De dentro para fora:** modelo e análise (F0) → coleta e detectores (F1) → HTTP e página (F2) → exportação, trace e CLI (F3) → maturidade (F4). Cada fase é utilizável sozinha.
+3. **Detector só com prova:** nenhum detector entra sem programa-cobaia e perfil gravado (PRJ-08 §3).
+4. **Valor cedo:** ao fim da F1 a biblioteca já diagnostica pela API Go; ao fim da F2 já há página em todos os frameworks.
+5. **O que é incerto fica isolado:** DOCX mínimo, biblioteca de PDF e leitor de trace têm tarefa própria, com a decisão registrada no RFC (PRJ-12 §4).
+
+## 2. Fases
+
+| Fase | Objetivo | Tarefas | pd | Saída |
+|---|---|---|---:|---|
+| F0 Fundação | repositório, CI, modelo do relatório, leitor de perfis, atribuição ao quadro do usuário, contrato de detector, banco de ensaio | BE-F0-001 … BE-F0-008 | 12,5 | base testável |
+| F1 Coleta e detectores | coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo | BE-F1-001 … BE-F1-015 | 28 | **v0.1.0** |
+| F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em dois idiomas, adaptadores de gin, echo, fiber e fasthttp | BE-F2-001 … BE-F2-010 | 18 | **v0.2.0** |
+| F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise, integração com OpenTelemetry | BE-F3-001 … BE-F3-011 | 21,5 | **v0.3.0** |
+| F4 Maturidade e v1.0 | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões | BE-F4-001 … BE-F4-008 | 13 | **v1.0.0** |
+
+Total: 52 tarefas, 93 pessoas-dia. As estimativas não têm histórico de execução por trás.
+
+## 3. Épicos por fase
+
+| Épico | Fase | Tarefas | RFCs |
+|---|---|---|---|
+| E0.1 Repositório e CI | F0 | BE-F0-001, BE-F0-002 | RFC-0001 |
+| E0.2 Modelo e análise | F0 | BE-F0-003 … BE-F0-007 | RFC-0003, RFC-0011 |
+| E0.3 Banco de ensaio | F0 | BE-F0-008 | RFC-0003 |
+| E1.1 Coletor | F1 | BE-F1-001 … BE-F1-004 | RFC-0002 |
+| E1.2 Detectores de CPU | F1 | BE-F1-005 … BE-F1-007 | RFC-0004 |
+| E1.3 Detectores de memória | F1 | BE-F1-008, BE-F1-009 | RFC-0005 |
+| E1.4 Detectores de concorrência | F1 | BE-F1-010 … BE-F1-013 | RFC-0006 |
+| E1.5 Detectores de I/O e API de topo | F1 | BE-F1-014, BE-F1-015 | RFC-0007, RFC-0001 |
+| E2.1 HTTP e segurança | F2 | BE-F2-001 … BE-F2-003 | RFC-0009, RFC-0012 |
+| E2.2 Página HTML | F2 | BE-F2-004, BE-F2-005, BE-F2-008 | RFC-0010 |
+| E2.3 Frameworks | F2 | BE-F2-006, BE-F2-007, BE-F2-009, BE-F2-010 | RFC-0009 |
+| E3.1 Exportadores | F3 | BE-F3-001 … BE-F3-003 | RFC-0011 |
+| E3.2 Flame graph e trace | F3 | BE-F3-004 … BE-F3-007 | RFC-0010, RFC-0008 |
+| E3.3 CLI | F3 | BE-F3-008 | RFC-0013 |
+| E3.4 OpenTelemetry e publicação | F3 | BE-F3-009 … BE-F3-011 | RFC-0014, RFC-0012, RFC-0003 |
+| E4.1 Recursos de maturidade | F4 | BE-F4-001 … BE-F4-004 | RFC-0010, RFC-0003, RFC-0012, RFC-0013 |
+| E4.2 Medição e calibração | F4 | BE-F4-005 … BE-F4-008 | RFC-0004 a RFC-0008 |
+
+## 4. Gates de saída
+
+| Fase | Gate (todos executáveis) |
+|---|---|
+| F0 | gates de PRJ-08 §2 verdes; `TopFlat` e `TopCum` conferem com o pprof no perfil gravado; `make record` gera perfis nas duas versões do Go |
+| F1 | todo problema de PRJ-04 §3.1 a §3.4 tem cobaia que dispara e versão corrigida que não dispara; cobertura ≥ 98%; taxas do runtime restauradas em todos os caminhos |
+| F2 | teste ponta a ponta verde nos sete frameworks; sem autorizador, toda rota devolve 403; página sem URL externa |
+| F3 | os quatro formatos baixados por HTTP e validados; DOCX aberto nos três leitores (registro manual); módulo raiz sem dependência de PDF nem de OpenTelemetry; telemetria conferida contra o catálogo de RFC-0014 §3 |
+| F4 | nenhum "a medir" em PRJ-09 §2; serviço de referência sem problema `high`; suíte verde em todas as versões suportadas do Go |
+
+## 5. Marcos
+
+Um marco é uma versão publicada. A tarefa da coluna "Fechado por" é a única com `Marco:` preenchido.
+
+| Marco | Versão | Fechado por | O que libera |
+|---|---|---|---|
+| MS-01 | v0.1.0 | BE-F1-015 | diagnóstico pela API Go (`Run`, `Analyze`) com saída JSON; 19 detectores |
+| MS-02 | v0.2.0 | BE-F2-010 | página HTML e API HTTP em `net/http`, chi, gin, echo, fiber v3, fiber v2 e fasthttp |
+| MS-03 | v0.3.0 | BE-F3-011 | exportação em CSV, DOCX e PDF; flame graph; trace; CLI de análise; integração com OpenTelemetry |
+| MS-04 | v1.0.0 | BE-F4-008 | API e esquema do relatório estáveis |
+
+## 6. Caminho crítico
+
+BE-F0-004 → BE-F0-005 (atribuição ao quadro do usuário) → BE-F0-008 (banco de ensaio) → detectores da F1 → BE-F1-015. Se a atribuição de linha falhar em casos reais (PRJ-11/R-DET-04), todos os detectores são afetados; por isso ela é provada antes de qualquer detector.
+
+## 7. Riscos do plano
+
+| Risco | Onde aparece | Resposta |
+|---|---|---|
+| DOCX mínimo não abre bem num leitor | BE-F3-002 | a tarefa pode concluir pela troca de abordagem, registrando novo ADR que substitui o ADR-0010 |
+| Leitor de trace instável | BE-F3-005 | degradação já desenhada (RFC-0008 §5 R5); os três detectores de trace podem sair da v0.3.0 sem bloquear o marco |
+| Detector com falso positivo persistente | F1, BE-F4-006 | rebaixar a confiança padrão ou tirar da lista padrão; nunca esconder a evidência |
+| Cobaia de travamento lento demais para o limite de 30 s | BE-F1-012 | limiar reduzido por opção no teste; caso real só com tag `integration` |

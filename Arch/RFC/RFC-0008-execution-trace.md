@@ -1,0 +1,107 @@
+# RFC-0008 — Execution trace: coleta, gravador de voo e detectores
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0007, ADR-0013
+- **Origem:** pedido do owner na thread do projeto
+- **Referências:** PRJ-04, PRJ-09, PRJ-11, PRJ-12, RFC-0003
+
+## 1. Problema
+
+Três problemas do catálogo só aparecem na linha do tempo do runtime: falta de paralelismo, latência de GC e latência de escalonador (PRJ-04 §3.3, §3.5). O trace gera muito dado e o leitor é experimental.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** coleta por janela, gravador de voo, leitura em fluxo, `rt.gc_latency`, `rt.sched_latency`, `conc.low_parallelism`.
+- **Fora de escopo:** interface de visualização de trace (a pessoa baixa o `trace.out` e usa `go tool trace`).
+
+## 3. Modelo
+
+| Conceito | Definição |
+|---|---|
+| **Janela de trace** | `trace.Start(w)` … `trace.Stop()` por um tempo curto (padrão 5 s) |
+| **Gravador de voo** | `trace.FlightRecorder` ligado de forma contínua; `WriteTo` grava a janela recente (PRJ-12 §2 V6) |
+| **Resumo de trace** (`TraceSummary`) | o que `tracex` extrai num passe: tempo por estado de goroutine, ocupação por processador lógico, intervalos de GC, maiores esperas com pilha |
+
+`tracex` lê o trace em fluxo com `trace.NewReader` e `ReadEvent` (PRJ-12 §2 V7) e nunca guarda os eventos: acumula só o resumo.
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+```go
+package tracex
+
+type Summary struct {
+	Duration      time.Duration
+	Procs         int
+	ProcBusy      time.Duration            // soma do tempo com goroutine rodando, em todos os Ps
+	RunnableWait  Histogram                // tempo entre "pronta" e "rodando"
+	GCRanges      []Range                  // intervalos de GC e de assistência
+	TopWaits      []Wait                   // maiores esperas, com pilha e motivo
+	EventsRead    int
+}
+
+func Summarize(ctx context.Context, r io.Reader) (*Summary, error)
+```
+
+### 4.2 Rotas HTTP
+
+Não se aplica (RFC-0009).
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+Os nomes dos tipos de evento e de transição de estado de `golang.org/x/exp/trace` usados em cada regra serão fixados na primeira tarefa de trace, com trace gravado como fixture `[não verificado: eventos exatos]`. As regras abaixo definem **o que** se mede.
+
+- **R1 — `rt.gc_latency`.** Soma do tempo em ciclos de GC e em assistência de marcação feita por goroutines da aplicação, dividida pela duração. Dispara quando a fração em GC passa de `gc_time_share` ou quando a assistência passa de `gc_assist_share`. O problema é do processo; a evidência cruza com os maiores alocadores do perfil `allocs` da mesma sessão (RFC-0005 §5 R2).
+- **R2 — `rt.sched_latency`.** Do histograma de espera por processador: dispara quando o percentil 99 passa de `sched_p99`. Evidência: p50, p99, máximo, `GOMAXPROCS`. Sugestões: conferir limite de CPU do contêiner contra `GOMAXPROCS` e conferir `cpu.busy_loop`.
+- **R3 — `conc.low_parallelism`.** `u = ProcBusy / (Duration × Procs)`. Dispara quando `u` fica abaixo de `parallel_min_util` **e** existe, entre as maiores esperas, um ponto de sincronização do usuário que concentra mais de `parallel_wait_share` do tempo bloqueado. O local é esse ponto. Confiança `low`: serviço sem carga também tem `u` baixo, por isso a segunda condição.
+- **R4 — Limite de leitura.** `Summarize` para depois de `max_trace_bytes` e devolve resumo parcial com aviso.
+- **R5 — Degradação.** Erro de leitura não derruba a sessão: os três detectores viram "não avaliado" e o `trace.out` continua disponível para download (ADR-0007).
+- **R6 — Gravador de voo.** Só liga com `WithFlightRecorder`. Uma receita pode pedir "trace da janela recente": chama `WriteTo` em vez de abrir janela nova. Só existe um gravador por processo; se a aplicação já tem o seu, a opção falha em `New` com erro claro.
+
+Limiares padrão (ADR-0013), a calibrar:
+
+| Limiar | Padrão |
+|---|---|
+| janela de trace | 5 s |
+| `max_trace_bytes` | 256 MiB |
+| `gc_time_share` | 10% |
+| `gc_assist_share` | 5% |
+| `sched_p99` | 10 ms |
+| `parallel_min_util` | 30% |
+| `parallel_wait_share` | 50% |
+
+## 6. Estados e erros
+
+`trace.Start` falha se já há trace ativo: o passo vira `Skipped`.
+
+## 7. Segurança
+
+O trace bruto contém nomes de função, rótulos de tarefa e mensagens de `trace.Log` da aplicação. O download exige a mesma autorização da página (RFC-0012).
+
+## 8. Observabilidade
+
+Bytes e eventos lidos, e se o resumo foi parcial.
+
+## 9. Plano de teste
+
+- **T1.** `Summarize` sobre trace gravado do Go 1.26 e do 1.27 devolve resumo estável.
+- **T2.** Trace truncado: erro tratado, sessão conclui (R5).
+- **T3.** Programa-cobaia `serial`: trabalho paralelizável atrás de um lock global; R3 aponta o lock.
+- **T4.** Programa-cobaia `gcheavy`: R1 dispara.
+- **T5.** Programa-cobaia `oversub`: mais goroutines de CPU que processadores; R2 dispara.
+- **T6.** Gravador de voo: liga, grava, desliga; segunda instância falha com erro claro.
+- **T7.** Teste de arquitetura: só `tracex` importa `golang.org/x/exp/trace`.
+
+## 10. Abertos
+
+- Eventos exatos por regra: dono construtor, na primeira tarefa de trace.
+
+### 10.1 Revisões registradas
+
+Nenhuma.

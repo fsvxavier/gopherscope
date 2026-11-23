@@ -1,0 +1,203 @@
+# RFC-0014 — Integração com OpenTelemetry
+
+- **Status:** rascunho
+- **Data:** 2026-11-23
+- **Decisões que implementa:** ADR-0016, ADR-0002, ADR-0017
+- **Origem:** pedido do owner em 2026-11-23 ("deve poder integrar com opentelemetry")
+- **Referências:** PRJ-03, PRJ-05, PRJ-07, PRJ-09, PRJ-12, DER-02, RFC-0001, RFC-0003, RFC-0009, RFC-0012
+
+## 1. Problema
+
+Quem opera um serviço Go com OpenTelemetry quer ver o diagnóstico no backend de observabilidade que já usa: saber que uma sessão rodou, receber alerta quando aparece um problema grave e sair de um problema para o trace da requisição que o causou. O relatório HTML sozinho exige que a pessoa abra a página de cada réplica.
+
+O módulo raiz não pode importar o OTel (PRJ-05 §3 regra 1). A integração precisa viver fora dele e funcionar com o SDK e o destino que a aplicação já configurou.
+
+Fatos conferidos em 2026-11-23 (PRJ-12 §2 V16 a V19): `go.opentelemetry.io/otel` v1.47.0 tem traces, métricas e logs estáveis e exige Go 1.26; o sinal de profiles está em Alpha; rótulos de pprof aparecem nas amostras de CPU e nos perfis `goroutine` e `goroutineleak`, e não nos demais.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** o módulo `integrations/otel` (pacote `otelscope`); o tipo `Event` e o gancho `WithObserver` do núcleo; a leitura de rótulos de correlação na análise; o campo `exemplars` do problema; o catálogo de nomes de telemetria.
+- **Fora de escopo:** configuração de SDK, exportador, coletor ou backend, que são da aplicação; exportação de perfis pelo sinal de profiles do OTel (ADR-0016 §10); propagação de contexto de trace nas requisições da aplicação; os registros `slog` do núcleo (RFC-0012 §8), que continuam como estão.
+
+## 3. Modelo
+
+Duas partes independentes. Quem usa uma não é obrigado a usar a outra.
+
+**Parte A, achados como telemetria.** O núcleo publica eventos de sessão para o observador registrado. O `otelscope` traduz cada evento:
+
+| Evento do núcleo | Span | Métrica | Log |
+|---|---|---|---|
+| `EventSessionStart` | abre `gopherscope.session` | não | não |
+| `EventStepEnd` | span filho `gopherscope.collect` ou `gopherscope.analyze`, com início e fim do passo | não | não |
+| `EventSessionEnd` | fecha `gopherscope.session` com os atributos de resultado | `gopherscope.sessions` +1; `gopherscope.session.duration`; `gopherscope.findings` +1 por problema | um registro `gopherscope.finding` por problema |
+| `EventDenied` | não | `gopherscope.denied` +1 | não |
+
+**Parte B, correlação entre perfil e trace.** O `TracerProvider` embrulhado grava rótulos de pprof na goroutine do span. A análise do núcleo lê esses rótulos das amostras e preenche `Finding.exemplars` (DER-02 §3).
+
+Catálogo de nomes. É fechado: o teste T7 falha se o módulo emitir nome fora desta tabela.
+
+| Tipo | Nome | Unidade ou tipo | Atributos |
+|---|---|---|---|
+| span | `gopherscope.session` | interno | `gopherscope.session.id`, `gopherscope.recipe`, `gopherscope.trigger`, `gopherscope.session.state`, `gopherscope.findings.count`, `gopherscope.max_severity` |
+| span | `gopherscope.collect` | interno | `gopherscope.profile.kind`, `gopherscope.step.skipped` |
+| span | `gopherscope.analyze` | interno | `gopherscope.detectors.count` |
+| contador | `gopherscope.sessions` | `{session}` | `gopherscope.recipe`, `gopherscope.session.state`, `gopherscope.trigger` |
+| histograma | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
+| contador | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
+| contador | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
+| log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number` |
+
+Nome do escopo de instrumentação: `github.com/fsvxavier/gopherscope/integrations/otel`, com a versão do módulo.
+
+Invariante de cardinalidade: atributo de métrica só tem valor de enum do acervo (código de PRJ-04, severidade, confiança, estado, gatilho, motivo) ou nome de receita. Função, arquivo, linha e identificador de sessão só aparecem em span e em log.
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+No módulo raiz (o tipo `Event` completa o gancho citado em RFC-0012 §8):
+
+```go
+package gopherscope
+
+type EventKind string
+
+const (
+	EventSessionStart EventKind = "session.start"
+	EventStepEnd      EventKind = "step.end"
+	EventSessionEnd   EventKind = "session.end"
+	EventDenied       EventKind = "denied"
+)
+
+type Event struct {
+	Kind      EventKind
+	Time      time.Time
+	SessionID string
+	Recipe    string
+	Trigger   string          // "manual", "auto", "cli" (DER-02 §2)
+	Parent    context.Context // contexto de quem pediu a sessão; pode ser nil
+	Step      *StepInfo       // só em EventStepEnd
+	Report    *report.Report  // só em EventSessionEnd; não deve ser alterado
+	Reason    string          // só em EventDenied: "unauthorized", "rate_limited", "busy"
+}
+
+type StepInfo struct {
+	Name     string // "collect:<kind>" ou "analyze"
+	Start    time.Time
+	End      time.Time
+	Skipped  string // motivo, quando o passo foi pulado
+}
+
+func WithObserver(fn func(Event)) Option
+func WithExemplarLabels(keys ...string) Option // padrão: "trace_id", "span_id"
+```
+
+No módulo `integrations/otel`:
+
+```go
+package otelscope
+
+// Parte A.
+func Observer(opts ...Option) func(gopherscope.Event)
+
+type Option func(*config)
+
+func WithTracerProvider(tp trace.TracerProvider) Option
+func WithMeterProvider(mp metric.MeterProvider) Option
+func WithLoggerProvider(lp log.LoggerProvider) Option
+func WithoutTraces() Option
+func WithoutMetrics() Option
+func WithoutLogs() Option
+func WithMinSeverity(s report.Severity) Option // registros de log só a partir desta severidade; padrão: info
+
+// Parte B.
+func NewTracerProvider(tp trace.TracerProvider, opts ...LabelOption) trace.TracerProvider
+
+type LabelOption func(*labelConfig)
+
+func WithAllSpans() LabelOption // rotula todo span; o padrão é só o span raiz local
+```
+
+Uso esperado:
+
+```go
+tp := otelscope.NewTracerProvider(sdkTracerProvider) // parte B, opcional
+otel.SetTracerProvider(tp)
+
+scope, err := gopherscope.New(
+	gopherscope.WithAuthorizer(authz),
+	gopherscope.WithObserver(otelscope.Observer()), // parte A
+)
+```
+
+As assinaturas do OTel usadas (`trace.TracerProvider`, `metric.MeterProvider`, `log.LoggerProvider`, `log.Logger.Emit`, `trace.WithLinks`, `trace.SpanContextFromContext`) foram conferidas com `go doc` na v1.47.0 (PRJ-12 §2 V16). As demais são conferidas na tarefa, antes do uso (`AGENTS.md` §3).
+
+### 4.2 Rotas HTTP
+
+Não acrescenta rota. O JSON do relatório ganha o campo `exemplars` em cada problema (DER-02 §3), e a página mostra a lista no cartão do problema.
+
+### 4.3 Eventos
+
+Os de §3. São chamadas de função em memória, síncronas, na goroutine da sessão; não há fila nem entrega garantida.
+
+## 5. Algoritmos e regras
+
+- **R1 — Ordem dos eventos.** Para cada sessão o núcleo publica `EventSessionStart`, zero ou mais `EventStepEnd` e exatamente um `EventSessionEnd`, inclusive em falha, cancelamento e pânico recuperado (RFC-0012 §5 R7). `EventStepEnd` é publicado depois que o passo terminou, nunca durante a janela de coleta.
+- **R2 — Observador isolado.** Pânico no observador é recuperado e registrado em `slog`; a sessão e o relatório seguem. O observador roda com o rótulo de pprof `gopherscope=1`, para sair da análise (RFC-0003 §5 R7).
+- **R3 — Provedores.** Cada sinal usa o provedor dado por opção; sem opção, o provedor global da API do OTel. O módulo nunca cria SDK, exportador nem leitor.
+- **R4 — Span da sessão.** Criado com o instante de `EventSessionStart` e fechado com o de `EventSessionEnd`. Se `Event.Parent` tem contexto de span válido, o span da sessão é raiz de um trace novo e leva um *link* para aquele contexto; não é filho, porque a sessão roda fora do contexto da requisição (RFC-0009 §5 R2). Sessão `failed` marca o span com erro.
+- **R5 — Spans de passo.** Um por `EventStepEnd`, com os instantes de `StepInfo`, filho do span da sessão. Passo pulado tem `gopherscope.step.skipped` com o motivo.
+- **R6 — Métricas.** Emitidas em `EventSessionEnd` e em `EventDenied`. `gopherscope.findings` soma um por problema do relatório, depois da fusão de RFC-0003 §5 R9.
+- **R7 — Logs.** Um registro por problema com severidade igual ou acima de `WithMinSeverity`, emitido com o contexto do span da sessão. Mapeamento de severidade: `critical` e `high` viram `ERROR`, `medium` vira `WARN`, `low` e `info` viram `INFO`; o texto de severidade do registro leva o valor original do problema. O corpo é o título do problema no idioma `en-US`. `code.line.number` só é emitido quando a linha é maior que zero.
+- **R8 — Rótulos de correlação.** `NewTracerProvider` devolve um provedor cujo `Tracer.Start` chama o provedor original e, para span selecionado com contexto amostrado, grava na goroutine os rótulos `trace_id` e `span_id` (hexadecimal em minúsculas, como o OTel os escreve) com `pprof.SetGoroutineLabels`. O `End` do span restaura os rótulos que a goroutine tinha antes. Span não amostrado não é rotulado.
+- **R9 — Seleção de span.** Padrão: só o span raiz local (sem pai, ou com pai remoto). Com `WithAllSpans`, todo span. Os rótulos valem para a goroutine que iniciou o span e para as goroutines que ela criar depois.
+- **R10 — Leitura dos rótulos na análise.** Para os perfis `cpu`, `goroutine` e `goroutineleak`, a análise lê das amostras os rótulos cujas chaves estão em `WithExemplarLabels`. Para cada problema, agrupa as amostras do local pelo valor do primeiro rótulo presente e guarda os `max_exemplars` grupos de maior valor em `Finding.exemplars`, com a participação de cada um.
+- **R11 — Sem rótulo, sem lista.** Problema de perfil que não carrega rótulo (`heap`, `allocs`, `block`, `mutex`, `threadcreate`, `trace`) não tem `exemplars`, e o relatório diz que a correlação não existe para aquele perfil. Problema de perfil que carrega rótulo, mas sem amostra rotulada, tem lista vazia e nenhum aviso.
+- **R12 — Máscara.** As chaves de correlação passam pela máscara de RFC-0012 §5 R5 como qualquer outra; as chaves padrão não casam com a lista de chaves sensíveis.
+- **R13 — Determinismo.** `exemplars` é ordenado por valor decrescente e, no empate, pelo identificador (ADR-0004).
+
+| Limiar | Padrão | Significado |
+|---|---|---|
+| `max_exemplars` | 5 | quantos identificadores de trace por problema |
+| `min_exemplar_share` | 0,01 | participação mínima de um identificador nas amostras do local para entrar na lista |
+
+## 6. Estados e erros
+
+Não acrescenta estado de sessão. `Observer` não devolve erro: falha de emissão é tratada pelo SDK da aplicação. `gopherscope.New` falha com `WithExemplarLabels` sem chave ou com chave vazia.
+
+## 7. Segurança
+
+- A telemetria segue PRJ-07 §3: nenhum argumento de função, linha de comando ou variável de ambiente; caminho de arquivo relativo ao módulo (RFC-0003 §5 R5).
+- O registro de log de um problema carrega nome de função e de arquivo. Quem exporta logs para fora do ambiente decide com `WithoutLogs` ou `WithMinSeverity`.
+- `trace_id` e `span_id` no relatório são identificadores opacos; não dão acesso ao trace para quem não tem acesso ao backend.
+- O módulo não abre conexão de rede: quem exporta é o SDK da aplicação.
+
+## 8. Observabilidade
+
+Este RFC é a seção de observabilidade por OpenTelemetry dos demais. Os registros `slog` de RFC-0012 §8 não mudam; quem quer só eles no OTel pode usar uma ponte de `slog` para logs do OTel, sem este módulo.
+
+## 9. Plano de teste
+
+Todo `go test` com `-race -timeout 30s`.
+
+- **T1.** Sessão com dois problemas, com provedores em memória: um span `gopherscope.session` com os atributos de §3, spans de passo filhos, `gopherscope.findings` com soma 2 e dois registros de log com o contexto do span da sessão.
+- **T2.** `Event.Parent` com span válido: o span da sessão tem um *link* para ele e outro `trace_id`.
+- **T3.** Sessão `failed` e sessão cancelada: exatamente um `EventSessionEnd`; span com erro; contador com o estado certo.
+- **T4.** Observador que entra em pânico: sessão `done`, relatório íntegro, registro em `slog`.
+- **T5.** `NewTracerProvider`: dentro do span raiz, `pprof.Label(ctx, "trace_id")` devolve o identificador; depois do `End`, os rótulos anteriores voltam; span não amostrado não rotula; com `WithAllSpans`, span filho rotula.
+- **T6.** Programa-cobaia `hotpath` com duas rotas instrumentadas e carga desigual: o problema `cpu.hot_path` traz em `exemplars` o identificador da rota mais pesada em primeiro lugar. Problema de `mem.leak` na mesma sessão não tem `exemplars` e traz o aviso de R11.
+- **T7.** Catálogo: todo nome de span, métrica, evento e atributo emitido nos testes está na tabela de §3.
+- **T8.** Arquitetura: o módulo raiz não importa `go.opentelemetry.io`; `integrations/otel` não importa o SDK nem exportador.
+- **T9.** Cardinalidade: nenhum atributo de métrica com nome de função, arquivo, linha ou identificador de sessão.
+- **T10.** Mapeamento de severidade de R7 e filtro `WithMinSeverity`.
+
+## 10. Abertos
+
+- Custo da troca de rótulos por span (R8), a medir na tarefa de custo e registrar em PRJ-09 §2: dono construtor.
+- Nome final dos atributos `gopherscope.*`: propostos aqui; se as convenções semânticas do OTel ganharem atributos de diagnóstico de perfil, reavaliar. Dono construtor, na tarefa da parte A.
+- Exportar o perfil bruto pelo sinal de profiles do OTel: depende do gatilho (a) do ADR-0016. Dono owner.
+- Chaves de rótulo aceitas por padrão além de `trace_id` e `span_id` (por exemplo `span_name`): owner.
+
+### 10.1 Revisões registradas
+
+Nenhuma.

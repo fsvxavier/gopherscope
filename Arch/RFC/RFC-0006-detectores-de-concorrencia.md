@@ -1,0 +1,111 @@
+# RFC-0006 — Detectores de concorrência
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0004, ADR-0005, ADR-0008, ADR-0013
+- **Origem:** lista de problemas enviada pelo owner na thread do projeto
+- **Referências:** PRJ-04, PRJ-08, PRJ-12, RFC-0002, RFC-0003, CMP-03
+
+## 1. Problema
+
+Dados os perfis `goroutine`, `goroutineleak`, `block`, `mutex` e `threadcreate`, apontar vazamento de goroutine, travamento, contenção e bloqueio, nos problemas de PRJ-04 §3.3 que não dependem de trace.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** `conc.goroutine_leak`, `conc.deadlock`, `conc.mutex_contention`, `conc.channel_block`, `conc.thread_creation`.
+- **Fora de escopo:** `conc.low_parallelism` (RFC-0008); espera em rede e em banco (RFC-0007).
+
+## 3. Modelo
+
+- **Grupo de goroutines:** goroutines com pilha idêntica. O perfil `goroutine` já vem agrupado: cada amostra é uma pilha e o valor é a contagem (PRJ-12 §2 V15).
+- **Estado de espera:** vem do dump em texto (`debug=2`), que traz, por goroutine, o estado (`chan receive`, `select`, `sync.Mutex.Lock`, `IO wait`, `semacquire`, …) e o tempo de espera em **minutos** (PRJ-12 §2 V12). O dump é interpretado por um analisador próprio, tolerante a formato desconhecido: linha que não casa é ignorada e contada.
+- **Ponto de bloqueio:** no perfil `block`, o quadro do usuário da amostra, que é onde a goroutine bloqueou. No perfil `mutex`, o quadro do usuário é onde o lock foi **solto** (PRJ-12 §2 V5).
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+Detectores no pacote `detector/conc`. O analisador do dump fica em `analysis`:
+
+```go
+type GoroutineDump struct {
+	Goroutines []GoroutineInfo
+	Unparsed   int
+}
+type GoroutineInfo struct {
+	ID          int64
+	State       string        // texto entre colchetes, sem o tempo
+	WaitMinutes int           // 0 quando ausente
+	Stack       []Frame
+	CreatedBy   *Frame
+}
+func ParseGoroutineDump(text []byte) (*GoroutineDump, error)
+```
+
+### 4.2 Rotas HTTP
+
+Não se aplica.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1 — `conc.goroutine_leak` pelo runtime.** Se a sessão tem `goroutineleak` com amostras, cada pilha vira um problema com a contagem como evidência, confiança `high` e severidade pela contagem (`leak_high_count`). O local é o quadro do usuário; a evidência inclui a linha que criou a goroutine quando o dump a traz (`created by`).
+- **R2 — `conc.goroutine_leak` por crescimento.** Com o par de retratos de `goroutine`: para cada grupo, `d` = contagem no segundo menos no primeiro. Dispara quando `d` passa de `leak_min_growth` e a contagem final passa de `leak_min_count`. Confiança `medium`. Filtro de falso positivo: grupos cuja folha do usuário está em espera com temporizador (`time.Sleep`, `time.(*Ticker)`, `select` com caso de tempo) são rebaixados para `low`, seguindo a experiência relatada pela Uber (CMP-03). Sem par, um grupo isolado com contagem acima de `leak_single_count` gera `low`.
+  Fusão: R1 e R2 no mesmo local viram um problema só, com confiança `high` (RFC-0003 §5 R9).
+- **R3 — `conc.deadlock`.** A partir do dump: fração `f` das goroutines (excluídas as do runtime e as do GopherScope) em estado de espera de sincronização (`sync.Mutex.Lock`, `sync.RWMutex.*`, `chan send`, `chan receive`, `select`, `sync.WaitGroup.Wait`, `sync.Cond.Wait`) há pelo menos `stuck_min_minutes`. Dispara quando `f` passa de `stuck_fraction`, ou quando um único grupo nessas condições passa de `stuck_group_count`. Severidade `critical` quando `f` passa de 90%. O problema lista os grupos por local e destaca o que espera **há mais tempo**, que tende a ser a causa. Confiança `medium`: servidor ocioso com workers parados em `chan receive` tem a mesma forma, por isso o tempo mínimo e a exclusão de espera em `IO wait`.
+- **R4 — `conc.mutex_contention`.** No delta de `mutex` da janela: para cada local, `delay` acumulado. Dispara quando `delay / W` passa de `mutex_wait_ratio` (segundos de espera por segundo de janela). Evidência: `delay`, `contentions`, espera média. O texto do problema diz que a linha é a do `Unlock` e que a seção crítica termina ali. Amostras em `runtime._LostContendedRuntimeLock` viram um `info` separado ("contenção em lock interno do runtime").
+- **R5 — `conc.channel_block`.** No delta de `block`: amostras cuja folha é `runtime.chansend*`, `runtime.chanrecv*` ou `runtime.selectgo`. Dispara para o local cujo `delay / W` passa de `chan_wait_ratio`. Subtipo: envio ("consumidor lento ou channel sem buffer") ou recepção ("produtor lento ou pool ocioso"). Recepção num laço de worker é espera esperada: confiança `low`, a menos que o envio correspondente também esteja bloqueado na mesma sessão.
+  Amostras de `block` cuja folha é lock (`sync.(*Mutex).Lock`, `internal/sync.(*Mutex).lockSlow`) reforçam o R4: entram como evidência "quem esperou" do problema de mutex do mesmo pacote.
+- **R6 — `conc.thread_creation`.** `threadcreate` total acima de `GOMAXPROCS × threads_factor` e acima de `threads_min`. O perfil diz onde as threads foram criadas; na prática a pilha é quase sempre do runtime, então a atribuição costuma ser `nearest` e a confiança `medium`. Sugestão: procurar cgo e chamadas de sistema bloqueantes.
+
+Limiares padrão (ADR-0013), a calibrar:
+
+| Limiar | Padrão |
+|---|---|
+| `leak_high_count` | 100 |
+| `leak_min_growth` | 50 |
+| `leak_min_count` | 100 |
+| `leak_single_count` | 1 000 |
+| `stuck_min_minutes` | 1 |
+| `stuck_fraction` | 50% |
+| `stuck_group_count` | 100 |
+| `mutex_wait_ratio` | 0,5 |
+| `chan_wait_ratio` | 1,0 |
+| `threads_factor` | 10 |
+| `threads_min` | 100 |
+
+## 6. Estados e erros
+
+`block` e `mutex` sem delta (perfil acumulado único) são avaliados com confiança rebaixada, porque incluem o histórico do processo. Dump que não pôde ser interpretado desliga só o R3.
+
+## 7. Segurança
+
+O dump em texto contém argumentos de função em forma bruta. O analisador extrai só estado, tempo e quadros; os argumentos não entram no `Report` (PRJ-07 §3).
+
+## 8. Observabilidade
+
+Linhas do dump não interpretadas (`Unparsed`) vão para o relatório como aviso quando passam de 1%.
+
+## 9. Plano de teste
+
+Três casos por regra com dados sintéticos, mais:
+
+- **T1.** `goleak-chan`: goroutines presas em envio para channel sem leitor. No Go 1.27, R1 dispara com `high`; a linha é a do envio.
+- **T2.** `goleak-http`: goroutines presas em chamada HTTP sem timeout contra servidor que não responde. R1 **não** vê (I/O); R2 dispara com `medium`.
+- **T3.** `workerpool`: pool ocioso em `chan receive`; nenhum problema acima de `low`.
+- **T4.** `deadlock-ab`: dois locks em ordem invertida, com tráfego preso atrás; R3 dispara.
+- **T5.** `mutex-hot`: seção crítica longa; R4 aponta a linha do `Unlock`.
+- **T6.** `chan-unbuffered`: produtor rápido, consumidor lento; R5 com subtipo de envio.
+- **T7.** `ParseGoroutineDump` com dumps gravados do Go 1.26 e do 1.27, e com lixo no meio.
+- **T8.** `Lookup("goroutineleak") == nil`: só R2 roda, sem erro.
+
+## 10. Abertos
+
+- Lista exata de estados do dump por versão do Go: dono construtor, na tarefa do analisador (lê `runtime/traceback.go` e grava fixtures).
+
+### 10.1 Revisões registradas
+
+Nenhuma.

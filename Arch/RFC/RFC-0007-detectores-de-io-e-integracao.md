@@ -1,0 +1,90 @@
+# RFC-0007 — Detectores de I/O e integração
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0004, ADR-0005, ADR-0013
+- **Origem:** lista de problemas enviada pelo owner na thread do projeto
+- **Referências:** PRJ-04, PRJ-08, PRJ-12, RFC-0003, RFC-0006
+
+## 1. Problema
+
+O processo que espera uma dependência externa não gasta CPU, então o perfil de CPU não mostra nada. A espera aparece nas goroutines paradas. Este RFC define como reconhecer, nelas, chamada externa lenta, pool de conexões esgotado e N+1 de consultas (PRJ-04 §3.4).
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** `io.slow_external_call`, `io.conn_pool_starvation`, `io.n_plus_one`.
+- **Fora de escopo:** medir a latência da dependência (o perfil não mede); lentidão de disco (PRJ-04 §5).
+
+## 3. Modelo
+
+Catálogos de símbolos (RFC-0003 §5 R6), conferidos no Go 1.27.4 (PRJ-12 §2 V9):
+
+| Catálogo | Símbolos |
+|---|---|
+| `netwait` | `internal/poll.runtime_pollWait` |
+| `httpclient` | `net/http.(*Transport).roundTrip`, `net/http.(*persistConn).roundTrip` |
+| `httppool` | `net/http.(*Transport).getConn`, `net/http.(*Transport).queueForIdleConn` |
+| `sqlpool` | `database/sql.(*DB).conn` |
+| `sql` | pacote `database/sql` e drivers conhecidos (lista na tarefa) |
+
+Uma goroutine parada em `httppool` ou `sqlpool` está esperando **conexão**; parada em `netwait` com quadro de `httpclient` ou `sql` está esperando **resposta**.
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+Detectores no pacote `detector/ioint`.
+
+### 4.2 Rotas HTTP
+
+Não se aplica.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1 — `io.slow_external_call`.** No perfil `goroutine` (e no dump, para o tempo): grupos cuja pilha tem `netwait` e um quadro de `httpclient` ou de `sql`. Dispara quando a contagem do grupo passa de `extcall_min_goroutines`, ou quando o dump mostra espera de pelo menos `extcall_min_minutes`. O local é o quadro do usuário que fez a chamada. A evidência classifica o destino como "HTTP" ou "banco" e, com par de retratos, diz se o grupo cresceu. Espera de minutos em chamada externa indica **falta de timeout**, e o texto diz isso. Confiança `medium`. Goroutines do servidor HTTP esperando requisição (`net/http.(*conn).serve` em leitura) não entram.
+- **R2 — `io.conn_pool_starvation`.** Grupos cuja pilha contém `sqlpool` ou `httppool` em espera. Dispara quando a contagem passa de `pool_min_waiters`. Reforço: no delta de `block`, `delay` nos mesmos símbolos. Confiança `high`: esperar em `database/sql.(*DB).conn` significa, por construção, que não havia conexão livre. A sugestão cita `SetMaxOpenConns`, `SetMaxIdleConns` e, para HTTP, `MaxConnsPerHost` e `MaxIdleConnsPerHost`, e lembra de conferir vazamento de conexão (`rows.Close`, `resp.Body.Close`).
+- **R3 — `io.n_plus_one`.** No perfil de CPU ou de `allocs`: para cada quadro do usuário, a fração das amostras com pacote `sql` na pilha que passam por ele. Dispara quando um local que **não** é o ponto de entrada do pacote de acesso a dados responde por mais de `nplus_share` dessas amostras e o total de amostras de `sql` passa de `nplus_min_share` do perfil. Confiança sempre `low`: o perfil mostra concentração, não prova o laço. O texto manda conferir se a chamada está dentro de um `for`.
+
+Limiares padrão (ADR-0013), a calibrar:
+
+| Limiar | Padrão |
+|---|---|
+| `extcall_min_goroutines` | 50 |
+| `extcall_min_minutes` | 1 |
+| `pool_min_waiters` | 10 |
+| `nplus_share` | 60% |
+| `nplus_min_share` | 10% |
+
+## 6. Estados e erros
+
+Sem `goroutine` na sessão, R1 e R2 não rodam.
+
+## 7. Segurança
+
+Endereço de destino, consulta SQL e cabeçalhos não aparecem no perfil e não entram no relatório.
+
+## 8. Observabilidade
+
+Como em RFC-0004 §8.
+
+## 9. Plano de teste
+
+Três casos por regra com dados sintéticos, mais:
+
+- **T1.** `slowhttp`: chamadas a servidor de teste que demora; R1 aponta a linha do `client.Do`.
+- **T2.** `sqlpool`: `database/sql` com driver de teste em memória e `SetMaxOpenConns(1)` sob concorrência; R2 dispara.
+- **T3.** `httppool`: `MaxConnsPerHost` baixo sob concorrência; R2 dispara.
+- **T4.** `nplus`: consulta dentro de laço com driver de teste; R3 com `low`.
+- **T5.** Servidor ocioso: goroutines em `IO wait` do servidor HTTP não geram problema.
+
+## 10. Abertos
+
+- Lista de drivers no catálogo `sql` (pgx, mysql, sqlite, mongo, redis): dono construtor, na tarefa.
+
+### 10.1 Revisões registradas
+
+Nenhuma.

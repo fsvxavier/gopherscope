@@ -1,0 +1,124 @@
+# RFC-0001 — Fundação do módulo: layout, API pública, opções e erros
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0001, ADR-0002, ADR-0012, ADR-0013
+- **Origem:** pedido do owner na thread do projeto
+- **Referências:** PRJ-05, PRJ-08, PRJ-12
+
+## 1. Problema
+
+Definir a árvore do repositório, a superfície pública mínima e as convenções que todas as tarefas seguem, de modo que cada pacote possa nascer isolado e testável.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** módulos Go, pacotes, API de topo, opções funcionais, erros sentinela, convenções de teste e de CI.
+- **Fora de escopo:** coleta (RFC-0002), análise (RFC-0003), HTTP (RFC-0009), CLI (RFC-0013).
+
+## 3. Modelo
+
+### 3.1 Árvore
+
+A árvore é a de PRJ-05 §3. Módulos Go do repositório:
+
+| Módulo | Caminho | Dependências externas |
+|---|---|---|
+| raiz | `github.com/fsvxavier/gopherscope` | `github.com/google/pprof`, `golang.org/x/exp` |
+| adaptador | `.../adapters/<gin\|echo\|fiber\|fiberv2\|fasthttp>` | raiz + o framework |
+| exportador | `.../exporters/pdf` | raiz + biblioteca de PDF |
+
+O caminho do módulo raiz é proposta; o owner confirma ao criar o repositório (§10).
+
+### 3.2 Regras de dependência
+
+As quatro regras de PRJ-05 §3, verificadas por `internal/archtest` com `go list -deps`.
+
+### 3.3 Pacote padrão
+
+Todo pacote tem `doc.go`, `errors.go` quando declara erro, `options.go` quando tem configuração, e os três tipos de arquivo de teste de PRJ-08 §2.
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+```go
+package gopherscope
+
+type Scope struct{ /* não exportado */ }
+
+func New(opts ...Option) (*Scope, error)
+
+// Run coleta os perfis da receita, analisa e devolve o relatório.
+func (s *Scope) Run(ctx context.Context, recipe collector.Recipe) (*report.Report, error)
+
+// Analyze analisa perfis já coletados (arquivos ou bytes).
+func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Report, error)
+
+// Handler devolve a interface web (RFC-0009).
+func (s *Scope) Handler() http.Handler
+
+type Option func(*config) error
+
+func WithAuthorizer(fn func(*http.Request) error) Option // RFC-0012
+func WithInsecureNoAuth() Option                         // RFC-0012
+func WithUserPackages(prefixes ...string) Option         // RFC-0003 §5 R2
+func WithThresholds(t detector.Thresholds) Option        // ADR-0013
+func WithDetectors(d ...detector.Detector) Option        // RFC-0003 §4.1
+func WithExporter(e report.Exporter) Option              // RFC-0011
+func WithLogger(l *slog.Logger) Option
+func WithLimits(l Limits) Option                         // RFC-0012 §5
+func WithFlightRecorder(cfg trace.FlightRecorderConfig) Option // RFC-0008
+
+var (
+	ErrBusy         = errors.New("gopherscope: session already running")
+	ErrUnauthorized = errors.New("gopherscope: unauthorized")
+	ErrRateLimited  = errors.New("gopherscope: too many sessions")
+	ErrNoProfiles   = errors.New("gopherscope: no profiles to analyze")
+)
+```
+
+### 4.2 Rotas HTTP
+
+Em RFC-0009 §4.2.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1.** `New` valida a configuração e falha cedo: limiar negativo, prefixo vazio e exportador duplicado são erro.
+- **R2.** `New` não inicia goroutine nem altera taxa de amostragem (PRJ-09 §1).
+- **R3.** Todo erro devolvido é embrulhado com contexto (`fmt.Errorf("collector: cpu: %w", err)`) e comparável com `errors.Is`.
+- **R4.** Toda função que faz coleta ou I/O recebe `context.Context` como primeiro parâmetro.
+- **R5.** Log só por `log/slog`, com o logger injetado; a biblioteca nunca escreve em `os.Stdout`.
+- **R6.** A diretiva `go` de todo `go.mod` é `1.26` (ADR-0012).
+
+## 6. Estados e erros
+
+Erros sentinela em §4.1. Estados de sessão em RFC-0002 §6.
+
+## 7. Segurança
+
+`New` sem autorizador produz um `Scope` cujo handler recusa tudo (ADR-0011). `Run` e `Analyze` não passam por autorização: quem chama a API Go já está dentro do processo.
+
+## 8. Observabilidade
+
+Um registro `slog` por sessão, no início e no fim (RFC-0012 §8).
+
+## 9. Plano de teste
+
+- **T1.** `New()` sem opções devolve `Scope` válido e handler que responde `403`.
+- **T2.** Cada opção inválida devolve erro que identifica a opção.
+- **T3.** `New` não cria goroutine: `runtime.NumGoroutine()` igual antes e depois.
+- **T4.** Teste de arquitetura: cada regra de §3.2 tem uma fixture que a viola e precisa falhar.
+- **T5.** `go vet`, `gofmt -l` e `golangci-lint` limpos; `go mod tidy` sem diferença em todos os módulos.
+
+## 10. Abertos
+
+- Caminho do módulo (`github.com/fsvxavier/gopherscope`) e licença do repositório: owner, antes da BE-F0-001.
+
+### 10.1 Revisões registradas
+
+- **2026-11-23 — opções novas (ADR-0016).** A API pública de §4.1 ganha `WithObserver(fn func(Event)) Option` e `WithExemplarLabels(keys ...string) Option`, e os tipos `Event`, `EventKind` e `StepInfo`. As assinaturas estão em RFC-0014 §4.1. A árvore de §3 ganha o módulo satélite `integrations/otel` (ADR-0017 §5). Motivo: pedido do owner de integração com OpenTelemetry.
+- **2026-11-23 — API pública completada ao escrever os arquivos de `Tarefas/`.** A API de §4.1 ganha: `func (s *Scope) HandlerAt(basePath string) http.Handler` (os adaptadores passam o prefixo de montagem; RFC-0009 §5 R3); `func (s *Scope) Close() error` (para o gravador de voo e o disparo automático); e as opções `WithService(name string)`, `WithLang(lang string)`, `WithTrustProxy()`, `WithMaskedLabels(keys ...string)`, `WithStore(st httpapi.Store)`, `WithMaxProfileBytes(n int64)`, `WithSuppression(code, functionPrefix, reason string)` e `WithTrigger(t Trigger)`. Cada uma nasce na tarefa que a usa (BE-F1-015, BE-F2-003, BE-F2-006, BE-F2-008, BE-F3-006, BE-F4-002, BE-F4-003). Motivo: §4.1 listava só as opções conhecidas na primeira redação, e as regras de RFC-0009, RFC-0012 e RFC-0003 pedem as demais.

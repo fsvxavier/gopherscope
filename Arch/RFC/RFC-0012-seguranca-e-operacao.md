@@ -1,0 +1,107 @@
+# RFC-0012 — Segurança e operação em produção
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0006, ADR-0011
+- **Origem:** pedido do owner na thread do projeto
+- **Referências:** PRJ-07, PRJ-09, PRJ-11, RFC-0002, RFC-0009
+
+## 1. Problema
+
+Um endpoint de profiling é um vetor de negação de serviço e de vazamento de informação (PRJ-07 §1). A ferramenta precisa ser segura sem configuração e previsível sob uso.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** autorização, limites, máscara de dados, retenção, disparo automático, log de auditoria.
+- **Fora de escopo:** autenticação (é do serviço); TLS (é do servidor HTTP).
+
+## 3. Modelo
+
+```go
+type Limits struct {
+	MinInterval    time.Duration // entre sessões
+	MaxCPUWindow   time.Duration
+	MaxTraceWindow time.Duration
+	MaxSessions    int   // guardadas em memória
+	MaxStoreBytes  int64
+}
+```
+
+Padrões em PRJ-09 §3.
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+```go
+// Authorizer devolve nil para permitir. Pode anexar a identidade ao contexto
+// com gopherscope.WithActor(ctx, "nome") para o log de auditoria.
+type Authorizer func(r *http.Request) error
+
+type Trigger struct {
+	Every     time.Duration                    // intervalo de observação
+	Condition func(m MetricsSnapshot) (recipe string, fire bool)
+	Cooldown  time.Duration
+}
+func WithTrigger(t Trigger) Option
+```
+
+### 4.2 Rotas HTTP
+
+Não acrescenta rotas.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1 — Autorização.** Toda rota, inclusive `GET /`, chama o autorizador antes de qualquer trabalho. Sem autorizador: `403` (ADR-0011). `WithInsecureNoAuth` registra `slog.Warn` em `New`. `/healthz` também exige autorização: a existência do endpoint não é pública.
+- **R2 — Frequência.** `MinInterval` entre o fim de uma sessão e o início da próxima; violação devolve `429` com `Retry-After`.
+- **R3 — Janelas.** Janela pedida acima do máximo é recusada com `400`, não truncada em silêncio.
+- **R4 — Uma por vez.** Garantida pelo coletor (RFC-0002 §6); o HTTP traduz para `409`.
+- **R5 — Máscara de rótulos.** Lista de chaves de rótulo de pprof cujo valor é trocado por `***`; padrão: chaves que contêm `user`, `email`, `token`, `tenant`, `authorization`, sem diferenciar maiúsculas. Configurável.
+- **R6 — Retenção.** Sessões em memória, limitadas por `MaxSessions` e `MaxStoreBytes`; a mais antiga sai primeiro. Nada em disco. Uma opção `WithStore(Store)` permite persistência fornecida pelo serviço; a biblioteca não traz implementação em disco na v1.
+- **R7 — Pânico.** Pânico em detector ou em renderização é recuperado, vira erro da sessão e nunca derruba o processo. As taxas de `block` e `mutex` são restauradas mesmo assim.
+- **R8 — Disparo automático.** Com `WithTrigger`, uma goroutine observa `runtime/metrics` a cada `Every` (padrão 30 s) e chama `Condition`. Se disparar e não houver sessão nem `Cooldown` ativo, roda a receita e guarda o relatório. Condições prontas: memória do heap acima de X, número de goroutines acima de Y, crescimento contínuo por N observações. Esta é a segunda exceção à regra de não ter goroutine permanente (a primeira é o gravador de voo) e só existe se configurada.
+- **R9 — Orçamento de memória da análise.** A análise para e devolve resultado parcial se o perfil passa de `max_profile_bytes` (padrão 64 MiB).
+
+## 6. Estados e erros
+
+`ErrUnauthorized`, `ErrRateLimited`, `ErrBusy` (RFC-0001 §4.1).
+
+## 7. Segurança
+
+Este RFC é a seção de segurança dos demais.
+
+## 8. Observabilidade
+
+Registros `slog`:
+
+| Evento | Nível | Campos |
+|---|---|---|
+| `gopherscope.session.start` | Info | `session_id`, `recipe`, `actor`, `trigger` (`manual` ou `auto`) |
+| `gopherscope.session.end` | Info | `session_id`, `state`, `duration`, `findings`, `max_severity` |
+| `gopherscope.denied` | Warn | `reason` (`unauthorized`, `rate_limited`, `busy`), `remote` |
+| `gopherscope.insecure` | Warn | emitido em `New` com `WithInsecureNoAuth` |
+
+Gancho opcional `WithObserver(func(Event))` para o serviço alimentar suas métricas.
+
+## 9. Plano de teste
+
+- **T1.** Sem autorizador: toda rota de RFC-0009 §4.2 devolve 403.
+- **T2.** Autorizador que nega e que permite; identidade chega ao log.
+- **T3.** R2: segunda sessão antes do intervalo devolve 429 com `Retry-After`.
+- **T4.** R3: janela acima do máximo devolve 400.
+- **T5.** R5: rótulo `user_id` sai mascarado no JSON, no HTML e no CSV.
+- **T6.** R6: a sexta sessão remove a primeira; limite de bytes respeitado.
+- **T7.** R7: detector que entra em pânico; sessão `failed`; taxa de mutex restaurada; processo vivo.
+- **T8.** R8: condição sintética dispara uma vez e respeita o `Cooldown`; `Scope.Close()` encerra a goroutine (conferido com contagem de goroutines).
+
+## 10. Abertos
+
+- Nome exato das métricas de `runtime/metrics` usadas nas condições prontas: dono construtor, na tarefa do disparo (PRJ-12 §2 V13).
+
+### 10.1 Revisões registradas
+
+- **2026-11-23 — tipo `Event` (ADR-0016).** O gancho `WithObserver(func(Event))` de §8 passa a ter o tipo `Event` e a ordem de publicação definidos em RFC-0014 §4.1 e §5 R1 e R2. Os registros `slog` de §8 não mudam. Motivo: o módulo de integração com OpenTelemetry consome esse gancho.

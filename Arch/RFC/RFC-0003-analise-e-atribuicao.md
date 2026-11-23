@@ -1,0 +1,129 @@
+# RFC-0003 — Análise: `ProfileView`, atribuição ao quadro do usuário e contrato de detector
+
+- **Status:** rascunho
+- **Data:** 2026-11-22
+- **Decisões que implementa:** ADR-0003, ADR-0004, ADR-0005, ADR-0013
+- **Origem:** pedido do owner na thread do projeto
+- **Referências:** PRJ-04, PRJ-10, PRJ-11, PRJ-12, DER-02
+
+## 1. Problema
+
+Transformar o perfil bruto numa estrutura que os detectores consultam sem conhecer o formato pprof, e definir como um problema ganha função, arquivo e linha do código do usuário.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** leitura do perfil, simbolização, classificação de quadros, agregações (`flat`, `cum`), diferença entre retratos, interface `Detector`, fusão e ordenação de problemas.
+- **Fora de escopo:** as regras de cada área (RFC-0004 a RFC-0008); a apresentação (RFC-0010).
+
+## 3. Modelo
+
+| Tipo | Papel |
+|---|---|
+| `Input` | um `collector.Raw` ou um arquivo de perfil, com o tipo declarado ou inferido de `SampleType` |
+| `ProfileView` | perfil normalizado de um tipo: lista de `StackSample`, índice por função e por linha, total e unidade de cada valor |
+| `StackSample` | pilha (folha primeiro), valores, rótulos e o índice do quadro do usuário |
+| `Frame` | função, arquivo, linha, `Origin` (`user`, `dependency`, `stdlib`, `runtime`) e se veio de inlining (DER-02 §4) |
+| `Bundle` | todos os `ProfileView` de uma sessão, mais metadados (versão do Go, módulo principal, `GOMAXPROCS`, janela) |
+
+Valores de um `ProfileView` por tipo:
+
+| Tipo | Valores (`SampleType`) |
+|---|---|
+| `cpu` | `samples/count`, `cpu/nanoseconds` |
+| `heap`, `allocs` | `alloc_objects/count`, `alloc_space/bytes`, `inuse_objects/count`, `inuse_space/bytes` |
+| `goroutine`, `goroutineleak`, `threadcreate` | `goroutine/count`, `goroutineleak/count`, `threadcreate/count` |
+| `block`, `mutex` | `contentions/count`, `delay/nanoseconds` |
+
+A tabela foi conferida executando um programa de sondagem no Go 1.27.4 (PRJ-12 §2 V15). Mesmo assim, o código localiza o valor pelo nome lido do perfil e falha com erro claro se o nome não existir.
+
+`flat` de uma função é a soma dos valores das amostras em que ela é a folha; `cum`, das amostras em que ela aparece em qualquer posição, contada uma vez por amostra (recursão não duplica).
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+```go
+package analysis
+
+func Load(in []Input, meta Meta, opts Options) (*Bundle, error)
+
+func (b *Bundle) View(kind collector.Kind) (*ProfileView, bool)
+func (b *Bundle) Delta(kind collector.Kind) (*ProfileView, bool) // segundo retrato menos o primeiro
+
+func (v *ProfileView) Total(value string) int64
+func (v *ProfileView) TopFlat(value string, n int) []FuncStat
+func (v *ProfileView) TopCum(value string, n int) []FuncStat
+func (v *ProfileView) Match(m Matcher) []StackSample // amostras cuja pilha contém a função
+func (v *ProfileView) ByUserFrame(value string, samples []StackSample) []SiteStat
+
+package detector
+
+type Detector interface {
+	Code() string               // código de PRJ-04 §3, ex.: "cpu.hot_path"
+	Needs() []collector.Kind    // perfis necessários
+	Detect(ctx context.Context, b *analysis.Bundle, t Thresholds) ([]report.Finding, error)
+}
+
+func Register(d Detector)
+func Default() []Detector
+```
+
+### 4.2 Rotas HTTP
+
+Não se aplica.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1 — Leitura.** `profile.ParseData` para cada `Input`. Perfil que não passa em `CheckValid` é erro do passo, não da sessão.
+- **R2 — Origem do quadro.** Para cada função, pelo caminho de importação extraído do nome:
+  1. `runtime` se o pacote é `runtime` ou começa por `runtime/` ou `internal/runtime/`;
+  2. `user` se começa pelo caminho do módulo principal (`debug.ReadBuildInfo().Main.Path`) ou por um prefixo de `WithUserPackages`;
+  3. `stdlib` se o primeiro elemento do caminho não tem ponto (`encoding/json`, `net/http`, `internal/poll`);
+  4. `dependency` no restante.
+  A regra 3 é heurística; pacote `main` sem módulo é tratado como `user`.
+- **R3 — Quadro do usuário.** Em cada amostra, da folha para a raiz, o primeiro quadro `user`. Se não houver, o primeiro que não é `runtime`, com `attribution: nearest` (ADR-0005).
+- **R4 — Inlining.** Um `Location` do pprof pode ter várias `Line`: cada uma vira um `Frame`, com a função inlinada mais perto da folha. A linha reportada é a da `Line`, não a de início da função.
+- **R5 — Caminho de arquivo.** O arquivo é mostrado relativo ao módulo quando o prefixo é reconhecível; caminho absoluto da máquina de build é cortado até o caminho do módulo (PRJ-07 §3).
+- **R6 — Símbolos versionados.** Cada detector declara as funções que procura num catálogo `symbols`, com variantes por versão do Go. O casamento é por nome exato ou por prefixo de pacote, nunca por expressão regular solta. Os catálogos são testados contra perfis gravados de cada versão suportada (PRJ-08 §3). Motivo: PRJ-12 §2 V9.
+- **R7 — Autoexclusão.** Amostras cujo quadro do usuário pertence ao próprio GopherScope, ou que carregam o rótulo de pprof `gopherscope=1`, saem da análise. A sessão roda dentro de `pprof.Do` com esse rótulo.
+- **R8 — Diferença.** `Delta` devolve `b − a` por pilha. Valor negativo é mantido (indica redução) e os detectores de crescimento consideram só os positivos.
+- **R9 — Fusão e ordem.** Problemas com o mesmo código e o mesmo local são fundidos, somando evidências e mantendo a maior severidade e a maior confiança. A lista final é ordenada por severidade, depois por confiança, depois pelo valor da evidência. Problema silenciado por configuração (PRJ-03/FR-028) sai da lista principal e entra em `Report.Suppressed`.
+- **R10 — Determinismo.** Nenhuma iteração sobre `map` influencia a ordem de saída; empates são resolvidos por código e por local (ADR-0004).
+- **R11 — Aquecimento.** Se o processo tem menos tempo de vida que o limiar `warmup` (padrão 60 s), o `Bundle` marca `Warmup: true` e os detectores de regime rebaixam a confiança (PRJ-04 §6 regra 4).
+
+## 6. Estados e erros
+
+Erros tipados: `ErrUnknownKind` (tipo não reconhecido), `ErrNoSymbols` (perfil sem nomes de função; o relatório avisa e não atribui linha).
+
+## 7. Segurança
+
+Rótulos de pprof passam pela máscara de RFC-0012 §5 R5 antes de entrar no `Bundle`.
+
+## 8. Observabilidade
+
+Por perfil: número de amostras, de pilhas distintas e fração de amostras sem quadro do usuário. Fração alta é sinal de configuração de prefixo errada e aparece no relatório.
+
+## 9. Plano de teste
+
+- **T1.** R2 em tabela: `runtime.mallocgc`, `internal/runtime/maps.x`, `encoding/json.Marshal`, `github.com/x/y.F`, `<módulo>/pkg.F`, `main.main`.
+- **T2.** R3: pilha só de runtime; pilha com dependência entre runtime e usuário; pilha sem usuário.
+- **T3.** R4: perfil gravado com função inlinada aponta a linha certa.
+- **T4.** `flat` e `cum` conferem com a saída de `go tool pprof -top` no mesmo arquivo gravado (comparação feita na geração da fixture, não no CI).
+- **T5.** `cum` não duplica em recursão.
+- **T6.** R8: delta de dois retratos sintéticos; valor negativo preservado.
+- **T7.** R10: cem execuções produzem o mesmo JSON, byte a byte.
+- **T8.** R7: a própria sessão não aparece nos resultados.
+
+## 10. Abertos
+
+Nenhum.
+
+### 10.1 Revisões registradas
+
+- **2026-11-23 — rótulos de correlação (ADR-0016).** A análise passa a ler, das amostras de `cpu`, `goroutine` e `goroutineleak`, os rótulos de pprof cujas chaves estão em `WithExemplarLabels` (padrão `trace_id` e `span_id`) e a preencher `Finding.exemplars`. Regras em RFC-0014 §5 R10 a R13; campo em DER-02 §3. Nada muda para amostra sem rótulo. Motivo: correlação entre problema e trace.
+- **2026-11-23 — onde vive o tipo `Kind`.** O tipo `Kind` e as suas constantes são declarados no pacote `report` (`report.Kind`, arquivo `report/kind.go`), e `collector.Kind` é um alias (`type Kind = report.Kind`). As assinaturas deste RFC que usam `collector.Kind` continuam válidas, e `analysis` e `detector` usam `report.Kind`. Motivo: `Detector.Needs()` e `Bundle.View` precisam do tipo, e `detector/**` não pode importar `collector` (PRJ-05 §3 regra 3; ADR-0017 §9); além disso, `analysis` é criado na F0, antes de `collector`. Achado ao escrever os arquivos de `Tarefas/`. `analysis.Input` carrega `Kind report.Kind`, `Name string`, `Data []byte`, `Text []byte`, `TakenAt time.Time`, `Duration time.Duration` e `Skipped string`; quem converte `collector.Raw` em `Input` é o chamador (`gopherscope.Run`).
+- **2026-11-23 — nome dos limiares.** Todo limiar é declarado com o nome `<área>.<nome>`, em que `<nome>` é o da tabela do RFC que o define e `<área>` é a área do código de problema (`cpu`, `mem`, `conc`, `io`, `rt`) ou, para limite que não é de detector, o pacote que o usa (`analysis`, `html`, `report`, `trace`). Exemplos: `cpu.hot_flat_share`, `rt.sched_p99`, `html.max_html_bytes`, `analysis.max_exemplars`. É esse o nome aceito por `WithThresholds`, pelo arquivo de `--thresholds` do CLI e mostrado no apêndice da página. Motivo: as tabelas dos RFCs usam nomes curtos, que colidem entre áreas.

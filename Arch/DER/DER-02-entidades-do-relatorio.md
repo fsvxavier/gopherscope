@@ -1,0 +1,139 @@
+# DER-02 — Entidades do relatório
+
+**Projeto GopherScope** · v0.1 (proposta) · 2026-11-22
+
+Entidades do `Report` e suas relações. Convenções em DER-01. Diagrama em `Arch/Diagramas/er/er-01-report.md`.
+
+## 1. `Report`
+
+O que é e para que serve: a raiz do resultado de uma sessão; é o que a página mostra e o que os exportadores recebem.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `schema_version` | int | versão do esquema (DER-01 §1.7) |
+| `session` | `Session` | metadados da execução (§2) |
+| `summary` | objeto | contagem de problemas por severidade; maior severidade |
+| `findings` | lista de `Finding` | problemas, já ordenados (§3) |
+| `suppressed` | lista de `Finding` | problemas silenciados por configuração, com a justificativa |
+| `profiles` | lista de `ProfileSummary` | um por perfil coletado (§4) |
+| `not_evaluated` | lista | detectores que não rodaram, com o motivo |
+| `warnings` | lista de texto | avisos da sessão (aquecimento, símbolos ausentes, leitura parcial) |
+| `thresholds` | objeto | limiares em vigor (ADR-0013) |
+
+## 2. `Session`
+
+O que é e para que serve: descreve como, quando e onde a coleta foi feita, para o relatório ser reproduzível e comparável.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | texto | identificador (DER-01 §1.6) |
+| `state` | enum | `pending`, `collecting`, `analyzing`, `done`, `failed`, `canceled` (RFC-0002 §6) |
+| `recipe` | texto | nome da receita (PRJ-04 §4) |
+| `trigger` | enum | `manual`, `auto`, `cli` |
+| `actor` | texto | quem iniciou, quando o autorizador informa |
+| `started_at`, `finished_at` | instante | |
+| `service` | texto | nome do serviço (opção ou módulo principal) |
+| `instance` | texto | nome da máquina ou do pod, e PID |
+| `go_version` | texto | versão do Go que construiu o binário |
+| `main_module` | texto | caminho e versão do módulo principal |
+| `gomaxprocs`, `num_cpu` | int | |
+| `uptime_ns` | int | tempo de vida do processo no início da sessão |
+| `warmup` | bool | RFC-0003 §5 R11 |
+| `steps` | lista de `Step` | um por perfil pedido: `kind`, `duration_ns`, `bytes`, `skipped` (motivo) |
+| `rates` | objeto | taxa de `block`, fração de `mutex` e `MemProfileRate` em vigor na janela |
+| `error` | texto | quando `failed` |
+
+## 3. `Finding`
+
+O que é e para que serve: um problema encontrado; a unidade que a pessoa lê, exporta e acompanha.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `code` | texto | código do catálogo (PRJ-04 §3) |
+| `subtype` | texto | refinamento opcional (ex.: `growslice`) |
+| `severity` | enum | PRJ-04 §2 |
+| `confidence` | enum | PRJ-04 §2 |
+| `location` | `Location` | onde está o problema (§4) |
+| `attribution` | enum | `user` ou `nearest` (ADR-0005) |
+| `profile` | texto | perfil de onde veio a evidência principal |
+| `evidence` | lista de `Evidence` | o que disparou a regra |
+| `stack` | lista de `Frame` | pilha representativa, da folha ao quadro do usuário, no máximo 12 quadros |
+| `title`, `why`, `fix` | texto | textos do catálogo no idioma pedido |
+| `runbook` | texto | identificador do guia em `Arch/Runbooks/Backend/` |
+| `compare` | enum | `new`, `worse`, `better`, `resolved`; só em comparação (RFC-0010 §5 R8) |
+| `exemplars` | lista de `Exemplar` | traces que mais contribuíram para o problema; só em perfis que carregam rótulo de pprof (RFC-0014 §5 R10, R11) |
+
+`Evidence`:
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `metric` | texto | o que foi medido (ex.: `flat_share`, `inuse_growth`, `waiters`) |
+| `value`, `unit` | número, texto | valor medido |
+| `threshold` | número | limiar que foi cruzado |
+| `window_ns` | int | janela a que o valor se refere, quando há |
+| `note` | texto | observação (ex.: "linha do Unlock") |
+
+`Exemplar` — o que é e para que serve: o identificador de um trace ou de um span que aparece nas amostras do problema, para a pessoa abrir a requisição no backend de observabilidade (ADR-0016).
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `label` | texto | chave do rótulo de pprof de onde veio (`trace_id` ou `span_id` por padrão) |
+| `value` | texto | o identificador, como está no perfil |
+| `share` | número | fração das amostras do local que carregam esse identificador, de 0 a 1 |
+| `samples` | int | quantidade de amostras do local com esse identificador |
+
+## 4. `Location`, `Frame` e `ProfileSummary`
+
+`Location` — o que é e para que serve: o ponto do código que a pessoa deve abrir.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `function` | texto | nome completo da função |
+| `package` | texto | caminho de importação |
+| `file` | texto | arquivo, relativo ao módulo (RFC-0003 §5 R5) |
+| `line` | int | linha; `0` quando o perfil não traz |
+
+`Frame` — o que é e para que serve: uma posição da pilha, com a origem que permite destacar o código do usuário.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `function`, `file`, `line` | | como em `Location` |
+| `origin` | enum | `user`, `dependency`, `stdlib`, `runtime` (RFC-0003 §5 R2) |
+| `inlined` | bool | veio de inlining |
+
+`ProfileSummary` — o que é e para que serve: o resumo de um perfil para as tabelas de topo e o flame graph.
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `kind` | texto | tipo de perfil (PRJ-04 §1) |
+| `sample_types` | lista | nome e unidade de cada valor |
+| `totals` | objeto | total por valor |
+| `samples`, `stacks` | int | amostras e pilhas distintas |
+| `user_attributed_ratio` | fração | amostras com quadro do usuário (RFC-0003 §8) |
+| `top_flat`, `top_cum` | lista | vinte primeiras funções por valor padrão |
+| `is_delta` | bool | resultado de diferença entre retratos |
+
+## 5. Colunas do CSV de problemas
+
+Uma linha por `Finding`, nesta ordem, com cabeçalho. A ordem e os nomes são contrato (PRJ-03/FR-050).
+
+| Nº | Coluna | Origem |
+|---|---|---|
+| 1 | `session_id` | `session.id` |
+| 2 | `service` | `session.service` |
+| 3 | `finished_at` | `session.finished_at` |
+| 4 | `code` | `finding.code` |
+| 5 | `subtype` | `finding.subtype` |
+| 6 | `severity` | `finding.severity` |
+| 7 | `confidence` | `finding.confidence` |
+| 8 | `function` | `location.function` |
+| 9 | `file` | `location.file` |
+| 10 | `line` | `location.line` |
+| 11 | `attribution` | `finding.attribution` |
+| 12 | `profile` | `finding.profile` |
+| 13 | `metric` | primeira evidência |
+| 14 | `value` | primeira evidência |
+| 15 | `unit` | primeira evidência |
+| 16 | `threshold` | primeira evidência |
+| 17 | `title` | texto no idioma pedido |
+| 18 | `fix` | texto no idioma pedido |
