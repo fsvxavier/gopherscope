@@ -2,7 +2,7 @@
 
 - **Status:** rascunho
 - **Data:** 2026-11-22
-- **Decisões que implementa:** ADR-0001, ADR-0003
+- **Decisões que implementa:** ADR-0001, ADR-0003, ADR-0010, ADR-0017
 - **Origem:** pedido do owner na thread do projeto
 - **Referências:** PRJ-02, PRJ-03, PRJ-06, PRJ-12, RFC-0003, RFC-0011, RFC-0015
 

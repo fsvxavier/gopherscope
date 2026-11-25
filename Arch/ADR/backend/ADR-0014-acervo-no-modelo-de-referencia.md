@@ -6,8 +6,8 @@
 - **Origem:** nenhuma versão anterior (pedido do owner na thread do projeto, 2026-11-22)
 - **Referências:** ADR-0015 · `Arch/README.md` · `AGENTS.md` · `Arch/Plano/README.md` · PRJ-00
 - **Nota de revisão (2026-11-23, formato):** reescrito no padrão dos ADRs de exemplo enviados pelo owner (decisão numerada, estrutura de pastas quando cabe, consequências neutras). A decisão não muda.
-- **Nota de revisão (2026-11-25, nome):** a pedido do owner, o acervo não cita o nome do projeto de origem; o arquivo foi renomeado para `ADR-0014-acervo-no-modelo-de-referencia.md`. A decisão não muda.
 - **Nota de revisão (2026-11-23, tarefas):** a pedido do owner, o Plano passa a trazer um arquivo por tarefa em `Plano/Backend/Tarefas/F<n>/<ID>.md` desde a linha de base, com o validador `check_tarefas.py` (item 4). Antes, esses arquivos seriam escritos quando cada fase abrisse.
+- **Nota de revisão (2026-11-25, nome):** a pedido do owner, o acervo não cita o nome do projeto de origem; o arquivo foi renomeado para `ADR-0014-acervo-no-modelo-de-referencia.md`. A decisão não muda.
 
 ## Contexto
 

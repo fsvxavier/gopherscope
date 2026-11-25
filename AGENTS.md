@@ -137,8 +137,10 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
   skill no momento de implementar (nunca de memória) e segue o que ele manda. Se nenhuma skill se
   aplica, diz isso na entrega. O orquestrador cita no pedido ao subagente a skill esperada quando
   já souber qual é. Na entrega, o agente informa a skill escolhida pelo caminho do `SKILL.md` lido.
-  As skills indicadas pelo owner para este projeto são `brainstorming`, `anti-hallucination` e
-  `engenheiro-senior-golang`.
+  As skills indicadas pelo owner para este projeto são `brainstorming`, `find-skills`,
+  `anti-hallucination` e `engenheiro-senior-golang` (ADR-0015). As três primeiras estão em
+  `.claude/skills/`; `engenheiro-senior-golang` não está no repositório, só no ambiente do
+  Claude Code do owner: o agente a usa se estiver disponível e, se não estiver, registra na entrega.
 - **Skills de pprof como apoio ao desenvolvimento.** O produto lê perfis do pprof; estas skills de
   `.claude/skills/` ajudam a escrever e conferir detectores, programas-cobaia e perfis gravados.
   São apoio de conhecimento: não substituem o RFC do detector (a regra é a do RFC) nem autorizam

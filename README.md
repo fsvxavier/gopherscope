@@ -48,10 +48,10 @@ São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se di
 ## Por onde começar
 
 1. [`Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md`](Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md): o que a ferramenta detecta.
-2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as 14 decisões propostas, que esperam confirmação.
+2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as 19 decisões propostas, que esperam confirmação.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
 4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 52 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 54 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
 
 Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade (v1.0.0).
 
@@ -75,6 +75,7 @@ Regra de autoridade quando dois documentos divergem: `ADR > RFC > DER > Projeto 
 ```bash
 python3 Arch/_tools/check_ids.py Arch
 python3 Arch/Plano/check_order.py Arch/Plano/Backend
+python3 Arch/Plano/check_tarefas.py Arch/Plano/Backend
 ```
 
 Status das tarefas em [`PLANO_STATUS.md`](PLANO_STATUS.md).

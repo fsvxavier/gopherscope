@@ -30,11 +30,13 @@ gopherscope/                         módulo raiz: github.com/fsvxavier/gophersc
 ├── detector/                        interface Detector e registro
 │   ├── cpu/  mem/  conc/  ioint/  rt/   um pacote por área do catálogo
 ├── tracex/                          leitura do execution trace (único importador de x/exp/trace)
-├── report/                          Report, Finding, Evidence (DER-02)
+├── report/                          Report, Finding, Evidence (DER-02); catálogo de texto humanizado (RFC-0015)
 ├── render/html/  render/csv/  render/docx/   só biblioteca padrão
 ├── httpapi/                         http.Handler: página, API JSON, downloads
 ├── cmd/gopherscope/                 CLI
+├── internal/archtest/               teste de arquitetura (regras desta seção)
 ├── internal/testprog/               programas-cobaia com defeito plantado
+├── tools/                           ferramentas de desenvolvimento (coverage, doccheck, record, rbcheck, mutation)
 ├── adapters/                        um módulo Go por framework
 │   ├── gin/  echo/  fiber/  fiberv2/  fasthttp/
 ├── exporters/pdf/                   módulo Go separado (dependência de PDF)

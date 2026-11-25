@@ -103,9 +103,9 @@ Guia novo nasce junto com o detector, na mesma tarefa. Mudança de limiar padrã
 
 ## 10. Pendências do acervo que afetam os guias
 
-- Os exemplos de código ainda não foram compilados em conjunto; a tarefa BE-F2-008 extrai cada bloco e o compila no CI.
+- Os exemplos de código ainda não foram compilados em conjunto; a tarefa BE-F2-008 extrai cada bloco e o compila no CI. O catálogo de textos (BE-F0-009) resume cada guia; mudança no guia que altere o diagnóstico ou a correção atualiza o catálogo na mesma tarefa.
 - Valores padrão de limiar citados nos guias são os propostos nos RFCs e mudam com a calibração da F4.
 
 ## 11. Referências
 
-PRJ-04; PRJ-08 §3; RFC-0004 a RFC-0008; RFC-0010; ADR-0014.
+PRJ-04; PRJ-08 §3, §7; RFC-0004 a RFC-0008; RFC-0010; RFC-0015 (o texto do catálogo resume o "O que é" e o "Como corrigir" de cada guia); ADR-0014.

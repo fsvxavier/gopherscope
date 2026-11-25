@@ -79,7 +79,7 @@ func RenderText(f Finding, lang string) (Text, error)
 func (r *Report) Localize(lang string)
 ```
 
-`Lookup`, `Codes` e `Localize` são os nomes que o Plano já usava; este RFC acrescenta `RenderText` e diz que `Lookup` devolve o **modelo**, não o texto final. `Scope.Run` chama `Report.Localize` com o idioma de `WithLang` (padrão `pt-BR`), gravando `Finding.Title`, `Why` e `Fix` (DER-02 §3). Quem precisa de outro idioma (o OTel, que usa sempre `en-US`, RFC-0014 §5 R7) chama `RenderText` sobre o mesmo `Finding`. Os valores crus continuam em `Finding.Evidence`, com a unidade (DER-01 §3); o texto nunca é a única fonte de um número.
+`Lookup`, `Codes` e `Localize` são os nomes que o Plano já usava; este RFC acrescenta `RenderText` e diz que `Lookup` devolve o **modelo**, não o texto final. `Scope.Run` chama `Report.Localize` com o idioma de `WithLang` (padrão `pt-BR`), gravando `Finding.Title`, `Why` e `Fix` (DER-02 §3). Quem precisa de outro idioma (o OTel, que usa sempre `en-US`, RFC-0014 §5 R7) chama `RenderText` sobre o mesmo `Finding`. Os valores crus continuam em `Finding.Evidence`, com a unidade (DER-01 §1.3); o texto nunca é a única fonte de um número.
 
 ### 4.2 Formato do catálogo
 
@@ -90,7 +90,7 @@ Um arquivo por idioma, `report/catalog/pt-BR.json` e `report/catalog/en-US.json`
 {
   "cpu.hot_path": {
     "title": "Função consome {{pct .Primary.Value}} da CPU",
-    "why": "Durante os {{dur .Window}} de coleta, esta função gastou {{value .Primary}} do tempo de CPU só com o próprio código (o limiar é {{pct .Primary.Threshold}}). Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.",
+    "why": "Durante os {{dur .Window}} de coleta, esta função gastou {{value .Primary}} do tempo de CPU só com o próprio código. Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.",
     "fix": "Procure laços aninhados, buscas lineares e conversões repetidas nesta função; o guia mostra como confirmar com um benchmark."
   }
 }
@@ -99,11 +99,10 @@ Um arquivo por idioma, `report/catalog/pt-BR.json` e `report/catalog/en-US.json`
 
 O exemplo usa só `.Primary` e `.Window`, como manda a regra de independência abaixo.
 
-Dados disponíveis no modelo:
+Dados disponíveis no modelo (de propósito, **sem** `Location`: nome de função, arquivo e linha nunca passam pelo modelo, R2 e §7):
 
 | Nome | Conteúdo |
 |---|---|
-| `.Func`, `.File`, `.Line` | `Finding.Location` |
 | `.Primary` | a primeira `Evidence` do problema, a que disparou a regra (`.Value`, `.Unit`, `.Threshold`, `.Window`, `.Note`) |
 | `.Ev.<metric>` | a `Evidence` de mesmo `metric` (`.Value`, `.Unit`, `.Threshold`, `.Note`) |
 | `.Window` | janela da evidência principal, em nanossegundos |
@@ -112,7 +111,7 @@ Dados disponíveis no modelo:
 
 Funções disponíveis no modelo (R3): `value`, `bytes`, `dur`, `pct`, `count`, `cores`, `rate`.
 
-**Regra de independência do detector.** A entrada de catálogo de um código usa só `.Primary`, `.Window`, `.Confidence`, `.Severity` e `.Nearest`, que existem para todo problema desde BE-F0-003. Assim o catálogo inteiro (os códigos de PRJ-04 §3) nasce em BE-F0-009, antes dos detectores, e todo problema já sai com texto. Um detector de F1 ou F3 que queira citar uma evidência a mais (`.Ev.<metric>`) acrescenta o trecho ao catálogo na própria tarefa, com o dourado de T1 atualizado nos dois idiomas.
+**Regra de independência do detector.** A entrada de catálogo de um código usa só `.Primary`, `.Window`, `.Confidence`, `.Severity` e `.Nearest`, que existem para todo problema desde BE-F0-003. Assim o catálogo inteiro (os códigos de PRJ-04 §3) nasce em BE-F0-009, antes dos detectores, e todo problema já sai com texto. Um detector de F1 ou F3 que queira citar uma evidência a mais (`.Ev.<metric>`) acrescenta o trecho ao catálogo na própria tarefa, declara o `metric` na lista de evidências permitidas do código (`report/catalog/evidence.json`, um objeto `código → [metric]`) e atualiza o dourado de T1 nos dois idiomas. Um teste falha se um modelo citar `.Ev.<metric>` fora dessa lista. Na F0 a lista nasce vazia para todos os códigos. Na F0 o limiar também é formatado por `value`, porque a unidade de cada sinal só é confirmada quando o detector nasce.
 
 ## 5. Algoritmos e regras
 
@@ -122,7 +121,7 @@ Funções disponíveis no modelo (R3): `value`, `bytes`, `dur`, `pct`, `count`, 
 
   | Função | Entrada | pt-BR | en-US | Regra |
   |---|---|---|---|---|
-  | `value` | `Evidence` | conforme `Unit` | conforme `Unit` | escolhe a função pela unidade de DER-01 §3: `bytes` → `bytes`, `nanoseconds` → `dur`, `ratio` → `pct`, `count` → `count` |
+  | `value` | `Evidence` | conforme `Unit` | conforme `Unit` | escolhe a função pela unidade de DER-01 §1.3: `bytes` → `bytes`, `nanoseconds` → `dur`, `ratio` → `pct`, `count` → `count` |
   | `bytes` | `1288490188` | "1,2 GiB" | "1.2 GiB" | unidades IEC (KiB, MiB, GiB); uma casa decimal abaixo de 10, nenhuma acima |
   | `dur` | `350000000` | "350 ms" | "350 ms" | maior unidade em que o valor é ≥ 1 (ns, µs, ms, s, min); mesma regra de casas |
   | `pct` | `0.4213` | "42%" | "42%" | fração de 0 a 1; inteiro a partir de 10%, uma casa abaixo ("3,5%"), "< 0,1%" abaixo disso |
@@ -145,11 +144,11 @@ Funções disponíveis no modelo (R3): `value`, `bytes`, `dur`, `pct`, `count`, 
 - **R7 — Vocabulário.** Termo do pprof só aparece depois da tradução de §3.2, entre parênteses. Nome de função, arquivo, código de problema e chave técnica nunca são traduzidos (RFC-0010 §5 R6). Sem gíria, sem ironia, sem culpar a pessoa ("você errou"); o sujeito da frase é o código.
 - **R8 — Tamanho.** `title` até 80 caracteres depois de preenchido com valores de pior caso; `why` até 3 frases; `fix` até 2 frases. Detalhe além disso vai para o guia.
 - **R9 — Paridade entre idiomas.** As duas entradas de um código usam os mesmos placeholders. Uma tradução nunca omite o número nem a ressalva de confiança da outra.
-- **R10 — Texto de aviso e de sessão.** As mensagens de `Report.warnings`, `not_evaluated` e dos estados de sessão seguem R3, R7 e R9, num bloco `messages` do mesmo catálogo.
+- **R10 — Texto de aviso e de sessão.** As mensagens de `Report.warnings`, `not_evaluated` e dos estados de sessão seguem R3, R7 e R9, num bloco `messages` do mesmo catálogo. As chaves de aviso nascem em BE-F0-009 (as que a análise já emite); as de estado de sessão, na tarefa que cria o estado; T3 cobre `messages` também.
 
 ## 6. Estados e erros
 
-Idioma não suportado cai em `pt-BR`, como em `Lookup`. `RenderText` devolve erro quando o código não está no catálogo ou falta dado para um placeholder. `Localize` não descarta o problema: grava `title` igual ao código, `why` e `fix` vazios, e acrescenta um aviso em `Report.warnings`. O teste T1 impede que isso chegue a uma versão publicada.
+Idioma não suportado cai em `pt-BR` em `Lookup`, `RenderText`, `Localize` e no `?lang=` da rota (entrada de quem lê a página). Já `WithLang` com idioma não suportado é **erro de opção** (RFC-0001 §5 R1), porque é configuração do integrador e deve falhar cedo. A diferença é proposital. `RenderText` devolve erro quando o código não está no catálogo ou falta dado para um placeholder. `Localize` não descarta o problema: grava `title` igual ao código, `why` e `fix` vazios, e acrescenta um aviso em `Report.warnings`. O teste T1 impede que isso chegue a uma versão publicada.
 
 ## 7. Segurança
 

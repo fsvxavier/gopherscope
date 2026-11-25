@@ -12,6 +12,7 @@ erDiagram
   FINDING ||--|{ EVIDENCE : justifica
   FINDING ||--o{ FRAME : pilha
   PROFILE_SUMMARY ||--o{ FUNC_STAT : topo
+  FINDING ||--o{ EXEMPLAR : correlaciona
   REPORT {
     int schema_version
   }
@@ -26,6 +27,16 @@ erDiagram
     string severity
     string confidence
     string attribution
+    string title
+    string why
+    string fix
+    string runbook
+  }
+  EXEMPLAR {
+    string label
+    string value
+    float share
+    int samples
   }
   LOCATION {
     string function

@@ -1,6 +1,6 @@
 # Architecture.md — GopherScope
 
-**Versão:** 0.1 (proposta) · **Data:** 2026-11-22
+**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-11-25 (texto humanizado, mutation testing, documentação do código)
 
 Este documento é o mapa da arquitetura para quem vai construir a biblioteca: o que existe, como as
 partes se ligam e qual ADR ou RFC fixa cada ponto. É uma **síntese** de PRJ-05, dos ADRs e dos
@@ -42,7 +42,7 @@ Detalhe em `Arch/Diagramas/c4/c4-1-contexto.md`.
 
 ## 3. Organização do repositório
 
-A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>` e `exporters/pdf` como módulos separados, `cmd/gopherscope` e `internal/testprog`.
+A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` e `integrations/otel` como módulos separados, `cmd/gopherscope`, `internal/testprog` e `tools/` (ferramentas de desenvolvimento). O catálogo de texto humanizado fica em `report/` (RFC-0015).
 
 ## 4. Pipeline
 
@@ -104,7 +104,7 @@ Três camadas de teste por detector: perfil sintético, perfil gravado e program
 | Forma do produto | ADR-0001 | RFC-0001, RFC-0013 |
 | Módulos e frameworks | ADR-0002, ADR-0017 | RFC-0009, RFC-0001 |
 | OpenTelemetry | ADR-0016 | RFC-0014 |
-| Processo dos agentes | ADR-0014, ADR-0015 | — |
+| Processo dos agentes | ADR-0015 | — |
 | Leitura de perfis | ADR-0003 | RFC-0003 |
 | Detecção | ADR-0004, ADR-0013 | RFC-0004 a RFC-0008 |
 | Função e linha | ADR-0005 | RFC-0003 |
@@ -114,5 +114,6 @@ Três camadas de teste por detector: perfil sintético, perfil gravado e program
 | Texto humanizado dos problemas | ADR-0004, ADR-0005 | RFC-0015 |
 | Qualidade dos testes | ADR-0019 | — |
 | Segurança | ADR-0011 | RFC-0012 |
+| Dependências e infraestrutura | ADR-0017, ADR-0018 | RFC-0001 |
 | Versão do Go | ADR-0012 | RFC-0001 |
 | Acervo | ADR-0014 | — |

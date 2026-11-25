@@ -79,10 +79,11 @@ Os requisitos completos estão em PRJ-03 §3. Por módulo:
 | M1 Coleta | todos os perfis, janela configurável, modo delta, uma sessão por vez, `block` e `mutex` só na janela | PRJ-03/FR-001 a FR-010 |
 | M2 Detectores | 22 problemas, atribuição ao quadro do usuário, limiares configuráveis | PRJ-03/FR-020 a FR-028 |
 | M3 HTTP | um `http.Handler`, adaptadores, sessão assíncrona, prefixo configurável | PRJ-03/FR-030 a FR-034 |
-| M4 Relatório | página autocontida, resumo primeiro, flame graph, dois idiomas, comparação | PRJ-03/FR-040 a FR-046 |
+| M4 Relatório | página autocontida, resumo primeiro, flame graph, dois idiomas, comparação, texto humanizado de cada problema (RFC-0015) | PRJ-03/FR-040 a FR-047 |
 | M5 Exportação | JSON, CSV, DOCX, PDF | PRJ-03/FR-050 a FR-053 |
 | M6 Trace | janela curta, gravador de voo, três detectores | PRJ-03/FR-055 a FR-057 |
 | M7 CLI e operação | análise offline, coleta remota, autorização, limites, auditoria, disparo automático | PRJ-03/FR-060 a FR-073 |
+| M8 OpenTelemetry | módulo separado, só a API do OTel; spans, métricas e logs dos achados; correlação com o trace por rótulos de pprof | PRJ-03/FR-080 a FR-084 |
 
 ## 7. Jornadas de referência
 
@@ -122,7 +123,7 @@ Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
 | F4 Maturidade | API estável | MS-04, v1.0.0 |
 
-52 tarefas, 93 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/roadmap.md` §2, §5.
+54 tarefas, 96 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/roadmap.md` §2, §5.
 
 ## 12. Métricas de sucesso
 

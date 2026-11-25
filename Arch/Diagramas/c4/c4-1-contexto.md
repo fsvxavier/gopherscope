@@ -1,6 +1,6 @@
 # C4 nível 1 — contexto
 
-Mostra o GopherScope dentro do serviço que ele analisa, quem o usa e o que fica fora. Fontes: PRJ-01; PRJ-02 §1; PRJ-05 §1; ADR-0001.
+Mostra o GopherScope dentro do serviço que ele analisa, quem o usa e o que fica fora. Fontes: PRJ-01; PRJ-02 §1; PRJ-05 §1; ADR-0001; ADR-0016; RFC-0014.
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,7 @@ flowchart LR
   CLI["gopherscope CLI<br/>[Binario]<br/>analise offline"]:::system
   FILES["Arquivos .pprof e trace.out<br/>[Arquivos]"]:::ext
   AUTH["Autenticacao do servico<br/>[Sistema existente]"]:::ext
+  OBS["Backend de observabilidade<br/>[Sistema existente, opcional]<br/>via SDK OTel da aplicacao"]:::ext
   DEV -- "abre a pagina (HTTPS)" --> GS
   SRE -- "dispara receita e exporta PDF, DOCX, CSV" --> GS
   TL -- "analisa perfis de producao" --> CLI
@@ -25,4 +26,5 @@ flowchart LR
   APP -- "monta o handler" --> GS
   GS -- "pergunta se pode" --> AUTH
   CLI -- "le" --> FILES
+  GS -. "achados como spans, metricas e logs (integrations/otel)" .-> OBS
 ```

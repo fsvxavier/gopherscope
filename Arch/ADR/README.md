@@ -44,7 +44,7 @@ proposto pode ser editado; ao ser aceito, o status passa a `✅ Aceito` e ele vi
 
 Se o owner for revisar só algumas, estas são as que redefinem escopo: ADR-0001 (biblioteca e não
 serviço), ADR-0004 (regras e não IA), ADR-0010 (como exportar DOCX e PDF), ADR-0011 (fechado por
-padrão), ADR-0012 (Go 1.26 como mínimo) e ADR-0016 (OpenTelemetry opcional, em módulo separado).
+padrão), ADR-0012 (Go 1.26 como mínimo) e ADR-0016 (OpenTelemetry opcional, em módulo separado). Revisados em 2026-11-25 e de efeito sobre o processo: ADR-0015 (verificação do início à entrega) e ADR-0019 (gate de mutação nos detectores).
 
 ## 3. Decisões do projeto de origem que não se aplicam
 

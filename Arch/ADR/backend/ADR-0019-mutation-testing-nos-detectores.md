@@ -36,7 +36,7 @@ O mutador de fronteira de condicional (troca `<` por `<=` e afins) ataca exatame
 - **Positivas:** os testes de detector passam a provar o limiar exato, não só os extremos; regra mal transcrita do RFC aparece antes do usuário.
 - **Negativas / custos:** um job diário a mais no CI; triagem de sobreviventes em cada tarefa de detector.
 - **Neutras:** nenhuma mudança em código de produção nem nas dependências dos módulos.
-- **Impacto em outros documentos:** PRJ-08 §2 ganha a linha do gate. Não há tarefa na fila que ligue o job: depois do aceite, o owner decide se entra como passo de uma tarefa existente de CI ou como tarefa nova em F4, com o arquivo de `Tarefas/` correspondente.
+- **Impacto em outros documentos:** PRJ-08 §2 ganha a linha do gate; o job nasce na BE-F1-016, depois dos detectores de perfil; a convenção C4 de `next_steps/F1.md` passa a exigir a triagem de sobreviventes; o piso de 90% é conferido na BE-F4-008.
 
 ## Reversibilidade e gatilhos de revisão
 

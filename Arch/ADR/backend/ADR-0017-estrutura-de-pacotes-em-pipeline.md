@@ -7,6 +7,8 @@
 - **Referências:** ADR-0001, ADR-0002, ADR-0003, ADR-0007, ADR-0010, ADR-0016 · RFC de fundação do módulo (RFC-0001) · PRJ-05, PRJ-08
 - **Nota de revisão (2026-11-23, wrappers):** por determinação do owner, acrescentado o item 11: driver, cliente ou SDK de infraestrutura só entra por wrapper em `pkg/`. Os demais itens não mudam.
 
+- **Nota de revisão (2026-11-25, árvore):** a árvore ganhou `report/catalog.go`, `report/format.go` e `report/catalog/` (RFC-0015), `tools/` (ferramentas de desenvolvimento, fora do caminho de execução) e `.gremlins.yaml` (ADR-0019). A decisão não muda.
+
 ## Contexto
 
 Agentes executam as tarefas do Plano lendo um documento por vez. Um layout ambíguo gera três custos: cada pacote nasce com uma forma diferente, as regras de dependência (núcleo sem framework, leitor de perfil e leitor de trace isolados) ficam difíceis de impor por máquina sem caminhos previsíveis, e a tarefa não consegue dizer "criar `detector/cpu/hotpath.go`" sem explicação adicional.
@@ -49,6 +51,8 @@ gopherscope/                       # módulo raiz: github.com/fsvxavier/gophersc
 │   └── rt/
 ├── tracex/                        # leitura do execution trace (ADR-0007)
 ├── report/                        # etapa 4: Report, Finding, Evidence, Exporter (DER-02)
+│   ├── catalog.go  format.go      # texto humanizado e formatação por idioma (RFC-0015)
+│   └── catalog/{pt-BR,en-US}.json # catálogo embutido
 ├── render/                        # etapa 5, só biblioteca padrão
 │   ├── html/                      # ADR-0009
 │   ├── csv/                       # ADR-0010
@@ -63,6 +67,8 @@ gopherscope/                       # módulo raiz: github.com/fsvxavier/gophersc
 ├── integrations/otel/             # satélite: API do OpenTelemetry (ADR-0016)
 ├── cmd/gopherscope/               # satélite: CLI (RFC-0013)
 ├── examples/<framework>/          # um exemplo executável por framework
+├── tools/                         # ferramentas de desenvolvimento: coverage, doccheck, record, rbcheck, mutation (fora do caminho de execução)
+├── .gremlins.yaml                 # mutation testing (ADR-0019)
 └── Arch/                          # o acervo (ADR-0014)
 ```
 

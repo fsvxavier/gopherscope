@@ -12,12 +12,13 @@ RFC, vale o RFC e a tarefa é corrigida.
 Arch/Plano/
 ├── README.md                 # este arquivo
 ├── check_order.py            # validador de linearidade (§7)
+├── check_tarefas.py          # arquivo de tarefa por item da fila, consistente (§7, §9)
 ├── extras.md                 # ideias fora da trilha
 └── Backend/
     ├── roadmap.md            # fases, épicos, gates, MARCOS MS-NN, caminho crítico, riscos
     ├── next_steps.md         # índice + esqueleto ordenado de todas as tarefas BE-Fx-NNN
     ├── next_steps/F0.md … F4.md   # blocos completos das tarefas, por fase
-    └── Tarefas/F0 … F4/BE-Fx-NNN.md # roteiro passo a passo por tarefa (§9); criado ao abrir cada fase
+    └── Tarefas/F0 … F4/BE-Fx-NNN.md # roteiro passo a passo por tarefa (§9); um arquivo por tarefa desde a linha de base
 ```
 <!-- check-ids:on -->
 
@@ -59,7 +60,8 @@ Todas as tarefas seguem o modelo de `AGENTS.md` §4, com exatamente estes rótul
 ## 7. Validador
 
 ```bash
-python3 Arch/Plano/check_order.py Arch/Plano/Backend
+python3 Arch/Plano/check_order.py Arch/Plano/Backend     # nenhuma dependência para frente
+python3 Arch/Plano/check_tarefas.py Arch/Plano/Backend   # cada tarefa da fila tem o seu arquivo em Tarefas/, consistente
 ```
 
 <!-- check-ids:off -->

@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (52 tarefas): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (54 tarefas): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -13,12 +13,12 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 
 | Fase | Arquivo de detalhe | Tarefas | Soma (pd) | Saída |
 |---|---|---:|---:|---|
-| F0 Fundação | [`next_steps/F0.md`](next_steps/F0.md) | 8 | 12,5 | base testável, sem coleta |
-| F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 15 | 28 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
+| F0 Fundação | [`next_steps/F0.md`](next_steps/F0.md) | 9 | 14,5 | base testável, sem coleta |
+| F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 16 | 29 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
 | F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 10 | 18 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
 | F4 Maturidade e v1.0 | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | **v1.0.0** |
-| **Total** | | **52** | **93** | |
+| **Total** | | **54** | **96** | |
 
 Colunas do esqueleto:
 
@@ -39,12 +39,13 @@ Colunas do esqueleto:
 | BE-F0-006 | Implementar o `Bundle`, a diferença entre retratos e a marca de aquecimento | BE-F0-005 | — | RFC-0003 §3, §5 R8, R11, §9 T6; RFC-0002 §5 R5 | 1 |
 | BE-F0-007 | Implementar o contrato de detector, limiares, catálogo de símbolos, fusão e ordenação | BE-F0-006 | — | ADR-0004; ADR-0013; RFC-0003 §4.1, §5 R6, R9, R10, §9 T7 | 1,5 |
 | BE-F0-008 | Criar o banco de ensaio: programas-cobaia, marcação de linha esperada e gravação de perfis | BE-F0-007 | — | PRJ-08 §3, §6; RFC-0003 §5 R6 | 2 |
+| BE-F0-009 | Implementar o catálogo de textos humanizados e a formatação de números por idioma | BE-F0-008 | — | ADR-0004; RFC-0015 §3, §4, §5, §6, §9; DER-01 §1.3; DER-02 §3; PRJ-04 §2, §3; PRJ-10 | 2 |
 
 ## F1 — Coleta e detectores
 
 | ID | Título | Depende de | Marco | Referências | pd |
 |---|---|---|---|---|---:|
-| BE-F1-001 | Implementar a coleta de retratos (`heap`, `allocs`, `goroutine`, `goroutineleak`, `threadcreate`) | BE-F0-008 | — | RFC-0002 §3, §4.1, §5 R2, R3, §9 T1, T6; ADR-0008; PRJ-12 §2 V3, V4 | 1,5 |
+| BE-F1-001 | Implementar a coleta de retratos (`heap`, `allocs`, `goroutine`, `goroutineleak`, `threadcreate`) | BE-F0-009 | — | RFC-0002 §3, §4.1, §5 R2, R3, §9 T1, T6; ADR-0008; PRJ-12 §2 V3, V4 | 1,5 |
 | BE-F1-002 | Implementar a coleta de CPU por janela, a sessão única e o cancelamento | BE-F1-001 | — | RFC-0002 §5 R1, R8, §6, §9 T4, T5, T7; ADR-0006; PRJ-12 §2 V1 | 1,5 |
 | BE-F1-003 | Implementar a coleta de `block` e `mutex` com restauração das taxas | BE-F1-002 | — | RFC-0002 §5 R4, §9 T2, T3, §10; ADR-0006; PRJ-12 §2 V5 | 1,5 |
 | BE-F1-004 | Implementar as receitas nomeadas, o par de retratos e a ordem dos passos | BE-F1-003 | — | RFC-0002 §4.1, §5 R5, R6, R7, §9 T8; PRJ-04 §4 | 1 |
@@ -58,20 +59,21 @@ Colunas do esqueleto:
 | BE-F1-012 | Implementar os detectores `conc.deadlock` e `conc.thread_creation` | BE-F1-011 | — | RFC-0006 §5 R3, R6, §9 T4; PRJ-04 §3.3 | 2 |
 | BE-F1-013 | Implementar os detectores `conc.mutex_contention` e `conc.channel_block` | BE-F1-012 | — | RFC-0006 §5 R4, R5, §9 T5, T6; PRJ-04 §3.3; PRJ-12 §2 V5, V15 | 2 |
 | BE-F1-014 | Implementar os detectores de I/O e integração | BE-F1-013 | — | RFC-0007 §3, §5 R1, R2, R3, §9 T1, T2, T3, T4, T5, §10; PRJ-04 §3.4; PRJ-12 §2 V9 | 2,5 |
-| BE-F1-015 | Implementar a API de topo (`New`, `Run`, `Analyze`), as opções e a autoexclusão | BE-F1-014 | MS-01 | RFC-0001 §4.1, §5, §9 T1, T2, T3; RFC-0003 §5 R7, §9 T8; PRJ-03 §4 | 2 |
+| BE-F1-015 | Implementar a API de topo (`New`, `Run`, `Analyze`), as opções e a autoexclusão | BE-F1-014 | MS-01 | RFC-0001 §4.1, §5, §9 T1, T2, T3; RFC-0003 §5 R7, §9 T8; PRJ-03 §4; RFC-0015 §4.1 | 2 |
+| BE-F1-016 | Ligar o mutation testing diário com gate nos detectores | BE-F1-015 | — | ADR-0019; PRJ-08 §2, §3; RFC-0004 §5; RFC-0005 §5; RFC-0006 §5; RFC-0007 §5 | 1 |
 
 ## F2 — HTTP e relatório
 
 | ID | Título | Depende de | Marco | Referências | pd |
 |---|---|---|---|---|---:|
-| BE-F2-001 | Implementar o armazenamento de sessões e a sessão assíncrona | BE-F1-015 | — | RFC-0009 §3, §5 R2; RFC-0012 §5 R6, §9 T6; DER-02 §2 | 1,5 |
+| BE-F2-001 | Implementar o armazenamento de sessões e a sessão assíncrona | BE-F1-016 | — | RFC-0009 §3, §5 R2; RFC-0012 §5 R6, §9 T6; DER-02 §2 | 1,5 |
 | BE-F2-002 | Implementar as rotas HTTP, os erros, os cabeçalhos e a verificação de origem | BE-F2-001 | — | RFC-0009 §4.2, §5 R1, R4, R6, R7, §6, §9 T1, T2, T3, T5; PRJ-03 §3.3 | 2 |
 | BE-F2-003 | Implementar a autorização, os limites, a máscara de rótulos, a recuperação de pânico e o log de auditoria | BE-F2-002 | — | ADR-0011; RFC-0012 §4.1, §5 R1, R2, R3, R4, R5, R7, R9, §8, §9 T1, T2, T3, T4, T5, T7; PRJ-07 | 2 |
-| BE-F2-004 | Implementar a página HTML: cabeçalho, resumo, cartões de problema e idiomas | BE-F2-003 | — | ADR-0009; RFC-0010 §3, §4.1, §5 R1, R2, R3, R6, §9 T1, T2, T3, T5; PRJ-02 §3 | 2,5 |
+| BE-F2-004 | Implementar a página HTML: cabeçalho, resumo, cartões de problema e idiomas | BE-F2-003 | — | ADR-0009; RFC-0010 §3, §4.1, §5 R1, R2, R3, R6, §9 T1, T2, T3, T5; RFC-0015 §3.1, §5 R2, R3; PRJ-02 §3 | 2,5 |
 | BE-F2-005 | Completar a página: tabelas de topo, limites, apêndice, página inicial e impressão | BE-F2-004 | — | RFC-0010 §3, §5 R5, R7, R9, §6; PRJ-04 §5; PRJ-03 §3.4 | 2 |
 | BE-F2-006 | Implementar o tratamento de prefixo e montar em `net/http` e chi | BE-F2-005 | — | RFC-0009 §4.1, §5 R3, §9 T4; PRJ-06 §2, §3 | 1,5 |
 | BE-F2-007 | Implementar os adaptadores de gin e de echo | BE-F2-006 | — | ADR-0002; RFC-0009 §4.1, §5 R5, §9 T6, T7, §10; PRJ-06 §2, §3, §4; PRJ-12 §2 V10 | 1,5 |
-| BE-F2-008 | Ligar o catálogo de textos aos guias de diagnóstico e compilar os exemplos dos guias | BE-F2-007 | — | PRJ-04 §3; DER-02 §3; RFC-0010 §3 | 1,5 |
+| BE-F2-008 | Ligar o catálogo de textos aos guias de diagnóstico e compilar os exemplos dos guias | BE-F2-007 | — | PRJ-04 §3; DER-02 §3; RFC-0010 §3; RFC-0015 §4.1, §9; PRJ-10 | 1,5 |
 | BE-F2-009 | Implementar os adaptadores de fiber v3, fiber v2 e fasthttp | BE-F2-008 | — | ADR-0002; RFC-0009 §4.1, §5 R5, §9 T6, T7; PRJ-06 §2, §3; PRJ-12 §2 V10 | 2 |
 | BE-F2-010 | Publicar a v0.2.0 com documentação de uso e teste ponta a ponta por framework | BE-F2-009 | MS-02 | PRJ-03 §4; PRJ-06; PRJ-07 §2; RFC-0009 §9 T7 | 1,5 |
 
@@ -80,15 +82,15 @@ Colunas do esqueleto:
 | ID | Título | Depende de | Marco | Referências | pd |
 |---|---|---|---|---|---:|
 | BE-F3-001 | Implementar o exportador CSV | BE-F2-010 | — | ADR-0010; RFC-0011 §4.1, §5 R2, R3, R7, R8, §9 T1, T2, T6; DER-02 §5; PRJ-07 §4 | 1 |
-| BE-F3-002 | Implementar o exportador DOCX | BE-F3-001 | — | ADR-0010; RFC-0011 §3, §5 R4, R6, R7, §9 T3, T4, T6, T7; PRJ-12 §3.5, §4 | 2,5 |
-| BE-F3-003 | Implementar o exportador PDF em módulo separado | BE-F3-002 | — | ADR-0010; RFC-0011 §3, §5 R5, R6, §9 T5, T6, T7, §10; PRJ-12 §3.5, §4; PRJ-11 | 2,5 |
+| BE-F3-002 | Implementar o exportador DOCX | BE-F3-001 | — | ADR-0010; RFC-0011 §3, §5 R4, R6, R7, §9 T3, T4, T6, T7; RFC-0015 §3.1; PRJ-12 §3.5, §4 | 2,5 |
+| BE-F3-003 | Implementar o exportador PDF em módulo separado | BE-F3-002 | — | ADR-0010; RFC-0011 §3, §5 R5, R6, §9 T5, T6, T7, §10; RFC-0015 §3.1; PRJ-12 §3.5, §4; PRJ-11 | 2,5 |
 | BE-F3-004 | Implementar o flame graph em SVG | BE-F3-003 | — | RFC-0010 §5 R4, R9, §7, §9 T3, T4; ADR-0009 | 2 |
 | BE-F3-005 | Implementar o resumo de trace em `tracex` | BE-F3-004 | — | ADR-0007; RFC-0008 §3, §4.1, §5 R4, R5, §9 T1, T2, T7, §10; PRJ-12 §2 V7; PRJ-11 | 3 |
 | BE-F3-006 | Implementar a coleta de trace por janela e o gravador de voo | BE-F3-005 | — | ADR-0007; RFC-0008 §3, §5 R6, §6, §9 T6; RFC-0002 §4.1; PRJ-12 §2 V6 | 1,5 |
 | BE-F3-007 | Implementar os detectores `rt.gc_latency`, `rt.sched_latency` e `conc.low_parallelism` | BE-F3-006 | — | RFC-0008 §5 R1, R2, R3, §9 T3, T4, T5; PRJ-04 §3.3, §3.5 | 2,5 |
-| BE-F3-008 | Implementar o CLI `gopherscope analyze` | BE-F3-007 | — | ADR-0001; RFC-0013 §3, §4, §5 R1, R2, R5, §9 T1, T2, T3, T4, T6 | 2 |
+| BE-F3-008 | Implementar o CLI `gopherscope analyze` | BE-F3-007 | — | ADR-0001; RFC-0013 §3, §4, §5 R1, R2, R5, §9 T1, T2, T3, T4, T6; RFC-0015 §3.1 | 2 |
 | BE-F3-009 | Publicar eventos de sessão pelo observador e ler rótulos de correlação nos perfis | BE-F3-008 | — | ADR-0016; RFC-0014 §4.1, §5 R1, R2, R10, R11, R12, R13, §9 T4, T6; RFC-0012 §8, §10.1; RFC-0003 §10.1; DER-02 §3 | 1,5 |
-| BE-F3-010 | Implementar o módulo `integrations/otel` com spans, métricas, logs e rótulos de trace | BE-F3-009 | — | ADR-0016; ADR-0002; ADR-0017; RFC-0014 §3, §4.1, §5 R3, R4, R5, R6, R7, R8, R9, §7, §9 T1, T2, T3, T5, T6, T7, T8, T9, T10; PRJ-12 §2 V16, V18, V20 | 2 |
+| BE-F3-010 | Implementar o módulo `integrations/otel` com spans, métricas, logs e rótulos de trace | BE-F3-009 | — | ADR-0016; ADR-0002; ADR-0017; RFC-0014 §3, §4.1, §5 R3, R4, R5, R6, R7, R8, R9, §7, §9 T1, T2, T3, T5, T6, T7, T8, T9, T10; PRJ-12 §2 V16, V18, V20; RFC-0015 §4.1 | 2 |
 | BE-F3-011 | Publicar a v0.3.0 com exportação em todos os formatos pela página | BE-F3-010 | MS-03 | PRJ-03 §4; RFC-0009 §4.2; RFC-0011 §9 T6 | 1 |
 
 ## F4 — Maturidade e v1.0
@@ -102,4 +104,4 @@ Colunas do esqueleto:
 | BE-F4-005 | Medir o custo de coleta e de análise e preencher a tabela de custo | BE-F4-004 | — | PRJ-09 §2, §3; PRJ-08 §5; PRJ-12 §4; PRJ-11 | 2 |
 | BE-F4-006 | Calibrar os limiares padrão | BE-F4-005 | — | ADR-0013; RFC-0004 §5; RFC-0005 §5; RFC-0006 §5; RFC-0007 §5; RFC-0008 §5; PRJ-11 | 2 |
 | BE-F4-007 | Fechar a matriz de versões do Go e o catálogo de símbolos | BE-F4-006 | — | ADR-0012; RFC-0003 §5 R6; PRJ-08 §3; PRJ-11; PRJ-12 §2 V9 | 1,5 |
-| BE-F4-008 | Publicar a v1.0.0 | BE-F4-007 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2 | 1 |
+| BE-F4-008 | Publicar a v1.0.0 | BE-F4-007 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 | 1 |

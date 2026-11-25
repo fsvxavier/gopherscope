@@ -20,7 +20,7 @@
 |---|---|---|
 | PRJ-01 | Visão e posicionamento | O problema (pprof mostra dados, não diagnósticos), a tese, o público, o que a ferramenta não é e a métrica de sucesso. |
 | PRJ-02 | Personas e jornadas | Quem usa (dev de serviço, SRE de plantão, tech lead) e as seis jornadas de referência J1..J6. |
-| PRJ-03 | Especificação funcional | Módulos M1..M7 e requisitos `PRJ-03/FR-NNN`, cada um com fase e fonte. |
+| PRJ-03 | Especificação funcional | Módulos M1..M8 e requisitos `PRJ-03/FR-NNN`, cada um com fase e fonte. |
 | PRJ-04 | Domínio: catálogo de problemas | A fonte dos **nomes canônicos**: os 22 problemas `PRJ-04/P-*`, o perfil que revela cada um, o sinal de detecção, a confiança e o mapa sintoma → perfil. |
 | PRJ-05 | Arquitetura | Biblioteca Go embutível com núcleo sem framework, pipeline coleta → normalização → detectores → relatório → exportação. |
 | PRJ-06 | Integrações com frameworks HTTP | `net/http`, chi, gin, echo, fiber, fasthttp e outros; o que foi verificado em cada um. |

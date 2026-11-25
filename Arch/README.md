@@ -57,8 +57,8 @@ gopherscope/
     ├── DER/           DER-01, DER-02
     ├── Diagramas/     README.md, c4/, sequencia/, estados/, er/
     ├── Concorrentes/  CMP-01..07, 00_MATRIZ.md, 99_IMPLICACOES.md
-    ├── Plano/         README.md, check_order.py, extras.md,
-    │                  Backend/{roadmap.md, next_steps.md, next_steps/F0..F4.md}
+    ├── Plano/         README.md, check_order.py, check_tarefas.py, extras.md,
+    │                  Backend/{roadmap.md, next_steps.md, next_steps/F0..F4.md, Tarefas/F0..F4/}
     └── Runbooks/      README.md (índice e modelo), Backend/<slug>.md
 ```
 <!-- check-ids:on -->

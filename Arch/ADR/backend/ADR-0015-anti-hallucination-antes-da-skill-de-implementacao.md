@@ -23,6 +23,14 @@ Neste projeto o risco é maior que a média: o produto depende de assinaturas ex
 6. **Conferir antes de afirmar, não só antes de codar.** Conteúdo de arquivo e estrutura do repositório são conferidos lendo o arquivo; comportamento do código, lendo e rastreando ou executando; versões, números e fatos externos, na fonte oficial ou por busca, com a fonte citada em PRJ-12. O que não pôde ser conferido sai marcado `[não verificado: <o quê>]`, nunca como fato.
 7. **Texto do relatório também.** Todo número ou afirmação nos guias de `Arch/Runbooks/Backend/` e no catálogo de textos (RFC-0015) sobre o comportamento do runtime do Go tem fonte em PRJ-12 ou vem marcado `[não verificado]`.
 
+## Alternativas consideradas
+
+| Alternativa | Por que não |
+|---|---|
+| Exigir a skill só antes da escolha da skill de implementação (primeira versão deste ADR) | Cobre um único momento; código, fatos e descrições do repositório continuam sujeitos a erro de memória. |
+| Deixar a conferência a critério do agente | O agente não sabe de antemão onde vai errar; a regra sem exceção elimina a decisão de "quando conferir". |
+| Conferir só na revisão | O erro já foi escrito e às vezes já orientou outras decisões; corrigir na revisão custa mais que conferir antes. |
+
 ## Consequências
 
 - **Positivas:** a escolha de skill e de API passa a ter evidência (caminho lido, saída de `go doc`) em toda entrega.

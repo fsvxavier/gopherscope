@@ -21,13 +21,13 @@ declarados na tabela de §5.
 
 | Fase | Objetivo | Tarefas | pd | Saída |
 |---|---|---|---:|---|
-| F0 Fundação | repositório, CI, modelo do relatório, leitor de perfis, atribuição ao quadro do usuário, contrato de detector, banco de ensaio | BE-F0-001 … BE-F0-008 | 12,5 | base testável |
-| F1 Coleta e detectores | coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo | BE-F1-001 … BE-F1-015 | 28 | **v0.1.0** |
+| F0 Fundação | repositório, CI, modelo do relatório, leitor de perfis, atribuição ao quadro do usuário, contrato de detector, banco de ensaio, catálogo de textos humanizados | BE-F0-001 … BE-F0-009 | 14,5 | base testável |
+| F1 Coleta e detectores | coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo, mutation testing | BE-F1-001 … BE-F1-016 | 29 | **v0.1.0** |
 | F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em dois idiomas, adaptadores de gin, echo, fiber e fasthttp | BE-F2-001 … BE-F2-010 | 18 | **v0.2.0** |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise, integração com OpenTelemetry | BE-F3-001 … BE-F3-011 | 21,5 | **v0.3.0** |
 | F4 Maturidade e v1.0 | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões | BE-F4-001 … BE-F4-008 | 13 | **v1.0.0** |
 
-Total: 52 tarefas, 93 pessoas-dia. As estimativas não têm histórico de execução por trás.
+Total: 54 tarefas, 96 pessoas-dia. As estimativas não têm histórico de execução por trás.
 
 ## 3. Épicos por fase
 
@@ -36,11 +36,13 @@ Total: 52 tarefas, 93 pessoas-dia. As estimativas não têm histórico de execu�
 | E0.1 Repositório e CI | F0 | BE-F0-001, BE-F0-002 | RFC-0001 |
 | E0.2 Modelo e análise | F0 | BE-F0-003 … BE-F0-007 | RFC-0003, RFC-0011 |
 | E0.3 Banco de ensaio | F0 | BE-F0-008 | RFC-0003 |
+| E0.4 Texto humanizado | F0 | BE-F0-009 | RFC-0015 |
 | E1.1 Coletor | F1 | BE-F1-001 … BE-F1-004 | RFC-0002 |
 | E1.2 Detectores de CPU | F1 | BE-F1-005 … BE-F1-007 | RFC-0004 |
 | E1.3 Detectores de memória | F1 | BE-F1-008, BE-F1-009 | RFC-0005 |
 | E1.4 Detectores de concorrência | F1 | BE-F1-010 … BE-F1-013 | RFC-0006 |
 | E1.5 Detectores de I/O e API de topo | F1 | BE-F1-014, BE-F1-015 | RFC-0007, RFC-0001 |
+| E1.6 Mutation testing | F1 | BE-F1-016 | ADR-0019 |
 | E2.1 HTTP e segurança | F2 | BE-F2-001 … BE-F2-003 | RFC-0009, RFC-0012 |
 | E2.2 Página HTML | F2 | BE-F2-004, BE-F2-005, BE-F2-008 | RFC-0010 |
 | E2.3 Frameworks | F2 | BE-F2-006, BE-F2-007, BE-F2-009, BE-F2-010 | RFC-0009 |
@@ -55,8 +57,8 @@ Total: 52 tarefas, 93 pessoas-dia. As estimativas não têm histórico de execu�
 
 | Fase | Gate (todos executáveis) |
 |---|---|
-| F0 | gates de PRJ-08 §2 verdes; `TopFlat` e `TopCum` conferem com o pprof no perfil gravado; `make record` gera perfis nas duas versões do Go |
-| F1 | todo problema de PRJ-04 §3.1 a §3.4 tem cobaia que dispara e versão corrigida que não dispara; cobertura ≥ 98%; taxas do runtime restauradas em todos os caminhos |
+| F0 | gates de PRJ-08 §2 verdes; `TopFlat` e `TopCum` conferem com o pprof no perfil gravado; `make record` gera perfis nas duas versões do Go; os 22 códigos têm texto nos dois idiomas (RFC-0015 §9) |
+| F1 | os 19 problemas de perfil de PRJ-04 §3.1 a §3.4 (todos menos `conc.low_parallelism`, que é de trace, F3) têm cobaia que dispara e versão corrigida que não dispara, e saem com texto humanizado; cobertura ≥ 98%; mutation testing ≥ 80% em `detector/**` (ADR-0019), conferido na BE-F1-016, depois da tag v0.1.0; taxas do runtime restauradas em todos os caminhos |
 | F2 | teste ponta a ponta verde nos sete frameworks; sem autorizador, toda rota devolve 403; página sem URL externa |
 | F3 | os quatro formatos baixados por HTTP e validados; DOCX aberto nos três leitores (registro manual); módulo raiz sem dependência de PDF nem de OpenTelemetry; telemetria conferida contra o catálogo de RFC-0014 §3 |
 | F4 | nenhum "a medir" em PRJ-09 §2; serviço de referência sem problema `high`; suíte verde em todas as versões suportadas do Go |
