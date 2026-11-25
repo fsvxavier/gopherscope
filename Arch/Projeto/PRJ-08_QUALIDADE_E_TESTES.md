@@ -73,6 +73,6 @@ Numa biblioteca, o godoc é a documentação do produto: é o que a pessoa lê e
 
 **API HTTP.** As rotas e o JSON de `httpapi` são contrato de RFC-0009 §4.2 e DER-02; não há gerador de OpenAPI no módulo raiz, porque traria dependência proibida (PRJ-05 §3). Mudança de rota ou de campo entra por revisão registrada em RFC-0009 §10.1 ou DER-02.
 
-**Idioma.** O idioma dos comentários godoc e dos cabeçalhos de arquivo é decidido pelo owner antes de BE-F0-001 e não muda no meio do projeto. Recomendação: inglês, porque a biblioteca é pública e é lida no pkg.go.dev; documentos do acervo e interação continuam em pt-BR.
+**Idioma.** O idioma dos comentários godoc, dos cabeçalhos de arquivo e dos `README.md` de pacote é **perguntado ao owner** pelo agente antes de BE-F0-001 (`AGENTS.md` §0), registrado no `README.md` da raiz, e não muda no meio do projeto. Na pergunta, o agente lembra que a biblioteca é pública e lida no pkg.go.dev, o que pesa a favor do inglês; documentos do acervo e interação continuam em pt-BR.
 
 **Verificação.** Lint de comentários do `golangci-lint` ligado em BE-F0-002 (o nome exato dos linters é conferido na tarefa `[não verificado: linters de documentação disponíveis na versão fixada]`); um script do CI confere que todo `.go` começa por comentário; a revisão confere o item 4.

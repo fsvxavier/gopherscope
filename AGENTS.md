@@ -23,6 +23,11 @@ BE-F0-001 depois de o owner aceitar os ADRs, em especial ADR-0001, ADR-0004, ADR
 ADR-0012 (`Arch/ADR/README.md` §2). ADR recusado ou alterado muda RFCs e tarefas; o acervo é
 corrigido antes do código.
 
+**Idioma da documentação do código:** antes da BE-F0-001, o agente **pergunta** ao owner em que
+idioma ficam os comentários godoc, os cabeçalhos de arquivo e os `README.md` de pacote (inglês ou
+pt-BR) e registra a resposta no `README.md` da raiz. Sem resposta, a BE-F0-001 não começa: o
+`doc.go` de cada pacote já nasce nessa tarefa (§7, PRJ-08 §7).
+
 ## 1. Como pegar a próxima tarefa
 
 1. A fila é `Arch/Plano/Backend/next_steps.md` (ou `next_steps/<fase>.md`, em ordem de fase), lida de cima para baixo.
@@ -45,7 +50,7 @@ Uma tarefa só está concluída quando **todos** valem:
 - Nenhuma dependência para frente foi introduzida, nem em `Depende de:`, nem implícita (consumir pacote, tipo ou rota que só nasce em tarefa posterior).
 - Só os arquivos listados em `Arquivos:` foram criados ou alterados, ou a diferença está justificada na entrega.
 - Todo identificador exportado, pacote e arquivo criado ou alterado está documentado conforme §7 (PRJ-08 §7).
-- A revisão foi feita conforme §5 (skill de revisão, relatório em `review/PR-<número>/` e comentário no PR), e o veredito da última rodada é "aprovado" ou "aprovado com ressalvas", com as ressalvas tratadas ou registradas.
+- A revisão foi feita conforme §5 (skill `/pr-review`, relatório em `docs/pr-review/` e comentário no PR), e o veredito da última rodada é "aprovado" ou "aprovado com ressalvas", com as ressalvas tratadas ou registradas.
 - A entrega cita o ID da tarefa e os IDs de ADR, RFC e DER que fundamentam cada decisão, traz os campos de registro do ADR-0015 (skill de verificação invocada, skill de implementação com o caminho, o que ficou sem conferência), e a linha foi acrescentada em `PLANO_STATUS.md`.
 
 ## 3. Proibições
@@ -109,7 +114,22 @@ Notas de leitura do modelo:
 O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras obrigatórias:
 
 - **No máximo 3 subagentes em paralelo.** Um quarto só começa quando um dos três termina.
-- **Nunca use worktree.** Todo subagente trabalha no mesmo checkout. Por isso, dois subagentes em paralelo nunca editam o mesmo arquivo: o orquestrador divide o trabalho por arquivo antes de disparar.
+- **Sempre pergunte como será a execução.** Antes de disparar subagentes, o orquestrador pergunta
+  ao owner se a execução será **com worktree** ou **sem worktree**, e só começa depois da resposta.
+  A pergunta vai com uma análise de ganho de tempo para o trabalho em questão:
+  - quantas frentes são de fato independentes e podem rodar em paralelo;
+  - se essas frentes tocam os mesmos arquivos (com worktree, isso vira conflito de merge no fim;
+    sem worktree, impede o paralelismo);
+  - o custo que o worktree acrescenta: criar as cópias, repetir a preparação do ambiente em cada
+    uma (módulos satélites, `make record`) e integrar as branches ao final;
+  - a recomendação do orquestrador, dizendo se espera ganho de tempo ou não, e por quê.
+
+  A pergunta se repete a cada nova rodada de execução, porque a resposta depende do trabalho.
+  - **Sem worktree:** todo subagente trabalha no mesmo checkout. Dois subagentes em paralelo nunca
+    editam o mesmo arquivo; o orquestrador divide o trabalho por arquivo antes de disparar.
+  - **Com worktree:** cada subagente trabalha num worktree e numa branch próprios. O orquestrador
+    integra as branches na ordem da fila, resolve os conflitos e roda testes, lint e validadores
+    do acervo sobre o resultado integrado antes de marcar qualquer tarefa como concluída.
 - **Skill antes de agir (ADR-0015).** Todo agente e subagente invoca a skill `/anti-hallucination`
   no início de qualquer trabalho, antes de qualquer outra ação, e a mantém até a entrega: confere na
   fonte o que afirma ou usa e declara o que não conseguiu conferir. Só então procura a skill necessária em
@@ -119,6 +139,26 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
   já souber qual é. Na entrega, o agente informa a skill escolhida pelo caminho do `SKILL.md` lido.
   As skills indicadas pelo owner para este projeto são `brainstorming`, `anti-hallucination` e
   `engenheiro-senior-golang`.
+- **Skills de pprof como apoio ao desenvolvimento.** O produto lê perfis do pprof; estas skills de
+  `.claude/skills/` ajudam a escrever e conferir detectores, programas-cobaia e perfis gravados.
+  São apoio de conhecimento: não substituem o RFC do detector (a regra é a do RFC) nem autorizam
+  `go tool pprof` no caminho de execução da biblioteca (ADR-0003). Leia o `SKILL.md` antes de usar
+  (ADR-0015).
+
+  | Skill | Quando usar |
+  |---|---|
+  | `go-pprof-profiling` | tipos de perfil, `flat` e `cum`, `-base`, `sample_index`: conferir a semântica que um detector assume (RFC-0003 a RFC-0007) |
+  | `golang-profile-cpu` | ler o perfil de CPU de um programa-cobaia e confirmar que a função plantada aparece (detectores `cpu.*`) |
+  | `golang-profile-heap` | idem para `heap` e `allocs` (detectores `mem.*`) |
+  | `golang-profile-goroutine` | idem para `goroutine` e o dump `debug=2` (detectores `conc.*`, analisador do dump) |
+  | `golang-pprof-collect` | colher perfis de um processo em execução para gravar fixtures e comparar com `make record` |
+  | `go-benchmark-pprof` | benchmarks e custo da análise e da coleta (PRJ-09, BE-F4-005) |
+  | `go-performance-evidence` | qualquer afirmação de desempenho em código, guia ou texto do catálogo: medir antes de afirmar |
+  | `go-race-debugging`, `go-concurrency-safety`, `go-concurrency-patterns`, `go-context-lifecycle` | sessão única, cancelamento, coleta por janela e programas-cobaia de concorrência (RFC-0002, RFC-0006) |
+  | `golang-observability-opentelemetry` | módulo `integrations/otel` (ADR-0016, RFC-0014) |
+
+  O orquestrador cita a skill de pprof esperada no pedido de toda tarefa de detector, de
+  programa-cobaia e de perfil gravado; o subagente a confirma na pasta.
 - **Modelo por tipo de trabalho.** O projeto define qual modelo faz cada papel:
 
   | Papel | Funções que o agente assume | Trabalho | Modelo |
@@ -139,24 +179,25 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
   1. O Opus direciona a tarefa: define o subagente e a skill. Se uma decisão da tarefa parecer
      errada, ele a questiona antes da implementação e devolve a análise ao orquestrador.
   2. Um subagente Haiku implementa os passos de `Arch/Plano/Backend/Tarefas/F<n>/<ID>.md`.
-  3. Um subagente Sonnet revisa o diff contra o `Foco de revisão` com a skill de revisão, grava o
+  3. Um subagente Sonnet revisa o diff contra o `Foco de revisão` com a skill `/pr-review`, que grava o
      relatório e o publica no PR (abaixo), completa os testes unitários que faltarem, escreve e
      roda os testes E2E pedidos e faz o QA contra os `Critérios de aceite`.
 
   O Opus também entra quando a tarefa esbarra em furo do acervo, conflito entre documentos ou
   pesquisa (fato externo, assinatura de biblioteca).
-- **Revisão com relatório em `review/` e comentário no PR.** Toda revisão de código usa a skill
-  `code-review` (`.claude/skills/code-review/SKILL.md`), confirmada na pasta (ADR-0015). Cada
-  revisão produz um relatório guardado no repositório e publicado no PR:
-  - **Onde fica:** `review/PR-<número>/`, na raiz, com o número do PR em quatro dígitos (`review/PR-0042/`).
-  - **Um arquivo por revisão:** `review/PR-<número>/<origem>-<NN>.md`, em que `<origem>` é o
-    subagente ou a branch revisada e `<NN>` a rodada (`01`, `02`…).
-  - **O que traz:** o que foi revisado (PR, branch, commit, tarefa), os achados com arquivo e
+- **Revisão com a skill `/pr-review` e comentário no PR.** Toda revisão de código usa a skill
+  `/pr-review` (`.claude/skills/pr-review/SKILL.md`), confirmada na pasta (ADR-0015), invocada
+  com o link do PR: `/pr-review <link-do-PR> --comment`. Ela roda a skill `code-review` sobre o
+  diff e grava o relatório (Markdown, HTML e JSON dos achados):
+  - **Onde fica:** no caminho que a skill define, `docs/pr-review/<repo>/<número>/<timestamp>/`.
+    Cada rodada tem o seu `<timestamp>`, então cada PR, subagente e worktree revisado tem o seu
+    relatório para avaliar.
+  - **O que traz, além do que a skill gera:** o que foi revisado (PR, branch, commit, tarefa), os achados com arquivo e
     linha e a gravidade de cada um, o resultado dos testes, do lint e dos validadores do acervo, a
     conferência da documentação do código (§7) e o veredito (aprovado, aprovado com ressalvas ou
     reprovado).
-  - **Comentário no PR:** `gh pr comment <número> --body-file review/PR-<número>/<origem>-<NN>.md`.
-  - **Relatório não se reescreve:** nova rodada gera arquivo novo e comentário novo.
+  - **Comentário no PR:** a opção `--comment` publica o `report.md` no PR (exige `gh` autenticado).
+  - **Relatório não se reescreve:** nova rodada gera pasta nova e comentário novo.
   - **Commit:** o relatório vai na branch do PR e não conta como arquivo fora de `Arquivos:` (§2).
 - O subagente devolve ao orquestrador o que fez, os comandos de verificação com a saída e qualquer diferença em relação à tarefa. Quem marca a tarefa como concluída (`PLANO_STATUS.md`) é o orquestrador, depois da revisão.
 
@@ -197,5 +238,5 @@ https://go.dev/doc/comment. Em resumo:
 - `Deprecated:` com o substituto antes de remover qualquer coisa exportada;
 - não há Swagger: as rotas e o JSON de `httpapi` são contrato de RFC-0009 e DER-02.
 
-**Idioma da documentação do código:** definido pelo owner antes da BE-F0-001 (PRJ-08 §7). Enquanto
-não estiver definido, o agente pergunta antes de escrever a primeira documentação.
+**Idioma da documentação do código:** perguntado ao owner antes da BE-F0-001 (§0) e registrado no
+`README.md`. Enquanto não houver resposta, nenhuma documentação de código é escrita.

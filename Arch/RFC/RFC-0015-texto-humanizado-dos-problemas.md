@@ -56,7 +56,7 @@ O nome técnico só aparece entre parênteses, depois da tradução, quando ajud
 
 ### 4.1 Ports (assinaturas Go)
 
-No pacote `report` (arquivo `report/catalog.go`, criado em BE-F2-008):
+No pacote `report` (arquivos `report/catalog.go` e `report/format.go`, criados em BE-F0-009):
 
 ```go
 package report
@@ -79,7 +79,7 @@ func RenderText(f Finding, lang string) (Text, error)
 func (r *Report) Localize(lang string)
 ```
 
-`Lookup`, `Codes` e `Localize` são os nomes que BE-F2-008 já usava; este RFC acrescenta `RenderText` e diz que `Lookup` devolve o **modelo**, não o texto final. `Scope.Run` chama `Report.Localize` com o idioma de `WithLang` (padrão `pt-BR`), gravando `Finding.Title`, `Why` e `Fix` (DER-02 §3). Quem precisa de outro idioma (o OTel, que usa sempre `en-US`, RFC-0014 §5 R7) chama `RenderText` sobre o mesmo `Finding`. Os valores crus continuam em `Finding.Evidence`, com a unidade (DER-01 §3); o texto nunca é a única fonte de um número.
+`Lookup`, `Codes` e `Localize` são os nomes que o Plano já usava; este RFC acrescenta `RenderText` e diz que `Lookup` devolve o **modelo**, não o texto final. `Scope.Run` chama `Report.Localize` com o idioma de `WithLang` (padrão `pt-BR`), gravando `Finding.Title`, `Why` e `Fix` (DER-02 §3). Quem precisa de outro idioma (o OTel, que usa sempre `en-US`, RFC-0014 §5 R7) chama `RenderText` sobre o mesmo `Finding`. Os valores crus continuam em `Finding.Evidence`, com a unidade (DER-01 §3); o texto nunca é a única fonte de um número.
 
 ### 4.2 Formato do catálogo
 
@@ -89,27 +89,30 @@ Um arquivo por idioma, `report/catalog/pt-BR.json` e `report/catalog/en-US.json`
 ```json
 {
   "cpu.hot_path": {
-    "title": "Função consome {{pct .Ev.flat_share.Value}} da CPU",
-    "why": "Durante os {{dur .Window}} de coleta, esta função ocupou em média {{cores .Ev.flat_cores.Value}} de CPU só com o próprio código. Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.",
+    "title": "Função consome {{pct .Primary.Value}} da CPU",
+    "why": "Durante os {{dur .Window}} de coleta, esta função gastou {{value .Primary}} do tempo de CPU só com o próprio código (o limiar é {{pct .Primary.Threshold}}). Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.",
     "fix": "Procure laços aninhados, buscas lineares e conversões repetidas nesta função; o guia mostra como confirmar com um benchmark."
   }
 }
 ```
 <!-- check-ids:on -->
 
-Os nomes de `metric` do exemplo (`flat_share`, `flat_cores`) são ilustrativos: cada detector fixa os seus na própria tarefa, e a entrada do catálogo usa os mesmos.
+O exemplo usa só `.Primary` e `.Window`, como manda a regra de independência abaixo.
 
 Dados disponíveis no modelo:
 
 | Nome | Conteúdo |
 |---|---|
 | `.Func`, `.File`, `.Line` | `Finding.Location` |
+| `.Primary` | a primeira `Evidence` do problema, a que disparou a regra (`.Value`, `.Unit`, `.Threshold`, `.Window`, `.Note`) |
 | `.Ev.<metric>` | a `Evidence` de mesmo `metric` (`.Value`, `.Unit`, `.Threshold`, `.Note`) |
 | `.Window` | janela da evidência principal, em nanossegundos |
 | `.Confidence`, `.Severity` | como em DER-02 §3 |
 | `.Nearest` | `true` quando a atribuição é `nearest` (ADR-0005) |
 
-Funções disponíveis no modelo (R3): `bytes`, `dur`, `pct`, `count`, `cores`, `rate`.
+Funções disponíveis no modelo (R3): `value`, `bytes`, `dur`, `pct`, `count`, `cores`, `rate`.
+
+**Regra de independência do detector.** A entrada de catálogo de um código usa só `.Primary`, `.Window`, `.Confidence`, `.Severity` e `.Nearest`, que existem para todo problema desde BE-F0-003. Assim o catálogo inteiro (os códigos de PRJ-04 §3) nasce em BE-F0-009, antes dos detectores, e todo problema já sai com texto. Um detector de F1 ou F3 que queira citar uma evidência a mais (`.Ev.<metric>`) acrescenta o trecho ao catálogo na própria tarefa, com o dourado de T1 atualizado nos dois idiomas.
 
 ## 5. Algoritmos e regras
 
@@ -119,6 +122,7 @@ Funções disponíveis no modelo (R3): `bytes`, `dur`, `pct`, `count`, `cores`, 
 
   | Função | Entrada | pt-BR | en-US | Regra |
   |---|---|---|---|---|
+  | `value` | `Evidence` | conforme `Unit` | conforme `Unit` | escolhe a função pela unidade de DER-01 §3: `bytes` → `bytes`, `nanoseconds` → `dur`, `ratio` → `pct`, `count` → `count` |
   | `bytes` | `1288490188` | "1,2 GiB" | "1.2 GiB" | unidades IEC (KiB, MiB, GiB); uma casa decimal abaixo de 10, nenhuma acima |
   | `dur` | `350000000` | "350 ms" | "350 ms" | maior unidade em que o valor é ≥ 1 (ns, µs, ms, s, min); mesma regra de casas |
   | `pct` | `0.4213` | "42%" | "42%" | fração de 0 a 1; inteiro a partir de 10%, uma casa abaixo ("3,5%"), "< 0,1%" abaixo disso |
@@ -166,10 +170,9 @@ Falha de `RenderText` vira aviso em `Report.warnings` e linha no log da sessão,
 
 ## 10. Abertos
 
-- Ordem no Plano: `RenderText` e o catálogo nascem em BE-F2-008, depois da página (BE-F2-004) e dos detectores de F1. Até lá, `Finding.Title`, `Why` e `Fix` ficam vazios na análise real, e os arquivos dourados da página usam um `Report` sintético com os textos preenchidos. Antecipar o catálogo para F1 mudaria a fila; decisão do owner.
 - Revisão de linguagem dos textos `en-US` por pessoa nativa antes da v1.0.0: owner.
 - Se a contagem de núcleos (`cores`) é mais clara que a fração para a persona SRE, a validar com o primeiro uso real: owner.
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-25 — Catálogo antecipado para F0.** A pedido do owner, todo problema sai com texto desde o primeiro detector: o catálogo, as funções de formatação, `RenderText` e `Localize` nascem em BE-F0-009 (antes em BE-F2-008, que agora só liga os guias e o `?lang=`). Para isso as entradas usam só `.Primary` e os demais campos comuns (regra de independência em §4.2) e entra a função `value`. `Scope.Run` chama `Localize` desde BE-F1-015.

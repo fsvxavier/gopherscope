@@ -15,8 +15,8 @@ Toda interação é em pt-BR e conduzida pela skill `brainstorming` (`AGENTS.md`
 códigos de problema, campos e rotas em inglês.
 
 Os ADRs estão como `proposto`: antes de executar a primeira tarefa, confirme com o owner que eles
-foram aceitos (`Arch/ADR/README.md`). Antes da BE-F0-001 o owner também define o idioma da
-documentação do código (godoc) (PRJ-08 §7).
+foram aceitos (`Arch/ADR/README.md`). Antes da BE-F0-001, pergunte ao owner o idioma da
+documentação do código (godoc) e registre no `README.md` (`AGENTS.md` §0, PRJ-08 §7).
 
 ## Comandos (rodar da raiz)
 
@@ -51,7 +51,9 @@ este arquivo.
 - **Qualidade:** três camadas de teste por detector, cobertura de 98% no módulo raiz (PRJ-08); mutation testing com gremlins e gate em `detector/**` (ADR-0019).
 - **Agentes:** skill `/anti-hallucination` do início à entrega (ADR-0015); `.claude/skills/` traz as skills que os agentes consultam antes de implementar.
 - **Documentação do código:** todo exportado, pacote e arquivo documentados no padrão godoc (https://go.dev/doc/comment); regras em PRJ-08 §7 e `AGENTS.md` §7. Não há Swagger: o contrato HTTP está em RFC-0009 e DER-02.
-- **Revisão:** skill `code-review`; relatório em `review/PR-<número>/` publicado como comentário no PR (`AGENTS.md` §5).
+- **Revisão:** skill `/pr-review <link-do-PR> --comment`; relatório em `docs/pr-review/<repo>/<número>/<timestamp>/`, publicado como comentário no PR (`AGENTS.md` §5).
+- **Execução com subagentes:** no máximo 3 em paralelo; antes de cada rodada, pergunte ao owner se será com ou sem worktree, com a análise de ganho de tempo (`AGENTS.md` §5).
+- **Skills de pprof:** `go-pprof-profiling`, `golang-profile-cpu`, `golang-profile-heap`, `golang-profile-goroutine`, `golang-pprof-collect`, `go-benchmark-pprof`, `go-performance-evidence` apoiam detectores, cobaias e perfis gravados (`AGENTS.md` §5).
 - **Acervo `Arch/`:** `Projeto/` (PRJ) → `ADR/` → `RFC/` (ler primeiro `10.1 Revisões registradas`) → `DER/` → `Plano/`. Autoridade em conflito: `ADR > RFC > DER > Projeto > Plano`. Registro de IDs em `Arch/_meta/ids.tsv`.
 - **Plano:** fila em `Arch/Plano/Backend/next_steps.md` e `next_steps/<fase>.md`; execução passo a passo em `Tarefas/F<n>/<ID>.md`. Fases F0..F4, ordem estrita, marcos `MS-NN` em `roadmap.md`.
 
