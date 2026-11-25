@@ -211,12 +211,11 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
 
 ### Ferramentas opcionais
 
-
 Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o projeto a adotar, e o projeto registra no README quais adotou e em que versão. Três regras valem para todas:
 
 - **Os ADRs e este arquivo prevalecem.** Se a orientação de uma ferramenta conflitar com uma regra daqui ou de um ADR, vale a regra.
 - **Versão fixada.** Instalar ou atualizar uma ferramenta é mudança revisada, como qualquer dependência.
-- **Instalação conferida na fonte.** Os comandos abaixo foram transcritos da documentação de cada ferramenta; confira na fonte oficial ao instalar.
+- **Instalação conferida na fonte.** Os comandos abaixo foram transcritos da documentação de cada ferramenta; confira na fonte oficial ao instalar (ADR-0015).
 
 | Ferramenta | Para que serve |
 |---|---|
@@ -231,7 +230,7 @@ Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o projeto a ado
 
 - Abra o Claude Code sempre por `acd-ctx claude`. Não use `/compact`: o proxy repassa o comando sem mudança, e a compactação nativa descarta o que o proxy preservaria.
 - Instale com versão fixada: `go install github.com/fsvxavier/accordion-context/cmd/acd-ctx@<versão>`.
-- Desligue a compactação automática do Claude Code no repositório, para não competir com o proxy (`TODO-VERIFICAR`: o nome exato da opção na documentação do Claude Code, ao configurar).
+- Desligue a compactação automática do Claude Code no repositório, para não competir com o proxy `[não verificado: nome exato da opção na documentação do Claude Code]`.
 
 **RTK** (Rust Token Killer, filtro de saída de comandos).
 
@@ -248,7 +247,7 @@ Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o projeto a ado
 
 - Instale com `npx @colbymchenry/codegraph` e inicialize o projeto com `codegraph init -i`, que cria a pasta `.codegraph/`.
 - Quando `.codegraph/` existir, prefira as ferramentas do CodeGraph para localizar símbolos, chamadores e impacto de mudança, antes de varrer arquivos.
-- O grafo localiza o código; não substitui a leitura do arquivo antes de afirmar algo sobre ele (ADR-0010).
+- O grafo localiza o código; não substitui a leitura do arquivo antes de afirmar algo sobre ele (ADR-0015).
 
 **Repomix** (empacotador de repositório em um único arquivo, `https://repomix.com/pt-br/`, repositório `github.com/yamadashy/repomix`).
 
@@ -269,12 +268,12 @@ Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o projeto a ado
 - **Pelo Repomix:** `npx repomix --compress` extrai a estrutura essencial do código (tipos, funções, interfaces), sem o corpo das implementações; `npx repomix --no-files` gera só os metadados e a árvore de diretórios, sem o conteúdo dos arquivos. Confira na documentação se o `--compress` cobre Go na versão adotada.
 - **Pelo CodeGraph:** quando `.codegraph/` existir, consulte o grafo para localizar símbolos, chamadores, chamados e o impacto de uma mudança.
 - **Quando usar cada um:** o Repomix dá uma visão de conjunto em um arquivo, boa para entender um contexto inteiro de uma vez; o CodeGraph responde a perguntas pontuais sobre relações entre símbolos. Se o projeto adotar os dois, eles se complementam.
-- **Limite:** a estrutura serve para localizar e entender. Antes de afirmar algo sobre um arquivo ou de alterá-lo, o agente lê o arquivo real no checkout (ADR-0010).
+- **Limite:** a estrutura serve para localizar e entender. Antes de afirmar algo sobre um arquivo ou de alterá-lo, o agente lê o arquivo real no checkout (ADR-0015).
 
 **Ponytail** (conjunto de regras contra excesso de engenharia, `github.com/DietrichGebert/ponytail`).
 
 - Instale no Claude Code com dois comandos, enviados separadamente: `/plugin marketplace add DietrichGebert/ponytail` e `/plugin install ponytail@ponytail`. Depois, inicie uma sessão nova.
-- O Ponytail não dispensa nada que os ADRs exigem. Ports, DTOs, mocks, wrappers com interface e no-op, testes e cobertura mínima não são excesso de engenharia neste projeto.
+- O Ponytail não dispensa nada que os ADRs exigem. Portas por interface, módulos satélites (ADR-0002, ADR-0017), as três camadas de teste por detector, a cobertura de 98% (PRJ-08), a documentação do código (§7) e o catálogo de texto humanizado (RFC-0015) não são excesso de engenharia neste projeto.
 
 
 ## 7. Documentação obrigatória do código
@@ -299,7 +298,7 @@ https://go.dev/doc/comment. Em resumo:
 O padrão é o de https://go.dev/blog/godoc. O próprio artigo avisa que foi sucedido por https://go.dev/doc/comment; em caso de dúvida ou de diferença entre os dois, vale o mais recente.
 
 - **Onde vai o comentário:** diretamente acima da declaração, sem linha em branco entre os dois. Vale para pacotes, tipos, funções, métodos, constantes e variáveis.
-- **Como começa:** com uma frase completa, iniciada pelo nome do que está sendo documentado (`CreateOrder cria…`).
+- **Como começa:** com uma frase completa, iniciada pelo nome do que está sendo documentado (`Run coleta…`).
 - **O que é documentado:** todo identificador exportado, sem exceção. Função não exportada também recebe comentário quando contém regra de negócio ou lógica que não é óbvia.
 - **Pacote:** todo pacote tem um comentário de pacote, acima da cláusula `package`, começando por `Package <nome>`. A primeira frase aparece na lista de pacotes, então precisa fazer sentido sozinha. Se o comentário for longo, ele vai num arquivo `doc.go` que contém só o comentário e a cláusula `package`.
 - **Arquivo:** todo arquivo `.go` começa com um comentário de cabeçalho que diz o que o arquivo contém e qual é a responsabilidade dele. Esse cabeçalho fica separado da cláusula `package` por uma linha em branco, para não ser lido como comentário de pacote; o comentário de pacote fica em um único arquivo.
@@ -307,39 +306,30 @@ O padrão é o de https://go.dev/blog/godoc. O próprio artigo avisa que foi suc
 - **Depreciação:** um parágrafo iniciado por `Deprecated:`, com a explicação e o substituto.
 - **Defeito conhecido:** um comentário de nível superior iniciado por `BUG(quem)`, em que "quem" é o usuário que pode dar mais informação.
 
-### 7.2 Regras de negócio
+### 7.2 Regras de detector e de texto
 
-- Toda regra de negócio é documentada no comentário godoc da função, do método ou do tipo que a implementa (usecase ou `domain/process`, ADR-0002).
-- O comentário diz **o que a regra é**, **por que existe** e **de onde vem**: o documento e a seção que a definem, ou o ADR.
-- Regra com cálculo cita o modo de arredondamento usado (ADR-0005) e traz um exemplo com números.
-- O `README.md` do contexto (ADR-0002, item 2) lista as regras de negócio do contexto e aponta para onde cada uma está implementada.
-- Regra que não tem documento de origem é um furo: registre na entrega em vez de inventar a justificativa (ADR-0010).
+Neste projeto, "regra de negócio" é a regra de um detector, de atribuição ou de texto.
 
-### 7.3 Documentação da API (Swagger / OpenAPI)
+- Toda regra de detector é documentada no comentário godoc da função ou do tipo que a implementa (`detector/<área>/`, ADR-0017).
+- O comentário diz **o que a regra é**, **por que existe** e **de onde vem**: a regra do RFC (`RFC-0004 §5 R1`), o nome do limiar (ADR-0013) e, quando houver, o fato verificado (PRJ-12 §2 Vn).
+- Regra com cálculo traz um exemplo com números e a unidade (DER-01 §1.3). Arredondamento só existe na apresentação (RFC-0015 §5 R3); o valor da evidência é o medido.
+- O `doc.go` de cada pacote de `detector/` lista os códigos do pacote e aponta o RFC e o guia de `Arch/Runbooks/Backend/` de cada um.
+- Regra que não tem documento de origem é um furo: registre na entrega em vez de inventar a justificativa (ADR-0015).
 
-A especificação OpenAPI 3 é gerada a partir das rotas e publicada a cada marco (ADR-0004, item 2). Para que o Swagger saia completo, todo endpoint documenta:
+### 7.3 Contrato HTTP (sem Swagger)
 
-- resumo e descrição do que a operação faz, incluindo a regra de negócio aplicada;
-- todos os parâmetros (caminho, consulta, cabeçalho), com tipo, obrigatoriedade e exemplo;
-- o corpo da requisição e o de cada resposta, com o schema dos DTOs (`input.XInput`, `output.XOutput`) e a descrição de cada campo;
-- todos os códigos de resposta, inclusive os de erro, com o formato do erro;
-- autenticação e permissão exigidas;
-- em listagens, os parâmetros e o formato da paginação por cursor.
+Não há especificação OpenAPI gerada: um gerador no módulo raiz traria dependência proibida (PRJ-05 §3, PRJ-08 §7). O contrato das rotas e do JSON está em RFC-0009 §4.2 e DER-02, e muda só por revisão registrada em RFC-0009 §10.1 ou por nota em DER-02. Toda rota criada ou alterada:
 
-Regras do formato:
-
-- valor decimal é declarado como `type: string, format: decimal` (ADR-0005);
-- a documentação fica junto do código (anotações do gerador de OpenAPI adotado pelo projeto), nunca em arquivo editado à mão;
-- endpoint novo ou alterado sem a especificação regenerada é defeito da tarefa.
+- tem comentário godoc no handler com método, caminho, parâmetros, respostas e erros, citando a seção do RFC-0009;
+- tem teste que confere status, cabeçalhos e corpo contra o RFC (RFC-0009 §9);
+- não muda nome de campo do JSON nem coluna do CSV sem revisão registrada (DER-02 §5 é contrato).
 
 ### 7.4 Como verificar
 
 | Regra | O que prova |
 |---|---|
-| Todo exportado documentado (8.1) | Lint de documentação no `golangci-lint` falha com identificador exportado sem comentário ou com comentário fora do padrão |
-| Comentário de pacote (8.1) | `go doc <pacote>` mostra a descrição do pacote |
-| Cabeçalho de arquivo (8.1) | Verificação no CI: todo `.go` começa com comentário de cabeçalho |
-| Regras de negócio (8.2) | A revisão (`/pr-review`) confere se cada regra da tarefa tem comentário com origem citada |
-| Swagger completo (8.3) | A especificação regenerada no CI não difere da versionada; nenhum endpoint sem descrição, respostas ou schema |
-
-Pontos que o projeto define: o gerador de OpenAPI e a sintaxe das anotações dele, o linter de documentação ativado e como o CI verifica o cabeçalho de arquivo.
+| Todo exportado documentado (7.1) | Lint de documentação no `golangci-lint` (BE-F0-002) falha com identificador exportado sem comentário |
+| Comentário de pacote (7.1) | `go doc <pacote>` mostra a descrição do pacote |
+| Cabeçalho de arquivo (7.1) | `make doc-check` (BE-F0-002): todo `.go` começa com comentário de cabeçalho |
+| Regras de detector (7.2) | A revisão (`/pr-review`) confere se cada regra tem comentário com o RFC e o limiar |
+| Contrato HTTP (7.3) | Testes de rota de RFC-0009 §9 verdes; diff de rota ou campo sem revisão registrada reprova a revisão |

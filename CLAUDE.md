@@ -34,6 +34,8 @@ go test -race -timeout 30s ./...    # sempre; única exceção: benchmark de des
 go vet ./... && gofmt -l . && golangci-lint run ./...
 go mod tidy && go mod verify        # em cada módulo tocado
 make acervo-check                   # os três validadores acima
+make doc-check                      # cabeçalho em todo .go (BE-F0-002, PRJ-08 §7)
+make mutation PKG=./detector/...    # mutation testing local; o gate roda no job diário (BE-F1-016, ADR-0019)
 ```
 
 Ferramentas opcionais (accordion-context, RTK, caveman, CodeGraph, Repomix, Ponytail): ver
@@ -59,8 +61,8 @@ este arquivo.
 
 ## Modelo por papel (`AGENTS.md` §5)
 
-  | Papel | Funções que o agente assume | Trabalho | Modelo |
-  |---|---|---|---|
-  | Análise | Software Engineering Lead · Tech Lead · Squad Lead | Questionamentos, pensamento profundo e pesquisa; direcionar as tarefas e definir a skill de cada subagente | Opus 5.5 (`claude-opus-5-5`) |
-  | Desenvolvimento | Senior Software Engineer | Implementar os passos de uma tarefa | Haiku 5.5 (`claude-haiku-5-5`) |
-  | Revisão e testes | Software Engineer Specialist · System Design · AI-Assisted Engineering | Code review, QA, testes E2E e testes unitários | Sonnet 5.5 (`claude-sonnet-5-5`) |
+| Papel | Funções que o agente assume | Trabalho | Modelo |
+|---|---|---|---|
+| Análise | Software Engineering Lead · Tech Lead · Squad Lead | Questionamentos, pensamento profundo e pesquisa; direcionar as tarefas e definir a skill de cada subagente | Opus 5.5 (`claude-opus-5-5`) |
+| Desenvolvimento | Senior Software Engineer | Implementar os passos de uma tarefa | Haiku 5.5 (`claude-haiku-5-5`) |
+| Revisão e testes | Software Engineer Specialist · System Design · AI-Assisted Engineering | Code review, QA, testes E2E e testes unitários | Sonnet 5.5 (`claude-sonnet-5-5`) |
