@@ -6,9 +6,23 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: projeto em definição.** Este repositório contém, por enquanto, só o acervo de
-> documentação em `Arch/`. Nenhum código foi escrito. Os ADRs estão como `proposto` e esperam a
-> confirmação do owner.
+> **Estado: em construção.** Os 19 ADRs estão aceitos pelo owner (2026-11-25) e o código começa
+> na fase F0 (`Arch/Plano/Backend/`). Hoje o repositório tem o acervo em `Arch/`, a árvore de
+> pacotes vazia e o `Makefile`; a biblioteca ainda não lê perfis nem encontra problemas.
+
+## Instalação
+
+```bash
+go get github.com/fsvxavier/gopherscope
+```
+
+Requer Go 1.26 ou mais novo (ADR-0012).
+
+## Idioma da documentação do código
+
+Os comentários godoc, os cabeçalhos de arquivo `.go` e os `README.md` de pacote ficam em
+**inglês**. O owner definiu isso em 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), e a escolha não muda
+no meio do projeto. Documentos do acervo, mensagens e interação seguem em pt-BR.
 
 ## Resumo do produto
 
@@ -48,7 +62,7 @@ São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se di
 ## Por onde começar
 
 1. [`Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md`](Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md): o que a ferramenta detecta.
-2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as 19 decisões propostas, que esperam confirmação.
+2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as 19 decisões, todas aceitas pelo owner em 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
 4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
 5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 54 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
