@@ -18,6 +18,7 @@ detector/ioint
 detector/mem
 detector/rt
 httpapi
+internal/archtest
 internal/testprog
 render/csv
 render/docx
