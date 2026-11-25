@@ -25,9 +25,9 @@
 | PRJ-05 | Arquitetura | Biblioteca Go embutível com núcleo sem framework, pipeline coleta → normalização → detectores → relatório → exportação. |
 | PRJ-06 | Integrações com frameworks HTTP | `net/http`, chi, gin, echo, fiber, fasthttp e outros; o que foi verificado em cada um. |
 | PRJ-07 | Segurança e privacidade | Por que um endpoint de profiling é sensível e as regras que o protegem. |
-| PRJ-08 | Qualidade e testes | Pirâmide de testes, programas-cobaia com defeito plantado, cobertura e gates. |
+| PRJ-08 | Qualidade e testes | Pirâmide de testes, programas-cobaia com defeito plantado, cobertura, gates (incluindo mutation testing, ADR-0019) e documentação obrigatória do código. |
 | PRJ-09 | Operação e custo de coleta | Custo de cada perfil, limites de segurança, uso em produção. |
-| PRJ-10 | Glossário | Termos de profiling em pt-BR com a chave técnica em inglês. |
+| PRJ-10 | Glossário | Termos de profiling em pt-BR com a chave técnica em inglês; a tradução em linguagem simples usada no relatório está em RFC-0015 §3.2. |
 | PRJ-11 | Riscos | Registro único de riscos com gatilho e mitigação. |
 | PRJ-12 | Pesquisa: possibilidades técnicas e fontes | O que foi verificado, como e com que confiança; alternativas avaliadas por tema. |
 

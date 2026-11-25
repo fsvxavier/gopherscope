@@ -4,7 +4,7 @@
 - **Data:** 2026-11-22
 - **Decisões que implementa:** ADR-0010
 - **Origem:** pedido do owner na thread do projeto
-- **Referências:** PRJ-03, PRJ-07, PRJ-08, PRJ-12, DER-02, RFC-0010
+- **Referências:** PRJ-03, PRJ-07, PRJ-08, PRJ-12, DER-02, RFC-0010, RFC-0015
 
 ## 1. Problema
 
@@ -96,4 +96,4 @@ Os de PRJ-08 §4, mais:
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-25 — Texto dos problemas.** Títulos, explicações e sugestões exportados são os de RFC-0015 (texto humanizado, números formatados por idioma); os valores crus continuam nas colunas e campos de evidência.

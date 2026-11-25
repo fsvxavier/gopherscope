@@ -7,7 +7,7 @@ identificadores de código, códigos de problema, campos e rotas ficam em inglê
 
 Cada fato vive num único documento. Os demais apontam para ele pelo **ID**.
 
-A estrutura segue o acervo do projeto Checkio, com as adaptações registradas no ADR-0014.
+A estrutura segue o modelo de acervo do projeto de origem, com as adaptações registradas no ADR-0014.
 
 ## Estado
 

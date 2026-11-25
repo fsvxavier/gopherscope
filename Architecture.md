@@ -23,6 +23,7 @@ fazer está em `PRD.md`.
 - **HTML autocontido**, gerado no servidor (ADR-0009).
 - **CSV e DOCX** com a biblioteca padrão; **PDF** em módulo separado (ADR-0010).
 - **Fechado por padrão** (ADR-0011). **Go 1.26** no mínimo (ADR-0012). **Limiares configuráveis** (ADR-0013).
+- **Texto humanizado:** cada problema vira texto em linguagem simples (o quê, onde, quanto custa, por que importa, o que fazer), por catálogo determinístico com números formatados por idioma (RFC-0015).
 
 ## 2. Contexto do sistema (C4 nível 1)
 
@@ -94,7 +95,7 @@ Nenhum custo sem sessão ativa; perfis caros com aviso; uma sessão por vez; dis
 
 ## 11. Qualidade
 
-Três camadas de teste por detector: perfil sintético, perfil gravado e programa-cobaia ao vivo com a linha esperada marcada (PRJ-08 §3). `-race` em todo teste e cobertura de 98% (PRJ-08 §2).
+Três camadas de teste por detector: perfil sintético, perfil gravado e programa-cobaia ao vivo com a linha esperada marcada (PRJ-08 §3). `-race` em todo teste e cobertura de 98% (PRJ-08 §2). Mutation testing diário com gate em `detector/**` (ADR-0019). Documentação godoc obrigatória (PRJ-08 §7).
 
 ## 12. Índice de decisões por tema
 
@@ -110,6 +111,8 @@ Três camadas de teste por detector: perfil sintético, perfil gravado e program
 | Coleta | ADR-0006, ADR-0008 | RFC-0002, RFC-0006 |
 | Trace | ADR-0007 | RFC-0008 |
 | Relatório e exportação | ADR-0009, ADR-0010 | RFC-0010, RFC-0011 |
+| Texto humanizado dos problemas | ADR-0004, ADR-0005 | RFC-0015 |
+| Qualidade dos testes | ADR-0019 | — |
 | Segurança | ADR-0011 | RFC-0012 |
 | Versão do Go | ADR-0012 | RFC-0001 |
 | Acervo | ADR-0014 | — |

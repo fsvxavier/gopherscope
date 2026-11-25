@@ -33,11 +33,12 @@ proposto pode ser editado; ao ser aceito, o status passa a `✅ Aceito` e ele vi
 | [ADR-0011](backend/ADR-0011-endpoint-fechado-por-padrao.md) | Endpoint fechado por padrão: sem função de autorização, o handler recusa tudo | 🟡 Proposto |
 | [ADR-0012](backend/ADR-0012-go-minimo-1-26.md) | Versão mínima do Go: 1.26 | 🟡 Proposto |
 | [ADR-0013](backend/ADR-0013-limiares-configuraveis-com-padrao-documentado.md) | Todo limiar de detector é configurável e tem valor padrão documentado no RFC | 🟡 Proposto |
-| [ADR-0014](backend/ADR-0014-acervo-no-modelo-checkio.md) | A documentação segue o modelo de acervo do projeto Checkio | 🟡 Proposto |
+| [ADR-0014](backend/ADR-0014-acervo-no-modelo-de-referencia.md) | A documentação segue o modelo de acervo do projeto de origem | 🟡 Proposto |
 | [ADR-0015](backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md) | Skill `anti-hallucination` antes de escolher a skill de implementação | 🟡 Proposto |
 | [ADR-0016](backend/ADR-0016-integracao-opentelemetry-opcional.md) | Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino | 🟡 Proposto |
 | [ADR-0017](backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md) | Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites | 🟡 Proposto |
 | [ADR-0018](backend/ADR-0018-biblioteca-decimal-unica-apd.md) | Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas | 🟡 Proposto |
+| [ADR-0019](backend/ADR-0019-mutation-testing-nos-detectores.md) | Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores | 🟡 Proposto |
 
 ## 2. Decisões que mais mudam o projeto
 
@@ -49,7 +50,7 @@ padrão), ADR-0012 (Go 1.26 como mínimo) e ADR-0016 (OpenTelemetry opcional, em
 
 Os ADRs de exemplo enviados pelo owner incluem decisões de um SaaS com banco e mensageria. As que
 têm equivalente aqui viraram ADR: estrutura do código (ADR-0017), observabilidade por OpenTelemetry
-(ADR-0016), `anti-hallucination` antes da skill (ADR-0015) e biblioteca decimal única (ADR-0018). As que não têm objeto numa biblioteca
+(ADR-0016), skill de verificação do início à entrega (ADR-0015), biblioteca decimal única (ADR-0018) e mutation testing com gate nos pacotes críticos (ADR-0019). As que não têm objeto numa biblioteca
 de diagnóstico ficaram de fora, e isso fica registrado para ninguém criá-las por analogia:
 
 | Decisão do projeto de origem | Por que não há ADR equivalente |
@@ -57,3 +58,7 @@ de diagnóstico ficaram de fora, e isso fica registrado para ninguém criá-las 
 | Monólito modular com outbox transacional | Não há banco, fila nem evento de domínio; os eventos de sessão saem por um observador em memória (RFC-0012 §8). |
 | Zero `float64` em valor monetário | Não há valor monetário hoje. Frações e percentuais de perfil são estatística; contagens e bytes são inteiros (DER-01). A parte que vale aqui, a biblioteca decimal única e a proibição de ponto flutuante em dinheiro se ele surgir, está em ADR-0018. |
 | UUID v7 como chave primária | Não há tabela. O identificador de sessão é definido em DER-02 §2. |
+| Stack de serviço (framework HTTP, PostgreSQL, RabbitMQ, Valkey, storage S3) | A biblioteca não tem banco, fila, cache nem storage, e o núcleo não usa framework (ADR-0002, PRJ-05 §3). |
+| Wrappers `pkg/` como único ponto de infraestrutura | A regra vale, mas não há infraestrutura para embrulhar; o único HTTP externo é o do `gopherscope collect`, já previsto em ADR-0017 §11. Não precisa de ADR próprio. |
+| Observabilidade da própria aplicação com Alloy, Mimir, Tempo, Loki e Grafana; carga com k6 | A biblioteca não escolhe o destino da telemetria: só emite pela API do OpenTelemetry, e o SDK da aplicação decide (ADR-0016). O custo de coleta é medido por benchmark (PRJ-09), não por teste de carga. A stack da Grafana entra só como backend de referência na documentação (ADR-0016 item 14). |
+| Migrações com Atlas e stack local por Docker Compose | Não há banco nem serviço a subir. |

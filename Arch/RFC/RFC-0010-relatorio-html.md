@@ -4,7 +4,7 @@
 - **Data:** 2026-11-22
 - **Decisões que implementa:** ADR-0005, ADR-0009
 - **Origem:** pedido do owner na thread do projeto
-- **Referências:** PRJ-02, PRJ-03, PRJ-04, PRJ-07, DER-02, RFC-0003
+- **Referências:** PRJ-02, PRJ-03, PRJ-04, PRJ-07, DER-02, RFC-0003, RFC-0015
 
 ## 1. Problema
 
@@ -70,7 +70,7 @@ Não se aplica.
 - **R3.** Acessibilidade: severidade nunca só por cor (ícone e texto); contraste mínimo AA; tabelas com cabeçalho; navegação por teclado.
 - **R4 — Flame graph.** SVG gerado no servidor a partir do `ProfileView`: agrega pilhas em árvore, corta nós abaixo de 0,5% da largura, limita profundidade, e pinta os quadros por origem (`user` em destaque). Cada retângulo tem `<title>` com função, linha e valor. Sem script.
 - **R5 — Tabela de topo.** Vinte primeiras funções por próprio e por acumulado, com coluna de origem. Equivale ao `top` e ao `top -cum` do pprof.
-- **R6 — Idiomas.** Textos em catálogos `pt-BR` e `en-US`. Códigos, nomes de função e chaves técnicas não são traduzidos. Um teste garante que toda chave existe nos dois idiomas.
+- **R6 — Idiomas.** Textos em catálogos `pt-BR` e `en-US`; os textos dos problemas e a formatação de números seguem RFC-0015. Códigos, nomes de função e chaves técnicas não são traduzidos. Um teste garante que toda chave existe nos dois idiomas.
 - **R7 — Impressão.** Folha `@media print`: sem botões, cartões sem quebra no meio, flame graph em largura de página.
 - **R8 — Comparação.** Com `Compare`, cada problema ganha marca `novo`, `piorou`, `melhorou` ou `resolvido`, pela chave código + local, e o resumo mostra a diferença.
 - **R9 — Tamanho.** A página não passa de `max_html_bytes` (padrão 5 MiB): acima disso, flame graphs são reduzidos e a página avisa.
@@ -103,4 +103,4 @@ Tempo e tamanho da renderização no log da sessão.
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-25 — Texto dos problemas passa a ter RFC próprio.** Estrutura do cartão (o quê, onde, quanto, por quê, o que fazer), formatação de números por idioma e regras de redação ficam em RFC-0015; R6 aponta para ele. Motivo: o texto aparece também nos exportadores, no CLI e no OTel, e precisava de uma fonte única.

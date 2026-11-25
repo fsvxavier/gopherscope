@@ -15,7 +15,8 @@ de perfil já coletados.
 - **O que analisa:** CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e execution trace (PRJ-04 §1).
 - **O que encontra:** 22 problemas em cinco áreas (PRJ-04 §3): CPU (função quente, serialização, regex por requisição, pressão de GC, log, laço sem bloqueio), memória (vazamento, alocação excessiva, leitura inteira em memória, escape para o heap, concatenação em laço), concorrência (goroutine leak, travamento, contenção de mutex, bloqueio em channel, falta de paralelismo, excesso de threads), I/O (chamada externa lenta, pool de conexões, N+1) e runtime (latência de GC e de escalonador).
 - **Como aponta:** todo problema traz função, arquivo e linha do código do usuário, não do runtime (ADR-0005), com severidade, confiança e a evidência numérica.
-- **Como decide:** por regras documentadas e reproduzíveis; nenhuma IA no caminho de decisão (ADR-0004).
+- **Como explica:** traduz os números do pprof em texto humanizado, em pt-BR ou en-US: o que acontece, onde, quanto custa, por que importa e o que fazer (RFC-0015).
+- **Como decide:** por regras documentadas e reproduzíveis; nenhuma IA no caminho de decisão nem na redação do texto (ADR-0004).
 - **O que não é:** não é profiling contínuo, não é tracing distribuído e não corrige código (PRJ-01 §5).
 
 ## Stack proposta

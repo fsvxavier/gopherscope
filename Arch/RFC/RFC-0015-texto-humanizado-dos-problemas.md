@@ -1,0 +1,175 @@
+# RFC-0015 — Texto humanizado dos problemas
+
+- **Status:** rascunho
+- **Data:** 2026-11-25
+- **Decisões que implementa:** ADR-0004, ADR-0005, ADR-0013
+- **Origem:** pedido do owner em 2026-11-25: o produto existe para traduzir os dados do pprof em texto que uma pessoa sem prática em profiling entende
+- **Referências:** PRJ-02 §1, §3; PRJ-04 §2, §3; PRJ-10; DER-01; DER-02 §3; RFC-0010 §3, §5 R6; RFC-0011; RFC-0013; RFC-0014 §5 R7
+
+## 1. Problema
+
+O pprof entrega pilhas e números (`flat`, `cum`, `inuse_space`, `delay`) que só quem já sabe ler profiling entende. A persona principal (PRJ-02 §1, "Dev de serviço") quer saber onde está o gargalo **sem aprender a ler flame graph**. Os campos `title`, `why` e `fix` de DER-02 §3 existem para isso, mas até aqui nenhum documento dizia como esses textos são escritos, montados e testados. Sem regra, cada detector produz um texto num tom diferente, números saem crus ("1288490188 bytes") e a confiança `medium` soa como certeza.
+
+Este RFC fixa: a estrutura do texto de um problema, como os números viram texto em cada idioma, o vocabulário permitido, como a confiança muda a frase e como tudo isso é testado.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:** catálogo de textos por código de problema (PRJ-04 §3), modelos com interpolação da evidência, formatação de números, durações e frações por idioma, glossário de tradução dos termos do pprof, regras de redação, testes.
+- **Fora de escopo:** layout da página (RFC-0010); formato dos arquivos exportados (RFC-0011); conteúdo dos guias em `Arch/Runbooks/Backend/` (cada guia é escrito na tarefa do detector).
+- **Explicitamente fora:** texto gerado por modelo de linguagem. "Traduzir de forma humanizada" aqui significa **modelos determinísticos preenchidos com a evidência medida**, nunca IA no caminho do relatório (ADR-0004 §6). Explicação assistida por IA continua em `Arch/Plano/extras.md` e exige ADR próprio.
+
+## 3. Modelo
+
+### 3.1 As cinco perguntas
+
+Todo problema responde, nesta ordem, a cinco perguntas. Cada uma tem um campo de origem:
+
+| Nº | Pergunta | Campo (DER-02 §3) | Exemplo (`cpu.hot_path`, pt-BR) |
+|---|---|---|---|
+| 1 | **O que acontece?** | `title` | "Função consome 42% da CPU" |
+| 2 | **Onde?** | `location` (montado pela página, não pelo catálogo) | "`orders.(*Service).Total` em `orders/service.go:88`" |
+| 3 | **Quanto custa?** | primeira frase de `why`, com a evidência interpolada | "Durante os 30 s de coleta, esta função ocupou em média 1,7 núcleo de CPU só com o próprio código." |
+| 4 | **Por que importa?** | resto de `why` | "Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto." |
+| 5 | **O que fazer?** | `fix` + link para o guia (`runbook`) | "Procure laços aninhados ou buscas lineares nesta função; o guia mostra como confirmar com um benchmark." |
+
+A página (RFC-0010 §3), os exportadores (RFC-0011) e o CLI (RFC-0013) mostram as cinco respostas, nessa ordem. O CSV leva `title` e `fix` (DER-02 §5); o log do OTel leva `title` em `en-US` (RFC-0014 §5 R7).
+
+### 3.2 Glossário de tradução
+
+Os termos do pprof não aparecem crus no texto. Cada um tem uma tradução em linguagem simples, derivada de PRJ-10:
+
+| Termo do pprof | pt-BR no texto | en-US no texto |
+|---|---|---|
+| `flat` | "tempo gasto no próprio código da função" | "time spent in the function's own code" |
+| `cum` | "tempo da função somado ao das funções que ela chama" | "time in the function plus everything it calls" |
+| `inuse_space` | "memória ainda ocupada" | "memory still held" |
+| `alloc_space` | "memória alocada desde o início do processo" | "memory allocated since the process started" |
+| `alloc_objects` | "objetos criados" | "objects created" |
+| `contentions` | "vezes em que alguém esperou pelo lock" | "times a goroutine waited for the lock" |
+| `delay` | "tempo total de espera" | "total waiting time" |
+| goroutine `chan receive` | "parada esperando um valor no channel" | "blocked waiting to receive from a channel" |
+| `GC` | "coletor de lixo (GC)" na primeira ocorrência, "GC" depois | "garbage collector (GC)" first, "GC" after |
+
+O nome técnico só aparece entre parênteses, depois da tradução, quando ajuda a pessoa a achar o mesmo dado no `go tool pprof`: "tempo gasto no próprio código da função (`flat`)".
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+No pacote `report` (arquivo `report/catalog.go`, criado em BE-F2-008):
+
+```go
+package report
+
+// Text is the human-readable text of a finding in one language.
+type Text struct{ Title, Why, Fix, Runbook string }
+
+// Lookup returns the raw catalog templates for code in lang (unknown lang falls back to pt-BR).
+func Lookup(lang, code string) (Text, bool)
+
+// Codes returns every code in the catalog, sorted.
+func Codes() []string
+
+// RenderText fills the catalog templates for f.Code in lang with the finding's
+// evidence. It is deterministic: same Finding and lang always give the same Text.
+func RenderText(f Finding, lang string) (Text, error)
+
+// Localize fills title, why, fix and runbook of every finding that lacks them,
+// using RenderText; a render error becomes a warning in r.Warnings (§6).
+func (r *Report) Localize(lang string)
+```
+
+`Lookup`, `Codes` e `Localize` são os nomes que BE-F2-008 já usava; este RFC acrescenta `RenderText` e diz que `Lookup` devolve o **modelo**, não o texto final. `Scope.Run` chama `Report.Localize` com o idioma de `WithLang` (padrão `pt-BR`), gravando `Finding.Title`, `Why` e `Fix` (DER-02 §3). Quem precisa de outro idioma (o OTel, que usa sempre `en-US`, RFC-0014 §5 R7) chama `RenderText` sobre o mesmo `Finding`. Os valores crus continuam em `Finding.Evidence`, com a unidade (DER-01 §3); o texto nunca é a única fonte de um número.
+
+### 4.2 Formato do catálogo
+
+Um arquivo por idioma, `report/catalog/pt-BR.json` e `report/catalog/en-US.json`, embutido com `embed`. Uma entrada por código de PRJ-04 §3 e por subtipo, quando o subtipo muda o texto:
+
+<!-- check-ids:off -->
+```json
+{
+  "cpu.hot_path": {
+    "title": "Função consome {{pct .Ev.flat_share.Value}} da CPU",
+    "why": "Durante os {{dur .Window}} de coleta, esta função ocupou em média {{cores .Ev.flat_cores.Value}} de CPU só com o próprio código. Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.",
+    "fix": "Procure laços aninhados, buscas lineares e conversões repetidas nesta função; o guia mostra como confirmar com um benchmark."
+  }
+}
+```
+<!-- check-ids:on -->
+
+Os nomes de `metric` do exemplo (`flat_share`, `flat_cores`) são ilustrativos: cada detector fixa os seus na própria tarefa, e a entrada do catálogo usa os mesmos.
+
+Dados disponíveis no modelo:
+
+| Nome | Conteúdo |
+|---|---|
+| `.Func`, `.File`, `.Line` | `Finding.Location` |
+| `.Ev.<metric>` | a `Evidence` de mesmo `metric` (`.Value`, `.Unit`, `.Threshold`, `.Note`) |
+| `.Window` | janela da evidência principal, em nanossegundos |
+| `.Confidence`, `.Severity` | como em DER-02 §3 |
+| `.Nearest` | `true` quando a atribuição é `nearest` (ADR-0005) |
+
+Funções disponíveis no modelo (R3): `bytes`, `dur`, `pct`, `count`, `cores`, `rate`.
+
+## 5. Algoritmos e regras
+
+- **R1 — Determinístico.** Texto vem só do catálogo e da evidência. Modelos em `text/template`, executados com `Option("missingkey=error")`: placeholder sem dado é erro, nunca "<no value>" no relatório. O escape é feito pelo formato de saída (HTML, XML, CSV), não pelo catálogo (RFC-0010 §7, RFC-0011).
+- **R2 — Estrutura.** `title` responde à pergunta 1 de §3.1 em uma frase sem ponto final, com o número principal quando houver. `why` abre com a frase de custo (pergunta 3) e segue com a consequência (pergunta 4). `fix` começa por verbo no imperativo e cita uma ação verificável. O local (pergunta 2) não é escrito no catálogo: a página e os exportadores o montam a partir de `Location`, para o nome da função nunca passar pelo modelo.
+- **R3 — Números por idioma.** Formatação feita só pelas funções do modelo, com a biblioteca padrão:
+
+  | Função | Entrada | pt-BR | en-US | Regra |
+  |---|---|---|---|---|
+  | `bytes` | `1288490188` | "1,2 GiB" | "1.2 GiB" | unidades IEC (KiB, MiB, GiB); uma casa decimal abaixo de 10, nenhuma acima |
+  | `dur` | `350000000` | "350 ms" | "350 ms" | maior unidade em que o valor é ≥ 1 (ns, µs, ms, s, min); mesma regra de casas |
+  | `pct` | `0.4213` | "42%" | "42%" | fração de 0 a 1; inteiro a partir de 10%, uma casa abaixo ("3,5%"), "< 0,1%" abaixo disso |
+  | `count` | `12345` | "12.345" | "12,345" | separador de milhar do idioma |
+  | `cores` | `1.73` | "1,7 núcleo" / "2 núcleos" | "1.7 cores" / "2 cores" | núcleos de CPU por segundo de janela; plural a partir de 2 |
+  | `rate` | `840.0` | "840 por segundo" | "840 per second" | eventos por segundo de janela |
+
+  O valor exato continua na evidência (página: tabela de evidência; JSON: `value`). Arredondamento é só de apresentação.
+- **R4 — Confiança muda o verbo.** A frase de custo segue a confiança (PRJ-04 §2):
+
+  | Confiança | pt-BR | en-US |
+  |---|---|---|
+  | `high` | afirma: "esta função ocupa…" | states: "this function uses…" |
+  | `medium` | "provavelmente", e uma frase com a explicação legítima possível (exigido por RFC-0004 §5 R6) | "likely", plus the legitimate explanation |
+  | `low` | "há indício de…; confira no código antes de mudar" | "there are signs of…; check the code before changing it" |
+
+  Palavras de certeza ("certamente", "sempre", "com certeza", "definitely", "always") só em `high`. Um teste varre o catálogo (T4).
+- **R5 — Número relativo antes do absoluto.** Toda frase de custo traz uma grandeza que a pessoa compara sem saber o total: fração da CPU ou da memória, núcleos, vezes por segundo, crescimento por minuto. O absoluto vem depois, se couber ("42% da CPU, cerca de 1,7 núcleo").
+- **R6 — Atribuição `nearest`.** Quando `.Nearest` é `true`, o `why` diz que o problema está em código que não é do serviço e que o local mostrado é o ponto mais próximo do código do serviço na pilha (ADR-0005).
+- **R7 — Vocabulário.** Termo do pprof só aparece depois da tradução de §3.2, entre parênteses. Nome de função, arquivo, código de problema e chave técnica nunca são traduzidos (RFC-0010 §5 R6). Sem gíria, sem ironia, sem culpar a pessoa ("você errou"); o sujeito da frase é o código.
+- **R8 — Tamanho.** `title` até 80 caracteres depois de preenchido com valores de pior caso; `why` até 3 frases; `fix` até 2 frases. Detalhe além disso vai para o guia.
+- **R9 — Paridade entre idiomas.** As duas entradas de um código usam os mesmos placeholders. Uma tradução nunca omite o número nem a ressalva de confiança da outra.
+- **R10 — Texto de aviso e de sessão.** As mensagens de `Report.warnings`, `not_evaluated` e dos estados de sessão seguem R3, R7 e R9, num bloco `messages` do mesmo catálogo.
+
+## 6. Estados e erros
+
+Idioma não suportado cai em `pt-BR`, como em `Lookup`. `RenderText` devolve erro quando o código não está no catálogo ou falta dado para um placeholder. `Localize` não descarta o problema: grava `title` igual ao código, `why` e `fix` vazios, e acrescenta um aviso em `Report.warnings`. O teste T1 impede que isso chegue a uma versão publicada.
+
+## 7. Segurança
+
+Nome de função, arquivo e rótulo vêm do perfil e são dado não confiável (PRJ-07). Por isso não entram no modelo (R2): o local é montado pela saída, com o escape do formato. Os números entram já formatados pelas funções de R3, que só produzem dígitos, separadores e unidades.
+
+## 8. Observabilidade
+
+Falha de `RenderText` vira aviso em `Report.warnings` e linha no log da sessão, com código e idioma.
+
+## 9. Plano de teste
+
+- **T1.** Arquivo dourado por código e por idioma: um `Finding` sintético de cada código de PRJ-04 §3, renderizado, comparado com `testdata/text/<código>.<idioma>.golden`.
+- **T2.** Tabela de casos para cada função de R3, nos dois idiomas, incluindo zero, limite de unidade (1023 B, 1024 B), valores negativos de diferença e "< 0,1%".
+- **T3.** Todo código de PRJ-04 §3 tem entrada nos dois idiomas, com os mesmos placeholders (R9); executa todo modelo com dados de pior caso e confere R8.
+- **T4.** Varredura de palavras de certeza em entradas cuja confiança típica (PRJ-04 §3) não é `high` (R4).
+- **T5.** Placeholder inexistente gera erro de `RenderText` (R1, `missingkey=error`).
+- **T6.** Mesma entrada, mesma saída, em execuções repetidas (R1).
+
+## 10. Abertos
+
+- Ordem no Plano: `RenderText` e o catálogo nascem em BE-F2-008, depois da página (BE-F2-004) e dos detectores de F1. Até lá, `Finding.Title`, `Why` e `Fix` ficam vazios na análise real, e os arquivos dourados da página usam um `Report` sintético com os textos preenchidos. Antecipar o catálogo para F1 mudaria a fila; decisão do owner.
+- Revisão de linguagem dos textos `en-US` por pessoa nativa antes da v1.0.0: owner.
+- Se a contagem de núcleos (`cores`) é mais clara que a fração para a persona SRE, a validar com o primeiro uso real: owner.
+
+### 10.1 Revisões registradas
+
+Nenhuma.

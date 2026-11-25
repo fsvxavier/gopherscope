@@ -83,7 +83,8 @@ Colunas: **Fase** é a fase do Plano que entrega o requisito (`Arch/Plano/Backen
 | PRJ-03/FR-042 | Cada problema mostra função, arquivo, linha, pilha resumida, evidência, confiança e sugestão | F2 | RFC-0010 §3 |
 | PRJ-03/FR-043 | Mostra as tabelas de topo por perfil (equivalente ao `top` do pprof) | F2 | RFC-0010 §3 |
 | PRJ-03/FR-044 | Mostra um flame graph por perfil, em SVG gerado no servidor | F3 | RFC-0010 §5 |
-| PRJ-03/FR-045 | Texto em pt-BR e en-US | F2 | RFC-0010 §5 R6 |
+| PRJ-03/FR-045 | Texto em pt-BR e en-US | F2 | RFC-0010 §5 R6; RFC-0015 §5 R3, R9 |
+| PRJ-03/FR-047 | Cada problema é explicado em linguagem simples: o que acontece, onde, quanto custa (número relativo e formatado no idioma), por que importa e o que fazer, com a ressalva de confiança; sem IA | F2 | RFC-0015 §3.1, §5 |
 | PRJ-03/FR-046 | Compara duas sessões e mostra o que piorou e o que melhorou | F4 | RFC-0010 §5 R8 |
 
 ### 3.5 M5 Exportação

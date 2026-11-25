@@ -11,3 +11,4 @@ Ideias que apareceram na pesquisa e **não** fazem parte do Plano. Nenhuma taref
 | Adaptadores para hertz, beego, go-zero, kratos, GoFrame | mais frameworks | sem pedido; integração não verificada (PRJ-06 §4) | nenhuma: basta tarefa nova por framework |
 | Análise estática complementar | cruzar o perfil com análise de escape e com `go vet` | outra natureza de ferramenta | ADR a propor (análise estática) |
 | Servidor MCP | expor o `Report` a assistentes de código | visto em CMP-04; fora do pedido | ADR a propor (interface para assistentes) |
+| Dashboards e alertas como código | painéis e regras de alerta do Grafana para as métricas e logs `gopherscope.*` | arquivos de um backend específico; a biblioteca só emite pela API do OTel (ADR-0016 itens 14 e 15) | nenhuma: tarefa nova, depois de conferidos os nomes das métricas no backend |

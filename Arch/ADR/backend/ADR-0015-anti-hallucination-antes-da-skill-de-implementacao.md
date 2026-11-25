@@ -5,6 +5,7 @@
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de mesmo tema do projeto de origem, enviado pelo owner como exemplo em 2026-11-23
 - **Referências:** ADR-0014 · `AGENTS.md` §1, §3 e §5 · `Arch/Plano/README.md` §9 · `.claude/skills/` · PRJ-12
+- **Nota de revisão (2026-11-25, escopo ampliado):** a versão mais nova do ADR de origem amplia a regra: a skill de verificação vale do início à entrega, não só antes da escolha da skill. Este ADR, ainda proposto, foi ajustado no mesmo sentido (itens 1, 6 e 7). O título continua o mesmo para não quebrar citações.
 
 ## Contexto
 
@@ -14,11 +15,13 @@ Neste projeto o risco é maior que a média: o produto depende de assinaturas ex
 
 ## Decisão
 
-1. Todo agente (orquestrador e subagentes), antes de definir qual skill usar, invoca a skill `/anti-hallucination`.
+1. Todo agente (orquestrador e subagentes) invoca a skill `/anti-hallucination` no início de qualquer trabalho, antes de qualquer outra ação, inclusive antes de definir qual skill usar, e a mantém em vigor até a entrega. Não há tarefa pequena demais para dispensá-la.
 2. Só depois pesquisa `.claude/skills/**/*` do repositório, lê o `SKILL.md` aplicável e **define a skill no momento de implementar** a tarefa, não antes. Nenhuma skill é presumida: a escolha cita o caminho do `SKILL.md` lido.
 3. O orquestrador, ao delegar, manda o subagente cumprir os itens 1 e 2; citar a skill esperada no pedido continua permitido, mas o subagente a confirma na pasta.
 4. A mesma disciplina vale para API: assinatura de função do Go ou de biblioteca só entra no código depois de conferida com `go doc` na versão fixada no `go.mod` (`AGENTS.md` §3). O que o acervo marca como `[não verificado]` é conferido na tarefa e registrado em §10.1 do RFC.
-5. Na entrega, o agente informa a skill `anti-hallucination` invocada e a skill de implementação escolhida (caminho), ou que nenhuma se aplicou.
+5. Na entrega, o agente informa a skill `anti-hallucination` invocada e a skill de implementação escolhida (caminho), ou que nenhuma se aplicou, e o que ficou sem conferência.
+6. **Conferir antes de afirmar, não só antes de codar.** Conteúdo de arquivo e estrutura do repositório são conferidos lendo o arquivo; comportamento do código, lendo e rastreando ou executando; versões, números e fatos externos, na fonte oficial ou por busca, com a fonte citada em PRJ-12. O que não pôde ser conferido sai marcado `[não verificado: <o quê>]`, nunca como fato.
+7. **Texto do relatório também.** Todo número ou afirmação nos guias de `Arch/Runbooks/Backend/` e no catálogo de textos (RFC-0015) sobre o comportamento do runtime do Go tem fonte em PRJ-12 ou vem marcado `[não verificado]`.
 
 ## Consequências
 

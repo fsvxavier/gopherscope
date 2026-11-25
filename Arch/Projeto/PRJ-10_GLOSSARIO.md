@@ -2,7 +2,7 @@
 
 **Projeto GopherScope** · v0.1 (proposta) · 2026-11-22 · Origem: pedido do owner na thread do projeto
 
-Fonte dos termos. A chave técnica fica em inglês no código, no JSON e no CSV; o termo em pt-BR é o que aparece no relatório.
+Fonte dos termos. A chave técnica fica em inglês no código, no JSON e no CSV; o termo em pt-BR é o que aparece no relatório. Como cada termo vira frase em linguagem simples no texto dos problemas está em RFC-0015 §3.2.
 
 | Chave | Termo em pt-BR | Definição | Fonte |
 |---|---|---|---|

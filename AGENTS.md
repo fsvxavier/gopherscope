@@ -6,6 +6,11 @@ Você é um agente implementando o GopherScope a partir deste acervo. Leia o `RE
 > **Idioma:** toda interação é em português do Brasil: mensagens ao owner, entregas, descrições
 > de PR, comentários de revisão e documentos. Código, identificadores, códigos de problema e
 > mensagens de commit seguem as convenções do acervo.
+>
+> **Interação:** sempre que houver interação com o owner (pedido novo, dúvida, decisão a tomar,
+> mudança de escopo), o agente a conduz com a skill `brainstorming`
+> (`.claude/skills/brainstorming/SKILL.md`) antes de implementar qualquer coisa. A skill de
+> verificação continua valendo em todo o trabalho (ADR-0015, §5).
 
 ## 0. Este repositório
 
@@ -37,8 +42,11 @@ Uma tarefa só está concluída quando **todos** valem:
 - `go vet ./...`, `gofmt -l .`, `golangci-lint run ./...` e `go mod tidy && go mod verify` estão limpos em todo módulo tocado.
 - Os validadores do acervo estão verdes: `python3 Arch/_tools/check_ids.py Arch`, `python3 Arch/Plano/check_order.py Arch/Plano/Backend` e `python3 Arch/Plano/check_tarefas.py Arch/Plano/Backend`.
 - Tarefa de detector: os três casos sintéticos, o programa-cobaia, o perfil gravado e o guia de `Arch/Runbooks/Backend/` revisado (PRJ-08 §3).
+- Nenhuma dependência para frente foi introduzida, nem em `Depende de:`, nem implícita (consumir pacote, tipo ou rota que só nasce em tarefa posterior).
 - Só os arquivos listados em `Arquivos:` foram criados ou alterados, ou a diferença está justificada na entrega.
-- A entrega cita o ID da tarefa e os IDs de ADR, RFC e DER que fundamentam cada decisão, e a linha foi acrescentada em `PLANO_STATUS.md`.
+- Todo identificador exportado, pacote e arquivo criado ou alterado está documentado conforme §7 (PRJ-08 §7).
+- A revisão foi feita conforme §5 (skill de revisão, relatório em `review/PR-<número>/` e comentário no PR), e o veredito da última rodada é "aprovado" ou "aprovado com ressalvas", com as ressalvas tratadas ou registradas.
+- A entrega cita o ID da tarefa e os IDs de ADR, RFC e DER que fundamentam cada decisão, traz os campos de registro do ADR-0015 (skill de verificação invocada, skill de implementação com o caminho, o que ficou sem conferência), e a linha foi acrescentada em `PLANO_STATUS.md`.
 
 ## 3. Proibições
 
@@ -102,31 +110,54 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
 
 - **No máximo 3 subagentes em paralelo.** Um quarto só começa quando um dos três termina.
 - **Nunca use worktree.** Todo subagente trabalha no mesmo checkout. Por isso, dois subagentes em paralelo nunca editam o mesmo arquivo: o orquestrador divide o trabalho por arquivo antes de disparar.
-- **Skill antes de agir (ADR-0015).** Antes de definir qual skill usar, todo agente e subagente
-  invoca a skill `/anti-hallucination`. Só então procura a skill necessária em
+- **Skill antes de agir (ADR-0015).** Todo agente e subagente invoca a skill `/anti-hallucination`
+  no início de qualquer trabalho, antes de qualquer outra ação, e a mantém até a entrega: confere na
+  fonte o que afirma ou usa e declara o que não conseguiu conferir. Só então procura a skill necessária em
   `.claude/skills/**/*` dentro do repositório do projeto, lê o `SKILL.md` que se aplica, define a
   skill no momento de implementar (nunca de memória) e segue o que ele manda. Se nenhuma skill se
   aplica, diz isso na entrega. O orquestrador cita no pedido ao subagente a skill esperada quando
   já souber qual é. Na entrega, o agente informa a skill escolhida pelo caminho do `SKILL.md` lido.
   As skills indicadas pelo owner para este projeto são `brainstorming`, `anti-hallucination` e
   `engenheiro-senior-golang`.
-- **Modelo por tipo de trabalho:**
+- **Modelo por tipo de trabalho.** O projeto define qual modelo faz cada papel:
 
-  | Trabalho | Modelo |
-  |---|---|
-  | Code review, QA, teste E2E e testes unitários | Sonnet 5.5 (`claude-sonnet-5-5`) |
-  | Desenvolvimento (implementar os passos de uma tarefa) | Haiku 5.5 (`claude-haiku-5-5`) |
-  | Análise, questionamentos, pensamento profundo e pesquisa | Opus 5.5 (`claude-opus-5-5`) |
+  | Papel | Funções que o agente assume | Trabalho | Modelo |
+  |---|---|---|---|
+  | Análise | Software Engineering Lead · Tech Lead · Squad Lead | Questionamentos, pensamento profundo e pesquisa; direcionar as tarefas e definir a skill de cada subagente | Opus 5.5 (`claude-opus-5-5`) |
+  | Desenvolvimento | Senior Software Engineer | Implementar os passos de uma tarefa | Haiku 5.5 (`claude-haiku-5-5`) |
+  | Revisão e testes | Software Engineer Specialist · System Design · AI-Assisted Engineering | Code review, QA, testes E2E e testes unitários | Sonnet 5.5 (`claude-sonnet-5-5`) |
 
   Tabela confirmada pelo owner em 2026-11-23; vale para toda tarefa do Plano.
 
-  Exemplo de ciclo de uma tarefa: se uma decisão da tarefa parecer errada, um subagente Opus a
-  questiona antes da implementação e devolve a análise ao orquestrador; um subagente Haiku
-  implementa os passos do arquivo `Arch/Plano/Backend/Tarefas/F<n>/<ID>.md`; um subagente Sonnet
-  revisa o diff contra o `Foco de revisão`, completa os testes unitários que faltarem, escreve e
-  roda os testes E2E pedidos e faz o QA da tarefa contra os `Critérios de aceite`. O Opus também
-  entra quando a tarefa esbarra em furo do acervo, conflito entre documentos ou pesquisa (fato
-  externo, assinatura de biblioteca).
+  **Quem direciona.** O papel de análise também direciona o trabalho: decide qual tarefa vai para
+  qual subagente e qual skill cada um vai usar. A skill indicada é lida em `.claude/skills/` antes
+  de ser atribuída, e o subagente a confirma na pasta antes de usar (ADR-0015). O pedido ao
+  subagente cita a tarefa, o papel e as funções que ele assume e a skill indicada, com o caminho
+  do `SKILL.md`.
+
+  Exemplo de ciclo de uma tarefa:
+  1. O Opus direciona a tarefa: define o subagente e a skill. Se uma decisão da tarefa parecer
+     errada, ele a questiona antes da implementação e devolve a análise ao orquestrador.
+  2. Um subagente Haiku implementa os passos de `Arch/Plano/Backend/Tarefas/F<n>/<ID>.md`.
+  3. Um subagente Sonnet revisa o diff contra o `Foco de revisão` com a skill de revisão, grava o
+     relatório e o publica no PR (abaixo), completa os testes unitários que faltarem, escreve e
+     roda os testes E2E pedidos e faz o QA contra os `Critérios de aceite`.
+
+  O Opus também entra quando a tarefa esbarra em furo do acervo, conflito entre documentos ou
+  pesquisa (fato externo, assinatura de biblioteca).
+- **Revisão com relatório em `review/` e comentário no PR.** Toda revisão de código usa a skill
+  `code-review` (`.claude/skills/code-review/SKILL.md`), confirmada na pasta (ADR-0015). Cada
+  revisão produz um relatório guardado no repositório e publicado no PR:
+  - **Onde fica:** `review/PR-<número>/`, na raiz, com o número do PR em quatro dígitos (`review/PR-0042/`).
+  - **Um arquivo por revisão:** `review/PR-<número>/<origem>-<NN>.md`, em que `<origem>` é o
+    subagente ou a branch revisada e `<NN>` a rodada (`01`, `02`…).
+  - **O que traz:** o que foi revisado (PR, branch, commit, tarefa), os achados com arquivo e
+    linha e a gravidade de cada um, o resultado dos testes, do lint e dos validadores do acervo, a
+    conferência da documentação do código (§7) e o veredito (aprovado, aprovado com ressalvas ou
+    reprovado).
+  - **Comentário no PR:** `gh pr comment <número> --body-file review/PR-<número>/<origem>-<NN>.md`.
+  - **Relatório não se reescreve:** nova rodada gera arquivo novo e comentário novo.
+  - **Commit:** o relatório vai na branch do PR e não conta como arquivo fora de `Arquivos:` (§2).
 - O subagente devolve ao orquestrador o que fez, os comandos de verificação com a saída e qualquer diferença em relação à tarefa. Quem marca a tarefa como concluída (`PLANO_STATUS.md`) é o orquestrador, depois da revisão.
 
 ## 6. Ambiente do agente
@@ -134,4 +165,37 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
 - **Versão do Go:** a do `.tool-versions` criado na BE-F0-001 (mínimo 1.26, ADR-0012). Os detectores são testados em todas as versões suportadas.
 - **Conferência de API:** `go doc <pacote>.<símbolo>` na versão fixada no `go.mod`, antes de escrever a chamada (§3).
 - **Perfis gravados:** `make record` regrava as fixtures por versão do Go; não edite um perfil gravado à mão.
-- As demais convenções de ambiente do projeto de origem (proxy de contexto, compactação) não foram trazidas para cá; o owner decide se valem.
+
+### Ferramentas opcionais
+
+Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o owner a adotar, registrando no
+`README.md` quais adotou e em que versão. Três regras valem para todas:
+
+- **Os ADRs e este arquivo prevalecem.** Se a orientação de uma ferramenta conflitar com uma regra daqui ou de um ADR, vale a regra.
+- **Versão fixada.** Instalar ou atualizar uma ferramenta é mudança revisada, como qualquer dependência.
+- **Instalação conferida na fonte.** Os comandos abaixo foram transcritos do modelo de origem; confira na documentação oficial ao instalar (ADR-0015).
+
+| Ferramenta | Para que serve |
+|---|---|
+| accordion-context (`github.com/fsvxavier/accordion-context`) | Compactar o contexto da sessão de forma incremental e reversível. Abra o Claude Code por `acd-ctx claude` e não use `/compact`. Instalação: `go install github.com/fsvxavier/accordion-context/cmd/acd-ctx@<versão>`. |
+| RTK | Reduzir os tokens da saída de comandos de terminal. Prefixe os comandos com `rtk`; `rtk init` acrescenta as instruções ao `CLAUDE.md`; `rtk proxy <cmd>` roda sem filtro. |
+| caveman | Comprimir as respostas do agente. Nunca em entregas, descrições de PR, documentos do acervo, ADRs, RFCs, textos do catálogo (RFC-0015) nem nas interações conduzidas pela skill `brainstorming`. |
+| CodeGraph (`github.com/colbymchenry/codegraph`) | Grafo do código servido por MCP. Quando `.codegraph/` existir, use-o para localizar símbolos, chamadores e impacto antes de varrer arquivos. Localizar não substitui ler o arquivo antes de afirmar algo sobre ele (ADR-0015). |
+| Repomix (`github.com/yamadashy/repomix`) | Empacotar o repositório, ou uma pasta, num arquivo para o agente ler: `npx repomix --style xml -o repomix-output.xml`. É retrato de um momento: gere de novo depois de mudanças e restrinja ao que a tarefa precisa. O arquivo gerado não vai para o git (`repomix-output.*` no `.gitignore`). |
+| Ponytail (`github.com/DietrichGebert/ponytail`) | Conter excesso de engenharia. Não dispensa nada que o acervo exige: portas por interface, módulos satélites, testes nas três camadas, cobertura de 98% e documentação do código (ADR-0002, ADR-0017, PRJ-08) não são excesso aqui. |
+
+## 7. Documentação obrigatória do código
+
+Toda função exportada, todo pacote e todo arquivo `.go` têm documentação; código sem documentação
+não está pronto (§2). As regras completas estão em PRJ-08 §7 e seguem o padrão de
+https://go.dev/doc/comment. Em resumo:
+
+- comentário imediatamente acima da declaração, começando pelo nome do identificador;
+- comentário de pacote `Package <nome>` só em `doc.go`, com a etapa do pipeline e o ADR que o rege;
+- cabeçalho em todo arquivo `.go`, separado de `package` por uma linha em branco;
+- regra de detector documentada na função que a implementa, com o RFC de origem (`RFC-0004 §5 R1`), o limiar (ADR-0013) e um exemplo numérico; regra sem RFC é furo do acervo, registrado na entrega;
+- `Deprecated:` com o substituto antes de remover qualquer coisa exportada;
+- não há Swagger: as rotas e o JSON de `httpapi` são contrato de RFC-0009 e DER-02.
+
+**Idioma da documentação do código:** definido pelo owner antes da BE-F0-001 (PRJ-08 §7). Enquanto
+não estiver definido, o agente pergunta antes de escrever a primeira documentação.

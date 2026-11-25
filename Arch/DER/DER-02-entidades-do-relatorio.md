@@ -58,7 +58,7 @@ O que é e para que serve: um problema encontrado; a unidade que a pessoa lê, e
 | `profile` | texto | perfil de onde veio a evidência principal |
 | `evidence` | lista de `Evidence` | o que disparou a regra |
 | `stack` | lista de `Frame` | pilha representativa, da folha ao quadro do usuário, no máximo 12 quadros |
-| `title`, `why`, `fix` | texto | textos do catálogo no idioma pedido |
+| `title`, `why`, `fix` | texto | texto humanizado no idioma pedido: modelo do catálogo preenchido com a evidência (RFC-0015 §3.1, §4) |
 | `runbook` | texto | identificador do guia em `Arch/Runbooks/Backend/` |
 | `compare` | enum | `new`, `worse`, `better`, `resolved`; só em comparação (RFC-0010 §5 R8) |
 | `exemplars` | lista de `Exemplar` | traces que mais contribuíram para o problema; só em perfis que carregam rótulo de pprof (RFC-0014 §5 R10, R11) |

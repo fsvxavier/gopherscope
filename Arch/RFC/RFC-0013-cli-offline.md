@@ -4,7 +4,7 @@
 - **Data:** 2026-11-22
 - **Decisões que implementa:** ADR-0001, ADR-0003
 - **Origem:** pedido do owner na thread do projeto
-- **Referências:** PRJ-02, PRJ-03, PRJ-06, PRJ-12, RFC-0003, RFC-0011
+- **Referências:** PRJ-02, PRJ-03, PRJ-06, PRJ-12, RFC-0003, RFC-0011, RFC-0015
 
 ## 1. Problema
 
@@ -89,4 +89,4 @@ Mensagens de erro dizem o arquivo e o motivo; arquivo ilegível não impede a an
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-25 — Texto dos problemas.** Títulos, explicações e sugestões exportados são os de RFC-0015 (texto humanizado, números formatados por idioma); os valores crus continuam nas colunas e campos de evidência.
