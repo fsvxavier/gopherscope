@@ -1,6 +1,6 @@
 # ADR-0019 — Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-25)
 - **Data:** 2026-11-25
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de mesmo tema do projeto de origem (mutation testing com gate nos pacotes críticos), adaptado: lá o pacote crítico é o que calcula dinheiro; aqui é o que decide se um problema existe

@@ -1,6 +1,6 @@
 # ADR-0015 — Skill `anti-hallucination` antes de escolher a skill de implementação
 
-- **Status:** 🟡 Proposto (complementa `AGENTS.md` §5; não altera ADR anterior)
+- **Status:** ✅ Aceito (owner, 2026-11-25; complementa `AGENTS.md` §5; não altera ADR anterior)
 - **Data:** 2026-11-23
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de mesmo tema do projeto de origem, enviado pelo owner como exemplo em 2026-11-23

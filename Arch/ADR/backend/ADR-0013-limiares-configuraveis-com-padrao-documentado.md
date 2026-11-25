@@ -1,6 +1,6 @@
 # ADR-0013 — Todo limiar de detector é configurável e tem valor padrão documentado no RFC
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-25)
 - **Data:** 2026-11-22
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** nenhuma versão anterior (pedido do owner na thread do projeto, 2026-11-22)
