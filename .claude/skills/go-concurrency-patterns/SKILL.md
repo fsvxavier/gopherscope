@@ -1,107 +1,79 @@
 ---
 name: go-concurrency-patterns
-description: Master Go concurrency with goroutines, channels, sync primitives, and context. Use when building concurrent Go applications, implementing worker pools, or debugging race conditions.
+description: Use when designing Go concurrent code — goroutine lifetimes, channel sizing, worker pools, parallelization, or diagnosing goroutine leaks and data races; covers semaphore via buffered channel, leaky buffer, fan-out, channel-of-channels for RPC
 ---
 
 # Go Concurrency Patterns
 
-Production patterns for Go concurrency including goroutines, channels, synchronization primitives, and context management.
+Ownership transfers on send: one goroutine owns a value at a time. Unbuffered = sync point; buffered = bounded decoupling.
 
-## When to Use This Skill
+## Channel blocking
 
-- Building concurrent Go applications
-- Implementing worker pools and pipelines
-- Managing goroutine lifecycles
-- Using channels for communication
-- Debugging race conditions
-- Implementing graceful shutdown
+| Op | Unbuffered | Buffered (N) |
+|----|-----------|--------------|
+| send | blocks until recv ready | blocks when full |
+| recv | blocks until sender ready | blocks when empty |
+| send on closed | panics | panics |
+| recv on closed | zero, ok=false | drain, zero, ok=false |
 
-## Core Concepts
-
-### 1. Go Concurrency Primitives
-
-| Primitive         | Purpose                          |
-| ----------------- | -------------------------------- |
-| `goroutine`       | Lightweight concurrent execution |
-| `channel`         | Communication between goroutines |
-| `select`          | Multiplex channel operations     |
-| `sync.Mutex`      | Mutual exclusion                 |
-| `sync.WaitGroup`  | Wait for goroutines to complete  |
-| `context.Context` | Cancellation and deadlines       |
-
-### 2. Go Concurrency Mantra
-
-```
-Don't communicate by sharing memory;
-share memory by communicating.
-```
-
-## Quick Start
+## Semaphore via buffered channel
 
 ```go
-package main
-
-import (
-    "context"
-    "fmt"
-    "sync"
-    "time"
-)
-
-func main() {
-    ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-    defer cancel()
-
-    results := make(chan string, 10)
-    var wg sync.WaitGroup
-
-    // Spawn workers
-    for i := 0; i < 3; i++ {
-        wg.Add(1)
-        go worker(ctx, i, results, &wg)
-    }
-
-    // Close results when done
-    go func() {
-        wg.Wait()
-        close(results)
-    }()
-
-    // Collect results
-    for result := range results {
-        fmt.Println(result)
-    }
-}
-
-func worker(ctx context.Context, id int, results chan<- string, wg *sync.WaitGroup) {
-    defer wg.Done()
-
-    select {
-    case <-ctx.Done():
-        return
-    case results <- fmt.Sprintf("Worker %d done", id):
-    }
+var sem = make(chan struct{}, MaxOutstanding)
+func handle(r *Request) {
+    sem <- struct{}{}
+    defer func() { <-sem }()
+    process(r)
 }
 ```
 
-## Detailed patterns and worked examples
+Replaces mutex+counter. `struct{}` is zero-byte.
 
-Detailed pattern documentation lives in `references/details.md`. Read that file when the navigation tier above is insufficient.
+## Non-blocking select (leaky buffer)
 
-## Best Practices
+```go
+select {
+case b = <-freeList:   // try pool
+default:
+    b = new(Buffer)    // allocate fallback
+}
+...
+select {
+case freeList <- b:    // try return
+default:               // drop; GC reclaims
+}
+```
 
-### Do's
+`default:` makes `select` non-blocking.
 
-- **Use context** - For cancellation and deadlines
-- **Close channels** - From sender side only
-- **Use errgroup** - For concurrent operations with errors
-- **Buffer channels** - When you know the count
-- **Prefer channels** - Over mutexes when possible
+## Channel-of-channels for replies
 
-### Don'ts
+```go
+type Request struct {
+    args  []int
+    reply chan int
+}
+queue <- &Request{args, make(chan int)}
+ans := <-req.reply
+```
 
-- **Don't leak goroutines** - Always have exit path
-- **Don't close from receiver** - Causes panic
-- **Don't use shared memory** - Unless necessary
-- **Don't ignore context cancellation** - Check ctx.Done()
-- **Don't use time.Sleep for sync** - Use proper primitives
+Each request carries its own reply channel — no correlation IDs.
+
+## Fan-out across cores
+
+```go
+n := runtime.GOMAXPROCS(0)
+c := make(chan int, n)         // buffered for drain
+for i := 0; i < n; i++ { go worker(i, c) }
+for i := 0; i < n; i++ { <-c } // join
+```
+
+Buffer size = worker count so the last worker never blocks.
+
+## Pitfalls
+
+- **Loop-variable capture (Go <1.22):** `for req := range q { go f(req) }` — all goroutines see the final `req`. Pass as arg: `go func(r *Req){ f(r) }(req)`, or upgrade to 1.22+.
+- **Goroutine leak:** `go func(){ c <- 1 }()` with no receiver blocks forever; the goroutine outlives its caller. Size buffers correctly or guarantee a receiver before sending.
+- **Closing from the receiver side:** sending on a closed channel panics. Only the sole sender may close; with multiple senders use a separate `done` channel or `sync.Once`.
+- **Unbuffered self-deadlock:** sending and receiving on the same unbuffered channel in one goroutine deadlocks instantly.
+- **Select starvation:** `select` chooses randomly among ready cases. A `default:` branch disables blocking entirely — don't include one when you actually want to wait.
