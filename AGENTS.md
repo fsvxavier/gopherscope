@@ -211,21 +211,71 @@ O agente orquestrador executa o Plano delegando trabalho a subagentes. Regras ob
 
 ### Ferramentas opcionais
 
-Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o owner a adotar, registrando no
-`README.md` quais adotou e em que versão. Três regras valem para todas:
+
+Nenhuma destas ferramentas é obrigatória. Cada uma só vale se o projeto a adotar, e o projeto registra no README quais adotou e em que versão. Três regras valem para todas:
 
 - **Os ADRs e este arquivo prevalecem.** Se a orientação de uma ferramenta conflitar com uma regra daqui ou de um ADR, vale a regra.
 - **Versão fixada.** Instalar ou atualizar uma ferramenta é mudança revisada, como qualquer dependência.
-- **Instalação conferida na fonte.** Os comandos abaixo foram transcritos do modelo de origem; confira na documentação oficial ao instalar (ADR-0015).
+- **Instalação conferida na fonte.** Os comandos abaixo foram transcritos da documentação de cada ferramenta; confira na fonte oficial ao instalar.
 
 | Ferramenta | Para que serve |
 |---|---|
-| accordion-context (`github.com/fsvxavier/accordion-context`) | Compactar o contexto da sessão de forma incremental e reversível. Abra o Claude Code por `acd-ctx claude` e não use `/compact`. Instalação: `go install github.com/fsvxavier/accordion-context/cmd/acd-ctx@<versão>`. |
-| RTK | Reduzir os tokens da saída de comandos de terminal. Prefixe os comandos com `rtk`; `rtk init` acrescenta as instruções ao `CLAUDE.md`; `rtk proxy <cmd>` roda sem filtro. |
-| caveman | Comprimir as respostas do agente. Nunca em entregas, descrições de PR, documentos do acervo, ADRs, RFCs, textos do catálogo (RFC-0015) nem nas interações conduzidas pela skill `brainstorming`. |
-| CodeGraph (`github.com/colbymchenry/codegraph`) | Grafo do código servido por MCP. Quando `.codegraph/` existir, use-o para localizar símbolos, chamadores e impacto antes de varrer arquivos. Localizar não substitui ler o arquivo antes de afirmar algo sobre ele (ADR-0015). |
-| Repomix (`github.com/yamadashy/repomix`) | Empacotar o repositório, ou uma pasta, num arquivo para o agente ler: `npx repomix --style xml -o repomix-output.xml`. É retrato de um momento: gere de novo depois de mudanças e restrinja ao que a tarefa precisa. O arquivo gerado não vai para o git (`repomix-output.*` no `.gitignore`). |
-| Ponytail (`github.com/DietrichGebert/ponytail`) | Conter excesso de engenharia. Não dispensa nada que o acervo exige: portas por interface, módulos satélites, testes nas três camadas, cobertura de 98% e documentação do código (ADR-0002, ADR-0017, PRJ-08) não são excesso aqui. |
+| accordion-context | Compactar o contexto da sessão de forma incremental e reversível |
+| RTK | Reduzir os tokens da saída de comandos de terminal |
+| caveman | Reduzir os tokens das respostas do agente, com um modo de comunicação comprimida |
+| CodeGraph | Dar ao agente um grafo pré-indexado do código, para explorar com menos chamadas de ferramenta |
+| Ponytail | Conter o excesso de engenharia, levando o agente à menor solução correta |
+| Repomix | Empacotar o repositório, ou parte dele, em um único arquivo XML ou Markdown para o agente ler |
+
+**accordion-context** (proxy local de compactação de contexto, `github.com/fsvxavier/accordion-context`).
+
+- Abra o Claude Code sempre por `acd-ctx claude`. Não use `/compact`: o proxy repassa o comando sem mudança, e a compactação nativa descarta o que o proxy preservaria.
+- Instale com versão fixada: `go install github.com/fsvxavier/accordion-context/cmd/acd-ctx@<versão>`.
+- Desligue a compactação automática do Claude Code no repositório, para não competir com o proxy (`TODO-VERIFICAR`: o nome exato da opção na documentação do Claude Code, ao configurar).
+
+**RTK** (Rust Token Killer, filtro de saída de comandos).
+
+- Prefixe os comandos de terminal com `rtk`, inclusive em cadeias com `&&` (`rtk git add . && rtk git commit -m "msg"`). Quando o RTK não tem filtro para um comando, ele o repassa sem mudança.
+- `rtk init` acrescenta as instruções de uso ao `CLAUDE.md`. Rode-o em vez de copiar o bloco à mão.
+- `rtk proxy <cmd>` roda um comando sem filtro, para depuração.
+
+**caveman** (skill de comunicação comprimida).
+
+- Ative com `/caveman` quando o objetivo for economizar tokens de saída.
+- Não use o modo comprimido em entregas, descrições de PR, documentos, ADRs nem nas interações conduzidas pela skill de brainstorming: esses textos seguem as regras de idioma e de clareza deste arquivo.
+
+**CodeGraph** (grafo de conhecimento do código, servido por MCP, `github.com/colbymchenry/codegraph`).
+
+- Instale com `npx @colbymchenry/codegraph` e inicialize o projeto com `codegraph init -i`, que cria a pasta `.codegraph/`.
+- Quando `.codegraph/` existir, prefira as ferramentas do CodeGraph para localizar símbolos, chamadores e impacto de mudança, antes de varrer arquivos.
+- O grafo localiza o código; não substitui a leitura do arquivo antes de afirmar algo sobre ele (ADR-0010).
+
+**Repomix** (empacotador de repositório em um único arquivo, `https://repomix.com/pt-br/`, repositório `github.com/yamadashy/repomix`).
+
+- Gere o arquivo em um dos dois formatos aceitos neste projeto:
+
+  ```bash
+  npx repomix --style xml -o repomix-output.xml          # XML (formato padrão da ferramenta)
+  npx repomix --style markdown -o repomix-output.md      # Markdown
+  ```
+
+- O projeto escolhe um dos dois formatos e o registra no README. Na dúvida, use XML, que é o padrão da ferramenta.
+- O arquivo gerado é um retrato do momento em que foi criado. Gere de novo depois de mudanças relevantes e nunca trate um arquivo antigo como o estado atual do código.
+- Não faça commit do arquivo gerado: inclua `repomix-output.*` no `.gitignore`. Ele duplica o repositório e pode carregar conteúdo que não deveria circular.
+- Restrinja o pacote ao que a tarefa precisa (um contexto, uma pasta), em vez de empacotar o repositório inteiro sem necessidade.
+
+**Leitura da estrutura do código (Repomix ou CodeGraph).** Antes de explorar uma área grande ou desconhecida do código, o agente pode ler a estrutura por uma destas ferramentas, em vez de abrir arquivo por arquivo:
+
+- **Pelo Repomix:** `npx repomix --compress` extrai a estrutura essencial do código (tipos, funções, interfaces), sem o corpo das implementações; `npx repomix --no-files` gera só os metadados e a árvore de diretórios, sem o conteúdo dos arquivos. Confira na documentação se o `--compress` cobre Go na versão adotada.
+- **Pelo CodeGraph:** quando `.codegraph/` existir, consulte o grafo para localizar símbolos, chamadores, chamados e o impacto de uma mudança.
+- **Quando usar cada um:** o Repomix dá uma visão de conjunto em um arquivo, boa para entender um contexto inteiro de uma vez; o CodeGraph responde a perguntas pontuais sobre relações entre símbolos. Se o projeto adotar os dois, eles se complementam.
+- **Limite:** a estrutura serve para localizar e entender. Antes de afirmar algo sobre um arquivo ou de alterá-lo, o agente lê o arquivo real no checkout (ADR-0010).
+
+**Ponytail** (conjunto de regras contra excesso de engenharia, `github.com/DietrichGebert/ponytail`).
+
+- Instale no Claude Code com dois comandos, enviados separadamente: `/plugin marketplace add DietrichGebert/ponytail` e `/plugin install ponytail@ponytail`. Depois, inicie uma sessão nova.
+- O Ponytail não dispensa nada que os ADRs exigem. Ports, DTOs, mocks, wrappers com interface e no-op, testes e cobertura mínima não são excesso de engenharia neste projeto.
+
 
 ## 7. Documentação obrigatória do código
 
@@ -242,3 +292,54 @@ https://go.dev/doc/comment. Em resumo:
 
 **Idioma da documentação do código:** perguntado ao owner antes da BE-F0-001 (§0) e registrado no
 `README.md`. Enquanto não houver resposta, nenhuma documentação de código é escrita.
+
+
+### 7.1 Documentação Go (godoc)
+
+O padrão é o de https://go.dev/blog/godoc. O próprio artigo avisa que foi sucedido por https://go.dev/doc/comment; em caso de dúvida ou de diferença entre os dois, vale o mais recente.
+
+- **Onde vai o comentário:** diretamente acima da declaração, sem linha em branco entre os dois. Vale para pacotes, tipos, funções, métodos, constantes e variáveis.
+- **Como começa:** com uma frase completa, iniciada pelo nome do que está sendo documentado (`CreateOrder cria…`).
+- **O que é documentado:** todo identificador exportado, sem exceção. Função não exportada também recebe comentário quando contém regra de negócio ou lógica que não é óbvia.
+- **Pacote:** todo pacote tem um comentário de pacote, acima da cláusula `package`, começando por `Package <nome>`. A primeira frase aparece na lista de pacotes, então precisa fazer sentido sozinha. Se o comentário for longo, ele vai num arquivo `doc.go` que contém só o comentário e a cláusula `package`.
+- **Arquivo:** todo arquivo `.go` começa com um comentário de cabeçalho que diz o que o arquivo contém e qual é a responsabilidade dele. Esse cabeçalho fica separado da cláusula `package` por uma linha em branco, para não ser lido como comentário de pacote; o comentário de pacote fica em um único arquivo.
+- **Formatação:** linhas seguidas formam um parágrafo; parágrafos são separados por uma linha em branco; texto pré-formatado (exemplo de código, tabela) é recuado em relação ao resto do comentário; URL vira link sozinha, sem marcação.
+- **Depreciação:** um parágrafo iniciado por `Deprecated:`, com a explicação e o substituto.
+- **Defeito conhecido:** um comentário de nível superior iniciado por `BUG(quem)`, em que "quem" é o usuário que pode dar mais informação.
+
+### 7.2 Regras de negócio
+
+- Toda regra de negócio é documentada no comentário godoc da função, do método ou do tipo que a implementa (usecase ou `domain/process`, ADR-0002).
+- O comentário diz **o que a regra é**, **por que existe** e **de onde vem**: o documento e a seção que a definem, ou o ADR.
+- Regra com cálculo cita o modo de arredondamento usado (ADR-0005) e traz um exemplo com números.
+- O `README.md` do contexto (ADR-0002, item 2) lista as regras de negócio do contexto e aponta para onde cada uma está implementada.
+- Regra que não tem documento de origem é um furo: registre na entrega em vez de inventar a justificativa (ADR-0010).
+
+### 7.3 Documentação da API (Swagger / OpenAPI)
+
+A especificação OpenAPI 3 é gerada a partir das rotas e publicada a cada marco (ADR-0004, item 2). Para que o Swagger saia completo, todo endpoint documenta:
+
+- resumo e descrição do que a operação faz, incluindo a regra de negócio aplicada;
+- todos os parâmetros (caminho, consulta, cabeçalho), com tipo, obrigatoriedade e exemplo;
+- o corpo da requisição e o de cada resposta, com o schema dos DTOs (`input.XInput`, `output.XOutput`) e a descrição de cada campo;
+- todos os códigos de resposta, inclusive os de erro, com o formato do erro;
+- autenticação e permissão exigidas;
+- em listagens, os parâmetros e o formato da paginação por cursor.
+
+Regras do formato:
+
+- valor decimal é declarado como `type: string, format: decimal` (ADR-0005);
+- a documentação fica junto do código (anotações do gerador de OpenAPI adotado pelo projeto), nunca em arquivo editado à mão;
+- endpoint novo ou alterado sem a especificação regenerada é defeito da tarefa.
+
+### 7.4 Como verificar
+
+| Regra | O que prova |
+|---|---|
+| Todo exportado documentado (8.1) | Lint de documentação no `golangci-lint` falha com identificador exportado sem comentário ou com comentário fora do padrão |
+| Comentário de pacote (8.1) | `go doc <pacote>` mostra a descrição do pacote |
+| Cabeçalho de arquivo (8.1) | Verificação no CI: todo `.go` começa com comentário de cabeçalho |
+| Regras de negócio (8.2) | A revisão (`/pr-review`) confere se cada regra da tarefa tem comentário com origem citada |
+| Swagger completo (8.3) | A especificação regenerada no CI não difere da versionada; nenhum endpoint sem descrição, respostas ou schema |
+
+Pontos que o projeto define: o gerador de OpenAPI e a sintaxe das anotações dele, o linter de documentação ativado e como o CI verifica o cabeçalho de arquivo.
