@@ -4,6 +4,7 @@
 - **Data:** 2026-11-26
 - **Decisores:** Owner (Fabricio) · Tech Lead (agente de análise)
 - **Origem:** pedido do owner em 2026-11-26: "pasta de exemplos de uso […] exemplos de uso, relatórios, comandos no formato `examples/{nome-do-exemplo}/`", com três exemplos novos até a F2 (programas com defeito, análise offline, autorização e prefixo)
+- **Nota de revisão (2026-11-26, ADR-0021 e PR #7):** as linhas `defect-*` do item 8 foram substituídas por ADR-0021: um exemplo `healthy` e um `problem-*` por código de PRJ-04 §3.1–§3.4, nas BE-F1-017 e BE-F1-018. Os módulos de exemplo usam o caminho `example.com/gopherscope-examples/<nome>` (RFC-0016 I4). A contagem "14 `go.mod` de exemplo" das Consequências estava errada (eram 13) e passa a 30 até a F2. Os demais itens não mudam.
 - **Referências:** ADR-0001 · ADR-0002 · ADR-0004 · ADR-0009 · ADR-0011 · ADR-0017 · RFC de exemplos de uso (RFC-0016) · RFC-0009 · RFC-0010 · RFC-0011 · PRJ-01 · PRJ-05 §3 · PRJ-06 · PRJ-08 §2
 
 ## Contexto

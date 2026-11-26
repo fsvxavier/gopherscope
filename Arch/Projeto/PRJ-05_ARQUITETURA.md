@@ -41,7 +41,7 @@ gopherscope/                         módulo raiz: github.com/fsvxavier/gophersc
 │   ├── gin/  echo/  fiber/  fiberv2/  fasthttp/
 ├── exporters/pdf/                   módulo Go separado (dependência de PDF)
 ├── integrations/otel/               módulo Go separado (API do OpenTelemetry, ADR-0016)
-├── examples/<nome>/                 um exemplo por pasta, módulo próprio, com README e relatórios gerados (ADR-0020, RFC-0016)
+├── examples/<nome>/                 um exemplo por pasta, módulo próprio, com README e relatórios gerados: healthy, um problem-* por código e um por framework (ADR-0020, ADR-0021, RFC-0016)
 └── Arch/                            este acervo
 ```
 <!-- check-ids:on -->

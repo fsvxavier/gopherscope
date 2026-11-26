@@ -1,0 +1,110 @@
+{
+  "pr": {
+    "numero": 5,
+    "titulo": "BE-F0-004: leitura de perfil, ProfileView e estatísticas",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/5",
+    "base": "feat/BE-F0-003",
+    "head": "feat/BE-F0-004"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Nome de valor desconhecido devolve 0/nil em silêncio (RFC-0003 §3 pede erro claro)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: RFC-0003 §10.1 / TestValueByName",
+      "area": "analysis/stats.go:15-17 · analysis/stats.go:43-46 · Arch/RFC/RFC-0003-analise-e-atribuicao.md:131",
+      "descricao": "RFC-0003 §3 diz que o código 'falha com erro claro se o nome não existir'. Total devolve 0 e TopFlat/TopCum devolvem nil quando o nome não está em v.index, e parse não valida os nomes que os detectores usam. A revisão de 2026-11-26 do RFC §10.1 é honesta e bem justificada (a assinatura de §4.1 não tem canal de erro) e registra a lacuna, mas deixa a decisão em aberto; a decisão é barata agora e cara depois de BE-F0-005..F1 consumirem a API.",
+      "impacto": "Um detector com nome de valor digitado errado (ex.: 'inuse_bytes' em vez de 'inuse_space') ou perfil de versão futura do Go que renomeie o tipo recebe total 0 e topo vazio: o detector 'não dispara' e o relatório sai verde, sem sinal de que a leitura falhou. É o modo de falha que o foco de revisão 'valor por nome' quer evitar.",
+      "como_reproduzir": "v.Total(\"nope\") == 0 e v.TopFlat(\"nope\", 5) == nil, sem erro (já coberto por TestValueByName como comportamento aceito).",
+      "exemplo_correcao": "Opção A (menor): expor v.Has(value string) bool (ou os detectores consultam Values()) e exigir a checagem na construção do detector.\nOpção B: Total(value string) (int64, error) com ErrUnknownValue; TopFlat/TopCum idem. Exige revisão registrada em RFC-0003 §4.1 e ajuste das assinaturas antes de BE-F0-005 consumir.",
+      "testes_regressao": "TestValueByName passa a afirmar errors.Is(err, ErrUnknownValue) (opção B) ou Has(\"nope\")==false (opção A).",
+      "validacao": "Lido stats.go e RFC-0003 §3, §4.1 e §10.1 (linhas 37, 53-55, 131). Decisão do owner; não corrigido nesta revisão."
+    },
+    {
+      "id": "B1",
+      "titulo": "Comando de regravação dos fixtures não está registrado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: gerador reprodutível; Lacuna da tarefa",
+      "area": "analysis/testdata/gen/main.go:1 · analysis/testdata/cpu.go1.27.pprof.top.txt:1 · corpo do PR",
+      "descricao": "A Lacuna da tarefa pede registrar na entrega o comando usado. O cabeçalho de gen/main.go diz só 'run by hand with go run'; os .top.txt registram o comando do pprof mas não o do gerador; o corpo do PR não traz o comando. Os flags (-kind cpu|heap, -o) só se descobrem lendo o código. Além disso, o fixture de CPU é reprodutível no workload e na ordem relativa (A>B>C>D>E), não nos bytes (valores de nanossegundos variam por execução); o de heap reproduz exatamente (conferi: allocA=25174269B, igual ao gravado).",
+      "impacto": "BE-F0-008 (make record) e quem regravar não têm o comando canônico; risco de regravar com flags diferentes e divergir das anotações.",
+      "como_reproduzir": "go run ./analysis/testdata/gen -kind heap -o heap.pprof (descoberto lendo o fonte).",
+      "exemplo_correcao": "No godoc de gen/main.go: 'Run from the repository root: go run ./analysis/testdata/gen -kind cpu -o analysis/testdata/cpu.go1.27.pprof (and -kind heap ...). After regenerating, rewrite the .top.txt with the commands on their first lines. The CPU values vary per run; only the order is stable.'",
+      "testes_regressao": "Nenhum (documentação).",
+      "validacao": "Executei o gerador em heap e comparei com go tool pprof -top: valores idênticos aos do fixture."
+    },
+    {
+      "id": "B2",
+      "titulo": "gen/main.go reprova no golangci-lint fora do gate (errcheck, unused)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "QA lint",
+      "area": "analysis/testdata/gen/main.go:14 · analysis/testdata/gen/main.go:125",
+      "descricao": "golangci-lint run ./analysis/testdata/gen/ acusa errcheck em 'defer f.Close()' (linha 125) e unused em 'var sink' (linha 14; só é escrito). make lint passa porque ./... ignora testdata, então o gate não vê.",
+      "impacto": "Nenhum no gate; ruído se o gerador for promovido a pacote em BE-F0-008. Observação: o Close do arquivo de perfil sem checagem pode ocultar falha de escrita.",
+      "como_reproduzir": "golangci-lint run ./analysis/testdata/gen/",
+      "exemplo_correcao": "Fechar com checagem de erro antes do return e tornar sink lido (//nolint:unused com justificativa ou runtime.KeepAlive).",
+      "testes_regressao": "Nenhum.",
+      "validacao": "Saída do golangci-lint: 2 issues (errcheck: 1, unused: 1)."
+    },
+    {
+      "id": "B3",
+      "titulo": "Código escrito antes dos testes: não há commit vermelho",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: TDD declarado",
+      "area": "commits cb345ea e e09251e",
+      "descricao": "Os passos 2 e 6 (ver falhar) estão marcados [x], mas cb345ea traz testes e implementação juntos, e e09251e traz teste e fixtures juntos; o estado vermelho não é verificável no histórico. O implementador declarou o desvio.",
+      "impacto": "Processo, não correção. Mitigação: as provas negativas funcionam. Reexecutei a mutação 'somar cum por quadro' em stats.go: TestCumRecursion falha com 'TopCum = [{f 21} {main 7}]; quer [{f 7} ...]'.",
+      "como_reproduzir": "git log --stat feat/BE-F0-003..HEAD",
+      "exemplo_correcao": "Nas próximas tarefas, commitar o teste vermelho primeiro (ou registrar a saída do passo 2 na entrega).",
+      "testes_regressao": "Nenhum.",
+      "validacao": "Mutação aplicada e revertida (git status limpo)."
+    },
+    {
+      "id": "B4",
+      "titulo": "Texto da tarefa ainda descreve FuncStat{Flat,Cum}; diferenças não listadas",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: arquivos/diferenças",
+      "area": "Arch/Plano/Backend/Tarefas/F0/BE-F0-004.md:15 e :4",
+      "descricao": "O campo Interfaces do arquivo da tarefa continua com 'FuncStat struct{ Function string; Flat, Cum int64 }' e Total/Top* sem erro; a diferença está só no RFC §10.1 e no PR. A linha de status continua 'pendente' (Passo 8 aberto), onde a instrução manda listar as diferenças.",
+      "impacto": "Quem executar BE-F0-005 a partir do arquivo da tarefa vê uma interface que não existe (report.FuncStat tem Function e Value).",
+      "como_reproduzir": "Ler a linha 15 do arquivo da tarefa.",
+      "exemplo_correcao": "Ao fechar o Passo 8: 'Concluída em ... (PR #5). Diferenças: report.FuncStat{Function,Value} no lugar de analysis.FuncStat{Flat,Cum} (RFC-0003 §10.1); valor desconhecido devolve 0/nil.'",
+      "testes_regressao": "python3 Arch/Plano/check_tarefas.py Arch/Plano/Backend",
+      "validacao": "Diff do arquivo da tarefa: só marcações [x]."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Panic com Line.Function nulo",
+      "area": "analysis/view.go:68",
+      "motivo": "Refutado: montei perfil com Line sem Function; profile.ParseData devolve 'location id: 1 has a line with nil function', que parse transforma em ErrInvalidProfile. Sem panic."
+    },
+    {
+      "id": "D2",
+      "titulo": "Versão do pprof fixada é risco de segurança/estabilidade",
+      "area": "go.mod:5",
+      "motivo": "Não é defeito. Pseudo-versão de 2026-08-02 (go 1.25.0) funciona e o módulo upstream não tem tags; ver análise no relatório."
+    },
+    {
+      "id": "D3",
+      "titulo": "Revisões de 2026-11-26 no RFC-0003 §10.1 são ilegítimas",
+      "area": "Arch/RFC/RFC-0003-analise-e-atribuicao.md:130-131",
+      "motivo": "Refutado: seguem o formato de §10.1 (data, tarefa, motivo), não editam o corpo do RFC e as duas divergências são reais (report.FuncStat já existia com Function/Value na BE-F0-003; §4.1 sem canal de erro)."
+    }
+  ]
+}
