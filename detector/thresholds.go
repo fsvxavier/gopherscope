@@ -8,11 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 )
 
 // ErrThreshold means a threshold has a value that is not allowed or a name that was not declared. The
 // errors of Validate wrap it and name the threshold.
-var ErrThreshold = errors.New("detector: limiar inválido")
+var ErrThreshold = errors.New("detector: invalid threshold")
 
 // Domain is the range of values a threshold accepts. Both bounds are inclusive; use math.Inf(1) as Max when
 // there is no upper bound (ADR-0013 §1). Example: a ratio has Domain{Min: 0, Max: 1}.
@@ -41,11 +42,16 @@ var thresholdDecls = map[string]thresholdDecl{}
 type Thresholds map[string]float64
 
 // DeclareThreshold declares the threshold name with its default value def, its unit, such as "ratio", and its
-// domain dom (ADR-0013 §1). It panics when name is already declared or when def is outside dom, because a
-// second declaration would hide the first and a default outside its domain could never be valid.
+// domain dom (ADR-0013 §1). The name must have the form <area>.<name> (RFC-0003 §10.1, 2026-11-23). It panics when
+// the name is malformed or already declared, or when def is outside dom, because a second declaration would hide
+// the first and a default outside its domain could never be valid. Call it from init only, as Register (no lock:
+// shortcut, upgrade when thresholds are declared while a session runs).
 // Example: DeclareThreshold("cpu.hot_flat_share", 0.25, "ratio", Domain{Min: 0, Max: 1}) makes a flat share
 // of 0.25 the default, and any value outside [0, 1] invalid.
 func DeclareThreshold(name string, def float64, unit string, dom Domain) {
+	if !validName(name) {
+		panic(fmt.Sprintf("detector: threshold name %q is not <area>.<name>", name))
+	}
 	if _, dup := thresholdDecls[name]; dup {
 		panic(fmt.Sprintf("detector: threshold %q declared twice", name))
 	}
@@ -55,6 +61,45 @@ func DeclareThreshold(name string, def float64, unit string, dom Domain) {
 	thresholdDecls[name] = thresholdDecl{def: def, unit: unit, dom: dom}
 }
 
+// validName reports whether name has the form <area>.<name>: exactly one dot, with lowercase letters, digits and
+// underscores on both sides.
+func validName(name string) bool {
+	area, rest, ok := strings.Cut(name, ".")
+	if !ok || area == "" || rest == "" || strings.Contains(rest, ".") {
+		return false
+	}
+	return isWord(area) && isWord(rest)
+}
+
+// isWord reports whether s has only lowercase letters, digits and underscores.
+func isWord(s string) bool {
+	for _, r := range s {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+// ThresholdInfo describes a declared threshold: its name, default, unit and domain (ADR-0013 §1). The report and
+// the CLI help read it.
+type ThresholdInfo struct {
+	Name    string
+	Default float64
+	Unit    string
+	Domain  Domain
+}
+
+// Declared returns every declared threshold, sorted by name.
+func Declared() []ThresholdInfo {
+	out := make([]ThresholdInfo, 0, len(thresholdDecls))
+	for name, d := range thresholdDecls {
+		out = append(out, ThresholdInfo{Name: name, Default: d.def, Unit: d.unit, Domain: d.dom})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out
+}
+
 // DefaultThresholds returns every declared threshold at its default value.
 func DefaultThresholds() Thresholds {
 	t := make(Thresholds, len(thresholdDecls))
@@ -62,6 +107,16 @@ func DefaultThresholds() Thresholds {
 		t[name] = d.def
 	}
 	return t
+}
+
+// Values returns the value in use of every declared threshold: the value set in t, or the default. It is the
+// map the report stores as Report.thresholds (DER-02 §3).
+func (t Thresholds) Values() map[string]float64 {
+	out := make(map[string]float64, len(thresholdDecls))
+	for name := range thresholdDecls {
+		out[name] = t.Get(name)
+	}
+	return out
 }
 
 // Get returns the value of the threshold name: the value set in t, or the default when t does not set it.
@@ -90,10 +145,10 @@ func (t Thresholds) Validate() error {
 		v := t[name]
 		d, ok := thresholdDecls[name]
 		if !ok {
-			return fmt.Errorf("%w: %q não foi declarado", ErrThreshold, name)
+			return fmt.Errorf("%w: %q is not declared", ErrThreshold, name)
 		}
 		if !d.dom.contains(v) {
-			return fmt.Errorf("%w: %q = %v fora do domínio [%v, %v]", ErrThreshold, name, v, d.dom.Min, d.dom.Max)
+			return fmt.Errorf("%w: %q = %v is outside its domain [%v, %v]", ErrThreshold, name, v, d.dom.Min, d.dom.Max)
 		}
 	}
 	return nil

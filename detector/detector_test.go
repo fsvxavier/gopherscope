@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -442,5 +443,135 @@ func TestRunCanceled(t *testing.T) {
 		if !strings.HasPrefix(n.Reason, "canceled:") {
 			t.Errorf("reason of %s = %q, want the prefix canceled:", n.Code, n.Reason)
 		}
+	}
+}
+
+// TestDeclared checks that Declared lists every declaration sorted by name, with its default, unit and domain (M1).
+func TestDeclared(t *testing.T) {
+	isolate(t)
+	DeclareThreshold("mem.b", 2, "count", Domain{Min: 0, Max: math.Inf(1)})
+	DeclareThreshold("cpu.a", 0.5, "ratio", Domain{Min: 0, Max: 1})
+	want := []ThresholdInfo{
+		{Name: "cpu.a", Default: 0.5, Unit: "ratio", Domain: Domain{Min: 0, Max: 1}},
+		{Name: "mem.b", Default: 2, Unit: "count", Domain: Domain{Min: 0, Max: math.Inf(1)}},
+	}
+	if got := Declared(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("Declared() = %+v, want %+v", got, want)
+	}
+}
+
+// TestValuesShowRuler checks that Values gives every declared threshold: the value set, or the default (M1).
+func TestValuesShowRuler(t *testing.T) {
+	isolate(t)
+	DeclareThreshold("cpu.a", 0.5, "ratio", Domain{Min: 0, Max: 1})
+	DeclareThreshold("mem.b", 2, "count", Domain{Min: 0, Max: math.Inf(1)})
+	got := Thresholds{"cpu.a": 0.75}.Values()
+	want := map[string]float64{"cpu.a": 0.75, "mem.b": 2}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("Values() = %v, want %v", got, want)
+	}
+}
+
+// TestThresholdNameFormat checks that a name must be <area>.<name> with lowercase letters, digits and
+// underscores, and that a well-formed name is accepted (B1).
+func TestThresholdNameFormat(t *testing.T) {
+	isolate(t)
+	for _, name := range []string{"hot_share", "cpu.", ".hot", "a.b.c", "cpu.Hot", "cpu.hot share"} {
+		mustPanic(t, "threshold name "+name, func() { DeclareThreshold(name, 0.1, "ratio", Domain{Min: 0, Max: 1}) })
+	}
+	DeclareThreshold("rt.sched_p99", 1, "nanoseconds", Domain{Min: 0, Max: math.Inf(1)})
+}
+
+// needsPanic is a detector whose Needs panics.
+type needsPanic struct{ fake }
+
+func (needsPanic) Needs() []report.Kind { panic("bad needs") }
+
+// codePanic is a detector whose Code panics.
+type codePanic struct{ fake }
+
+func (codePanic) Code() string { panic("bad code") }
+
+// TestRunNeedsPanic checks that a panic in Needs is recovered like one in Detect (B2).
+func TestRunNeedsPanic(t *testing.T) {
+	isolate(t)
+	ds := []Detector{
+		needsPanic{fake{code: "cpu.bad"}},
+		fake{code: "cpu.ok", run: func() ([]report.Finding, error) {
+			return []report.Finding{{Code: "cpu.ok", Evidence: []report.Evidence{{Metric: "ok"}}}}, nil
+		}},
+	}
+	findings, notEvaluated, err := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+	if err != nil || fmt.Sprint(metrics(findings)) != "[ok]" {
+		t.Fatalf("findings = %v, err = %v; want the finding of cpu.ok and no error", metrics(findings), err)
+	}
+	if len(notEvaluated) != 1 || notEvaluated[0].Code != "cpu.bad" || !strings.HasPrefix(notEvaluated[0].Reason, "panic:") {
+		t.Fatalf("notEvaluated = %+v, want cpu.bad with a panic reason", notEvaluated)
+	}
+}
+
+// TestRunCodePanic checks that a panic in Code does not stop the run (B2).
+func TestRunCodePanic(t *testing.T) {
+	isolate(t)
+	ds := []Detector{
+		codePanic{fake{code: "cpu.bad"}},
+		fake{code: "cpu.ok", run: func() ([]report.Finding, error) {
+			return []report.Finding{{Code: "cpu.ok", Evidence: []report.Evidence{{Metric: "ok"}}}}, nil
+		}},
+	}
+	findings, notEvaluated, _ := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+	if fmt.Sprint(metrics(findings)) != "[ok]" {
+		t.Fatalf("findings = %v, want the finding of cpu.ok", metrics(findings))
+	}
+	if len(notEvaluated) != 1 || !strings.HasPrefix(notEvaluated[0].Reason, "panic:") {
+		t.Fatalf("notEvaluated = %+v, want one entry with a panic reason", notEvaluated)
+	}
+}
+
+// TestRunNilBundle checks that a nil Bundle is an error, not a panic (B2).
+func TestRunNilBundle(t *testing.T) {
+	isolate(t)
+	_, _, err := Run(context.Background(), []Detector{fake{code: "cpu.a"}}, nil, DefaultThresholds())
+	if err == nil {
+		t.Fatal("Run with a nil Bundle returned no error")
+	}
+}
+
+// TestRunContextErrorFromDetect checks that a context error returned by Detect stops the run, even at the
+// last detector, and that it is returned wrapped (B3).
+func TestRunContextErrorFromDetect(t *testing.T) {
+	isolate(t)
+	ds := []Detector{
+		fake{code: "a.ok", run: func() ([]report.Finding, error) {
+			return []report.Finding{{Code: "a.ok", Evidence: []report.Evidence{{Metric: "ok"}}}}, nil
+		}},
+		fake{code: "z.last", run: func() ([]report.Finding, error) {
+			return nil, fmt.Errorf("read: %w", context.DeadlineExceeded)
+		}},
+	}
+	findings, notEvaluated, err := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("err = %v, want it to wrap context.DeadlineExceeded", err)
+	}
+	if fmt.Sprint(metrics(findings)) != "[ok]" {
+		t.Fatalf("findings = %v, want the finding made before the error", metrics(findings))
+	}
+	if len(notEvaluated) != 1 || notEvaluated[0].Code != "z.last" || !strings.HasPrefix(notEvaluated[0].Reason, "canceled:") {
+		t.Fatalf("notEvaluated = %+v, want z.last with a canceled reason", notEvaluated)
+	}
+}
+
+// TestRunSkippedReason checks that a missing profile that was skipped at capture gives the reason of the skip (B4).
+func TestRunSkippedReason(t *testing.T) {
+	isolate(t)
+	b, err := analysis.Load([]analysis.Input{{Kind: report.KindMutex, Skipped: "block rate off"}}, analysis.Meta{}, analysis.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ds := []Detector{fake{code: "conc.mutex", needs: []report.Kind{report.KindMutex}}}
+	_, notEvaluated, _ := Run(context.Background(), ds, b, DefaultThresholds())
+	want := "profile mutex not collected: block rate off"
+	if len(notEvaluated) != 1 || notEvaluated[0].Reason != want {
+		t.Fatalf("notEvaluated = %+v, want reason %q", notEvaluated, want)
 	}
 }

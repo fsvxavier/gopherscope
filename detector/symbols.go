@@ -28,7 +28,8 @@ var symbolCatalogs = map[string][]SymbolEntry{}
 
 // DeclareSymbols declares the catalog name with its entries. It panics when name is already declared, when
 // an entry sets neither Exact nor PkgPrefix, or when a bound is not a "go<major>.<minor>" version, because
-// these are programming errors.
+// these are programming errors. Call it from init only, as Register (no lock: shortcut, upgrade when catalogs
+// are declared while a session runs).
 func DeclareSymbols(name string, entries ...SymbolEntry) {
 	if _, dup := symbolCatalogs[name]; dup {
 		panic(fmt.Sprintf("detector: symbol catalog %q declared twice", name))
