@@ -1,0 +1,89 @@
+{
+  "pr": {
+    "numero": 19,
+    "titulo": "BE-F1-006: detectores cpu.serialization, cpu.regex_compile e cpu.logging",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/19",
+    "base": "develop",
+    "head": "feat/BE-F1-006"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Teste de integração de detector/cpu usa 25,6 a 27,5 s dos 30 s de timeout, com -race",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Latente",
+      "origem": "tempo do teste de integração (AGENTS §2, PRJ-08 §2)",
+      "area": "detector/cpu/live_integration_test.go:30-31 · detector/cpu/live_integration_test.go:51-82",
+      "descricao": "Cinco cobaias, cada uma coletada duas vezes (defeituosa e corrigida) por liveWindow = 2 s, somam 20 s; os demais testes do pacote, com -race, somam ~5 s. Três execuções de `go test -tags=integration -race -timeout 30s ./detector/cpu/... -count=1` deram 25,63 s, 27,47 s e 26,56 s. A margem é de 2,5 a 4,4 s num runner de CI mais lento.",
+      "impacto": "Em CI mais lento o pacote passa de 30 s e o job falha por timeout, sem defeito no código. Cada cobaia nova (BE-F1-007) soma mais 4 s e estoura o limite.",
+      "como_reproduzir": "go test -tags=integration -race -timeout 30s ./detector/cpu/... -count=1 (três vezes).",
+      "exemplo_correcao": "Reduzir liveWindow para 1,5 s NÃO serve: em 5 execuções, 1 falhou (TestBusyLoopLive: busy_loop não reportado, fração de núcleo abaixo de cpu.busy_core_fraction = 0,9). Opções: (a) mover as quatro cobaias de categoria e a de hot_path para um arquivo de teste por detector, rodados em pacotes de teste separados (cada pacote tem o seu timeout de 30 s e `go test ./...` os roda em paralelo); (b) manter 2 s só na coleta defeituosa e coletar a versão corrigida com 1 s, já que a prova negativa só precisa de CPU acima de cpu.min_cpu_total para ser avaliada; (c) cobrir hot_path/busy_loop pelo perfil gravado (já existe: TestRecorded, TestRecordedBusyLoop) e deixar ao vivo só as cobaias novas. É decisão de desenho; não alterei.",
+      "testes_regressao": "Medir o tempo do pacote com -race nas três execuções e exigir menos de 20 s; manter TestBusyLoopLive estável em 10 execuções seguidas.",
+      "validacao": "Medido neste relatório: 25,63 s, 27,47 s e 26,56 s (tempo do pacote). Com liveWindow = 1,5 s: 25,28 s, 23,97 s, 26,06 s numa série e 1 falha de TestBusyLoopLive em 5 execuções. Latente: passa hoje, no limite."
+    },
+    {
+      "id": "B1",
+      "titulo": "Entradas dos catálogos sem teste próprio: tirar encoding/json ou zap não derrubava teste de disparo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "prova negativa de catálogo (QA)",
+      "area": "detector/symbols.go:154-176 · detector/cpu/category_test.go:67-83",
+      "descricao": "TestSerializationFires usa uma pilha com reflect.Value.Field, que o catálogo também casa. Retirar `encoding/json` do catálogo `serialization` só derrubava TestReflectSplit, TestNoDoubleCount e TestRecordedCategories; entradas como encoding/xml, encoding/gob, sonic, protobuf, zerolog e logrus não tinham teste de disparo algum.",
+      "impacto": "Uma entrada apagada ou digitada errada num catálogo passaria na maioria dos testes e deixaria a biblioteca sem detectar o problema.",
+      "como_reproduzir": "Remover SymbolEntry{PkgPrefix: \"encoding/json\"} de detector/symbols.go e rodar go test ./detector/cpu/.",
+      "exemplo_correcao": "Corrigido no commit desta revisão: TestCatalogEntries, uma tabela com uma pilha por entrada (18 casos, com 3 negativos: encoding/csv, regexp.(*Regexp).MatchString, logrusx.Do).",
+      "testes_regressao": "TestCatalogEntries. Prova negativa: sem encoding/json e sem go.uber.org/zap, os subtestes de json.Marshal e zap.(*Logger).Info falham.",
+      "validacao": "Prova negativa executada antes e depois da correção; `go test -race ./detector/cpu/` verde."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Ordem de Order() diferente do RFC",
+      "area": "detector/cpu/category.go:77",
+      "motivo": "Order() devolve regex, serialization, logging, gc_pressure, busy_loop, hot_path, igual a RFC-0004 §5 R7 (R3, R2, R5, R4, R6, R1). TestOrder e TestOrderIndependent cobrem."
+    },
+    {
+      "id": "D2",
+      "titulo": "Estado global ou regressão de hot_path/busy_loop depois de remover claimsOf",
+      "area": "detector/cpu/hotpath.go:80-100",
+      "motivo": "claimsOf, claimsMu, claim, release e claimed foram removidos; chargeBefore monta claims novos por chamada, sem estado. rerun_test e TestBusyConsumesHotPath passam; make test e as integrações passam."
+    },
+    {
+      "id": "D3",
+      "titulo": "Custo de recalcular as regras anteriores em cada detector",
+      "area": "detector/cpu/category.go:89-99",
+      "motivo": "Benchmark temporário (2000 amostras, 200 funções, removido): regex_compile 0,58 ms, logging 4,5 ms, busy_loop 4,4 ms, hot_path 5,3 ms por Detect. Soma da cadeia ~15 ms; desprezível frente à janela de coleta. Sem ação."
+    },
+    {
+      "id": "D4",
+      "titulo": "Atalho do yaml.v3 fora do catálogo",
+      "area": "detector/symbols.go:152-156",
+      "motivo": "pkgOf corta no primeiro ponto do último elemento do caminho, então gopkg.in/yaml.v3.Marshal vira gopkg.in/yaml e nunca casa PkgPrefix. O atalho está declarado no código, no RFC-0004 §10.1 e em TestYAMLOutOfCatalog. Os demais caminhos (zap, zerolog, logrus, sonic, go-json, json-iterator/go, protobuf) não têm ponto no último elemento e casam, o que TestCatalogEntries confirma."
+    },
+    {
+      "id": "D5",
+      "titulo": "Catálogo logging com PkgPrefix log casa logrus",
+      "area": "detector/symbols.go:171",
+      "motivo": "O casamento é em fronteira de caminho (pkg == prefixo ou prefixo + \"/\"); TestCatalogEntries/logrusx.Do prova que um pacote de nome parecido não casa."
+    },
+    {
+      "id": "D6",
+      "titulo": "regex_compile em aquecimento com texto do regime",
+      "area": "detector/cpu/category.go:150-155 · report/catalog/*.json",
+      "motivo": "Subtipo warmup com confiança low e entrada própria no catálogo nos dois idiomas, com golden e registro em RFC-0015 §10.1. O texto não diz 'a cada requisição'."
+    },
+    {
+      "id": "D7",
+      "titulo": "Arquivos fora de Arquivos:",
+      "area": "diff",
+      "motivo": "Todos justificados: RFC-0004/RFC-0015 §10.1 (revisões registradas), report/catalog e subtype_test (texto do subtipo warmup), busyloop.go/hotpath.go (remoção do estado global, pedido do R7), tools/record e testdata (perfis gravados das três cobaias), doc.go de pacote e de cobaia (AGENTS §7)."
+    }
+  ]
+}
