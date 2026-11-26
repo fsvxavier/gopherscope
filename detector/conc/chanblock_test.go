@@ -5,6 +5,7 @@ package conc
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -140,9 +141,9 @@ func TestChanLeafOnly(t *testing.T) {
 	}
 }
 
-// TestChanNoDelta is the case of one block portrait: there is no delta, so the rule says it is not evaluated.
+// TestChanNoDelta is the case of one block portrait and no uptime: there is no window, so the rule says it is not evaluated.
 func TestChanNoDelta(t *testing.T) {
-	one := load(t, at(analysistest.Multi("block", report.KindBlock, contentionTypes, chanSample(chanSendLeaf, "Produce", 12, 15e9)), 0))
+	one := loadUptime(t, 0, at(analysistest.Multi("block", report.KindBlock, contentionTypes, chanSample(chanSendLeaf, "Produce", 12, 15e9)), 0))
 	fs, ne := runChannel(t, one)
 	if len(fs) != 0 {
 		t.Fatalf("got findings without a delta: %+v", fs)
@@ -163,8 +164,8 @@ func TestRenderChan(t *testing.T) {
 	}
 }
 
-// TestChanNeedsDelay checks that a block profile without delay gives no channel finding and no error: the rule has no time to divide,
-// so it says nothing about the channels of that profile.
+// TestChanNeedsDelay checks that a block profile without delay is an error of the rule, which Run lists as not evaluated, as the mutex
+// rule does (review B3 of PR #25): a silent zero would say there is no channel block in a profile that has no time to read.
 func TestChanNeedsDelay(t *testing.T) {
 	onlyCount := []analysistest.ValueType{{Name: "contentions", Unit: "count"}}
 	b := load(t,
@@ -172,7 +173,27 @@ func TestChanNeedsDelay(t *testing.T) {
 		at(analysistest.Multi("block", report.KindBlock, onlyCount, analysistest.Values{Stack: []analysistest.Frame{chanSendLeaf, pipeFrame("Produce", 12)}, Values: []int64{1}}), 10*time.Second),
 	)
 	fs, ne := runChannel(t, b)
-	if len(fs) != 0 || len(ne) != 0 {
-		t.Fatalf("findings %+v, not evaluated %+v; want none of either", fs, ne)
+	if len(fs) != 0 {
+		t.Fatalf("findings %+v, want none", fs)
+	}
+	if len(ne) != 1 || !strings.HasPrefix(ne[0].Reason, "error:") {
+		t.Fatalf("not evaluated = %+v, want an error reason", ne)
+	}
+}
+
+// TestChanAccumulated is the review M3 case for channels (RFC-0006 §6, §10.1): one block portrait and a known uptime give a send with
+// confidence low and severity low at most, over the uptime.
+func TestChanAccumulated(t *testing.T) {
+	one := loadUptime(t, 10*time.Second, at(analysistest.Multi("block", report.KindBlock, contentionTypes, chanSample(chanSendLeaf, "Produce", 12, 15e9)), 0))
+	fs, ne := runChannel(t, one)
+	if len(ne) != 0 {
+		t.Fatalf("not evaluated %+v", ne)
+	}
+	f := subtypeOf(t, fs, "send")
+	if f.Confidence != report.ConfidenceLow || f.Severity != report.SeverityLow {
+		t.Errorf("confidence %s severity %s, want low and low", f.Confidence, f.Severity)
+	}
+	if r := evidence(t, f, "wait_ratio"); r.Note != "accumulated since process start" || r.WindowNS != int64(10*time.Second) {
+		t.Errorf("wait_ratio = %+v, want the note and the uptime window", r)
 	}
 }

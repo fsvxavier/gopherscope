@@ -1,6 +1,6 @@
 // File mutex.go holds the rule conc.mutex_contention (RFC-0006 §5 R4): the time the goroutines wait for a lock in the window, charged to
 // the line of the Unlock where the critical section ends. It also holds the lock catalogs that the channel rule and the waiters read
-// (RFC-0006 §5 R5), and the site key that both rules use.
+// (RFC-0006 §5 R5), and the window that both rules divide by (RFC-0006 §6, §10.1).
 
 package conc
 
@@ -32,8 +32,13 @@ const (
 	valueContentions = "contentions"
 )
 
-// The text of the note on the evidence of R4 (ADR-0005 §8): the finding points at the Unlock, not at the goroutine that waited.
-const unlockNote = "line of Unlock; the critical section ends here"
+// The notes of the evidence. unlockNote is R4's point (ADR-0005 §8); accumulatedNote says the window is the uptime (RFC-0006 §6).
+const (
+	unlockNote       = "line of Unlock; the critical section ends here"
+	accumulatedNote  = "accumulated since process start"
+	runtimeLockNote  = "contention in a runtime lock, not in user code"
+	runtimeLockField = "runtime_lock_delay"
+)
 
 // mutexContention is the rule conc.mutex_contention (RFC-0006 §5 R4). It implements detector.Detector.
 type mutexContention struct{}
@@ -61,18 +66,17 @@ func init() {
 // Code returns "conc.mutex_contention", the problem code of PRJ-04 §3 P-CON-03.
 func (mutexContention) Code() string { return "conc.mutex_contention" }
 
-// Needs lists the mutex profile, which the rule reads as a delta. The block profile is read only for the waiters, when it is there.
+// Needs lists the mutex profile, which the rule reads. The block profile is read only for the waiters, when it is there.
 func (mutexContention) Needs() []report.Kind { return []report.Kind{report.KindMutex} }
 
-// Detect applies R4 to the mutex delta of b. The window W is the time between the two portraits (DeltaSpan), not the window of a CPU
-// profile. A site fires when its delay over W is above conc.mutex_wait_ratio; a sample of the runtime lock gives its own info finding.
-// Without a delta the rule is not evaluated: a single portrait is a total since the start, so it has no window to divide by (RFC-0006 §10.1).
+// Detect applies R4 to the mutex profile of b over its window (see window). A site fires when its delay over the window is above
+// conc.mutex_wait_ratio. A contended runtime lock on the same line joins that finding as its own evidence (runtime_lock_delay); on a
+// line without a user finding it is an info finding of its own. Over an accumulated window the finding is at most low.
 // Example: 8 s of delay on the Unlock of Cache.Put in a window of 10 s is a ratio of 0.8, above 0.5, so the finding fires with confidence high.
 func (mutexContention) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
-	d, ok := b.Delta(report.KindMutex)
-	span, spanOK := b.DeltaSpan(report.KindMutex)
-	if !ok || !spanOK || span <= 0 {
-		return nil, detector.NotEvaluable("mutex delta not available")
+	d, span, acc, err := window(b, report.KindMutex, "mutex delta not available")
+	if err != nil {
+		return nil, err
 	}
 	goVersion := b.Meta().GoVersion
 	thr := t.Get(thMutexRatio)
@@ -86,8 +90,17 @@ func (mutexContention) Detect(_ context.Context, b *analysis.Bundle, t detector.
 		return nil, err
 	}
 	n := siteIndex(counts)
-	waiters := waitersOf(b, goVersion)
+	rt, err := d.ByUserFrame(valueDelay, d.Match(leafNamed(catRuntimeLock, goVersion)))
+	if err != nil {
+		return nil, err
+	}
+	rtAt := siteIndex(rt)
+	joined := map[report.Location]bool{}
 
+	sev, conf := report.SeverityMedium, report.ConfidenceHigh
+	if acc {
+		sev, conf = report.SeverityLow, report.ConfidenceLow
+	}
 	var out []report.Finding
 	for _, s := range sites {
 		ratio := float64(s.Value) / float64(span)
@@ -95,19 +108,26 @@ func (mutexContention) Detect(_ context.Context, b *analysis.Bundle, t detector.
 			continue
 		}
 		c := n[keyOf(s)].Value
+		ratioEv := report.Evidence{Metric: "wait_ratio", Value: ratio, Unit: "ratio", Threshold: thr, WindowNS: int64(span)}
+		if acc {
+			ratioEv.Note = accumulatedNote
+		}
 		ev := []report.Evidence{
 			{Metric: valueDelay, Value: float64(s.Value), Unit: "nanoseconds", WindowNS: int64(span), Note: unlockNote},
-			{Metric: "wait_ratio", Value: ratio, Unit: "ratio", Threshold: thr, WindowNS: int64(span)},
+			ratioEv,
 			{Metric: valueContentions, Value: float64(c), Unit: "count"},
 		}
 		if c > 0 {
 			ev = append(ev, report.Evidence{Metric: "avg_wait", Value: float64(s.Value) / float64(c), Unit: "nanoseconds"})
 		}
-		ev = append(ev, waiters[s.Location.Package]...)
+		if r, ok := rtAt[keyOf(s)]; ok {
+			ev = append(ev, report.Evidence{Metric: runtimeLockField, Value: float64(r.Value), Unit: "nanoseconds", WindowNS: int64(span), Note: runtimeLockNote})
+			joined[s.Location] = true
+		}
 		out = append(out, report.Finding{
 			Code:        "conc.mutex_contention",
-			Severity:    report.SeverityMedium,
-			Confidence:  report.ConfidenceHigh,
+			Severity:    sev,
+			Confidence:  conf,
 			Location:    s.Location,
 			Attribution: s.Attribution,
 			Profile:     string(report.KindMutex),
@@ -115,36 +135,45 @@ func (mutexContention) Detect(_ context.Context, b *analysis.Bundle, t detector.
 			Runbook:     "conc-mutex-contention",
 		})
 	}
-	return append(out, runtimeLockFindings(d, goVersion, span)...), nil
-}
-
-// runtimeLockFindings returns one info finding per site of a contended lock inside the runtime (R4). It is not a user lock, so it does
-// not take the threshold: any delay there is named, with the user frame that led to it when the stack has one.
-func runtimeLockFindings(d *analysis.ProfileView, goVersion string, span time.Duration) []report.Finding {
-	sites, err := d.ByUserFrame(valueDelay, d.Match(leafNamed(catRuntimeLock, goVersion)))
-	if err != nil {
-		return nil
-	}
-	var out []report.Finding
-	for _, s := range sites {
+	out = attachWaiters(out, waitersOf(b, goVersion))
+	for _, r := range rt {
+		if joined[r.Location] {
+			continue
+		}
 		out = append(out, report.Finding{
 			Code:        "conc.mutex_contention",
 			Subtype:     "runtime_lock",
 			Severity:    report.SeverityInfo,
 			Confidence:  report.ConfidenceHigh,
-			Location:    s.Location,
-			Attribution: s.Attribution,
+			Location:    r.Location,
+			Attribution: r.Attribution,
 			Profile:     string(report.KindMutex),
-			Evidence:    []report.Evidence{{Metric: valueDelay, Value: float64(s.Value), Unit: "nanoseconds", WindowNS: int64(span), Note: "contention in a runtime lock, not in user code"}},
+			Evidence:    []report.Evidence{{Metric: valueDelay, Value: float64(r.Value), Unit: "nanoseconds", WindowNS: int64(span), Note: runtimeLockNote}},
 			Runbook:     "conc-mutex-contention",
 		})
 	}
-	return out
+	return out, nil
 }
 
-// waitersOf returns, by package, the evidence "waiter" of the goroutines that wait for a lock in the block delta of b (R5). Each package
-// gets the waits whose lock is called from it, so the mutex finding of that package can say who was waiting. It is empty without a
-// block delta: the waiters are a help to the reader, not a condition of R4.
+// window returns the profile of kind that a rule divides by, the time of that window and whether the time is accumulated since the process
+// started (RFC-0006 §6, §10.1). With the delta of two portraits the window is the time between them. With one portrait and a known uptime
+// the window is the uptime and the accumulated flag is set, so the rule lowers its confidence. Without either it returns reason as a
+// not-evaluable error: a silent zero would read as no contention.
+func window(b *analysis.Bundle, kind report.Kind, reason string) (*analysis.ProfileView, time.Duration, bool, error) {
+	if d, ok := b.Delta(kind); ok {
+		if span, ok := b.DeltaSpan(kind); ok && span > 0 {
+			return d, span, false, nil
+		}
+	}
+	if v, ok := b.View(kind); ok && b.Meta().Uptime > 0 {
+		return v, b.Meta().Uptime, true, nil
+	}
+	return nil, 0, false, detector.NotEvaluable(reason)
+}
+
+// waitersOf returns, by function, the evidence "waiter" of the goroutines that wait for a lock in the block delta of b (R5). The key is
+// the function that calls the Lock, the same function as the Unlock of a finding (see attachWaiters). It is empty without a block delta:
+// the waiters help the reader and are not a condition of R4.
 func waitersOf(b *analysis.Bundle, goVersion string) map[string][]report.Evidence {
 	out := map[string][]report.Evidence{}
 	bd, ok := b.Delta(report.KindBlock)
@@ -157,12 +186,29 @@ func waitersOf(b *analysis.Bundle, goVersion string) map[string][]report.Evidenc
 		return out
 	}
 	for _, s := range sites {
-		out[s.Location.Package] = append(out[s.Location.Package], report.Evidence{
+		out[s.Location.Function] = append(out[s.Location.Function], report.Evidence{
 			Metric: "waiter", Value: float64(s.Value), Unit: "nanoseconds", WindowNS: int64(span),
 			Note: fmt.Sprintf("waits for a lock called at %s:%d", s.Location.File, s.Location.Line),
 		})
 	}
 	return out
+}
+
+// attachWaiters gives the waits of waiters to one finding per function: the one of that function with the largest delay, so a wait is
+// counted once. shortcut: the profiles do not name the lock, so a Lock and an Unlock in the same function are taken as the same mutex;
+// upgrade when the lock has an identity in the profile (review B2 of PR #25).
+func attachWaiters(fs []report.Finding, waiters map[string][]report.Evidence) []report.Finding {
+	best := map[string]int{}
+	for i, f := range fs {
+		j, ok := best[f.Location.Function]
+		if !ok || f.Evidence[0].Value > fs[j].Evidence[0].Value {
+			best[f.Location.Function] = i
+		}
+	}
+	for fn, i := range best {
+		fs[i].Evidence = append(fs[i].Evidence, waiters[fn]...)
+	}
+	return fs
 }
 
 // leafNamed returns a matcher for the samples whose leaf, the first frame, is named by the catalog name for goVersion. A catalog that

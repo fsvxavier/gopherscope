@@ -26,6 +26,11 @@ func TestMutexHotLive(t *testing.T) {
 
 // TestChanUnbufferedLive is T6: the send of the fast producers on an unbuffered channel gives conc.channel_block with the subtype send on
 // its marked line; the corrected version, with a buffer, a faster consumer and paced producers, gives no channel finding.
+//
+// The check of the corrected version filters by function (InFunc), and not by "no finding at all", on purpose: the collection is taken
+// by the harness, whose own goroutine (Collect, internal/testprog/harness.go:163) blocks in a receive while the sample runs. Its receive
+// can reach the threshold in some runs (review B1 of PR #25: one run of three showed a conc.channel_block/recv in the harness with a ratio
+// of about 1,05). That finding is not the code of the sample, so it must not fail this case. Do not replace the filter with "no finding".
 func TestChanUnbufferedLive(t *testing.T) {
 	e := Mark(t, "chan-unbuffered", "conc.channel_block")
 	fs := Run(t, "chan-unbuffered", false)

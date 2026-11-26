@@ -61,37 +61,56 @@ func (channelBlock) Needs() []report.Kind { return []report.Kind{report.KindBloc
 // The severity is medium for a send and low for the others: a receive in a worker loop is the expected wait of an idle pool.
 // Example: 15 s of blocked sends at the line of Produce in a window of 10 s is a ratio of 1.5, above 1.0, so it fires as subtype send.
 func (channelBlock) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
-	d, ok := b.Delta(report.KindBlock)
-	span, spanOK := b.DeltaSpan(report.KindBlock)
-	if !ok || !spanOK || span <= 0 {
-		return nil, detector.NotEvaluable("block delta not available")
+	d, span, acc, err := window(b, report.KindBlock, "block delta not available")
+	if err != nil {
+		return nil, err
 	}
 	goVersion := b.Meta().GoVersion
 	thr := t.Get(thChanRatio)
-	sends := fireChannel(d, goVersion, catChanSend, subSend, span, thr, report.SeverityMedium, report.ConfidenceMedium)
+	sends, err := fireChannel(d, goVersion, catChanSend, subSend, span, thr, report.SeverityMedium, report.ConfidenceMedium, acc)
+	if err != nil {
+		return nil, err
+	}
 	recvConf := report.ConfidenceLow
 	if len(sends) > 0 {
 		recvConf = report.ConfidenceMedium
 	}
 	out := sends
-	out = append(out, fireChannel(d, goVersion, catChanRecv, subRecv, span, thr, report.SeverityLow, recvConf)...)
-	out = append(out, fireChannel(d, goVersion, catSelect, subSelect, span, thr, report.SeverityLow, report.ConfidenceLow)...)
+	for _, x := range []struct {
+		cat, subtype string
+		conf         report.Confidence
+	}{{catChanRecv, subRecv, recvConf}, {catSelect, subSelect, report.ConfidenceLow}} {
+		fs, err := fireChannel(d, goVersion, x.cat, x.subtype, span, thr, report.SeverityLow, x.conf, acc)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, fs...)
+	}
 	return out, nil
 }
 
 // fireChannel returns one finding per site of the catalog cat whose blocked time over span is above thr. The site is the user frame of
-// the operation, so the finding is on the line of the send, the receive or the select.
+// the operation, so the finding is on the line of the send, the receive or the select. Over an accumulated window (acc) the severity is
+// at most low and the confidence is low (RFC-0006 §6, §10.1). It fails when the block profile has no delay value, so that the
+// rule is not evaluated instead of reporting nothing (review B3 of PR #25).
 func fireChannel(d *analysis.ProfileView, goVersion, cat, subtype string, span time.Duration, thr float64,
-	sev report.Severity, conf report.Confidence) []report.Finding {
+	sev report.Severity, conf report.Confidence, acc bool) ([]report.Finding, error) {
 	sites, err := d.ByUserFrame(valueDelay, d.Match(leafNamed(cat, goVersion)))
 	if err != nil {
-		return nil
+		return nil, err
+	}
+	if acc {
+		sev, conf = capped(sev), report.ConfidenceLow
 	}
 	var out []report.Finding
 	for _, s := range sites {
 		ratio := float64(s.Value) / float64(span)
 		if ratio <= thr {
 			continue
+		}
+		ratioEv := report.Evidence{Metric: "wait_ratio", Value: ratio, Unit: "ratio", Threshold: thr, WindowNS: int64(span)}
+		if acc {
+			ratioEv.Note = accumulatedNote
 		}
 		out = append(out, report.Finding{
 			Code:        "conc.channel_block",
@@ -103,10 +122,18 @@ func fireChannel(d *analysis.ProfileView, goVersion, cat, subtype string, span t
 			Profile:     string(report.KindBlock),
 			Evidence: []report.Evidence{
 				{Metric: valueDelay, Value: float64(s.Value), Unit: "nanoseconds", WindowNS: int64(span)},
-				{Metric: "wait_ratio", Value: ratio, Unit: "ratio", Threshold: thr, WindowNS: int64(span)},
+				ratioEv,
 			},
 			Runbook: "conc-channel-block",
 		})
 	}
-	return out
+	return out, nil
+}
+
+// capped returns sev, or low when sev is above it: the severity an accumulated window may give (RFC-0006 §6).
+func capped(sev report.Severity) report.Severity {
+	if sev.Rank() > report.SeverityLow.Rank() {
+		return report.SeverityLow
+	}
+	return sev
 }

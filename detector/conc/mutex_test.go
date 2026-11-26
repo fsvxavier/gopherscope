@@ -172,11 +172,11 @@ func TestRuntimeLockInfo(t *testing.T) {
 	}
 }
 
-// TestWaitersFromBlock is the R5 link of R4: the goroutines that wait on a lock in block, in the same package as the Unlock, are
-// evidence "waiter" of the mutex finding, because they say who was waiting.
+// TestWaitersFromBlock is the R5 link of R4: the goroutines that wait on a lock in block, from the same function as the Unlock, are
+// evidence "waiter" of the mutex finding, because they say who was waiting (review B2 of PR #25).
 func TestWaitersFromBlock(t *testing.T) {
 	const w = 10 * time.Second
-	waiter := analysistest.Values{Stack: []analysistest.Frame{mtxLock, cacheFrame("Get", 30)}, Values: []int64{120, 3e9}}
+	waiter := analysistest.Values{Stack: []analysistest.Frame{mtxLock, cacheFrame("Put", 30)}, Values: []int64{120, 3e9}}
 	block := blockPortraits(w, waiter)
 	fs, _ := runContention(t, mutexWindow(t, w, block, unlockAt("Put", 42, 400, 8e9)))
 	fs = contentionOnly(t, fs)
@@ -192,7 +192,7 @@ func TestWaitersFromBlock(t *testing.T) {
 // TestNoDelta is the case of one mutex portrait: there is no delta to divide, so the rule is not evaluated and says why. A silent zero
 // would read as no contention; the choice is registered in RFC-0006 §10.1 (BE-F1-013).
 func TestNoDelta(t *testing.T) {
-	one := load(t, at(analysistest.Multi("mutex", report.KindMutex, contentionTypes, unlockAt("Put", 42, 400, 8e9)), 0))
+	one := loadUptime(t, 0, at(analysistest.Multi("mutex", report.KindMutex, contentionTypes, unlockAt("Put", 42, 400, 8e9)), 0))
 	fs, ne := runContention(t, one)
 	if len(fs) != 0 {
 		t.Fatalf("got findings without a delta: %+v", fs)
@@ -260,5 +260,89 @@ func TestWaitersNeedDelay(t *testing.T) {
 		if e.Metric == "waiter" {
 			t.Errorf("waiter evidence without a delay value: %+v", e)
 		}
+	}
+}
+
+// loadUptime is load with the given uptime of the process: 0 means it is unknown, so a single portrait has no window (RFC-0006 §6).
+func loadUptime(t *testing.T, up time.Duration, ins ...analysis.Input) *analysis.Bundle {
+	t.Helper()
+	b, err := analysis.Load(ins, analysis.Meta{Uptime: up}, analysis.Options{MainModule: testModule})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return b
+}
+
+// TestRuntimeLockSameSite is the review M1 case of PR #25: the Unlock of Cache.Put at line 42 and a contended runtime lock on the same
+// line. Merge keys findings by code and place, so a separate info finding would be fused into the user finding and lose its subtype;
+// the runtime lock joins the user finding as its own evidence instead.
+func TestRuntimeLockSameSite(t *testing.T) {
+	rt := analysistest.Values{Stack: []analysistest.Frame{mtxRuntimeLock, cacheFrame("Put", 42)}, Values: []int64{30, 9e9}}
+	fs, _ := runContention(t, mutexWindow(t, 10*time.Second, nil, unlockAt("Put", 42, 400, 8e9), rt))
+	fs = contentionOnly(t, fs)
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, want 1 user finding: %+v", len(fs), fs)
+	}
+	f := fs[0]
+	if f.Subtype != "" || f.Severity == report.SeverityInfo {
+		t.Errorf("finding = subtype %q severity %s, want the user finding", f.Subtype, f.Severity)
+	}
+	for _, e := range f.Evidence {
+		if e.Metric == "delay" && e.Value != 8e9 {
+			t.Errorf("delay evidence %+v: the user delay must be 8e9 only", e)
+		}
+	}
+	r := evidence(t, f, "runtime_lock_delay")
+	if r.Value != 9e9 || r.Unit != "nanoseconds" || r.Note == "" {
+		t.Errorf("runtime_lock_delay = %+v, want 9e9 ns with a note", r)
+	}
+}
+
+// TestAccumulatedPortrait is the review M3 case of PR #25 (RFC-0006 §6, §10.1): one mutex portrait and a known uptime give the rule a
+// window of the uptime, with confidence low and severity low at most, and the note says the time counts since the process started.
+func TestAccumulatedPortrait(t *testing.T) {
+	one := loadUptime(t, 10*time.Second, at(analysistest.Multi("mutex", report.KindMutex, contentionTypes, unlockAt("Put", 42, 400, 8e9)), 0))
+	fs, ne := runContention(t, one)
+	if len(ne) != 0 {
+		t.Fatalf("not evaluated %+v, want the rule evaluated over the uptime", ne)
+	}
+	f := contentionOnly(t, fs)
+	if len(f) != 1 {
+		t.Fatalf("got %d findings, want 1: %+v", len(f), f)
+	}
+	if f[0].Confidence != report.ConfidenceLow || f[0].Severity != report.SeverityLow {
+		t.Errorf("confidence %s severity %s, want low and low", f[0].Confidence, f[0].Severity)
+	}
+	r := evidence(t, f[0], "wait_ratio")
+	if r.Value != 0.8 || r.WindowNS != int64(10*time.Second) || r.Note != "accumulated since process start" {
+		t.Errorf("wait_ratio = %+v, want 0.8 over the uptime, noted as accumulated", r)
+	}
+}
+
+// TestWaitersNotDuplicated is the review B2 case of PR #25: a lock wait is counted once. Two Unlocks in Cache.Put and one in Cache.Del,
+// with the waits of Cache.Put in block: the waits go to the Put finding with the largest delay only, and not to Del.
+func TestWaitersNotDuplicated(t *testing.T) {
+	const w = 10 * time.Second
+	waiter := analysistest.Values{Stack: []analysistest.Frame{mtxLock, cacheFrame("Put", 30)}, Values: []int64{120, 3e9}}
+	block := blockPortraits(w, waiter)
+	fs, _ := runContention(t, mutexWindow(t, w, block,
+		unlockAt("Put", 42, 400, 8e9),
+		unlockAt("Put", 50, 200, 6e9),
+		unlockAt("Del", 60, 300, 8e9),
+	))
+	fs = contentionOnly(t, fs)
+	if len(fs) != 3 {
+		t.Fatalf("got %d findings, want 3: %+v", len(fs), fs)
+	}
+	with := map[int]int{}
+	for _, f := range fs {
+		for _, e := range f.Evidence {
+			if e.Metric == "waiter" {
+				with[f.Location.Line]++
+			}
+		}
+	}
+	if with[42] != 1 || len(with) != 1 {
+		t.Errorf("waiter evidence per line = %v, want one on line 42 only", with)
 	}
 }
