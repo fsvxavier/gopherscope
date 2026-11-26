@@ -113,6 +113,36 @@ func TestArgsStripped(t *testing.T) {
 	}
 }
 
+// TestNameForms checks that generic, closure and receiver names keep their form and lose their arguments, in Function and in
+// CreatedBy, and that no absolute path of the build machine reaches File.
+func TestNameForms(t *testing.T) {
+	text := "goroutine 4 [chan receive, 2 minutes]:\n" +
+		"main.F[...](0x1, {0x2, 0x3})\n\t/home/u/secret/proj/f.go:7 +0x1d\n" +
+		"main.(*T[...]).M({0x1, 0x2})\n\t/home/u/secret/proj/t.go:9 +0x1d\n" +
+		"main.main.func1.2()\n\t/home/u/secret/proj/m.go:9 +0x1d\n" +
+		"main.G[go.shape.struct { X int }](...)\n\t/home/u/secret/proj/g.go:9\n" +
+		"created by main.F[...] in goroutine 1\n\t/home/u/secret/proj/f.go:70 +0x1d\n"
+	d, err := ParseGoroutineDump([]byte(text))
+	if err != nil || d.Unparsed != 0 {
+		t.Fatalf("err = %v, unparsed = %d; want nil and 0", err, d.Unparsed)
+	}
+	g := d.Goroutines[0]
+	var got []string
+	for _, f := range g.Stack {
+		got = append(got, f.Function)
+		if strings.Contains(f.File, "/") {
+			t.Errorf("File %q keeps a directory", f.File)
+		}
+	}
+	want := []string{"main.F[...]", "main.(*T[...]).M", "main.main.func1.2", "main.G[go.shape.struct { X int }]"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("functions = %q; want %q", got, want)
+	}
+	if g.CreatedBy == nil || g.CreatedBy.Function != "main.F[...]" || g.CreatedBy.File != "f.go" {
+		t.Errorf("CreatedBy = %+v; want main.F[...] in f.go", g.CreatedBy)
+	}
+}
+
 // TestCreatedBy checks the creator line, with and without the " in goroutine N" of the current format.
 func TestCreatedBy(t *testing.T) {
 	cur := "goroutine 5 [chan receive]:\nmain.w()\n\t/build/app/w.go:1 +0x1\ncreated by main.start in goroutine 1\n\t/build/app/main.go:42 +0x1d\n"
