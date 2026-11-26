@@ -1,0 +1,4 @@
+Data structure work uses 35% of the CPU
+Probably this point in the code spends 35% of CPU time in map, hash, comparison or memory-copy operations made by the service's code. Each request that goes through here waits for this work; with more traffic, latency rises with it.
+Check whether these operations repeat over the same collection; replace the linear search with a map or an index built once, and move out of the loop the copy that does not change. The guide shows how to confirm it with a benchmark.
+cpu-hot-path

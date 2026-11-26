@@ -1,0 +1,61 @@
+{
+  "pr": {
+    "numero": 13,
+    "titulo": "BE-F1-005: cpu.hot_path e cpu.busy_loop (rodada 2)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/13",
+    "base": "develop",
+    "head": "feat/BE-F1-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Consumo de R7 vazava entre rodadas: segundo Run sobre o mesmo bundle perdia o achado cpu.busy_loop",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Regressão da correção M2 (rodada 1)",
+      "area": "detector/cpu/hotpath.go:97 (claimsOf) · detector/cpu/busyloop.go:Detect",
+      "descricao": "O consumo de amostras (claims) fica num mapa global por *analysis.Bundle e nunca é zerado. busy_loop lê as amostras com sampled(), que pula as já marcadas; na segunda Run sobre o mesmo bundle, as amostras que ele mesmo marcou na primeira são puladas, e o achado some. hot_path passa a reportar o laço.",
+      "impacto": "Resultado depende de quantas vezes o bundle foi analisado (reanálise com outros limiares, handler HTTP que reavalia). Não determinístico entre chamadas, contra RFC-0003 R10.",
+      "como_reproduzir": "Run([hotPath,busyLoop]) duas vezes sobre bundle(spinOn(9.5e9), stdJSON(5e8)): 1 achado na primeira, 0 na segunda (TestRunTwiceSameBundle antes da correção).",
+      "exemplo_correcao": "release(b) no início de busyLoop.Detect (delete(claimsOf,b)) antes de ler as amostras. Aplicado no commit da rodada 2.",
+      "testes_regressao": "detector/cpu/rerun_test.go TestRunTwiceSameBundle.",
+      "validacao": "Reproduzido empiricamente (falhou com [1 0]) e passa após a correção."
+    },
+    {
+      "id": "B1",
+      "titulo": "claimsOf é global e retém todo bundle analisado (vazamento)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Leitura de código",
+      "area": "detector/cpu/hotpath.go:92-95",
+      "descricao": "O mapa só encolhe agora quando busy_loop roda de novo sobre o mesmo bundle. Um bundle que claimou amostras fica retido até o fim do processo. Já documentado como shortcut, com migração para analysis.Bundle prevista na BE-F1-006.",
+      "impacto": "Memória cresce com o número de sessões que têm laço ocupado, em processo de longa duração.",
+      "como_reproduzir": "Analisar N bundles com busy_loop; claimsOf mantém N entradas.",
+      "exemplo_correcao": "Mover o registro para analysis.Bundle (BE-F1-006), ou usar chave fraca.",
+      "testes_regressao": "Teste de len(claimsOf) após GC quando o registro migrar.",
+      "validacao": "Leitura de código; shortcut declarado no comentário."
+    },
+    {
+      "id": "B2",
+      "titulo": "Corpo de RFC-0004 §5 recebeu linhas de limiar além das entradas de §10.1",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "AGENTS.md §3",
+      "area": "Arch/RFC/RFC-0004-detectores-de-cpu.md (tabela de §5)",
+      "descricao": "hot_high_share, busy_max_depth e busy_max_stacks foram acrescentados à tabela do corpo, com referência a §10.1. As entradas de §10.1 estão datadas e citam a tarefa, mas o corpo foi tocado.",
+      "impacto": "Desvio formal da regra 'RFC aceito muda por revisão registrada'; o conteúdo está registrado em §10.1.",
+      "como_reproduzir": "git diff origin/develop...HEAD -- Arch/RFC/RFC-0004*.md",
+      "exemplo_correcao": "Aceitar com a ressalva, ou mover as linhas para §10.1.",
+      "testes_regressao": "n/a",
+      "validacao": "Leitura do diff."
+    }
+  ],
+  "discarded": []
+}
