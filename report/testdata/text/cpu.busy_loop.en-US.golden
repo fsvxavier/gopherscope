@@ -1,0 +1,4 @@
+Busy loop with no blocking uses 97% of the CPU
+Probably this point in the code spends 97% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.
+Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.
+cpu-busy-loop

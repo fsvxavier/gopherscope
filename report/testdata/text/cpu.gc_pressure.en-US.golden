@@ -1,0 +1,4 @@
+Garbage collector (GC) uses 27% of the CPU
+The process spends 27% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.
+Fix the biggest allocators, reuse buffers with sync.Pool and preallocate slices and maps with known capacity.
+cpu-gc-pressure

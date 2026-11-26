@@ -1,0 +1,4 @@
+Serialization uses 31% of the CPU
+This point in the code spends 31% of CPU time serializing data (encoding/json, reflect and similar). Each request pays this reflection cost; service throughput is limited by serialization.
+Serialize once and reuse the bytes, and use a typed struct instead of map[string]any on the hot path.
+cpu-serialization

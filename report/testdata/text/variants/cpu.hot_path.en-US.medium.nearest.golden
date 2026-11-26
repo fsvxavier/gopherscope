@@ -1,0 +1,4 @@
+Function uses 42% of the CPU
+Probably this point in the code uses 42% of CPU time in its own code (flat). It may be a computation the service needs; check whether the volume is the expected one, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack. Each request that goes through here waits for this computation; with more traffic, latency rises with it.
+Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark.
+cpu-hot-path

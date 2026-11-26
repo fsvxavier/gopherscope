@@ -1,0 +1,4 @@
+Threads do sistema somam 300, acima do esperado
+Provavelmente o processo tem 300 threads do sistema, muito acima de GOMAXPROCS. Pode ser cgo ou I/O bloqueante sob carga sazonal, que cria threads só no pico. Cada thread ocupa memória, aumenta a troca de contexto e pode bater no limite do sistema operacional.
+Ponha um semáforo em volta de chamadas cgo e de I/O de arquivo em massa, e revise o uso de runtime.LockOSThread.
+conc-thread-creation

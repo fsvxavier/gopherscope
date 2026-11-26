@@ -1,0 +1,4 @@
+String concatenation in a loop makes 5,000 allocations
+This point in the code makes 5,000 string allocations inside a loop (runtime.concatstrings). Each += creates a new string and copies the previous one, so the cost grows with the square of the final size.
+Use strings.Builder, with Grow when the size is predictable, or strings.Join to join a list.
+mem-string-concat

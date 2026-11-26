@@ -1,0 +1,4 @@
+Regex compiled on every request uses 8% of the CPU
+This point in the code spends 8% of CPU time compiling regular expressions (regexp.Compile). Compiling costs far more than matching, and the cost repeats on every call.
+Move the compilation to a package-level variable, or cache the expressions with a size limit.
+cpu-regex-compile
