@@ -64,6 +64,9 @@ func windowRates(rc Recipe, mutexBefore int) Rates {
 	if w.Block == 0 {
 		w.Block = DefaultBlockRate
 	}
+	if !hasKind(rc.Kinds, report.KindBlock) {
+		w.Block = 0 // the block rate is not set for a recipe without block
+	}
 	if mutexBefore == 0 {
 		w.MutexFraction = rc.MutexFrac
 		if w.MutexFraction == 0 {
@@ -82,13 +85,18 @@ func enableContention(rc Recipe, prev *Rates) (restore func()) {
 	prev.MutexFraction = runtime.SetMutexProfileFraction(-1)
 	w := windowRates(rc, prev.MutexFraction)
 	block, mutexWas := prev.Block, prev.MutexFraction
-	mutexOn := mutexWas == 0
+	// Only the rates the recipe asks for are touched, so a block-only recipe leaves the mutex fraction alone (BE-F1-003 ressalva B1).
+	wantBlock, mutexOn := hasKind(rc.Kinds, report.KindBlock), hasKind(rc.Kinds, report.KindMutex) && mutexWas == 0
 	if mutexOn {
 		runtime.SetMutexProfileFraction(w.MutexFraction)
 	}
-	runtime.SetBlockProfileRate(w.Block)
+	if wantBlock {
+		runtime.SetBlockProfileRate(w.Block)
+	}
 	return func() {
-		runtime.SetBlockProfileRate(block)
+		if wantBlock {
+			runtime.SetBlockProfileRate(block)
+		}
 		if mutexOn {
 			runtime.SetMutexProfileFraction(mutexWas)
 		}
