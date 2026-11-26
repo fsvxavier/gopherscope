@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope/internal/testprog"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -26,12 +27,18 @@ type recording struct {
 	dir     string
 }
 
-// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata (PRJ-08 §3).
+// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata, and busyloop in detector/cpu/testdata (PRJ-08 §3).
 var plan = []recording{
 	{
 		prog:    "hotpath",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: time.Second},
 		dir:     "analysis/testdata",
+	},
+	{
+		// busyloop runs for 2 s so that its flat time is at least 0.9 of a core over the window (RFC-0004 §5 R6).
+		prog:    "busyloop",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
 	},
 }
 

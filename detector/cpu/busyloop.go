@@ -51,15 +51,15 @@ func (busyLoop) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresho
 	var out []report.Finding
 	for _, fn := range keys {
 		group := groups[fn]
+		sites, _ := v.ByUserFrame(valueName, group) // cannot fail: Total has already found the value
 		var flat int64
-		for _, s := range group {
-			flat += s.Values[0]
+		for _, st := range sites {
+			flat += st.Value
 		}
 		frac := float64(flat) / float64(w)
 		if frac < t.Get("cpu.busy_core_fraction") || !shallowAndConstant(group, t) || anyWait(group, wait) {
 			continue
 		}
-		sites, _ := v.ByUserFrame(valueName, group) // cannot fail: Total has already found the value
 		out = append(out, report.Finding{
 			Code:        "cpu.busy_loop",
 			Severity:    report.SeverityMedium,

@@ -61,6 +61,9 @@ Limiares padrão (ADR-0013), a calibrar:
 | `gc_share` | 25% |
 | `logging_share` | 10% |
 | `busy_core_fraction` | 0,9 |
+| `hot_high_share` | 40% (severidade `high` de R1; RFC-0004 §10.1, 2026-11-26) |
+| `busy_max_depth` | 4 quadros abaixo da função (R6 "rasa"; RFC-0004 §10.1, 2026-11-26) |
+| `busy_max_stacks` | 3 pilhas distintas abaixo da função (R6 "constante"; RFC-0004 §10.1, 2026-11-26) |
 
 ## 6. Estados e erros
 
@@ -93,4 +96,11 @@ Para cada regra, os três casos de PRJ-08 §3 (dispara, não dispara, limiar exa
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-26 (BE-F1-005), limiares novos de R1 e R6.** R1 fixa a severidade `high` em 40% sem nome, e R6 diz "rasa e constante" sem números. Declarados e registrados na tabela de §5: `cpu.hot_high_share` = 0,40 (fração); `cpu.busy_max_depth` = 4 quadros abaixo da função; `cpu.busy_max_stacks` = 3 pilhas distintas. Os valores são os do roteiro da BE-F1-005, a calibrar com as fixtures gravadas (ADR-0013 §2).
+- **2026-11-26 (BE-F1-005), "pelo menos" em R6.** R6 usa "flat de pelo menos `busy_core_fraction`", ou seja, `>=`. O roteiro da BE-F1-005 pedia "0,90 exatos não dispara", o que contradiz R6. Vale R6 (ADR > RFC > Plano): exatamente 0,90 dispara. Registrado como bug do Plano.
+- **2026-11-26 (BE-F1-005), local de R1.** "A linha com mais amostras dentro da função" é a linha de maior valor de CPU (com a ordem de `ByUserFrame`: valor, depois linha crescente). No cobaia `hotpath`, medido no registro gravado com go1.27 em 2026-11-26, a linha do corpo do laço (27) leva 79% do valor e a do cabeçalho do `for` (26) leva 21%. A proporção da orientação da tarefa (67% e 33%) não se reproduziu; a decisão de R1 não depende dela, porque a regra manda a linha de maior valor.
+- **2026-11-26 (BE-F1-005), leitura de "share(cum)" em R1.** A parte de estrutura de dados mede a fração do valor cujas folhas caem em `lowlevel` (memmove, acesso e escrita de mapa, hash e comparação), cobrada ao quadro `user` mais próximo. Dispara quando passa de `hot_cum_share`. Assim, uma função cujo tempo está em `encoding/json` não dispara por esta parte (TestHotCum). A regra não diz se o cum deve ser o total de quem aparece na pilha; esta leitura é a mais estreita.
+- **2026-11-26 (BE-F1-005), idle.** R3 diz que "os detectores" devolvem o `info` de ociosidade. Só `cpu.hot_path` o emite, uma vez, porque T8 exige exatamente um achado. `cpu.busy_loop` não devolve nada quando T < `min_cpu_total`.
+- **2026-11-26 (BE-F1-005), severidade de `cpu.busy_loop`.** R6 não fixa a severidade. Implementada como `medium`, junto com a confiança `medium` que R6 pede.
+- **2026-11-26 (BE-F1-005), catálogo `lowlevel` em Go 1.24 ou posterior.** `runtime.mapaccess*` e `runtime.mapassign*` são nomes de função sem prefixo comum que `SymbolEntry` aceite; por isso são listados um a um (Exact). Desde o Go 1.24 os mapas estão em `internal/runtime/maps`, que entra inteiro (PkgPrefix).
+- **2026-11-26 (BE-F1-005), ordem de R7 (lacuna para BE-F1-006).** R7 pede a ordem R3, R2, R5, R4, R6, R1. `Run` ordena por `Code`, e então `cpu.hot_path` roda antes de `cpu.logging`, `cpu.regex_compile` e `cpu.serialization`. Nesta tarefa, `claim` e `claimed` são o mecanismo, e o teste TestOrder cobre o consumo marcado. A ordem real fica para a BE-F1-006, que preenche as reivindicações.

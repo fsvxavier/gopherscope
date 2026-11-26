@@ -32,17 +32,18 @@ func CPU(name string, samples ...Sample) analysis.Input {
 	return Profile(name, report.KindCPU, "cpu", "nanoseconds", samples...)
 }
 
-// Profile returns the Input of a synthetic profile of kind kind, with the single value type valueType in unit. It
+// Profile returns the Input of a synthetic profile of kind kind, whose value named valueType is in unit. It
 // panics when the profile cannot be encoded, because a fixture that does not encode is a bug of the test.
 func Profile(name string, kind report.Kind, valueType, unit string, samples ...Sample) analysis.Input {
+	// Like a Go CPU or heap profile, every sample carries two values: the count of samples, first, and the value asked for.
 	p := &profile.Profile{
-		SampleType: []*profile.ValueType{{Type: valueType, Unit: unit}},
+		SampleType: []*profile.ValueType{{Type: "samples", Unit: "count"}, {Type: valueType, Unit: unit}},
 		PeriodType: &profile.ValueType{Type: valueType, Unit: unit},
 		Period:     1,
 	}
 	locs := map[Frame]*profile.Location{}
 	for _, s := range samples {
-		ps := &profile.Sample{Value: []int64{s.Value}}
+		ps := &profile.Sample{Value: []int64{1, s.Value}}
 		for _, f := range s.Stack {
 			loc, ok := locs[f]
 			if !ok {
