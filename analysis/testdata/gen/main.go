@@ -1,4 +1,7 @@
 // File main.go is the reproducible generator of the recorded fixtures in analysis/testdata: it runs a fixed workload under runtime/pprof and writes one profile. It is not built by ./... (testdata is ignored) and is run by hand with go run.
+// Regenerate from the repository root, one profile per command: go run ./analysis/testdata/gen -kind cpu -o analysis/testdata/cpu.go1.27.pprof,
+// and go run ./analysis/testdata/gen -kind heap -o analysis/testdata/heap.go1.27.pprof. The heap profile is the same on every run; the CPU
+// values vary per run and only their order is stable. Then rewrite the matching .top.txt by hand, with the commands on its first lines.
 
 package main
 
@@ -122,8 +125,6 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer f.Close()
-
 	switch *kind {
 	case "cpu":
 		if err := pprof.StartCPUProfile(f); err != nil {
@@ -146,4 +147,9 @@ func main() {
 	default:
 		log.Fatalf("kind desconhecido: %q", *kind)
 	}
+	// A failed close can leave a truncated profile behind, so it is checked, not deferred.
+	if err := f.Close(); err != nil {
+		log.Fatal(err)
+	}
+	runtime.KeepAlive(sink)
 }

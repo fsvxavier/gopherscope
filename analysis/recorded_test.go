@@ -78,8 +78,8 @@ func TestRecordedTop(t *testing.T) {
 			if len(wantFlat) != 5 || len(wantCum) != 5 {
 				t.Fatalf("anotação com %d e %d linhas; quer 5 e 5", len(wantFlat), len(wantCum))
 			}
-			gotFlat := v.TopFlat(c.value, 5)
-			gotCum := v.TopCum(c.value, 5)
+			gotFlat := ok(v.TopFlat(c.value, 5))
+			gotCum := ok(v.TopCum(c.value, 5))
 			if len(gotFlat) != 5 || len(gotCum) != 5 {
 				t.Fatalf("TopFlat e TopCum com %d e %d linhas; quer 5 e 5", len(gotFlat), len(gotCum))
 			}

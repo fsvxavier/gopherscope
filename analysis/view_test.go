@@ -5,6 +5,7 @@ package analysis
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -95,19 +96,48 @@ func TestValueByName(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := v.Total("cpu"); got != 150 {
+	if got := ok(v.Total("cpu")); got != 150 {
 		t.Errorf("Total(cpu) = %d; quer 150", got)
 	}
-	if got := v.Total("samples"); got != 3 {
+	if got := ok(v.Total("samples")); got != 3 {
 		t.Errorf("Total(samples) = %d; quer 3", got)
-	}
-	if got := v.Total("nope"); got != 0 {
-		t.Errorf("Total(nope) = %d; quer 0", got)
 	}
 	for _, vt := range v.Values() {
 		if vt.Name == "nope" {
 			t.Errorf("Values() contém nope")
 		}
+	}
+}
+
+// ok returns v when err is nil and panics with err otherwise; the tests that use a value name that exists take its result with it.
+func ok[T any](v T, err error) T {
+	if err != nil {
+		panic(err)
+	}
+	return v
+}
+
+// TestUnknownValue checks that each function that takes a value name fails with ErrUnknownValue when the profile has no value of
+// that name (RFC-0003 §3), and that the message names the request and the values the profile has.
+func TestUnknownValue(t *testing.T) {
+	data := buildProfile(t, [][2]string{{"cpu", "nanoseconds"}, {"samples", "count"}}, []sampleSpec{
+		{stack: []string{"a"}, vals: []int64{100, 1}},
+	})
+	v, err := parse(Input{Kind: report.KindCPU, Data: data})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.Total("inuse_bytes"); !errors.Is(err, ErrUnknownValue) {
+		t.Errorf("Total(inuse_bytes) err = %v; quer ErrUnknownValue", err)
+	}
+	if _, err := v.TopFlat("inuse_bytes", 5); !errors.Is(err, ErrUnknownValue) {
+		t.Errorf("TopFlat(inuse_bytes) err = %v; quer ErrUnknownValue", err)
+	}
+	if _, err := v.TopCum("inuse_bytes", 5); !errors.Is(err, ErrUnknownValue) {
+		t.Errorf("TopCum(inuse_bytes) err = %v; quer ErrUnknownValue", err)
+	}
+	if _, err := v.Total("inuse_bytes"); err == nil || !strings.Contains(err.Error(), "inuse_bytes") || !strings.Contains(err.Error(), "cpu, samples") {
+		t.Errorf("mensagem = %v; quer o nome pedido e os disponíveis cpu, samples", err)
 	}
 }
 
@@ -126,17 +156,17 @@ func TestFlatCum(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantFlat := []report.FuncStat{{Function: "c", Value: 10}, {Function: "b", Value: 5}, {Function: "d", Value: 1}}
-	if got := v.TopFlat("samples", 10); !sameRows(got, wantFlat) {
+	if got := ok(v.TopFlat("samples", 10)); !sameRows(got, wantFlat) {
 		t.Errorf("TopFlat = %v; quer %v", got, wantFlat)
 	}
-	if got := v.TopFlat("samples", 2); !sameRows(got, wantFlat[:2]) {
+	if got := ok(v.TopFlat("samples", 2)); !sameRows(got, wantFlat[:2]) {
 		t.Errorf("TopFlat(2) = %v; quer %v", got, wantFlat[:2])
 	}
 	wantCum := []report.FuncStat{{Function: "a", Value: 16}, {Function: "b", Value: 15}, {Function: "c", Value: 10}, {Function: "d", Value: 1}}
-	if got := v.TopCum("samples", 10); !sameRows(got, wantCum) {
+	if got := ok(v.TopCum("samples", 10)); !sameRows(got, wantCum) {
 		t.Errorf("TopCum = %v; quer %v", got, wantCum)
 	}
-	if got := v.TopCum("samples", 1); !sameRows(got, wantCum[:1]) {
+	if got := ok(v.TopCum("samples", 1)); !sameRows(got, wantCum[:1]) {
 		t.Errorf("TopCum(1) = %v; quer %v", got, wantCum[:1])
 	}
 }
@@ -163,7 +193,7 @@ func TestCumRecursion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := v.TopCum("samples", 5)
+	got := ok(v.TopCum("samples", 5))
 	want := []report.FuncStat{{Function: "f", Value: 7}, {Function: "main", Value: 7}}
 	if !sameRows(got, want) {
 		t.Errorf("TopCum = %v; quer %v (cum(f) não pode somar por quadro)", got, want)
@@ -200,19 +230,16 @@ func TestTopEdges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := v.TopFlat("samples", 5); !sameRows(got, []report.FuncStat{{Function: "a", Value: 3}}) {
+	if got := ok(v.TopFlat("samples", 5)); !sameRows(got, []report.FuncStat{{Function: "a", Value: 3}}) {
 		t.Errorf("TopFlat = %v; quer só a com 3, a amostra sem pilha não conta", got)
 	}
-	if got := v.TopCum("samples", 5); !sameRows(got, []report.FuncStat{{Function: "a", Value: 3}}) {
+	if got := ok(v.TopCum("samples", 5)); !sameRows(got, []report.FuncStat{{Function: "a", Value: 3}}) {
 		t.Errorf("TopCum = %v; quer só a com 3: a amostra com valor 0 não entra", got)
 	}
-	if got := v.TopCum("nope", 5); got != nil {
-		t.Errorf("TopCum(nope) = %v; quer nil", got)
-	}
-	if got := v.TopFlat("samples", 0); len(got) != 0 {
+	if got := ok(v.TopFlat("samples", 0)); len(got) != 0 {
 		t.Errorf("TopFlat(0) = %v; quer vazio", got)
 	}
-	if got := v.TopFlat("samples", -1); len(got) != 0 {
+	if got := ok(v.TopFlat("samples", -1)); len(got) != 0 {
 		t.Errorf("TopFlat(-1) = %v; quer vazio", got)
 	}
 }
@@ -268,7 +295,7 @@ func TestEmptyProfile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("perfil sem amostras: err = %v; quer nil", err)
 	}
-	if v.Kind() != report.KindGoroutineLeak || v.Total("goroutineleak") != 0 {
-		t.Errorf("kind = %q, total = %d; quer goroutineleak e 0", v.Kind(), v.Total("goroutineleak"))
+	if v.Kind() != report.KindGoroutineLeak || ok(v.Total("goroutineleak")) != 0 {
+		t.Errorf("kind = %q, total = %d; quer goroutineleak e 0", v.Kind(), ok(v.Total("goroutineleak")))
 	}
 }
