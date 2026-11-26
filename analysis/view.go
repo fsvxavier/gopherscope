@@ -14,10 +14,13 @@ type ValueType struct {
 }
 
 // Frame is one function of a stack, with the file and line that pprof gives it. An inlined function is its own Frame.
+// Origin is set by attribute (RFC-0003 §5 R2); Inlined is true for every Line of a Location except the last (R4).
 type Frame struct {
 	Function string
 	File     string
 	Line     int64
+	Origin   report.Origin
+	Inlined  bool
 }
 
 // StackSample is one sample: its stack with the leaf first, one value per ValueType of the view, its labels and the index of
@@ -64,8 +67,9 @@ func newView(kind report.Kind, p *profile.Profile) *ProfileView {
 	for _, s := range p.Sample {
 		var stack []Frame
 		for _, loc := range s.Location {
-			for _, ln := range loc.Line {
-				stack = append(stack, Frame{Function: ln.Function.Name, File: ln.Function.Filename, Line: ln.Line})
+			for j, ln := range loc.Line {
+				inlined := j < len(loc.Line)-1
+				stack = append(stack, Frame{Function: ln.Function.Name, File: ln.Function.Filename, Line: ln.Line, Inlined: inlined})
 			}
 		}
 		v.samples = append(v.samples, StackSample{Stack: stack, Values: s.Value, Labels: s.Label, UserFrame: -1})
