@@ -197,6 +197,9 @@ func TestSingleSnapshot(t *testing.T) {
 	if len(fs) != 1 || fs[0].Confidence != report.ConfidenceLow {
 		t.Errorf("1001 goroutines: got %+v, want one finding with confidence low", fs)
 	}
+	if len(fs) == 1 && fs[0].Severity != report.SeverityInfo {
+		t.Errorf("1001 goroutines: severity %s, want info (PRJ-04 §6 rule 2)", fs[0].Severity)
+	}
 	if fs := fromGrowth(load(t, gor(0, sendTo(1000))), th); len(fs) != 0 {
 		t.Errorf("1000 goroutines: got %+v, want none", fs)
 	}

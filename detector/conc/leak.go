@@ -213,7 +213,7 @@ func fromGrowth(b *analysis.Bundle, t detector.Thresholds) []report.Finding {
 
 // singleFindings is the no-pair case of R2: each site of now above leak_single_count is a finding with confidence low and severity
 // info, as mem.leak gives a single portrait (PRJ-04 §6 rule 2): one moment shows no growth, so it names no problem of size. The count
-// is the first evidence, which the catalog reads as the primary value; the text of the code still speaks of growth (see the registry).
+// is the first evidence, which the catalog reads as the primary value; the subtype "single" selects text that does not speak of growth.
 func singleFindings(now []analysis.SiteStat, t detector.Thresholds, note string) []report.Finding {
 	limit := t.Get(thSingleCount)
 	var out []report.Finding
