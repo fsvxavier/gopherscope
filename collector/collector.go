@@ -29,13 +29,21 @@ type Raw struct {
 // Recipe is the list of profiles to collect and their parameters (RFC-0002 §4.1). Window applies to cpu, block and mutex;
 // the zero value of the optional fields means the collector's default.
 type Recipe struct {
-	Name      string
-	Window    time.Duration
-	Kinds     []Kind
-	Pair      []Kind
-	PairGap   time.Duration
-	ForceGC   bool
+	// Name is the recipe name shown in the report (PRJ-04 §4).
+	Name string
+	// Window is how long cpu, block and mutex are collected.
+	Window time.Duration
+	// Kinds lists the profiles to collect, in the order of RFC-0002 §5.
+	Kinds []Kind
+	// Pair lists the profiles taken twice, PairGap apart, to compute a delta.
+	Pair []Kind
+	// PairGap is the time between the two snapshots of a pair.
+	PairGap time.Duration
+	// ForceGC runs runtime.GC before the heap snapshot so it reflects live memory.
+	ForceGC bool
+	// BlockRate is the block profile rate enabled only during the window (ADR-0006).
 	BlockRate int
+	// MutexFrac is the mutex profile fraction enabled only during the window (ADR-0006).
 	MutexFrac int
 }
 
