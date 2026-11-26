@@ -51,6 +51,22 @@ func Default() []Detector {
 // errNilBundle is the error of Run when it is given no Bundle.
 var errNilBundle = errors.New("detector: Run needs a Bundle, got nil")
 
+// ErrNotEvaluable means a rule has nothing to judge in this session, such as an idle profile (RFC-0004 §10.1, 2026-11-26).
+// It is not a failure: Run lists the rule in notEvaluated with the message of the error, and the other rules still run.
+var ErrNotEvaluable = errors.New("detector: rule not evaluable")
+
+// notEvaluable is the error that NotEvaluable returns: its message is the reason, and it wraps ErrNotEvaluable.
+type notEvaluable struct{ reason string }
+
+func (e *notEvaluable) Error() string { return e.reason }
+
+// Unwrap returns ErrNotEvaluable, so errors.Is recognizes the error.
+func (e *notEvaluable) Unwrap() error { return ErrNotEvaluable }
+
+// NotEvaluable returns an error that wraps ErrNotEvaluable whose message is reason, for a rule that cannot judge the session.
+// Example: NotEvaluable("idle: cpu total 500ms below 1s") makes Run list the rule with that reason and no "error:" prefix.
+func NotEvaluable(reason string) error { return &notEvaluable{reason: reason} }
+
 // entry is a rule with its code read once, before the run.
 type entry struct {
 	d    Detector
@@ -143,6 +159,9 @@ func runOne(ctx context.Context, d Detector, b *analysis.Bundle, t Thresholds) (
 	fs, err := d.Detect(ctx, b, t)
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return nil, "", err
+	}
+	if errors.Is(err, ErrNotEvaluable) {
+		return nil, err.Error(), nil
 	}
 	if err != nil {
 		return nil, "error: " + err.Error(), nil

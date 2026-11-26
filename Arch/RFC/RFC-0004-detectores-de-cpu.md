@@ -61,6 +61,9 @@ Limiares padrão (ADR-0013), a calibrar:
 | `gc_share` | 25% |
 | `logging_share` | 10% |
 | `busy_core_fraction` | 0,9 |
+| `hot_high_share` | 40% (severidade `high` de R1; RFC-0004 §10.1, 2026-11-26) |
+| `busy_max_depth` | 4 quadros abaixo da função (R6 "rasa"; RFC-0004 §10.1, 2026-11-26) |
+| `busy_max_stacks` | 3 pilhas distintas abaixo da função (R6 "constante"; RFC-0004 §10.1, 2026-11-26) |
 
 ## 6. Estados e erros
 
@@ -93,4 +96,23 @@ Para cada regra, os três casos de PRJ-08 §3 (dispara, não dispara, limiar exa
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-26 (BE-F1-005), limiares novos de R1 e R6.** R1 fixa a severidade `high` em 40% sem nome, e R6 diz "rasa e constante" sem números. Declarados e registrados na tabela de §5: `cpu.hot_high_share` = 0,40 (fração); `cpu.busy_max_depth` = 4 quadros abaixo da função; `cpu.busy_max_stacks` = 3 pilhas distintas. Os valores são os do roteiro da BE-F1-005, a calibrar com as fixtures gravadas (ADR-0013 §2).
+- **2026-11-26 (BE-F1-005), "pelo menos" em R6.** R6 usa "flat de pelo menos `busy_core_fraction`", ou seja, `>=`. O roteiro da BE-F1-005 pedia "0,90 exatos não dispara", o que contradiz R6. Vale R6 (ADR > RFC > Plano): exatamente 0,90 dispara. Registrado como bug do Plano.
+- **2026-11-26 (BE-F1-005), local de R1.** "A linha com mais amostras dentro da função" é a linha de maior valor de CPU (com a ordem de `ByUserFrame`: valor, depois linha crescente). No cobaia `hotpath`, medido no registro gravado com go1.27 em 2026-11-26, a linha do corpo do laço (27) leva 79% do valor e a do cabeçalho do `for` (26) leva 21%. A proporção da orientação da tarefa (67% e 33%) não se reproduziu; a decisão de R1 não depende dela, porque a regra manda a linha de maior valor.
+- **2026-11-26 (BE-F1-005), leitura de "share(cum)" em R1.** A parte de estrutura de dados mede a fração do valor cujas folhas caem em `lowlevel` (memmove, acesso e escrita de mapa, hash e comparação), cobrada ao quadro `user` mais próximo. Dispara quando passa de `hot_cum_share`. Assim, uma função cujo tempo está em `encoding/json` não dispara por esta parte (TestHotCum). A regra não diz se o cum deve ser o total de quem aparece na pilha; esta leitura é a mais estreita.
+- **2026-11-26 (BE-F1-005), idle.** R3 diz que "os detectores" devolvem o `info` de ociosidade. Só `cpu.hot_path` o emite, uma vez, porque T8 exige exatamente um achado. `cpu.busy_loop` não devolve nada quando T < `min_cpu_total`.
+- **2026-11-26 (BE-F1-005), T8 contra a prova negativa do cobaia.** T8 exige que um perfil ocioso dê exatamente um achado, o `info` `cpu.hot_path` com subtipo `idle`. A prova negativa de `fixed` (AssertNoFinding do `cpu.hot_path`) falharia com esse achado, porque a versão corrigida quase não usa CPU. A prova negativa filtra o subtipo `idle`, que é informação e não problema. Os dois ficam válidos.
+- **2026-11-26 (BE-F1-005), texto do `idle`.** O catálogo de RFC-0015 não tem texto para o subtipo `idle`. Hoje o `info` renderiza o texto de consumo de função ("Função consome 500 ms da CPU") e diz que a ocorrência está fora do código do serviço. A lacuna fica para RFC-0015, sem mexer no catálogo nesta tarefa.
+- **2026-11-26 (BE-F1-005), severidade de `cpu.busy_loop`.** R6 não fixa a severidade. Implementada como `medium`, junto com a confiança `medium` que R6 pede.
+- **2026-11-26 (BE-F1-005), catálogo `lowlevel` em Go 1.24 ou posterior.** `runtime.mapaccess*` e `runtime.mapassign*` são nomes de função sem prefixo comum que `SymbolEntry` aceite; por isso são listados um a um (Exact). Desde o Go 1.24 os mapas estão em `internal/runtime/maps`, que entra inteiro (PkgPrefix).
+- **2026-11-26 (BE-F1-005), ordem de R7 (lacuna para BE-F1-006).** R7 pede a ordem R3, R2, R5, R4, R6, R1. `Run` ordena por `Code`, e então `cpu.hot_path` roda antes de `cpu.logging`, `cpu.regex_compile` e `cpu.serialization`. Nesta tarefa, `claim` e `claimed` são o mecanismo, e o teste TestOrder cobre o consumo marcado. A ordem real fica para a BE-F1-006, que preenche as reivindicações.
+
+- **2026-11-26 — idle vira `not_evaluated` (revisão do PR #13, achado A1; substitui a entrada "idle" de BE-F1-005 acima).** O subtipo `idle` (achado `info`, T8) é substituído por avaliação não feita: quando T < `cpu.min_cpu_total`, `cpu.hot_path` e `cpu.busy_loop` não emitem achado e devolvem `detector.NotEvaluable("idle: cpu total <valor> below <limiar>")`, com valor e limiar como duração (ex.: `idle: cpu total 500ms below 1s`). `Run` lista cada regra em `notEvaluated` com esse motivo, sem prefixo `error:`. Motivo: um cartão com "Função consome 500 ms" para um serviço ocioso afirmava um problema sem evidência (PRJ-04 §6; AGENTS.md §3). O contrato é `detector.ErrNotEvaluable` e `detector.NotEvaluable` (exportados). T8 passa a afirmar "nenhum achado e not-evaluated nas duas regras"; a prova negativa de `fixed` deixa de filtrar `idle`, porque não há mais achado idle.
+
+- **2026-11-26 — consumo de R7 entre `cpu.busy_loop` e `cpu.hot_path` (revisão do PR #13, achado M2).** `busyLoop` marca (`claim(b).mark`) as amostras do laço que reporta; `hotPath` ignora as amostras marcadas. `Run` ordena por código, e `cpu.busy_loop` < `cpu.hot_path`, então a marcação chega antes de R1. A ordem completa de R7 (R3, R2, R5, R4, R6, R1) continua para BE-F1-006. Teste: `TestBusyConsumesHotPath` (o conjunto de códigos é só `cpu.busy_loop`).
+
+- **2026-11-26 — cobaia `hotpath` com seis quadros entre `run` e `Hot` (revisão do PR #13, achados M2 e B2).** Com R7, o laço aritmético do `hotpath` (1,10 núcleo, pilha rasa) era reclamado por `cpu.busy_loop` e não sobrava amostra para `cpu.hot_path`. Escolhida a segunda opção da orientação: o cobaia chama `Hot` por seis quadros (`hotDepth = 6`), acima de `cpu.busy_max_depth` (4), e então `cpu.hot_path` é o único código que dispara. Assim cada cobaia prova um código só: `hotpath` → `cpu.hot_path`, `busyloop` → `cpu.busy_loop` (TestHotPathLive e TestBusyLoopLive checam também que o outro código não aparece). O T1 de §9 fala em "busca linear em laço"; o cobaia é um laço aritmético, como o B2 apontou. A divergência fica registrada aqui: o T1 mede a regra, e o cobaia atual prova a regra de CPU alta sem estrutura de dados.
+
+- **2026-11-26 — janela de 2 s do `hotpath` gravado (revisão do PR #13, achado B1).** `tools/record` grava o `hotpath` com 2 s, para que o total fique bem acima de `cpu.min_cpu_total` (antes ficava em ~1,09 s). Os perfis `hotpath.cpu.go1.26.pprof` e `go1.27` foram regravados com `make record` e `GOTOOLCHAIN=go1.26.5 go run -trimpath ./tools/record`.
+
+- **2026-11-26 — escopo do busy_loop em handler (revisão do PR #13, achado B4).** A profundidade de R6 conta todos os quadros abaixo do laço. Um laço sob `net/http` não dispara; é calibração (ADR-0013 §2), registrada no guia `cpu-busy-loop` §1. Caso sintético de handler fica para a calibração com cobaia de handler (BE-F1-016).

@@ -1,0 +1,88 @@
+// File subtype_test.go checks the catalog entries by subtype (RFC-0015 §10.1, 2026-11-26): a finding whose subtype has its own
+// entry renders with it, and the golden files of cpu.hot_path/data_structure hold the text in both languages.
+
+package report
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+// subtypeFinding is a cpu.hot_path finding of the data_structure subtype: the share of CPU in low-level runtime work charged
+// to a user location, as the cpu rule of RFC-0004 §5 R1 reports it.
+func subtypeFinding(conf Confidence) Finding {
+	return Finding{
+		Code:        "cpu.hot_path",
+		Subtype:     "data_structure",
+		Severity:    SeverityMedium,
+		Confidence:  conf,
+		Attribution: AttributionUser,
+		Evidence:    []Evidence{{Metric: "cum_share", Value: 0.35, Unit: "ratio", Threshold: 0.30, WindowNS: 10e9}},
+	}
+}
+
+// TestSubtypeTitles checks the title of the subtype in both languages, from the evidence of the finding.
+func TestSubtypeTitles(t *testing.T) {
+	cases := map[string]string{
+		"pt-BR": "Estrutura de dados consome 35% da CPU",
+		"en-US": "Data structure work uses 35% of the CPU",
+	}
+	for lang, want := range cases {
+		tx, err := RenderText(subtypeFinding(ConfidenceHigh), lang)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		if tx.Title != want || tx.Runbook != "cpu-hot-path" {
+			t.Fatalf("%s: título %q, guia %q; quer %q, cpu-hot-path", lang, tx.Title, tx.Runbook, want)
+		}
+	}
+}
+
+// TestSubtypeFallback checks that a subtype without its own entry falls back to the entry of the code.
+func TestSubtypeFallback(t *testing.T) {
+	f := subtypeFinding(ConfidenceHigh)
+	f.Subtype = "no_such_subtype"
+	tx, err := RenderText(f, "pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tx.Title != "Função consome 35% da CPU" {
+		t.Fatalf("título = %q; quer o do código cpu.hot_path", tx.Title)
+	}
+}
+
+// TestSubtypeGolden compares the full text of the data_structure subtype with testdata/text/subtypes in both languages and
+// the three confidences. Run with -update to rewrite the files, and review them by hand before committing.
+func TestSubtypeGolden(t *testing.T) {
+	dir := filepath.Join("testdata", "text", "subtypes")
+	if *update {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, lang := range langs {
+		for _, conf := range []Confidence{ConfidenceHigh, ConfidenceMedium, ConfidenceLow} {
+			tx, err := RenderText(subtypeFinding(conf), lang)
+			if err != nil {
+				t.Fatalf("%s %s: %v", lang, conf, err)
+			}
+			text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
+			path := filepath.Join(dir, "cpu.hot_path.data_structure."+lang+"."+string(conf)+".golden")
+			if *update {
+				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Errorf("read golden %s: %v", path, err)
+				continue
+			}
+			if string(want) != text {
+				t.Errorf("%s differs from the golden file:\ngot:\n%s\nwant:\n%s", path, text, want)
+			}
+		}
+	}
+}
