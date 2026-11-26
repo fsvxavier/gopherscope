@@ -20,6 +20,7 @@ import (
 
 // TestRules runs every rule on the real repository and expects no violation.
 func TestRules(t *testing.T) {
+	t.Parallel()
 	if v := checkRules(t, "../.."); len(v) > 0 {
 		t.Errorf("violações no módulo real:\n%s", strings.Join(v, "\n"))
 	}
@@ -27,6 +28,7 @@ func TestRules(t *testing.T) {
 
 // TestFixturesViolate proves each rule: the fixture breaks it, so the rule must report at least one violation with its prefix.
 func TestFixturesViolate(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ name, rule string }{
 		{"r1_extdep", "r1"},
 		{"r2_framework", "r2"},
@@ -44,6 +46,7 @@ func TestFixturesViolate(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
 			v := checkRules(t, filepath.Join("testdata", c.name))
 			for _, line := range v {
 				if strings.HasPrefix(line, c.rule+":") {
@@ -73,6 +76,7 @@ func TestBannedListComplete(t *testing.T) {
 
 // TestRulesAllModules writes a repository with a root module and a satellite module that breaks r5, and expects r5 to fire in the satellite.
 func TestRulesAllModules(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "go.mod"), "module github.com/fsvxavier/gopherscope\n\ngo 1.26\n")
 	writeFile(t, filepath.Join(dir, "doc.go"), "// File doc.go is the root package of the temporary repository.\n\npackage gopherscope\n")
@@ -95,6 +99,27 @@ func TestRulesAllModules(t *testing.T) {
 	}
 	if r2 != 0 {
 		t.Errorf("r2 disparou fora do módulo raiz: %q", v)
+	}
+}
+
+// TestAllowedImports proves the exceptions of the rules: imports that look forbidden but are allowed where the rules name them must produce no violation.
+func TestAllowedImports(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "go.mod"), "module github.com/fsvxavier/gopherscope\n\ngo 1.26\n")
+	writeFile(t, filepath.Join(dir, "doc.go"), "// File doc.go is the root package of the temporary repository.\n\npackage gopherscope\n")
+	writeFile(t, filepath.Join(dir, "analysis", "a.go"), "// File a.go imports pprof/profile, allowed in analysis (r4).\n\npackage analysis\n\nimport _ \"github.com/google/pprof/profile\"\n")
+	writeFile(t, filepath.Join(dir, "tracex", "t.go"), "// File t.go imports x/exp/trace, allowed in tracex (r4).\n\npackage tracex\n\nimport _ \"golang.org/x/exp/trace\"\n")
+	writeFile(t, filepath.Join(dir, "detector", "cpu", "c.go"), "// File c.go imports analysis, which detector/** may do (r3).\n\npackage cpu\n\nimport _ \"github.com/fsvxavier/gopherscope/analysis\"\n")
+	writeFile(t, filepath.Join(dir, "pkg", "decimal", "d.go"), "// File d.go imports apd, allowed in pkg/decimal (r5).\n\npackage decimal\n\nimport _ \"github.com/cockroachdb/apd/v3\"\n")
+	writeFile(t, filepath.Join(dir, "pkg", "db", "db.go"), "// File db.go imports infrastructure, allowed in a pkg/ wrapper (r6).\n\npackage db\n\nimport (\n\t_ \"database/sql\"\n\t_ \"github.com/redis/go-redis/v9\"\n)\n")
+	writeFile(t, filepath.Join(dir, "cmd", "gopherscope", "pkg", "httpclient", "c.go"), "// File c.go builds the outbound HTTP client, allowed in cmd/gopherscope/pkg/httpclient (r6).\n\npackage httpclient\n\nimport \"net/http\"\n\n// New returns a client.\nfunc New() *http.Client { return http.DefaultClient }\n")
+
+	// r1 fires for the third-party imports in the root module, so only r3 to r6 are checked here.
+	for _, line := range checkRules(t, dir) {
+		if !strings.HasPrefix(line, "r1:") {
+			t.Errorf("violação inesperada: %s", line)
+		}
 	}
 }
 
