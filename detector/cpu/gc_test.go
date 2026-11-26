@@ -247,3 +247,30 @@ func TestTopAllocatorsUnknownValue(t *testing.T) {
 		t.Fatalf("sites = %+v; quer nil para valor desconhecido", sites)
 	}
 }
+
+// TestGCMarkHidesHotPath: 35 % of T is a copy (runtime.memmove, low-level work of R1) that a collector assist makes inside app/h.Lookup.
+// The cumulative branch of cpu.hot_path reports the site, since the leaf is low-level and the share passes cpu.hot_cum_share. The
+// samples are the collector's, so gc_pressure charges them first (R7) and cpu.hot_path does not see them.
+func TestGCMarkHidesHotPath(t *testing.T) {
+	b := hourBundle(t,
+		smp(3.5e9, fr("runtime.memmove", 1), fr("runtime.gcAssistAlloc", 2), fr("runtime.mallocgc", 3), fr("app/h.Lookup", 4)),
+		other(6.5e9))
+	if fs := run(t, hotPath{}, b); len(fs) != 0 {
+		t.Fatalf("cpu.hot_path = %+v; quer nenhum: a amostra do coletor é de cpu.gc_pressure (R7)", fs)
+	}
+}
+
+// TestMallocOverlapsGC pins the overlap of B1: a sample with gcAssistAlloc under mallocgc is in gc_share and in malloc_share. The rule
+// keeps both sums over the same samples, so the malloc share is the cost of allocating that includes the assists under it.
+func TestMallocOverlapsGC(t *testing.T) {
+	fs := run(t, gcPressure{}, hourBundle(t,
+		smp(2.0e9, fr("runtime.gcAssistAlloc", 1), fr("runtime.mallocgc", 2), gcUser),
+		smp(0.9e9, fr("runtime.gcBgMarkWorker", 3)),
+		other(7.1e9)))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v; quer 1", fs)
+	}
+	if !near(evidenceOf(fs[0], "gc_share")[0].Value, 0.29) || !near(evidenceOf(fs[0], "malloc_share")[0].Value, 0.20) {
+		t.Fatalf("gc_share = %v, malloc_share = %v; quer 0.29 e 0.20 (a amostra sobreposta conta nas duas)", evidenceOf(fs[0], "gc_share"), evidenceOf(fs[0], "malloc_share"))
+	}
+}

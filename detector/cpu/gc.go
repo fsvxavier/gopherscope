@@ -56,7 +56,8 @@ func (gcPressure) Detect(_ context.Context, b *analysis.Bundle, t detector.Thres
 // over T, so a sample with two collector frames counts once (RFC-0004 §5 R4). The rule reports when the share passes cpu.gc_share, with
 // the malloc share kept apart, and it marks in cl the collector samples it reports, so that the rules after it in Order skip them (R7).
 // Example: 1.8 s in gcBgMarkWorker and 0.9 s in gcAssistAlloc over a T of 10 s give 0.27, above 0.25 (RFC-0004 §5 R4); the malloc share
-// of 1.2 s in runtime.mallocgc is 0.12 and does not add to it. The allocators are the five largest user sites under mallocgc.
+// of 1.2 s in runtime.mallocgc is 0.12 and is not added to it. A sample with a collector assist under mallocgc counts in both shares,
+// because each sum tests the whole stack (TestMallocOverlapsGC). The allocators are the five largest user sites under mallocgc.
 func gcCharge(b *analysis.Bundle, t detector.Thresholds, cl *claims) []report.Finding {
 	v, ok := b.View(report.KindCPU)
 	if !ok {
@@ -94,7 +95,7 @@ func gcCharge(b *analysis.Bundle, t detector.Thresholds, cl *claims) []report.Fi
 	ev := []report.Evidence{
 		{Metric: "gc_share", Value: share, Unit: "ratio", Threshold: thr, WindowNS: windowNS},
 		{Metric: "malloc_share", Value: float64(mallocSum) / float64(total), Unit: "ratio", WindowNS: windowNS,
-			Note: "cost of allocating, not in gc_share"},
+			Note: "cost of allocating; includes collector assists under mallocgc, which also count in gc_share"},
 	}
 	for _, st := range topAllocators(v, valueName, samplesOf(mallocHits), gcAllocators) {
 		ev = append(ev, report.Evidence{Metric: "allocator", Value: float64(st.Value) / float64(total), Unit: "ratio", WindowNS: windowNS,
