@@ -27,7 +27,7 @@ Um exemplo é uma pasta com estes arquivos:
 
 | Arquivo | Obrigatório | Conteúdo |
 |---|---|---|
-| `go.mod`, `go.sum` | sim | módulo `github.com/fsvxavier/gopherscope/examples/<nome>`; `replace github.com/fsvxavier/gopherscope => ../..` e, se usar adaptador, `replace .../adapters/<x> => ../../adapters/<x>`; diretiva `go` igual à do módulo raiz (ADR-0012) |
+| `go.mod`, `go.sum` | sim | módulo `github.com/fsvxavier/gopherscope/examples/<nome>`; `replace github.com/fsvxavier/gopherscope => ../..` e, se usar adaptador, `replace .../adapters/<x> => ../../adapters/<x>`; diretiva `go` igual à do módulo raiz (`go 1.26.0`, ADR-0012, RFC-0001 §10.1) |
 | `main.go` | sim | programa com cabeçalho de arquivo e comentário de pacote `Command <nome> …` (PRJ-08 §7) |
 | `README.md` | sim | seções de §5 R2, em inglês (idioma da documentação do código, `README.md` da raiz) |
 | `example_test.go` | sim | invariantes de §5 R4 e comandos de §5 R6 |
@@ -39,6 +39,7 @@ Invariantes:
 - **I1.** Nenhum arquivo do módulo raiz importa pacote de `examples/`, e nenhum exemplo importa pacote `internal/` do raiz. O Go proíbe essa importação entre módulos, e o teste de arquitetura confere.
 - **I2.** `output/` só muda por `make examples-record`. O teste não exige igualdade de bytes (ADR-0020 item 4).
 - **I3.** Todo exemplo de servidor tem autorizador (ADR-0011).
+- **I4.** O código que o exemplo quer mostrar no relatório (o defeito plantado) fica no pacote `main` do exemplo, e os quadros saem como `main.<função>`. Um pacote não-`main` do exemplo teria caminho sob `github.com/fsvxavier/gopherscope/` e cairia na autoexclusão de RFC-0003 §5 R7.
 
 ## 4. Contratos
 
@@ -92,7 +93,7 @@ Não se aplica.
   - `output/commands.txt`, a saída real de cada bloco `<!-- verify -->`.
 
   Antes de gravar, o JSON tem os campos de instante e de duração da sessão normalizados para valores fixos, para que o diff mostre só mudanças de conteúdo (DER-02 §2). Os números da evidência ficam os medidos. O `output/` regravado entra no commit da tarefa que mudou o formato.
-- **R6 — Comandos verificáveis.** O teste extrai do README cada bloco `sh` que vem depois de `<!-- verify -->`, roda-o com o binário do exemplo e confere a saída por expressão regular, declarada no comentário `<!-- expect: <regex> -->`. Comando que sai com código diferente de 0 ou cuja saída não casa reprova (§9 T4).
+- **R6 — Comandos verificáveis.** O teste extrai do README cada bloco `sh` que vem depois de `<!-- verify -->`, roda-o com o binário do exemplo e confere a saída por expressão regular, declarada no comentário `<!-- expect: <regex> -->`, posto logo antes do bloco. Comando que sai com código diferente de 0 ou cuja saída não casa reprova (§9 T4).
 - **R7 — Descoberta.** `make examples` percorre `examples/*/go.mod`, sem lista fixa. Em cada módulo:
   - roda `go build -o ../../bin/examples/<nome> .`, `go vet ./...` e `go test -race -timeout 30s ./...`;
   - para no primeiro erro, citando `<nome>`.

@@ -1,6 +1,6 @@
 # ADR-0020 — Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-26)
 - **Data:** 2026-11-26
 - **Decisores:** Owner (Fabricio) · Tech Lead (agente de análise)
 - **Origem:** pedido do owner em 2026-11-26: "pasta de exemplos de uso […] exemplos de uso, relatórios, comandos no formato `examples/{nome-do-exemplo}/`", com três exemplos novos até a F2 (programas com defeito, análise offline, autorização e prefixo)

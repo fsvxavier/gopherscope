@@ -12,8 +12,8 @@ cabeçalho. Modelo em `TEMPLATE.md`.
   pastas quando a decisão desenha uma árvore; Alternativas em tabela; Consequências (positivas,
   negativas, neutras e impacto em outros documentos); Reversibilidade e gatilhos.
 
-**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 e estão como
-`✅ Aceito`. Os aceitos são imutáveis: mudança gera um novo ADR que substitui o anterior. O ADR-0020 (2026-11-26) está `🟡 Proposto`.
+**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 e o ADR-0020 em 2026-11-26; todos estão como
+`✅ Aceito` e são imutáveis: mudança gera um novo ADR que substitui o anterior.
 
 ## 1. Índice
 
@@ -38,7 +38,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
 | [ADR-0017](backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md) | Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites | ✅ Aceito |
 | [ADR-0018](backend/ADR-0018-biblioteca-decimal-unica-apd.md) | Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas | ✅ Aceito |
 | [ADR-0019](backend/ADR-0019-mutation-testing-nos-detectores.md) | Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores | ✅ Aceito |
-| [ADR-0020](backend/ADR-0020-exemplos-de-uso-em-examples.md) | Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados | 🟡 Proposto |
+| [ADR-0020](backend/ADR-0020-exemplos-de-uso-em-examples.md) | Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
 
