@@ -150,8 +150,8 @@ func TestRegexWarmup(t *testing.T) {
 		t.Fatal("Bundle.Warmup() = false com uptime de 10 s; quer true")
 	}
 	fs := runCat(t, regexCompile, b)
-	if len(fs) != 1 || fs[0].Confidence != report.ConfidenceLow {
-		t.Fatalf("findings = %+v; quer 1 com confiança low", fs)
+	if len(fs) != 1 || fs[0].Confidence != report.ConfidenceLow || fs[0].Subtype != "warmup" {
+		t.Fatalf("findings = %+v; quer 1 com confiança low e subtipo warmup", fs)
 	}
 }
 
@@ -267,8 +267,9 @@ func TestCategoryText(t *testing.T) {
 	ser := runCat(t, serialization, hourBundle(t, serialStack(2e9, true), other(8e9)))
 	rx := runCat(t, regexCompile, hourBundle(t, smp(3e8, fr("regexp.MustCompile", 3), fr("app/h.Handle", 4)), other(9.7e9)))
 	lg := runCat(t, logging, hourBundle(t, smp(1.2e9, fr("log/slog.(*Logger).log", 1), fr("app/svc.Do", 2)), other(8.8e9)))
-	if len(ser) != 1 || len(rx) != 1 || len(lg) != 1 {
-		t.Fatalf("serialização = %d, regex = %d, logging = %d; quer 1 em cada", len(ser), len(rx), len(lg))
+	warm := runCat(t, regexCompile, catBundle(t, 10*time.Second, smp(3e8, fr("regexp.MustCompile", 3), fr("app/h.Handle", 4)), other(9.7e9)))
+	if len(ser) != 1 || len(rx) != 1 || len(lg) != 1 || len(warm) != 1 {
+		t.Fatalf("serialização = %d, regex = %d, logging = %d, aquecimento = %d; quer 1 em cada", len(ser), len(rx), len(lg), len(warm))
 	}
 	cases := []struct {
 		f     report.Finding
@@ -280,6 +281,8 @@ func TestCategoryText(t *testing.T) {
 		{ser[0], "en-US", "Serialization uses 20%", "cpu-serialization"},
 		{rx[0], "pt-BR", "Regex compilada a cada requisição consome 3%", "cpu-regex-compile"},
 		{rx[0], "en-US", "Regex compiled on every request uses 3%", "cpu-regex-compile"},
+		{warm[0], "pt-BR", "Compilação de regex no aquecimento consome 3%", "cpu-regex-compile"},
+		{warm[0], "en-US", "Regex compilation during warm-up uses 3%", "cpu-regex-compile"},
 		{lg[0], "pt-BR", "Log em caminho crítico consome 12%", "cpu-logging"},
 		{lg[0], "en-US", "Logging on a critical path uses 12%", "cpu-logging"},
 	}

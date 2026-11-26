@@ -146,9 +146,10 @@ func detectCategory(b *analysis.Bundle, c category, cl *claims, t detector.Thres
 
 	thr := t.Get(c.threshold)
 	windowNS := int64(b.Meta().Window)
-	confidence := c.confidence
+	confidence, subtype := c.confidence, ""
 	if c.warmupLow && b.Warmup() {
-		confidence = report.ConfidenceLow
+		// A compilation during warm-up is the expected use (PRJ-04 §6 rule 4): its own catalog entry says so (RFC-0015 §10.1).
+		confidence, subtype = report.ConfidenceLow, "warmup"
 	}
 	fired := map[report.Location]bool{}
 	var out []report.Finding
@@ -164,10 +165,11 @@ func detectCategory(b *analysis.Bundle, c category, cl *claims, t detector.Thres
 		ev := []report.Evidence{{Metric: "share", Value: share, Unit: "ratio", Threshold: thr, WindowNS: windowNS}}
 		if c.split != "" {
 			ev = append(ev, report.Evidence{Metric: "reflect_share", Value: float64(reflectValue[st.Location]) / float64(total),
-				Unit: "ratio", WindowNS: windowNS, Note: "parte com reflect no mesmo local; sem limiar"})
+				Unit: "ratio", WindowNS: windowNS, Note: "share of the site with reflect on the stack; no threshold"})
 		}
 		out = append(out, report.Finding{
 			Code:        c.code,
+			Subtype:     subtype,
 			Severity:    report.SeverityMedium,
 			Confidence:  confidence,
 			Location:    st.Location,

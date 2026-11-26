@@ -32,7 +32,8 @@ type recording struct {
 	dir     string
 }
 
-// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata, and busyloop in detector/cpu/testdata
+// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata; busyloop and the category samples
+// (jsonheavy, regexloop, logspam) are recorded in detector/cpu/testdata
 // (PRJ-08 §3). The memory samples record a heap pair: the first portrait is written as <prog>.heap.first.<go>.pprof, the second as
 // <prog>.heap.<go>.pprof (RFC-0005 §9 T1, T2). The capture is the one of detector/mem/samples_test.go.
 var plan = []recording{

@@ -14,7 +14,8 @@ import (
 	"github.com/fsvxavier/gopherscope/report"
 )
 
-// recordedWindow is the window of the recorded hotpath profile, as tools/record writes it (plan in tools/record/main.go).
+// recordedWindow is the window of the recorded profiles of hotpath and of the category samples, as tools/record writes them (its
+// plan is in tools/record/main.go).
 const recordedWindow = 2 * time.Second
 
 // recordedHotPath loads the recorded cpu profile of hotpath for goVersion and returns the cpu.hot_path findings of its session.

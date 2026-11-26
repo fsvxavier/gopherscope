@@ -1,6 +1,7 @@
 //go:build integration
 
-// File live_integration_test.go runs the sample programs under runtime/pprof and checks that cpu.hot_path and cpu.busy_loop
+// File live_integration_test.go runs the sample programs under runtime/pprof and checks that cpu.hot_path, cpu.busy_loop and the
+// three category codes
 // point at the marked line of the defective version, and that the corrected version gives no problem (RFC-0004 §9 T1, T6;
 // PRJ-08 §3). It runs with -tags=integration.
 
@@ -39,7 +40,7 @@ func liveBundle(t *testing.T, in []analysis.Input) *analysis.Bundle {
 	return b
 }
 
-// liveCase runs the two cpu rules, in the order of Run, over a live collection of the sample prog. The defective version must
+// liveCase runs the cpu rules over a live collection of the sample prog. The defective version must
 // give each marked finding of code at its marked line, and no finding of the other code: each sample proves one code only
 // (RFC-0004 §5 R7). The corrected version gives no finding of either code.
 func liveCase(t *testing.T, prog, code string) {

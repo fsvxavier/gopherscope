@@ -155,7 +155,7 @@ func (hotPath) Needs() []report.Kind { return []report.Kind{report.KindCPU} }
 //     called from one line gives 0.35, above 0.30. Only the low-level share counts, so a function that spends its time in
 //     encoding/json, which is not low-level, is not reported by this part.
 //
-// The samples charged by a category rule (claims, R7) are left out. Detect returns an error when the profile has no value cpu.
+// The samples charged by the rules before cpu.hot_path in Order (the category rules and cpu.busy_loop, R7) are left out. Detect returns an error when the profile has no value cpu.
 func (hotPath) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
 	v, ok := b.View(report.KindCPU)
 	if !ok {
