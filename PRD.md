@@ -123,7 +123,7 @@ Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
 | F4 Maturidade | API estável | MS-04, v1.0.0 |
 
-54 tarefas, 96 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/roadmap.md` §2, §5.
+57 tarefas, 102,5 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/roadmap.md` §2, §5.
 
 ## 12. Métricas de sucesso
 

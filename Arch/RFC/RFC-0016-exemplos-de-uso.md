@@ -1,0 +1,204 @@
+# RFC-0016 — Exemplos de uso: forma de `examples/<nome>/`, relatórios gerados e gate no CI
+
+- **Status:** aceito (owner, 2026-11-26)
+- **Data:** 2026-11-26
+- **Decisões que implementa:** ADR-0020, ADR-0021, ADR-0002, ADR-0011, ADR-0009, ADR-0005
+- **Origem:** pedidos do owner em 2026-11-26 (ADR-0020 e ADR-0021, Origem)
+- **Referências:** RFC-0001, RFC-0003, RFC-0004, RFC-0005, RFC-0006, RFC-0007, RFC-0009, RFC-0010, RFC-0011, RFC-0015, DER-02, PRJ-01, PRJ-04 §3, PRJ-05 §3, PRJ-06, PRJ-08 §2, §3
+
+## 1. Problema
+
+Quem avalia o GopherScope quer ver em poucos minutos quatro coisas:
+
+- como ele entra no código;
+- que comando rodar;
+- que relatório sai quando o serviço está saudável;
+- que relatório sai para cada problema que o pprof permite encontrar.
+
+Os exemplos são o primeiro contato (PRJ-01) e o modelo que o usuário copia. Exemplo que não compila, comando que não funciona ou relatório que não bate com a versão atual custa mais do que não ter exemplo.
+
+Este RFC fixa a forma de cada `examples/<nome>/`, como os relatórios de exemplo são gerados e conferidos, e o gate que impede os exemplos de envelhecerem.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:**
+  - a estrutura de pasta e de módulo e o conteúdo do `README.md`;
+  - a interface comum dos exemplos de servidor;
+  - `output/`, `output-fixed/` e a regravação;
+  - o teste de cada exemplo;
+  - os alvos `make examples` e `make examples-record` e o passo do CI;
+  - os exemplos até a F2: os de ADR-0020 item 8, salvo as linhas `defect-*`, mais `healthy` e os 19 `problem-*` de ADR-0021.
+- **Fora de escopo:**
+  - o teste ponta a ponta por framework (BE-F2-010, RFC-0009 §9 T7), que usa os binários deste RFC;
+  - os exemplos godoc (`example_test.go` nos pacotes, PRJ-08 §7);
+  - os exemplos dos guias de `Arch/Runbooks/` (BE-F2-008);
+  - os exemplos dos três códigos de trace (F3, RFC-0008), de `otel` (RFC-0014) e de `custom-detector` (F4), que seguem este RFC quando nascerem.
+
+## 3. Modelo
+
+Um exemplo é uma pasta com estes arquivos:
+
+| Arquivo | Obrigatório | Conteúdo |
+|---|---|---|
+| `go.mod`, `go.sum` | sim | módulo `example.com/gopherscope-examples/<nome>` (domínio reservado para exemplo, fora do caminho da biblioteca; ver I4); `require github.com/fsvxavier/gopherscope v0.0.0` com `replace github.com/fsvxavier/gopherscope => ../..` e, se usar adaptador, o `replace` do satélite; diretiva `go` igual à do raiz (`go 1.26.0`, ADR-0012, RFC-0001 §10.1) |
+| `main.go` | sim | programa com cabeçalho de arquivo e comentário de pacote `Command <nome> …` (PRJ-08 §7) |
+| `README.md` | sim | seções de §5 R2, em inglês (idioma da documentação do código, `README.md` da raiz) |
+| `example_test.go` | sim | invariantes de §5 R4 e comandos de §5 R6 |
+| `output/` | sim | gerado por `make examples-record` (§5 R5) |
+| `output-fixed/` | só `problem-*` | relatório do modo `-fixed` (ADR-0021 item 3) |
+| `input/` | só `analyze-offline` | `.pprof` de entrada, regravados por `make examples-record` |
+
+Invariantes:
+
+- **I1.** Nenhum arquivo do módulo raiz importa pacote de `examples/`, e nenhum exemplo importa pacote `internal/` do raiz. O Go proíbe essa importação entre módulos, e o teste de arquitetura confere.
+- **I2.** `output/` e `output-fixed/` só mudam por `make examples-record`. O teste não exige igualdade de bytes (ADR-0020 item 4).
+- **I3.** Todo exemplo de servidor tem autorizador (ADR-0011).
+- **I4.** O código que o exemplo mostra no relatório (o defeito plantado) fica no pacote `main` do exemplo (ADR-0021 item 4). O caminho de módulo fora de `github.com/fsvxavier/gopherscope/` garante que esses quadros não caiam na autoexclusão de RFC-0003 §5 R7. Com `go run`, as funções aparecem como `main.<função>`. Dentro de `go test`, aparecem como `example.com/gopherscope-examples/<nome>.<função>`. Nos dois casos, o pacote está sob o módulo principal da `BuildInfo`, e a origem é `user` (RFC-0003 §5 R2). O teste confere pelo sufixo `.<função>` e pelo arquivo (§5 R4).
+- **I5.** A regra 6 de PRJ-05 §3 (ADR-0017 item 11) não vale em `examples/`, que representa o código do usuário. A infraestrutura simulada usa só a biblioteca padrão (ADR-0021 item 5). As regras de dependência proibida (ADR-0018) continuam valendo.
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+Exemplos não exportam API. O contrato está na linha de comando:
+
+```go
+// Todo exemplo:
+// -record dir   roda o cenário uma vez, grava os relatórios em dir e sai com 0 (R5)
+// -lang  tag    idioma do texto humanizado: "en-US" (padrão) ou "pt-BR" (RFC-0015)
+// Exemplos problem-*:
+// -fixed        roda a versão corrigida do defeito (ADR-0021 item 3)
+// Exemplos que sobem servidor (R3):
+// -addr  string endereço de escuta; padrão "127.0.0.1:0"
+// -token string se não vazio, exige "Authorization: Bearer <token>"; se vazio, só 127.0.0.1
+```
+
+Em exemplo de servidor, `-record` sobe o servidor em `127.0.0.1:0`, faz por HTTP o que o README mostra (cria a sessão, espera o fim, baixa os relatórios), grava, derruba o servidor e sai.
+
+### 4.2 Rotas HTTP
+
+Não se aplica. As rotas são as do handler (RFC-0009 §4.2), montadas pelo exemplo.
+
+### 4.3 Eventos
+
+Não se aplica.
+
+## 5. Algoritmos e regras
+
+- **R1 — Nome.** `<nome>` segue `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` e diz o que o exemplo mostra:
+  - framework: `gin`;
+  - tema: `auth-prefix`;
+  - sucesso: `healthy`;
+  - problema: `problem-<código>`, com `.` e `_` do código trocados por `-` (ADR-0021 item 2).
+
+  Nome fora do padrão, ou `problem-*` que não corresponde a um código de PRJ-04 §3, reprova `TestExampleLayout` (§9 T1).
+- **R2 — README.** Seções, nesta ordem:
+  1. `# <nome>`, com uma frase sobre o que mostra;
+  2. `## What it shows`: o recurso e o ADR ou RFC que o rege. Nos `problem-*`, o sintoma, o trecho do defeito e o código de problema esperado; no `healthy`, por que nenhum problema deve aparecer;
+  3. `## Run`: comandos em blocos `sh`;
+  4. `## Expected output`: o que cada comando devolve, com ponteiro para o arquivo de `output/`. Nos `problem-*`, o problema (código, função, arquivo e linha) e o diff da correção, com ponteiro para `output-fixed/`;
+  5. `## Regenerate`: `make examples-record EXAMPLE=<nome>`.
+
+  Seção faltando reprova `TestReadmeSections` (§9 T2).
+- **R3 — Interface de servidor.** Todo exemplo que sobe servidor:
+  - aceita `-addr` e `-token` (§4.1);
+  - imprime `listening on <host:porta>` como primeira linha da saída padrão, com a porta real quando `-addr` termina em `:0`;
+  - monta o GopherScope em `/debug/gopherscope` (o `auth-prefix` mostra outro prefixo);
+  - recusa com `403` o cliente que não seja `127.0.0.1` quando roda sem `-token`, e exige o cabeçalho quando roda com `-token` (ADR-0011);
+  - encerra com `SIGINT` chamando `Scope.Close()`.
+- **R4 — Invariantes do relatório.** `example_test.go` roda o cenário do exemplo dentro do teste: chama a mesma função que `main` chama, sem compilar outro binário. Confere:
+  - (a) o JSON passa em `report.Decode` e `report.Validate` (DER-02);
+  - (b) nos `problem-*`, o código esperado aparece com `location.function` terminando em `.<função plantada>` e `location.file` terminando em `<nome>/main.go` (I4, ADR-0005). No modo `-fixed`, nenhum problema com esse código aponta para o `main.go` do exemplo (PRJ-08 §3);
+  - (c) no `healthy`, `findings` está vazio (ADR-0021 item 1);
+  - (d) o HTML, quando existir, não contém `http://` nem `https://` em `src`, `href` de folha de estilo ou `@import` (ADR-0009);
+  - (e) o texto humanizado está no idioma pedido (RFC-0015).
+
+  Janela de coleta: 2 s por cenário. O exemplo passa `WithThresholds` só quando o limiar padrão exige mais tempo do que a janela, por exemplo `min_cpu_total` do RFC-0004. A troca fica explicada no README, porque o limiar padrão continua sendo o do RFC (ADR-0013). O teste respeita `-race -timeout 30s` por módulo.
+- **R5 — Regravação.** `make examples-record [EXAMPLE=<nome>]` roda, em cada exemplo, `go run . -record output/` e, nos `problem-*`, também `go run . -fixed -record output-fixed/`. Grava:
+  - `report.json`;
+  - `report.html`, a partir da BE-F2-004;
+  - os formatos de exportação que existirem na versão (RFC-0011);
+  - `commands.txt`, com a saída real de cada bloco `<!-- verify -->` (R6).
+
+  Antes de gravar, o JSON tem estes campos normalizados para valores fixos:
+  - `session.id` = `"example"`;
+  - `session.started_at` e `session.finished_at` = `"2026-01-01T00:00:00Z"`;
+  - `session.uptime_ns`, `session.steps[].duration_ns` e `session.steps[].bytes` = `0`;
+  - `session.instance` = `"example"`;
+  - `session.go_version`, `session.gomaxprocs` e `session.num_cpu` mantidos.
+
+  Os números da evidência ficam os medidos, porque são a prova (RFC-0015 §5 R3). O diff de `output/` mostra mudanças de conteúdo e de medida, nunca de relógio. O `output/` regravado entra no commit da tarefa que mudou o formato.
+- **R6 — Comandos verificáveis.** No README, a linha `<!-- verify expect="<regex RE2>" -->` imediatamente antes de um bloco `sh` marca o bloco como verificável. O teste:
+  - compila o exemplo uma vez (`go build -o $TMP/<nome> .`);
+  - troca `./<nome>` no bloco pelo binário;
+  - roda o bloco com `sh -e` no diretório do exemplo;
+  - casa a regex com a saída padrão e a de erro juntas.
+
+  Nos exemplos de servidor, o teste sobe o servidor antes, com `-addr 127.0.0.1:0` e `-token` aleatório, e exporta `GS_ADDR` e `GS_TOKEN` para o bloco. Os blocos usam `$GS_ADDR` e `$GS_TOKEN`, nunca porta ou token fixos. Bloco que sai com código diferente de 0, ou cuja saída não casa, reprova (§9 T4).
+- **R7 — Descoberta.** `make examples` percorre `examples/*/go.mod`, sem lista fixa. Em cada módulo roda:
+  - `go build -o ../../bin/examples/<nome> .`;
+  - `go vet ./...`;
+  - `go test -race -timeout 30s ./...`.
+
+  Para no primeiro erro, citando `<nome>`. O CI roda `make examples` em todo PR. A BE-F2-010 consome `bin/examples/<nome>`.
+- **R8 — Sem dependência nova no raiz.** `go mod tidy` no raiz depois de `make examples` não muda `go.mod` nem `go.sum` (PRJ-05 §3). O teste de arquitetura reprova `replace` para `examples/` no raiz e não aplica a regra 6 a `examples/` (I5).
+
+Não há limiar de detector neste RFC (ADR-0013 não se aplica).
+
+## 6. Estados e erros
+
+Não se aplica: exemplo não tem estado persistente.
+
+- Erro de linha de comando sai com código 2 e mensagem em `stderr`.
+- Erro de coleta ou de análise sai com código 1 e a mensagem do `error`.
+
+## 7. Segurança
+
+- Nenhum exemplo abre endpoint sem autorizador (R3, ADR-0011) nem escuta em `0.0.0.0` por padrão.
+- O token de `-token` não aparece em `output/`, em log nem em `commands.txt`. O teste confere a ausência do valor usado (§9 T5).
+- No `auth-prefix`, o handler confia em `X-Forwarded-Prefix` só quando a requisição vem do proxy do próprio exemplo, que escuta em outra porta. O handler direto não liga `WithTrustProxy` (RFC-0009 §5 R3).
+- Nome de serviço, de cliente ou de host real não entra em exemplo nem em `output/` (`AGENTS.md` §3). O domínio `example.com` é reservado para exemplo.
+
+## 8. Observabilidade
+
+Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
+
+## 9. Plano de teste
+
+- **T1 — Layout.** `tools/examples/layout_test.go` confere, para cada `examples/*/`:
+  - o nome (R1);
+  - os arquivos obrigatórios (§3), inclusive `output-fixed/` nos `problem-*`;
+  - o caminho de módulo `example.com/gopherscope-examples/<nome>`;
+  - o `replace` para a raiz;
+  - a diretiva `go` igual à do raiz;
+  - a existência de um `problem-*` para cada um dos 19 códigos de ADR-0021 item 2, a partir da BE-F1-018.
+- **T2 — README.** As seções de R2 existem e estão na ordem.
+- **T3 — Invariantes.** O `example_test.go` de cada exemplo cobre R4 (a) a (e), no que se aplica a ele.
+- **T4 — Comandos.** Os blocos `<!-- verify -->` rodam e casam com a regex (R6).
+- **T5 — Token fora da saída.** Com `-token` aleatório, o valor não aparece na saída padrão nem em `output/`.
+- **T6 — Sem dependência no raiz.** `go mod tidy && git diff --exit-code go.mod go.sum` no raiz, depois de `make examples` (R8).
+- **T7 — Provas negativas.**
+  - Apagar `README.md` de um exemplo faz T1 falhar.
+  - Plantar o defeito também no modo `-fixed` de `problem-cpu-hot-path` faz T3 (b) falhar.
+  - Plantar um laço quente no `healthy` faz T3 (c) falhar.
+  - Mudar a regex de um `<!-- verify -->` para um texto que não sai faz T4 falhar.
+
+## 10. Abertos
+
+- Formato de exportação em `output/` na F3 (CSV, DOCX, PDF): cada tarefa de exportador da F3 regrava `output/` dos exemplos. Dono: owner, ao abrir a F3.
+- Exemplos dos três códigos de trace: F3, com RFC-0008. Dono: owner, ao abrir a F3.
+- Exemplo de gorilla/mux (lacuna da BE-F2-006): fora desta linha de base. Dono: owner.
+
+### 10.1 Revisões registradas
+
+- **2026-11-26 — ADR-0021 e revisão do PR #7.** Este RFC já incorpora as revisões abaixo, porque elas foram feitas antes de qualquer tarefa consumi-lo:
+  - exemplos `healthy` e `problem-*` com `output-fixed/`, no lugar de `defect-*`;
+  - caminho de módulo `example.com/gopherscope-examples/<nome>` (I4; achado A1: dentro de `go test` as funções do `main` levam o caminho do módulo e cairiam na autoexclusão);
+  - asserção por sufixo e arquivo (R4 b);
+  - janela de 2 s, com `WithThresholds` explicado no README (M1);
+  - campos normalizados listados (R5, M2);
+  - formato e execução dos blocos verificáveis (R6, M3);
+  - `-record` também nos exemplos de servidor (§4.1, M4);
+  - proxy do `auth-prefix` em outra porta (§7, M5);
+  - lugar único do teste de layout (T1, B2);
+  - regra 6 fora de `examples/` (I5).
