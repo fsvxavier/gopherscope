@@ -26,6 +26,8 @@ var kindOrder = []report.Kind{
 
 // Meta holds the facts about the process that produced the profiles: its Go version, main module, service and instance names,
 // GOMAXPROCS, the number of CPUs, the uptime at the capture and the window of the capture (DER-02 §2).
+// An Uptime of zero means the uptime is unknown, and it counts as warm-up: Load sets the warm-up mark for it (RFC-0003 §10.1,
+// 2026-11-26). This lowers the confidence of the regime detectors, which is the safe side (PRJ-04 §6 rule 4).
 type Meta struct {
 	GoVersion  string
 	MainModule string
@@ -125,6 +127,7 @@ func deltaView(k report.Kind, a, c portrait, opts Options) (*ProfileView, error)
 		return nil, err
 	}
 	v := newView(k, d)
+	v.delta = true
 	v.attribute(opts)
 	return v, nil
 }
