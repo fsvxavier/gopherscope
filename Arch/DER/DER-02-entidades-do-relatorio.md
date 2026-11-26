@@ -137,3 +137,20 @@ Uma linha por `Finding`, nesta ordem, com cabeçalho. A ordem e os nomes são co
 | 16 | `threshold` | primeira evidência |
 | 17 | `title` | texto no idioma pedido |
 | 18 | `fix` | texto no idioma pedido |
+
+## 6. Objetos auxiliares
+
+> **Nota (2026-11-26, BE-F0-003, revisão do PR #4 achado B3):** os objetos abaixo aparecem em §1, §2 e §4 só como "objeto" ou "lista". Esta seção fixa os nomes dos campos como implementados em `report`. A partir daqui eles são contrato: mudar um nome exige subir `schema_version` (DER-01).
+
+| Objeto | Campo | Tipo | Descrição |
+|---|---|---|---|
+| `Summary` (`Report.summary`) | `counts` | mapa texto → int | quantidade de problemas por severidade (`critical`, `high`, `medium`, `low`, `info`) |
+| | `max_severity` | enum | maior severidade presente; ausente quando não há problema |
+| `Rates` (`Session.rates`) | `block_rate_ns` | int | taxa de `block` em vigor na janela (`runtime.SetBlockProfileRate`) |
+| | `mutex_fraction` | int | fração de `mutex` em vigor na janela (`runtime.SetMutexProfileFraction`) |
+| | `mem_profile_rate_bytes` | int | `runtime.MemProfileRate` em vigor |
+| `NotEvaluated` (`Report.not_evaluated[]`) | `code` | texto | código do detector que não rodou (PRJ-04 §3) |
+| | `reason` | texto | motivo (perfil ausente, símbolo ausente, opção) |
+| `SampleType` (`ProfileSummary.sample_types[]`) | `name`, `unit` | texto | tipo de valor do perfil, como no pprof (`cpu`/`nanoseconds`, `inuse_space`/`bytes`) |
+| `FuncStat` (linhas das tabelas de topo de `ProfileSummary`) | `function` | texto | nome completo da função |
+| | `value` | int | valor da função no tipo de valor escolhido (flat ou cum, conforme a tabela) |
