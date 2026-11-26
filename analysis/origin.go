@@ -52,9 +52,10 @@ func pkgPath(function string) string {
 // originOf classifies the function by the import path of its package, applying the four rules of RFC-0003 §5 R2 in this order:
 // runtime, user, stdlib, dependency. The order matters: internal/runtime/maps is runtime by rule 1, although its first element
 // has no dot and rule 3 would call it stdlib. A package main with no module is user (R2, "pacote main sem módulo"). The stdlib rule
-// is a heuristic of the first path element having no dot.
+// is a heuristic of the first path element having no dot. The external test package <pkg>_test takes the origin of <pkg>
+// (RFC-0003 §10.1, 2026-11-26), so a function in leak_test is user when leak is the main module.
 func originOf(function string, o Options) report.Origin {
-	pkg := pkgPath(function)
+	pkg := strings.TrimSuffix(pkgPath(function), "_test")
 	switch {
 	case pkg == "runtime" || strings.HasPrefix(pkg, "runtime/") || strings.HasPrefix(pkg, "internal/runtime/"):
 		return report.OriginRuntime

@@ -27,7 +27,7 @@ func (v *ProfileView) attribute(o Options) {
 		for j := range s.Stack {
 			f := &s.Stack[j]
 			f.Origin = originOf(f.Function, o)
-			f.File = relPath(f.File, o)
+			f.File = relPath(f.File, pkgPath(f.Function), o)
 			if f.Origin == report.OriginUser && s.UserFrame < 0 {
 				s.UserFrame = j
 			}
@@ -102,7 +102,8 @@ func (v *ProfileView) ByUserFrame(value string, samples []StackSample) ([]SiteSt
 // UserAttributedRatio returns the share of the value named value that is charged to a user frame, from 0 to 1, over all the
 // samples of the view. The share is weighted by the value, not by the sample count, because the signature takes a value name
 // (RFC-0003 §8 says "fração de amostras"; this is a difference recorded in RFC-0003 §10.1 of 2026-11-26). It returns an error wrapping ErrUnknownValue for an unknown value name
-// and 0 for a total of zero.
+// and 0 for a total of zero. Negative values (a difference, R8) can push the raw share outside [0,1], so the result is clamped
+// to that range: a total of +10 charged to the user over -5 elsewhere gives 1, not 2.
 func (v *ProfileView) UserAttributedRatio(value string) (float64, error) {
 	i, err := v.valueIndex(value)
 	if err != nil {
@@ -118,5 +119,5 @@ func (v *ProfileView) UserAttributedRatio(value string) (float64, error) {
 	if total == 0 {
 		return 0, nil
 	}
-	return float64(user) / float64(total), nil
+	return min(max(float64(user)/float64(total), 0), 1), nil
 }

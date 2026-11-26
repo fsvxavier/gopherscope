@@ -76,6 +76,27 @@ func TestOrigin(t *testing.T) {
 	})
 }
 
+// TestOriginExternalTest checks M1: the external test package <pkg>_test has the origin of <pkg>, for a module and for the stdlib.
+func TestOriginExternalTest(t *testing.T) {
+	o := Options{MainModule: "example.com/gopherscope-examples/leak"}
+	cases := []struct {
+		fn   string
+		want report.Origin
+	}{
+		{"example.com/gopherscope-examples/leak_test.TestX", report.OriginUser},
+		{"example.com/gopherscope-examples/leak.f", report.OriginUser},
+		{"example.com/gopherscope-examples/leak2_test.F", report.OriginDependency},
+		{"encoding/json_test.X", report.OriginStdlib},
+	}
+	for _, c := range cases {
+		t.Run(c.fn, func(t *testing.T) {
+			if got := originOf(c.fn, o); got != c.want {
+				t.Errorf("originOf(%q) = %q, quer %q", c.fn, got, c.want)
+			}
+		})
+	}
+}
+
 // TestPkgPath checks that the import path is cut before the receiver, the type arguments and the function name.
 func TestPkgPath(t *testing.T) {
 	cases := map[string]string{
@@ -142,19 +163,24 @@ func TestRelPath(t *testing.T) {
 	cases := []struct {
 		name string
 		file string
+		pkg  string
 		o    Options
 		want string
 	}{
-		{"módulo principal", "/home/ci/build/app/pkg/a.go", o, "pkg/a.go"},
-		{"cache de módulos", "/root/go/pkg/mod/github.com/x/y@v1.2.3/z.go", o, "github.com/x/y@v1.2.3/z.go"},
-		{"GOROOT", "/usr/local/go/src/net/http/server.go", o, "net/http/server.go"},
-		{"absoluto sem correspondência", "/home/ci/other/z.go", o, "z.go"},
-		{"relativo fica como está", "pkg/a.go", o, "pkg/a.go"},
-		{"sem módulo principal", "/home/ci/build/app/pkg/a.go", Options{}, "a.go"},
+		{"módulo principal", "/home/ci/build/app/pkg/a.go", "example.com/app/pkg", o, "pkg/a.go"},
+		{"diretório de build com o nome do módulo", "/home/app/build/app/pkg/a.go", "example.com/app/pkg", o, "pkg/a.go"},
+		{"subdiretório com o nome do módulo", "/src/app/app/x.go", "example.com/app/app", o, "app/x.go"},
+		{"raiz do módulo", "/home/ci/build/app/main.go", "example.com/app", o, "main.go"},
+		{"pacote main sem diretório conhecido", "/home/app/build/app/main.go", "main", o, "main.go"},
+		{"cache de módulos", "/root/go/pkg/mod/github.com/x/y@v1.2.3/z.go", "github.com/x/y", o, "github.com/x/y@v1.2.3/z.go"},
+		{"GOROOT", "/usr/local/go/src/net/http/server.go", "net/http", o, "net/http/server.go"},
+		{"absoluto sem correspondência", "/home/ci/other/z.go", "example.com/app/other", o, "z.go"},
+		{"relativo fica como está", "pkg/a.go", "example.com/app/pkg", o, "pkg/a.go"},
+		{"sem módulo principal", "/home/ci/build/app/pkg/a.go", "example.com/app/pkg", Options{}, "a.go"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := relPath(c.file, c.o); got != c.want {
+			if got := relPath(c.file, c.pkg, c.o); got != c.want {
 				t.Errorf("relPath(%q) = %q, quer %q", c.file, got, c.want)
 			}
 		})
@@ -221,6 +247,17 @@ func TestUserAttributedRatio(t *testing.T) {
 	z.attribute(o)
 	if got := ok(z.UserAttributedRatio("cpu")); got != 0 {
 		t.Errorf("total zero: razão = %v, quer 0", got)
+	}
+	// B1: with a negative value the raw share leaves [0,1]; it is clamped.
+	hi := viewOf(sampleOf(10, "example.com/app/pkg.F"), sampleOf(-5, "runtime.gopark"))
+	hi.attribute(o)
+	if got := ok(hi.UserAttributedRatio("cpu")); got != 1 {
+		t.Errorf("razão 10/5 = %v, quer 1 (limitada a [0,1])", got)
+	}
+	lo := viewOf(sampleOf(-5, "example.com/app/pkg.F"), sampleOf(10, "runtime.gopark"))
+	lo.attribute(o)
+	if got := ok(lo.UserAttributedRatio("cpu")); got != 0 {
+		t.Errorf("razão -5/5 = %v, quer 0 (limitada a [0,1])", got)
 	}
 }
 

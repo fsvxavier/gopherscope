@@ -109,7 +109,7 @@ O que é e para que serve: um problema encontrado; a unidade que a pessoa lê, e
 | `sample_types` | lista | nome e unidade de cada valor |
 | `totals` | objeto | total por valor |
 | `samples`, `stacks` | int | amostras e pilhas distintas |
-| `user_attributed_ratio` | fração | amostras com quadro do usuário (RFC-0003 §8) |
+| `user_attributed_ratio` | fração | amostras com quadro do usuário (RFC-0003 §8). Nota de 2026-11-26 (BE-F0-005): a fração é do valor, ponderada pelo valor e limitada a [0,1], atribuída a quadro do usuário; baixa indica prefixo errado. Ver RFC-0003 §10.1 |
 | `top_flat`, `top_cum` | lista | vinte primeiras funções por valor padrão |
 | `is_delta` | bool | resultado de diferença entre retratos |
 
