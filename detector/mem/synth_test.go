@@ -145,12 +145,18 @@ var synthTime = time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
 // bundleOf loads a heap bundle from the portraits first and second, taken span apart. A nil first leaves the bundle with one
 // portrait, which is the case of PRJ-04 §6 rule 2. The uptime is set past warm-up, so the regime mark stays off.
 func bundleOf(t interface{ Fatalf(string, ...any) }, first, second []sample, span time.Duration) *analysis.Bundle {
+	return bundleUptime(t, first, second, span, time.Hour)
+}
+
+// bundleUptime is bundleOf for a process that has run for uptime: below the warm-up limit (60 s by default) the bundle is in
+// warm-up, and its detectors lower their confidence (RFC-0003 R11).
+func bundleUptime(t interface{ Fatalf(string, ...any) }, first, second []sample, span, uptime time.Duration) *analysis.Bundle {
 	var in []analysis.Input
 	if first != nil {
 		in = append(in, analysis.Input{Kind: report.KindHeap, Name: "first", Data: heapProfile(first), TakenAt: synthTime})
 	}
 	in = append(in, analysis.Input{Kind: report.KindHeap, Name: "second", Data: heapProfile(second), TakenAt: synthTime.Add(span)})
-	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: testMainModule})
+	b, err := analysis.Load(in, analysis.Meta{Uptime: uptime}, analysis.Options{MainModule: testMainModule})
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

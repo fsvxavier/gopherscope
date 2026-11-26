@@ -6,7 +6,9 @@ package mem
 
 import (
 	"context"
+	"errors"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -350,5 +352,71 @@ func TestNoInuseSpace(t *testing.T) {
 	}
 	if _, err := leak.Detect(context.Background(), load(cpuLike, cpuLike, time.Minute), detector.DefaultThresholds()); err == nil {
 		t.Error("par sem inuse_space quer erro")
+	}
+}
+
+// TestSingleSnapshotText checks what the reader sees of one portrait: the text names the largest retainer and never says that
+// memory grows, in both languages (PRJ-04 §6 rule 2).
+func TestSingleSnapshotText(t *testing.T) {
+	var s []sample
+	for i := int64(1); i <= 6; i++ {
+		s = append(s, retained(40+i, i*mib))
+	}
+	fs := detect(t, bundleOf(t, nil, s, time.Minute), detector.DefaultThresholds())
+	if len(fs) != 1 {
+		t.Fatalf("quer 1 achado, veio %d", len(fs))
+	}
+	for _, lang := range []string{"pt-BR", "en-US"} {
+		tx, err := report.RenderText(fs[0], lang)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		all := tx.Title + " " + tx.Why + " " + tx.Fix
+		for _, w := range []string{"cresc", "grow", "a mais", "more between"} {
+			if strings.Contains(all, w) {
+				t.Errorf("%s: o texto de um retrato contém %q: %q", lang, w, all)
+			}
+		}
+	}
+}
+
+// TestLeakWarmupLowersConfidence checks R11 of RFC-0003: a process in warm-up gives its growth finding low confidence, and a
+// process past warm-up keeps medium (RFC-0005 §5 R1).
+func TestLeakWarmupLowersConfidence(t *testing.T) {
+	cases := []struct {
+		name   string
+		uptime time.Duration
+		want   report.Confidence
+	}{
+		{"em aquecimento, 10 s de vida", 10 * time.Second, report.ConfidenceLow},
+		{"após o aquecimento, 1 h de vida", time.Hour, report.ConfidenceMedium},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			b := bundleUptime(t, []sample{retained(42, 40*mib)}, []sample{retained(42, 52*mib)}, time.Minute, c.uptime)
+			fs := detect(t, b, detector.DefaultThresholds())
+			if len(fs) != 1 {
+				t.Fatalf("quer 1 achado, veio %d", len(fs))
+			}
+			if fs[0].Confidence != c.want {
+				t.Errorf("confiança %s; quer %s", fs[0].Confidence, c.want)
+			}
+		})
+	}
+}
+
+// TestZeroInterval checks two portraits with the same instant: there is no rate to project, so the rule is not evaluable,
+// and it does not report a bytes_per_minute of zero (RFC-0005 §5 R1, detector.NotEvaluable).
+func TestZeroInterval(t *testing.T) {
+	b := bundleOf(t, []sample{retained(42, 40*mib)}, []sample{retained(42, 52*mib)}, 0)
+	fs, err := leak.Detect(context.Background(), b, detector.DefaultThresholds())
+	if !errors.Is(err, detector.ErrNotEvaluable) {
+		t.Fatalf("erro %v; quer detector.ErrNotEvaluable", err)
+	}
+	if err.Error() != "zero interval between snapshots" {
+		t.Errorf("motivo %q; quer %q", err.Error(), "zero interval between snapshots")
+	}
+	if len(fs) != 0 {
+		t.Errorf("quer nenhum achado, veio %+v", fs)
 	}
 }

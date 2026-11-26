@@ -61,8 +61,10 @@ func (leakRule) Code() string { return "mem.leak" }
 func (leakRule) Needs() []report.Kind { return []report.Kind{report.KindHeap} }
 
 // Detect applies R1 to b. With two heap portraits it looks at each allocation site's growth between them. With one portrait it
-// cannot say that anything leaks (PRJ-04 §6 rule 2), so it lists the largest retainers as a single info finding. It returns no
-// error on a session without heap, because Run does not call it then.
+// cannot say that anything leaks (PRJ-04 §6 rule 2), so it lists the largest retainers as a single info finding. Two portraits
+// taken at the same instant have no rate, so the rule is not evaluable (detector.NotEvaluable). A process in warm-up gives its
+// growth findings low confidence (RFC-0003 R11). It returns no error on a session without heap, because Run does not call it
+// then.
 func (leakRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
 	newest, ok := b.View(report.KindHeap)
 	if !ok {
@@ -73,7 +75,14 @@ func (leakRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresho
 		return retainersFinding(newest, b.Meta().GoVersion)
 	}
 	span, _ := b.DeltaSpan(report.KindHeap)
-	return growthFindings(newest, delta, span, b.Meta().GoVersion, t)
+	if span <= 0 {
+		return nil, detector.NotEvaluable("zero interval between snapshots")
+	}
+	conf := report.ConfidenceMedium
+	if b.Warmup() {
+		conf = report.ConfidenceLow
+	}
+	return growthFindings(newest, delta, span, conf, b.Meta().GoVersion, t)
 }
 
 // siteKey identifies an allocation site of a view: the place the person opens and how it was charged (ADR-0005).
@@ -100,9 +109,10 @@ func all(analysis.StackSample) bool { return true }
 // is span. A site fires when its growth is above the bytes limit and its ratio over the first portrait is above the ratio limit
 // (both strict, RFC-0005 §5 R1). Its base is the newest value minus the growth, so a site that was empty before has no ratio and
 // is judged by the bytes alone. The severity is critical when the growth kept at that rate passes the critical rate in one hour.
-// Example: 40 MiB grows to 52 MiB in 60 s, so growth = 12 MiB, ratio = 0,30 and 12 MiB per minute; with the defaults it fires
-// as medium, and at 20 MiB in 60 s the hour projection of 1,2 GiB passes 1 GiB and it is critical.
-func growthFindings(newest, delta *analysis.ProfileView, span time.Duration, goVersion string, t detector.Thresholds) ([]report.Finding, error) {
+// conf is the confidence of each finding: medium, or low in warm-up.
+// Example: 40 MiB grows to 52 MiB in 60 s, so growth = 12 MiB, ratio = 0.30 and 12 MiB per minute; with the defaults it fires
+// as medium, and at 20 MiB in 60 s the hour projection of 1.2 GiB passes 1 GiB and it is critical.
+func growthFindings(newest, delta *analysis.ProfileView, span time.Duration, conf report.Confidence, goVersion string, t detector.Thresholds) ([]report.Finding, error) {
 	minBytes := t.Get(thMinGrowthBytes)
 	minRatio := t.Get(thMinGrowthRatio)
 	critical := t.Get(thCriticalRate)
@@ -133,12 +143,9 @@ func growthFindings(newest, delta *analysis.ProfileView, span time.Duration, goV
 			}
 		}
 		sev := report.SeverityMedium
-		perMinute := 0.0
-		if span > 0 {
-			perMinute = float64(g.Value) * float64(time.Minute) / float64(span)
-			if float64(g.Value)*float64(time.Hour)/float64(span) > critical {
-				sev = report.SeverityCritical
-			}
+		perMinute := float64(g.Value) * float64(time.Minute) / float64(span)
+		if float64(g.Value)*float64(time.Hour)/float64(span) > critical {
+			sev = report.SeverityCritical
 		}
 		ev := []report.Evidence{
 			{Metric: "inuse_growth", Value: float64(g.Value), Unit: "bytes", Threshold: minBytes, WindowNS: int64(span)},
@@ -155,7 +162,7 @@ func growthFindings(newest, delta *analysis.ProfileView, span time.Duration, goV
 			Code:        "mem.leak",
 			Subtype:     subtypes[key],
 			Severity:    sev,
-			Confidence:  report.ConfidenceMedium,
+			Confidence:  conf,
 			Location:    g.Location,
 			Attribution: g.Attribution,
 			Profile:     string(report.KindHeap),
