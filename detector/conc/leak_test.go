@@ -302,7 +302,7 @@ func TestTimerWaitOtherSites(t *testing.T) {
 }
 
 // TestRendersEachPath localizes the findings of each path with the catalog (pt-BR): every path must render without a warning and with
-// a title, and its text is logged for review (-v). The single-portrait path renders the growth text of the code (see the registry).
+// a title, and its text is logged for review (-v).
 func TestRendersEachPath(t *testing.T) {
 	paths := map[string][]report.Finding{
 		"runtime": detect(t, load(t, leakProfile(sendTo(30)))),
@@ -320,5 +320,46 @@ func TestRendersEachPath(t *testing.T) {
 			t.Errorf("%s: warnings %v, title %q; want none and a title", name, r.Warnings, r.Findings[0].Title)
 		}
 		t.Logf("%s: %s | %s", name, r.Findings[0].Title, r.Findings[0].Why)
+	}
+}
+
+// TestRuntimeAndSingleSubtypes checks that the runtime path and the single-portrait path carry their own subtype, so the catalog
+// renders their own text (RFC-0006 §5 R1, R2; RFC-0015 §10.1).
+func TestRuntimeAndSingleSubtypes(t *testing.T) {
+	th := detector.DefaultThresholds()
+	if got := fromRuntime(load(t, leakProfile(sendTo(30))), th)[0].Subtype; got != "runtime" {
+		t.Errorf("runtime path: subtype %q, want runtime", got)
+	}
+	if got := fromGrowth(load(t, gor(0, sendTo(1001))), th)[0].Subtype; got != "single" {
+		t.Errorf("single path: subtype %q, want single", got)
+	}
+}
+
+// growthWords are the words that say a count grows between portraits. The runtime path and the single-portrait path have one moment
+// only, so their text must not use them (PRJ-04 §6 rule 2).
+var growthWords = []string{"a mais", "more between", "cresc", "grow"}
+
+// TestNoGrowthWordsInSubtypes renders the runtime and the single-portrait findings in pt-BR and en-US, and checks that no title, why
+// or fix says the count grows.
+func TestNoGrowthWordsInSubtypes(t *testing.T) {
+	paths := map[string]func() []report.Finding{
+		"runtime": func() []report.Finding { return detect(t, load(t, leakProfile(sendTo(30)))) },
+		"single":  func() []report.Finding { return detect(t, load(t, gor(0, sendTo(1001)))) },
+	}
+	for name, build := range paths {
+		for _, lang := range []string{"pt-BR", "en-US"} {
+			r := report.Report{Findings: build()}
+			r.Localize(lang)
+			f := r.Findings[0]
+			if len(r.Warnings) != 0 {
+				t.Fatalf("%s %s: warnings %v", name, lang, r.Warnings)
+			}
+			text := strings.ToLower(f.Title + " " + f.Why + " " + f.Fix)
+			for _, w := range growthWords {
+				if strings.Contains(text, w) {
+					t.Errorf("%s %s: text says the count grows (%q): %s", name, lang, w, f.Why)
+				}
+			}
+		}
 	}
 }

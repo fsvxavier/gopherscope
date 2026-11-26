@@ -1,0 +1,4 @@
+1,001 goroutines parked on the same line in this snapshot
+Probably the process has 1,001 goroutines parked on the same line in this single snapshot. With one snapshot it is not possible to tell whether the number changes over time: to confirm a leak, take a second snapshot some time later and compare the two. It may be a set of long-lived goroutines that the service design expects.
+Check in the code what these goroutines wait for and whether anyone should release them. Then take a second snapshot to confirm whether the number changes.
+conc-goroutine-leak

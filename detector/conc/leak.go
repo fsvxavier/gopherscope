@@ -105,6 +105,7 @@ func fromRuntime(b *analysis.Bundle, t detector.Thresholds) []report.Finding {
 		ev.Note = created[placeOf(s.Location)]
 		out = append(out, report.Finding{
 			Code:        "conc.goroutine_leak",
+			Subtype:     "runtime",
 			Severity:    sev,
 			Confidence:  report.ConfidenceHigh,
 			Location:    s.Location,
@@ -222,6 +223,7 @@ func singleFindings(now []analysis.SiteStat, t detector.Thresholds, note string)
 		}
 		out = append(out, report.Finding{
 			Code:        "conc.goroutine_leak",
+			Subtype:     "single",
 			Severity:    report.SeverityInfo,
 			Confidence:  report.ConfidenceLow,
 			Location:    s.Location,
