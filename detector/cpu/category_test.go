@@ -332,3 +332,33 @@ func TestCategoryDegenerate(t *testing.T) {
 		t.Fatalf("laço com janela zero = %+v, marcadas %v; quer nada", fs, cl.taken)
 	}
 }
+
+// TestCatalogEntries checks each entry of the serialization, regex and logging catalogs on its own: a 20 % sample whose only library
+// frame is the entry, under app/api.Render, fires the rule of that catalog (RFC-0004 §5 R2, R3, R5). Taking one entry out of
+// detector/symbols.go makes its case fail; the other tests reach most entries through a frame that another entry also matches.
+func TestCatalogEntries(t *testing.T) {
+	cases := []struct {
+		c   category
+		fn  string
+		mat bool
+	}{
+		{serialization, "encoding/json.Marshal", true}, {serialization, "encoding/xml.Marshal", true},
+		{serialization, "encoding/gob.(*Encoder).Encode", true}, {serialization, "reflect.Value.Field", true},
+		{serialization, "github.com/json-iterator/go.(*frozenConfig).Marshal", true},
+		{serialization, "github.com/goccy/go-json.Marshal", true}, {serialization, "github.com/bytedance/sonic.Marshal", true},
+		{serialization, "google.golang.org/protobuf/proto.Marshal", true}, {serialization, "encoding/csv.(*Writer).Write", false},
+		{regexCompile, "regexp.Compile", true}, {regexCompile, "regexp.MustCompile", true}, {regexCompile, "regexp.compile", true},
+		{regexCompile, "regexp/syntax.Parse", true}, {regexCompile, "regexp.(*Regexp).MatchString", false},
+		{logging, "log.Printf", true}, {logging, "log/slog.(*Logger).log", true}, {logging, "go.uber.org/zap.(*Logger).Info", true},
+		{logging, "github.com/rs/zerolog.(*Event).Msg", true}, {logging, "github.com/sirupsen/logrus.(*Entry).Info", true},
+		{logging, "logrusx.Do", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.c.code+"/"+tc.fn, func(t *testing.T) {
+			fs := runCat(t, tc.c, hourBundle(t, smp(2e9, fr(tc.fn, 1), fr("app/api.Render", 4)), other(8e9)))
+			if got := len(fs) == 1; got != tc.mat {
+				t.Fatalf("%s: findings = %+v; quer disparo = %v", tc.fn, fs, tc.mat)
+			}
+		})
+	}
+}
