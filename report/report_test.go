@@ -429,3 +429,23 @@ func TestRatioNegativeZero(t *testing.T) {
 		t.Fatalf("evidence value = %s, want 0", data)
 	}
 }
+
+// TestEmptyLocationAccepted: a finding with no primary location (cpu.gc_pressure, RFC-0004 §5 R4) passes validation and survives the JSON
+// round trip with the location fields empty, as the rule emits it with attribution "user" (review of PR #23).
+func TestEmptyLocationAccepted(t *testing.T) {
+	r := validReport()
+	f := validFinding()
+	f.Code, f.Location, f.Stack = "cpu.gc_pressure", Location{}, nil
+	r.Findings = []Finding{f}
+	data, err := json.Marshal(r)
+	if err != nil {
+		t.Fatalf("Marshal: %v", err)
+	}
+	got, err := Decode(data)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if got.Findings[0].Location != (Location{}) || got.Findings[0].Attribution != AttributionUser {
+		t.Fatalf("finding = %+v; quer location vazio e attribution user", got.Findings[0])
+	}
+}
