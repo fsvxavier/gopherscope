@@ -1,0 +1,565 @@
+// File catalog_test.go checks the text catalog of RFC-0015 §9: the 22 codes of PRJ-04 §3 in both languages, the
+// golden files of T1, the length and certainty rules, the render errors, the messages and Localize.
+
+package report
+
+import (
+	"flag"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"unicode/utf8"
+)
+
+// update rewrites the golden files of testdata/text from the current output. Review them by hand before committing.
+var update = flag.Bool("update", false, "rewrite the golden files in testdata/text")
+
+// langs lists the two catalog languages.
+var langs = []string{"pt-BR", "en-US"}
+
+// prj04Codes lists the 22 codes of PRJ-04 §3, sorted.
+var prj04Codes = []string{
+	"conc.channel_block", "conc.deadlock", "conc.goroutine_leak", "conc.low_parallelism",
+	"conc.mutex_contention", "conc.thread_creation", "cpu.busy_loop", "cpu.gc_pressure",
+	"cpu.hot_path", "cpu.logging", "cpu.regex_compile", "cpu.serialization",
+	"io.conn_pool_starvation", "io.n_plus_one", "io.slow_external_call", "mem.alloc_churn",
+	"mem.heap_escape", "mem.leak", "mem.read_all", "mem.string_concat", "rt.gc_latency", "rt.sched_latency",
+}
+
+// typical is the typical confidence of each code (PRJ-04 §3). conc.goroutine_leak mixes high and medium; it is
+// recorded as medium, so no certainty word may appear in its text (RFC-0015 R4).
+var typical = map[string]Confidence{
+	"conc.channel_block": ConfidenceMedium, "conc.deadlock": ConfidenceMedium,
+	"conc.goroutine_leak": ConfidenceMedium, "conc.low_parallelism": ConfidenceLow,
+	"conc.mutex_contention": ConfidenceHigh, "conc.thread_creation": ConfidenceMedium,
+	"cpu.busy_loop": ConfidenceMedium, "cpu.gc_pressure": ConfidenceHigh,
+	"cpu.hot_path": ConfidenceHigh, "cpu.logging": ConfidenceMedium,
+	"cpu.regex_compile": ConfidenceHigh, "cpu.serialization": ConfidenceHigh,
+	"io.conn_pool_starvation": ConfidenceHigh, "io.n_plus_one": ConfidenceLow,
+	"io.slow_external_call": ConfidenceMedium, "mem.alloc_churn": ConfidenceHigh,
+	"mem.heap_escape": ConfidenceLow, "mem.leak": ConfidenceMedium,
+	"mem.read_all": ConfidenceMedium, "mem.string_concat": ConfidenceHigh,
+	"rt.gc_latency": ConfidenceMedium, "rt.sched_latency": ConfidenceMedium,
+}
+
+// sample is the primary evidence of a code's synthetic finding: the unit that the detector RFC names for its signal.
+type sample struct {
+	unit  string
+	value float64
+}
+
+// samples gives each code a realistic primary evidence for the golden files (T1).
+var samples = map[string]sample{
+	"conc.channel_block":      {"nanoseconds", 350000000},
+	"conc.deadlock":           {"ratio", 0.8},
+	"conc.goroutine_leak":     {"count", 2400},
+	"conc.low_parallelism":    {"ratio", 0.8},
+	"conc.mutex_contention":   {"nanoseconds", 2500000000},
+	"conc.thread_creation":    {"count", 300},
+	"cpu.busy_loop":           {"ratio", 0.97},
+	"cpu.gc_pressure":         {"ratio", 0.27},
+	"cpu.hot_path":            {"ratio", 0.4213},
+	"cpu.logging":             {"ratio", 0.12},
+	"cpu.regex_compile":       {"ratio", 0.08},
+	"cpu.serialization":       {"ratio", 0.31},
+	"io.conn_pool_starvation": {"count", 64},
+	"io.n_plus_one":           {"ratio", 0.85},
+	"io.slow_external_call":   {"count", 180},
+	"mem.alloc_churn":         {"bytes", 1288490188},
+	"mem.heap_escape":         {"count", 52000},
+	"mem.leak":                {"bytes", 52428800},
+	"mem.read_all":            {"bytes", 524288000},
+	"mem.string_concat":       {"count", 5000},
+	"rt.gc_latency":           {"ratio", 0.3},
+	"rt.sched_latency":        {"nanoseconds", 40000000},
+}
+
+// worst gives the largest plausible value of each unit, for the length rules (T3).
+var worst = map[string]float64{
+	"ratio": 0.999, "nanoseconds": 3.6e12, "bytes": 1 << 50, "count": 1e9,
+}
+
+// syntheticFinding builds the Finding of a code with its typical confidence: the input of T1.
+func syntheticFinding(code string) Finding {
+	s := samples[code]
+	return Finding{
+		Code:        code,
+		Severity:    SeverityHigh,
+		Confidence:  typical[code],
+		Attribution: AttributionUser,
+		Location:    Location{Function: "orders.(*Service).Total", Package: "orders", File: "orders/service.go", Line: 88},
+		Evidence: []Evidence{{
+			Metric: "primary", Value: s.value, Unit: s.unit, Threshold: s.value / 2, WindowNS: 30000000000,
+		}},
+	}
+}
+
+// worstFinding is syntheticFinding with the worst value of the code's unit and a one-hour window.
+func worstFinding(code string, conf Confidence) Finding {
+	f := syntheticFinding(code)
+	f.Confidence = conf
+	f.Evidence[0].Value = worst[samples[code].unit]
+	f.Evidence[0].WindowNS = 3600000000000
+	return f
+}
+
+// TestCatalogCoversPRJ04 checks that the catalog holds exactly the 22 codes of PRJ-04 §3, sorted.
+func TestCatalogCoversPRJ04(t *testing.T) {
+	if got := Codes(); !slices.Equal(got, prj04Codes) {
+		t.Errorf("Codes() = %v, want the 22 codes of PRJ-04 §3 %v", got, prj04Codes)
+	}
+}
+
+// TestCatalogGolden renders one synthetic finding per code in both languages and compares it with
+// testdata/text/<code>.<lang>.golden (RFC-0015 §9 T1). Run with -update to rewrite the files.
+func TestCatalogGolden(t *testing.T) {
+	dir := filepath.Join("testdata", "text")
+	if *update {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, code := range Codes() {
+		for _, lang := range langs {
+			tx, err := RenderText(syntheticFinding(code), lang)
+			if err != nil {
+				t.Fatalf("RenderText(%s, %s): %v", code, lang, err)
+			}
+			text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
+			path := filepath.Join(dir, code+"."+lang+".golden")
+			if *update {
+				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Errorf("read golden %s: %v", path, err)
+				continue
+			}
+			if string(want) != text {
+				t.Errorf("%s differs from the golden file:\ngot:\n%s\nwant:\n%s", path, text, want)
+			}
+		}
+	}
+	if *update {
+		return
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "*.golden"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := 2 * len(Codes()); len(files) != want {
+		t.Errorf("%d golden files in %s, want %d (22 codes x 2 languages)", len(files), dir, want)
+	}
+}
+
+// TestLookup checks the raw templates: a known code is found, an unknown code is not, and an unknown language
+// falls back to pt-BR (RFC-0015 §6).
+func TestLookup(t *testing.T) {
+	pt, ok := Lookup("pt-BR", "cpu.hot_path")
+	if !ok {
+		t.Fatal("cpu.hot_path not found in pt-BR")
+	}
+	if _, ok := Lookup("en-US", "cpu.hot_path"); !ok {
+		t.Error("cpu.hot_path not found in en-US")
+	}
+	if _, ok := Lookup("pt-BR", "cpu.unknown"); ok {
+		t.Error("an unknown code was found")
+	}
+	fr, ok := Lookup("fr", "cpu.hot_path")
+	if !ok || fr != pt {
+		t.Errorf("unknown language returned %+v, want the pt-BR model %+v", fr, pt)
+	}
+	if !strings.Contains(pt.Title, "{{") {
+		t.Errorf("Lookup returned rendered text, want the template: %q", pt.Title)
+	}
+}
+
+// TestRunbookSlug checks that the runbook identifier replaces "." and "_" with "-" and names an existing guide
+// of Arch/Runbooks/Backend (DER-02 §3).
+func TestRunbookSlug(t *testing.T) {
+	if got := runbookSlug("cpu.hot_path"); got != "cpu-hot-path" {
+		t.Errorf("runbookSlug(cpu.hot_path) = %q, want cpu-hot-path", got)
+	}
+	tx, err := RenderText(syntheticFinding("cpu.hot_path"), "pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tx.Runbook != "cpu-hot-path" {
+		t.Errorf("Runbook = %q, want cpu-hot-path", tx.Runbook)
+	}
+	for _, code := range Codes() {
+		guide := filepath.Join("..", "Arch", "Runbooks", "Backend", runbookSlug(code)+".md")
+		if _, err := os.Stat(guide); err != nil {
+			t.Errorf("%s: no guide for the runbook identifier: %v", code, err)
+		}
+	}
+}
+
+// actionRE matches one template action, such as {{value .Primary}}.
+var actionRE = regexp.MustCompile(`\{\{[^}]*\}\}`)
+
+// actions returns the template actions of s, in order.
+func actions(s string) []string { return actionRE.FindAllString(s, -1) }
+
+// TestCatalogsEqual checks that both languages have every code with the same placeholders in title, why and
+// fix (T3, RFC-0015 R9), and that no field is empty.
+func TestCatalogsEqual(t *testing.T) {
+	ptCodes, enCodes := codesOf("pt-BR"), codesOf("en-US")
+	if !slices.Equal(ptCodes, enCodes) {
+		t.Errorf("the languages list different codes: pt-BR %v, en-US %v", ptCodes, enCodes)
+	}
+	for _, code := range Codes() {
+		pt, ok1 := Lookup("pt-BR", code)
+		en, ok2 := Lookup("en-US", code)
+		if !ok1 || !ok2 {
+			t.Errorf("%s: missing in a language (pt-BR %v, en-US %v)", code, ok1, ok2)
+			continue
+		}
+		fields := map[string][2]string{"title": {pt.Title, en.Title}, "why": {pt.Why, en.Why}, "fix": {pt.Fix, en.Fix}}
+		for name, pair := range fields {
+			if pair[0] == "" || pair[1] == "" {
+				t.Errorf("%s %s: empty in one language", code, name)
+			}
+			if !slices.Equal(actions(pair[0]), actions(pair[1])) {
+				t.Errorf("%s %s: placeholders differ: pt-BR %v, en-US %v", code, name, actions(pair[0]), actions(pair[1]))
+			}
+		}
+	}
+}
+
+// sentenceEnd matches a terminal mark followed by a space or the end of the text.
+var sentenceEnd = regexp.MustCompile(`[.!?](\s|$)`)
+
+// sentences counts the sentences of s.
+func sentences(s string) int { return len(sentenceEnd.FindAllStringIndex(s, -1)) }
+
+// TestLength renders every code with worst-case values and each confidence, and checks the size rules of
+// RFC-0015 R8: title up to 80 characters, why up to 3 sentences, fix up to 2 sentences (T3).
+func TestLength(t *testing.T) {
+	for _, lang := range langs {
+		for _, code := range Codes() {
+			for _, conf := range []Confidence{ConfidenceHigh, ConfidenceMedium, ConfidenceLow} {
+				for _, attr := range []Attribution{AttributionUser, AttributionNearest} {
+					f := worstFinding(code, conf)
+					f.Attribution = attr
+					tx, err := RenderText(f, lang)
+					if err != nil {
+						t.Fatalf("%s %s %s %s: %v", code, lang, conf, attr, err)
+					}
+					if n := utf8.RuneCountInString(tx.Title); n > 80 {
+						t.Errorf("%s %s %s: title has %d characters: %q", code, lang, conf, n, tx.Title)
+					}
+					if n := sentences(tx.Why); n > 3 {
+						t.Errorf("%s %s %s: why has %d sentences: %q", code, lang, conf, n, tx.Why)
+					}
+					if n := sentences(tx.Fix); n > 2 {
+						t.Errorf("%s %s %s: fix has %d sentences: %q", code, lang, conf, n, tx.Fix)
+					}
+				}
+			}
+		}
+	}
+}
+
+// certaintyWords are the words of certainty that only a high-confidence text may use (RFC-0015 R4).
+var certaintyWords = []string{"certamente", "sempre", "com certeza", "definitely", "always"}
+
+// TestCertaintyWords scans the raw texts of every code whose typical confidence is not high (T4).
+func TestCertaintyWords(t *testing.T) {
+	for _, code := range Codes() {
+		if typical[code] == ConfidenceHigh {
+			continue
+		}
+		for _, lang := range langs {
+			tx, _ := Lookup(lang, code)
+			for _, s := range []string{tx.Title, tx.Why, tx.Fix} {
+				for _, w := range certaintyWords {
+					if strings.Contains(strings.ToLower(s), w) {
+						t.Errorf("%s %s: certainty word %q in a %s-confidence text: %q", code, lang, w, typical[code], s)
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestEvidenceDeclared checks that every .Ev.<metric> cited by a template is listed for its code in
+// evidence.json (RFC-0015 §4.2). In F0 the lists are empty, so no template may cite one.
+func TestEvidenceDeclared(t *testing.T) {
+	allowed, err := evidenceAllowed()
+	if err != nil {
+		t.Fatal(err)
+	}
+	evRE := regexp.MustCompile(`\.Ev\.([A-Za-z_][A-Za-z0-9_]*)`)
+	for _, code := range Codes() {
+		if _, ok := allowed[code]; !ok {
+			t.Errorf("%s: not listed in evidence.json", code)
+		}
+		for _, lang := range langs {
+			tx, _ := Lookup(lang, code)
+			for _, s := range []string{tx.Title, tx.Why, tx.Fix} {
+				for _, m := range evRE.FindAllStringSubmatch(s, -1) {
+					if !slices.Contains(allowed[code], m[1]) {
+						t.Errorf("%s %s: cites .Ev.%s, which evidence.json does not declare", code, lang, m[1])
+					}
+				}
+			}
+		}
+	}
+}
+
+// TestMissingKey checks that a placeholder without data is an error, never "<no value>" (RFC-0015 R1, T5).
+// The second template is the one that proves missingkey=error: .Ev is a map and the key is absent.
+func TestMissingKey(t *testing.T) {
+	f := syntheticFinding("cpu.hot_path")
+	for _, src := range []string{"{{.Missing}}", "{{.Ev.flat_share.Value}}"} {
+		tmpl, err := compileText("pt-BR", "probe", src)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out, err := renderWith(tmpl, f); err == nil {
+			t.Errorf("%q rendered %q, want an error", src, out)
+		}
+	}
+}
+
+// TestDeterministic renders the whole catalog 100 times and compares the outputs (RFC-0015 R1, T6).
+func TestDeterministic(t *testing.T) {
+	renderAll := func() []string {
+		var out []string
+		for _, code := range Codes() {
+			for _, lang := range langs {
+				tx, err := RenderText(syntheticFinding(code), lang)
+				if err != nil {
+					t.Fatal(err)
+				}
+				out = append(out, tx.Title, tx.Why, tx.Fix)
+			}
+		}
+		return out
+	}
+	first := renderAll()
+	for i := 0; i < 100; i++ {
+		if got := renderAll(); !slices.Equal(got, first) {
+			t.Fatalf("run %d differs from the first run", i)
+		}
+	}
+}
+
+// TestMessages checks that the messages block has the same keys in both languages, that every key has text, and
+// that the warning keys of DER-02 §1 and the render error key exist (RFC-0015 R10).
+func TestMessages(t *testing.T) {
+	pt, err := rawMessages("pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	en, err := rawMessages("en-US")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"warmup", "symbols_missing", "partial_read", "render_failed"} {
+		if pt[key] == "" || en[key] == "" {
+			t.Errorf("message %q is empty in one language", key)
+		}
+	}
+	if len(pt) != len(en) {
+		t.Errorf("pt-BR has %d messages, en-US %d", len(pt), len(en))
+	}
+	for key := range pt {
+		if _, ok := en[key]; !ok {
+			t.Errorf("message %q is missing in en-US", key)
+			continue
+		}
+		if !slices.Equal(actions(pt[key]), actions(en[key])) {
+			t.Errorf("message %q: placeholders differ: pt-BR %v, en-US %v", key, actions(pt[key]), actions(en[key]))
+		}
+	}
+	msg, err := message("en-US", "render_failed", map[string]string{"Code": "cpu.hot_path", "Lang": "en-US"})
+	if err != nil || !strings.Contains(msg, "cpu.hot_path") {
+		t.Errorf("render_failed = %q, %v; want the code in the text", msg, err)
+	}
+}
+
+// TestLocalize checks that Localize fills the missing fields, keeps a Fix that a finding already carries, and turns
+// a render error into a warning (RFC-0015 §4.1, §6).
+func TestLocalize(t *testing.T) {
+	kept := syntheticFinding("cpu.hot_path")
+	kept.Fix = "Texto próprio"
+	unknown := syntheticFinding("cpu.hot_path")
+	unknown.Code = "mem.unknown"
+	r := &Report{
+		Findings:   []Finding{syntheticFinding("cpu.hot_path"), kept, unknown},
+		Suppressed: []Finding{syntheticFinding("mem.leak")},
+	}
+
+	r.Localize("pt-BR")
+	if s := r.Suppressed[0]; s.Title == "" || s.Fix == "" || s.Runbook != "mem-leak" {
+		t.Errorf("Localize left a suppressed finding without text: %+v", s)
+	}
+
+	f := r.Findings[0]
+	if f.Title == "" || f.Why == "" || f.Fix == "" || f.Runbook != "cpu-hot-path" {
+		t.Errorf("Localize left a field empty: %+v", f)
+	}
+	if got := r.Findings[1].Fix; got != "Texto próprio" {
+		t.Errorf("Localize replaced the Fix the finding already had: %q", got)
+	}
+	bad := r.Findings[2]
+	if bad.Title != "mem.unknown" || bad.Why != "" || bad.Fix != "" {
+		t.Errorf("failed finding = %+v, want title = code and empty why and fix", bad)
+	}
+	if len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0], "mem.unknown") {
+		t.Errorf("Warnings = %q, want one warning that names mem.unknown", r.Warnings)
+	}
+}
+
+// TestCatalogErrors checks the failure paths of the catalog: a malformed file or template is reported by every
+// API, and the good catalog loads again afterwards. It swaps the embedded inputs, so it must not run in parallel.
+func TestCatalogErrors(t *testing.T) {
+	goodPT, goodEN, goodEv := ptBRCatalog, enUSCatalog, evidenceCatalog
+	reload := func() { loadOnce, loaded, loadErr = sync.Once{}, nil, nil }
+	defer func() {
+		ptBRCatalog, enUSCatalog, evidenceCatalog = goodPT, goodEN, goodEv
+		reload()
+	}()
+
+	for _, src := range []string{
+		`{`,
+		`{"x": 3}`,
+		`{"messages": 3}`,
+		`{"x": {"title": "{{", "why": "a", "fix": "b"}}`,
+		`{"x": {"title": "a", "why": "{{", "fix": "b"}}`,
+		`{"x": {"title": "a", "why": "b", "fix": "{{"}}`,
+	} {
+		if _, err := parseCatalog("pt-BR", []byte(src)); err == nil {
+			t.Errorf("parseCatalog(%s) returned no error", src)
+		}
+	}
+
+	ptBRCatalog, enUSCatalog, evidenceCatalog = []byte(`{`), goodEN, goodEv
+	reload()
+	if _, ok := Lookup("pt-BR", "cpu.hot_path"); ok {
+		t.Error("Lookup found a code in a catalog that does not load")
+	}
+	if got := Codes(); got != nil {
+		t.Errorf("Codes() = %v with a catalog that does not load, want nil", got)
+	}
+	if _, err := RenderText(syntheticFinding("cpu.hot_path"), "pt-BR"); err == nil {
+		t.Error("RenderText returned no error with a catalog that does not load")
+	}
+	r := &Report{Findings: []Finding{syntheticFinding("cpu.hot_path")}}
+	r.Localize("pt-BR")
+	if len(r.Warnings) != 1 {
+		t.Errorf("Localize with a catalog that does not load gave %d warnings, want 1", len(r.Warnings))
+	}
+	if _, err := rawMessages("pt-BR"); err == nil {
+		t.Error("rawMessages returned no error with a catalog that does not load")
+	}
+	if _, err := evidenceAllowed(); err == nil {
+		t.Error("evidenceAllowed returned no error with a catalog that does not load")
+	}
+	if _, err := loadCatalogs(); err == nil {
+		t.Error("loadCatalogs accepted a broken catalog")
+	}
+
+	ptBRCatalog, enUSCatalog, evidenceCatalog = goodPT, goodEN, []byte(`{`)
+	if _, err := loadCatalogs(); err == nil {
+		t.Error("loadCatalogs accepted a broken evidence list")
+	}
+	ptBRCatalog, enUSCatalog, evidenceCatalog = goodPT, goodEN, goodEv
+	reload()
+
+	if _, err := message("pt-BR", "no_such_key", nil); err == nil {
+		t.Error("message accepted an unknown key")
+	}
+	if _, err := message("pt-BR", "render_failed", map[string]string{}); err == nil {
+		t.Error("message rendered with the placeholder data missing")
+	}
+	set, err := catalogs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set.langs["pt-BR"].messages["broken"] = "{{"
+	if _, err := message("pt-BR", "broken", nil); err == nil {
+		t.Error("message accepted a template that does not parse")
+	}
+	delete(set.langs["pt-BR"].messages, "broken")
+
+	if _, err := RenderText(Finding{Code: "cpu.hot_path"}, "pt-BR"); err == nil {
+		t.Error("RenderText accepted a finding without evidence")
+	}
+	if _, err := RenderText(Finding{Code: "cpu.unknown", Evidence: []Evidence{{Unit: "ratio", Value: 0.1}}}, "pt-BR"); err == nil {
+		t.Error("RenderText accepted a code outside the catalog")
+	}
+
+	// A template that fails at execution, in each of the three fields, must fail RenderText.
+	orig := set.langs["pt-BR"].compiled["cpu.hot_path"]
+	bad, err := compileText("pt-BR", "bad", "{{.Ev.none.Value}}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{"title", "why", "fix"} {
+		ce := orig
+		switch field {
+		case "title":
+			ce.title = bad
+		case "why":
+			ce.why = bad
+		case "fix":
+			ce.fix = bad
+		}
+		set.langs["pt-BR"].compiled["cpu.hot_path"] = ce
+		if _, err := RenderText(syntheticFinding("cpu.hot_path"), "pt-BR"); err == nil {
+			t.Errorf("RenderText accepted a failing %s template", field)
+		}
+	}
+	set.langs["pt-BR"].compiled["cpu.hot_path"] = orig
+}
+
+// codesOf returns the codes of one language, sorted, read straight from the catalog of that language.
+func codesOf(lang string) []string {
+	set, err := catalogs()
+	if err != nil {
+		return nil
+	}
+	var codes []string
+	for code := range set.langs[resolveLang(lang)].raw {
+		codes = append(codes, code)
+	}
+	slices.Sort(codes)
+	return codes
+}
+
+// TestNearest checks R6 (ADR-0005): the nearest sentence appears only when the attribution is nearest, in both
+// languages, and the why text keeps at most three sentences in both cases.
+func TestNearest(t *testing.T) {
+	markers := map[string]string{"pt-BR": "ponto mais próximo do código do serviço", "en-US": "closest service frame"}
+	for _, lang := range langs {
+		for _, code := range Codes() {
+			near := syntheticFinding(code)
+			near.Attribution = AttributionNearest
+			user := syntheticFinding(code)
+			nt, err := RenderText(near, lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ut, err := RenderText(user, lang)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(nt.Why, markers[lang]) {
+				t.Errorf("%s %s: nearest why lacks the nearest sentence: %q", code, lang, nt.Why)
+			}
+			if strings.Contains(ut.Why, markers[lang]) {
+				t.Errorf("%s %s: user why carries the nearest sentence: %q", code, lang, ut.Why)
+			}
+		}
+	}
+}

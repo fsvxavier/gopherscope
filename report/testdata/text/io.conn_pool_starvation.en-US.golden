@@ -1,0 +1,4 @@
+64 goroutines wait for a free connection
+This point in the code has 64 goroutines waiting for a free connection in the pool. Requests queue up per connection, even with the database or target service idle.
+Tune SetMaxOpenConns, SetMaxIdleConns and MaxConnsPerHost to the real concurrency, and close rows and resp.Body with defer.
+io-conn-pool

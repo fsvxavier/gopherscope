@@ -1,0 +1,4 @@
+Espera em channel soma 350 ms neste ponto
+Provavelmente este ponto do código fica 350 ms parado em envio, recepção ou select de channel. Pode ser um produtor mais rápido só em rajadas, que o buffer absorve. Um estágio do processamento segura os outros, e a latência acompanha o estágio mais lento.
+Dimensione o pool pelo gargalo real, aplique contrapressão e faça todo envio com select e ctx.Done().
+conc-channel-block

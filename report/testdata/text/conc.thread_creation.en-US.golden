@@ -1,0 +1,4 @@
+System threads add up to 300, above the expected
+Probably the process has 300 system threads, far above GOMAXPROCS. It may be cgo or blocking I/O under seasonal load, which creates threads only at peak. Each thread takes memory, adds context switches and can hit the operating system limit.
+Put a semaphore around cgo calls and bulk file I/O, and review the use of runtime.LockOSThread.
+conc-thread-creation

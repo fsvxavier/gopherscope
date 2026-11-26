@@ -1,0 +1,4 @@
+Concatenação de strings em laço faz 5.000 alocações
+Este ponto do código faz 5.000 alocações de string dentro de um laço (runtime.concatstrings). Cada += cria uma string nova e copia a anterior, então o custo cresce com o quadrado do tamanho final.
+Use strings.Builder, com Grow quando o tamanho é previsível, ou strings.Join para juntar uma lista.
+mem-string-concat

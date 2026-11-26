@@ -1,0 +1,118 @@
+{
+  "conc.channel_block": {
+    "title": "Espera em channel soma {{value .Primary}} neste ponto",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} fica {{value .Primary}} parado em envio, recepção ou select de channel.{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um produtor mais rápido só em rajadas, que o buffer absorve.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Um estágio do processamento segura os outros, e a latência acompanha o estágio mais lento.",
+    "fix": "Dimensione o pool pelo gargalo real, aplique contrapressão e faça todo envio com select e ctx.Done()."
+  },
+  "conc.deadlock": {
+    "title": "{{value .Primary}} das goroutines estão presas esperando",
+    "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} tem {{value .Primary}} das goroutines presas no mesmo estado de espera (Lock ou recepção de channel).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma espera legítima por um recurso ainda ocupado por outra carga.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} O serviço para de responder ou responde só em parte, mesmo com a CPU baixa.",
+    "fix": "Defina uma ordem única para adquirir locks, use defer mu.Unlock() logo após o Lock e nunca faça I/O segurando lock."
+  },
+  "conc.goroutine_leak": {
+    "title": "Goroutines se acumulam: {{value .Primary}} a mais entre os retratos",
+    "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} tem {{value .Primary}} goroutines a mais paradas nas mesmas linhas (goroutineleak).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um conjunto de goroutines de vida longa, previsto no desenho do serviço.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Memória e descritores ficam presos; no limite, o processo cai.",
+    "fix": "Dê às goroutines um caminho de saída: context cancelável em todo select, e quem envia fecha o channel."
+  },
+  "conc.low_parallelism": {
+    "title": "Processadores ficam {{value .Primary}} ociosos sob carga",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} deixa {{value .Primary}} dos processadores ociosos enquanto as goroutines esperam nele.{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma etapa serial que a ordem do processamento exige.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} O serviço não usa os núcleos que tem; a latência sobe com a máquina ociosa.",
+    "fix": "Divida o trabalho em partes independentes com errgroup e limite de concorrência, e tire do caminho serial o que não precisa de ordem."
+  },
+  "conc.mutex_contention": {
+    "title": "Espera por mutex soma {{value .Primary}} na janela",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} acumula {{value .Primary}} de espera por lock (mutex) na janela.{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um lock de pouca duração em pico de tráfego, que a carga normal não sente.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} As goroutines fazem fila, e a vazão não cresce com mais núcleos.",
+    "fix": "Encurte a seção crítica, divida o lock por chave e use sync/atomic para contador ou flag."
+  },
+  "conc.thread_creation": {
+    "title": "Threads do sistema somam {{value .Primary}}, acima do esperado",
+    "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} tem {{value .Primary}} threads do sistema, muito acima de GOMAXPROCS.{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser cgo ou I/O bloqueante sob carga sazonal, que cria threads só no pico.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Cada thread ocupa memória, aumenta a troca de contexto e pode bater no limite do sistema operacional.",
+    "fix": "Ponha um semáforo em volta de chamadas cgo e de I/O de arquivo em massa, e revise o uso de runtime.LockOSThread."
+  },
+  "cpu.busy_loop": {
+    "title": "Laço sem bloqueio ocupa {{value .Primary}} da CPU",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} gasta {{value .Primary}} do tempo de CPU girando sem esperar por nada.{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um laço que faz trabalho útil a cada volta, sem espera a bloquear.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Um núcleo fica desperdiçado por goroutine nesse estado; ele atrasa as demais e aumenta a latência do escalonador.",
+    "fix": "Troque a espera ativa por bloqueio em channel, sync.Cond ou time.Ticker, e respeite o context."
+  },
+  "cpu.gc_pressure": {
+    "title": "Coleta de lixo (GC) consome {{value .Primary}} da CPU",
+    "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} gasta {{value .Primary}} do tempo de CPU alocando e coletando memória (runtime.mallocgc e afins).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser o custo de um pico temporário de alocação, que some quando a carga cai.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} A CPU vai para o coletor em vez de trabalho útil, e a latência de cauda sobe quando as goroutines ajudam o coletor.",
+    "fix": "Corrija os maiores alocadores, reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida."
+  },
+  "cpu.hot_path": {
+    "title": "Função consome {{value .Primary}} da CPU",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} gasta {{value .Primary}} do tempo de CPU no próprio código da função (flat).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um cálculo necessário ao trabalho do serviço; confira se o volume é o esperado.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.",
+    "fix": "Procure laços aninhados, buscas lineares e conversões repetidas nesse trecho; o guia mostra como confirmar com um benchmark."
+  },
+  "cpu.logging": {
+    "title": "Log em caminho crítico consome {{value .Primary}} da CPU",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} gasta {{value .Primary}} do tempo de CPU formatando e gravando logs (fmt, log, log/slog).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um log de auditoria que o negócio exige e que deve permanecer.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} O serviço gasta CPU e memória para produzir texto que quase ninguém lê; em pico, o log vira o gargalo.",
+    "fix": "Tire o log de dentro de laços, use campos estruturados no lugar de fmt.Sprintf e proteja mensagens caras com checagem de nível."
+  },
+  "cpu.regex_compile": {
+    "title": "Regex compilada a cada requisição consome {{value .Primary}} da CPU",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} gasta {{value .Primary}} do tempo de CPU compilando expressões regulares (regexp.Compile).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma compilação em caminho pouco frequente, fora do fluxo principal.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Compilar custa muito mais que usar a expressão, e o custo se repete a cada chamada.",
+    "fix": "Mova a compilação para uma variável de pacote, ou guarde as expressões em cache com limite."
+  },
+  "cpu.serialization": {
+    "title": "Serialização consome {{value .Primary}} da CPU",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} gasta {{value .Primary}} do tempo de CPU em serialização (encoding/json, reflect e afins).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser o custo esperado de um payload grande; confira se o volume justifica.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Cada requisição paga esse custo de reflexão; a vazão do serviço fica limitada pela serialização.",
+    "fix": "Serialize uma vez e reutilize os bytes, e use struct tipada no lugar de map[string]any no caminho quente."
+  },
+  "io.conn_pool_starvation": {
+    "title": "{{value .Primary}} goroutines esperam uma conexão livre",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} tem {{value .Primary}} goroutines esperando uma conexão livre no pool.{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um pico de concorrência acima do tamanho do pool, que passa com o tráfego.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} As requisições fazem fila por conexão, mesmo com o banco ou o serviço de destino ociosos.",
+    "fix": "Ajuste SetMaxOpenConns, SetMaxIdleConns e MaxConnsPerHost à concorrência real, e feche rows e resp.Body com defer."
+  },
+  "io.n_plus_one": {
+    "title": "Uma linha concentra {{value .Primary}} das consultas ao banco",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} concentra {{value .Primary}} das chamadas ao banco (database/sql).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma lista pequena, em que as consultas repetidas custam pouco.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Uma requisição pode fazer dezenas ou centenas de consultas, e a latência cresce com o tamanho da lista.",
+    "fix": "Busque tudo de uma vez com WHERE id = ANY($1) ou JOIN, e carregue em lote."
+  },
+  "io.slow_external_call": {
+    "title": "{{value .Primary}} goroutines esperam uma chamada externa lenta",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} tem {{value .Primary}} goroutines paradas esperando resposta de rede (HTTP ou banco).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma dependência externa lenta por um tempo, sem defeito no seu código.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} A lentidão da dependência vira lentidão do serviço; sem prazo, vira vazamento de goroutine.",
+    "fix": "Ponha context.WithTimeout em toda chamada externa e configure Timeout no http.Client; use QueryContext nas consultas."
+  },
+  "mem.alloc_churn": {
+    "title": "Alocações somam {{value .Primary}} com pouca memória retida",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} aloca {{value .Primary}} no total e retém pouco, em memória alocada desde o início do processo (alloc_space).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma função chamada de propósito, com alocações curtas e esperadas.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Essa memória passa pelo coletor de lixo (GC) e custa CPU e latência de cauda.",
+    "fix": "Pré-aloque slices com make quando o tamanho é conhecido, reutilize buffers e evite converter entre string e []byte."
+  },
+  "mem.heap_escape": {
+    "title": "Linha manda {{value .Primary}} objetos pequenos para o heap",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} cria {{value .Primary}} objetos pequenos no heap (runtime.newobject).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser que o compilador tenha uma razão legítima para manter o valor no heap.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Cada objeto é alocado e depois coletado; tirar alguns pode não mudar nada.",
+    "fix": "Confira com go build -gcflags='-m' antes de mudar; se confirmar, devolva valor em vez de ponteiro para struct pequena."
+  },
+  "mem.leak": {
+    "title": "Memória retida cresce {{value .Primary}} entre os retratos",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} retém {{value .Primary}} a mais entre os dois retratos, em memória ainda ocupada (inuse_space).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um cache ainda aquecendo, que cresce até o limite e depois para.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Com o tempo, o processo fica sem memória e o coletor trabalha cada vez mais.",
+    "fix": "Dê limite e expiração a todo cache, remova entradas de map quando o dono termina e copie o pedaço de slice que segura um array grande."
+  },
+  "mem.read_all": {
+    "title": "Leitura inteira na memória soma {{value .Primary}}",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} carrega {{value .Primary}} de uma vez na memória (io.ReadAll ou os.ReadFile).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um arquivo pequeno e limitado, para o qual ler tudo é aceitável.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} A memória cresce com o tamanho do arquivo ou do corpo; uma entrada grande pode derrubar o processo.",
+    "fix": "Processe em fluxo com io.Copy, json.Decoder ou bufio.Scanner; se precisar do conteúdo inteiro, limite o tamanho antes de ler."
+  },
+  "mem.string_concat": {
+    "title": "Concatenação de strings em laço faz {{value .Primary}} alocações",
+    "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} faz {{value .Primary}} alocações de string dentro de um laço (runtime.concatstrings).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser uma lista pequena e fixa, em que a concatenação não cresce.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Cada += cria uma string nova e copia a anterior, então o custo cresce com o quadrado do tamanho final.",
+    "fix": "Use strings.Builder, com Grow quando o tamanho é previsível, ou strings.Join para juntar uma lista."
+  },
+  "rt.gc_latency": {
+    "title": "Coleta de lixo ocupa {{value .Primary}} do tempo no trace",
+    "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} gasta {{value .Primary}} do tempo em coleta de lixo e assistência de marcação (GC).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um pico transitório de alocação, que passa quando a carga cai.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} As requisições param para ajudar o coletor, e a latência de cauda sobe.",
+    "fix": "Reduza a taxa de alocação, diminua o heap vivo com estruturas mais compactas e reutilize objetos de vida curta."
+  },
+  "rt.sched_latency": {
+    "title": "Goroutines prontas esperam {{value .Primary}} por processador",
+    "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} tem goroutines prontas que esperam {{value .Primary}} por processador (p99).{{if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else if eq .Confidence \"medium\"}} Pode ser um pico de carga com mais goroutines prontas do que processadores.{{else if eq .Confidence \"low\"}} Confira no código antes de mudar.{{end}} Essa espera não aparece em perfil de bloqueio: a goroutine não está parada nem rodando.",
+    "fix": "Alinhe GOMAXPROCS ao limite real de CPU, limite a concorrência de trabalho pesado e separe esse trabalho em fila própria."
+  },
+  "messages": {
+    "warmup": "O início da coleta foi descartado para aquecer o programa; os números abaixo valem só para o período depois dele.",
+    "symbols_missing": "Parte dos símbolos do perfil não foi resolvida; esses quadros aparecem sem nome de função.",
+    "partial_read": "A leitura do perfil parou no limite de tamanho; o relatório cobre só a parte lida.",
+    "render_failed": "Não foi possível montar o texto do problema {{.Code}} em {{.Lang}}; o problema aparece só com o código."
+  }
+}

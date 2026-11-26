@@ -1,0 +1,4 @@
+Waiting on a channel adds up to 350 ms here
+Probably this point in the code stays blocked for 350 ms on a channel send, receive or select. It may be a producer faster only in bursts, which a buffer absorbs. One stage holds up the others, and latency follows the slowest stage.
+Size the pool by the real bottleneck, apply explicit backpressure, and make every send a select with ctx.Done().
+conc-channel-block

@@ -1,0 +1,76 @@
+// File format_test.go checks the number formatting of RFC-0015 §5 R3 in both languages: the T2 table, the
+// unit choice of value and the sign rules.
+
+package report
+
+import "testing"
+
+// TestFormat checks each formatting function against the RFC-0015 §9 T2 table, in pt-BR and en-US.
+func TestFormat(t *testing.T) {
+	pt, en := newNumberFormat("pt-BR"), newNumberFormat("en-US")
+	cases := []struct {
+		name       string
+		got        func(numberFormat) string
+		ptBR, enUS string
+	}{
+		{"bytes GiB", func(f numberFormat) string { return f.bytes(1288490188) }, "1,2 GiB", "1.2 GiB"},
+		{"bytes under 1024", func(f numberFormat) string { return f.bytes(1023) }, "1023 B", "1023 B"},
+		{"bytes 1 KiB", func(f numberFormat) string { return f.bytes(1024) }, "1 KiB", "1 KiB"},
+		{"bytes zero", func(f numberFormat) string { return f.bytes(0) }, "0 B", "0 B"},
+		{"bytes negative", func(f numberFormat) string { return f.bytes(-1024) }, "-1 KiB", "-1 KiB"},
+		{"dur ms", func(f numberFormat) string { return f.dur(350000000) }, "350 ms", "350 ms"},
+		{"dur min", func(f numberFormat) string { return f.dur(90000000000) }, "1,5 min", "1.5 min"},
+		{"dur zero", func(f numberFormat) string { return f.dur(0) }, "0 ns", "0 ns"},
+		{"dur negative", func(f numberFormat) string { return f.dur(-350000000) }, "-350 ms", "-350 ms"},
+		{"pct", func(f numberFormat) string { return f.pct(0.4213) }, "42%", "42%"},
+		{"pct one decimal", func(f numberFormat) string { return f.pct(0.035) }, "3,5%", "3.5%"},
+		{"pct under 0.1", func(f numberFormat) string { return f.pct(0.0004) }, "< 0,1%", "< 0.1%"},
+		{"pct zero", func(f numberFormat) string { return f.pct(0) }, "0%", "0%"},
+		{"pct negative", func(f numberFormat) string { return f.pct(-0.05) }, "-5%", "-5%"},
+		{"pct negative tiny", func(f numberFormat) string { return f.pct(-0.0004) }, "> -0,1%", "> -0.1%"},
+		{"count", func(f numberFormat) string { return f.count(12345) }, "12.345", "12,345"},
+		{"count negative", func(f numberFormat) string { return f.count(-12345) }, "-12.345", "-12,345"},
+		{"cores fraction", func(f numberFormat) string { return f.cores(1.73) }, "1,7 núcleo", "1.7 cores"},
+		{"cores two", func(f numberFormat) string { return f.cores(2) }, "2 núcleos", "2 cores"},
+		{"cores one", func(f numberFormat) string { return f.cores(1) }, "1 núcleo", "1 core"},
+		{"cores zero", func(f numberFormat) string { return f.cores(0) }, "0 núcleo", "0 cores"},
+		{"cores negative", func(f numberFormat) string { return f.cores(-1.73) }, "-1,7 núcleo", "-1.7 cores"},
+		{"rate", func(f numberFormat) string { return f.rate(840) }, "840 por segundo", "840 per second"},
+		{"rate negative", func(f numberFormat) string { return f.rate(-840) }, "-840 por segundo", "-840 per second"},
+	}
+	for _, tc := range cases {
+		if got := tc.got(pt); got != tc.ptBR {
+			t.Errorf("%s pt-BR = %q, want %q", tc.name, got, tc.ptBR)
+		}
+		if got := tc.got(en); got != tc.enUS {
+			t.Errorf("%s en-US = %q, want %q", tc.name, got, tc.enUS)
+		}
+	}
+}
+
+// TestValueByUnit checks that value picks the function named by the Evidence unit (RFC-0015 §5 R3).
+func TestValueByUnit(t *testing.T) {
+	f := newNumberFormat("en-US")
+	cases := []struct {
+		e    Evidence
+		want string
+	}{
+		{Evidence{Unit: "ratio", Value: 0.4213}, "42%"},
+		{Evidence{Unit: "nanoseconds", Value: 350000000}, "350 ms"},
+		{Evidence{Unit: "bytes", Value: 1288490188}, "1.2 GiB"},
+		{Evidence{Unit: "count", Value: 12345}, "12,345"},
+	}
+	for _, tc := range cases {
+		got, err := f.value(tc.e)
+		if err != nil || got != tc.want {
+			t.Errorf("value(%s) = %q, %v; want %q", tc.e.Unit, got, err, tc.want)
+		}
+	}
+}
+
+// TestValueUnknownUnit checks that a unit without a text format is an error, so it never reaches a text.
+func TestValueUnknownUnit(t *testing.T) {
+	if _, err := newNumberFormat("pt-BR").value(Evidence{Unit: "furlongs", Value: 1}); err == nil {
+		t.Error("value with an unknown unit returned no error")
+	}
+}

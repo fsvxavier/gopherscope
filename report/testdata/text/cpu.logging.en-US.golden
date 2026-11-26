@@ -1,0 +1,4 @@
+Logging on a critical path uses 12% of the CPU
+Probably this point in the code spends 12% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.
+Take logging out of loops, use structured fields instead of fmt.Sprintf and guard expensive messages with a level check.
+cpu-logging

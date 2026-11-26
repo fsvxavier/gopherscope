@@ -1,0 +1,4 @@
+One line accounts for 85% of database calls
+There are signs that this point in the code accounts for 85% of the database/sql calls. Check the code before changing it. One request can make dozens or hundreds of queries, and latency grows with the size of the list.
+Fetch everything at once with WHERE id = ANY($1) or a JOIN, and load in batches.
+io-n-plus-one

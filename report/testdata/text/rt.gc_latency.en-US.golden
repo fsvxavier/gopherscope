@@ -1,0 +1,4 @@
+Garbage collection takes 30% of the trace time
+Probably the process spends 30% of the time in garbage collection and mark assist (GC). It may be a transient allocation spike that passes when the load drops. Requests stop to help the collector, and tail latency rises.
+Cut the allocation rate, shrink the live heap with more compact structures and reuse short-lived objects.
+rt-gc-latency
