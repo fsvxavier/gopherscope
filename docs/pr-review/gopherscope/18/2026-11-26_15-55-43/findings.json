@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 18,
+    "titulo": "BE-F1-004: receitas nomeadas, par de retratos e ordem dos passos",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/18",
+    "base": "develop",
+    "head": "feat/BE-F1-004"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Collect não chamava Validate (CORRIGIDO no commit 4a6bdcb)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "foco de revisão (RFC-0002 §4.1, §5 R5)",
+      "area": "collector/session.go:72",
+      "descricao": "Runner.Collect executava plan(rc) sem validar a receita. Uma receita com MutexFrac ou BlockRate negativos chegava a SetMutexProfileFraction/SetBlockProfileRate (fração negativa apenas lê, taxa negativa desliga), Kind desconhecido virava Raw Skipped silencioso e Pair sem PairGap pulava a espera.",
+      "impacto": "Receita inválida montada pelo chamador (receitas nomeadas são válidas) era aceita em silêncio e podia mexer nas taxas do runtime em vez de ser recusada com ErrRecipe.",
+      "como_reproduzir": "Runner.Collect(ctx, Recipe{Window: time.Second, Kinds: []Kind{report.KindMutex}, MutexFrac: -5}) devolvia sessão em andamento, sem erro.",
+      "exemplo_correcao": "if err := rc.Validate(); err != nil { return nil, err } antes de tomar o slot.",
+      "testes_regressao": "TestCollectInvalidRecipe: errors.Is(err, ErrRecipe), raws nil, slot livre e fração do mutex intacta.",
+      "validacao": "Corrigido e testado; make test lint archtest verdes, cobertura do collector 100%."
+    },
+    {
+      "id": "B1",
+      "titulo": "knownKind repete a lista de report.Kind.valid",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "duplicação",
+      "area": "collector/recipe.go:89-97 · report/kind.go:23",
+      "descricao": "report.Kind.valid não é exportado; collector/recipe.go repete os nove Kinds. Um décimo Kind em PRJ-04 §1 exigiria alterar dois lugares.",
+      "impacto": "Só manutenção; nada quebra hoje (os dois conjuntos são iguais).",
+      "como_reproduzir": "Adicionar um Kind em report/kind.go sem atualizar knownKind: Validate recusa a receita que o use.",
+      "exemplo_correcao": "Opção A: exportar report.Kind.Valid() e usá-lo em Validate (toca report/kind.go, fora de Arquivos: da tarefa; decisão do owner). Opção B: manter a cópia com teste de paridade. Não corrigido: é decisão de desenho.",
+      "testes_regressao": "Teste que percorre todos os Kinds de report e exige knownKind verdadeiro.",
+      "validacao": "Leitura de report/kind.go e collector/recipe.go."
+    },
+    {
+      "id": "B2",
+      "titulo": "Pânico no lado de contenção da janela atrasa o retorno até o fim da janela",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "go-concurrency-safety (dono e condição de parada)",
+      "area": "collector/recipe.go:217",
+      "descricao": "O join deferido da goroutine do CPU garante que ela termine, mas, se contentionWindow entra em pânico logo no início, Collect só devolve quando o collectCPU acaba (até rc.Window, 30 s), ou antes se ctx for cancelado.",
+      "impacto": "Sem vazamento e sem corrida (o slot e o profiler são liberados corretamente); só latência no caminho de pânico, que não deveria ocorrer.",
+      "como_reproduzir": "lookup trocado por função que entra em pânico e Window longa: Collect retorna só ao fim da janela.",
+      "exemplo_correcao": "Aceitável como está. Alternativa: derivar um ctx com cancel e cancelá-lo no defer antes do join.",
+      "testes_regressao": "TestWindowGoroutineEnds (adicionado) cobre o término em quatro caminhos.",
+      "validacao": "Leitura do código e teste com mutação: remover o join faz o teste falhar com race detectada."
+    },
+    {
+      "id": "B3",
+      "titulo": "Validate aceita Pair com kind de janela ou que não é retrato",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "validação",
+      "area": "collector/recipe.go:81-85",
+      "descricao": "Pair [cpu] passa em Validate (cpu está em Kinds), mas snapshot devolve Skipped 'not a snapshot profile'; nenhuma receita nomeada faz isso.",
+      "impacto": "Receita personalizada com esse par produz dois Raw Skipped em vez de erro claro.",
+      "como_reproduzir": "Recipe{Kinds: [cpu], Pair: [cpu], PairGap: 1s}.Validate() == nil.",
+      "exemplo_correcao": "Em Validate, recusar Pair com kind fora de heap, allocs, goroutine, goroutineleak, threadcreate. Não aplicado: o RFC-0002 §4.1 não define a regra; registrar como furo do acervo.",
+      "testes_regressao": "Caso em TestValidate para Pair [cpu].",
+      "validacao": "Leitura de snapshot.go:20-25."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Goroutine do CPU pode sobrar em cancelamento ou pânico",
+      "area": "collector/recipe.go:206-220",
+      "motivo": "Refutado: recover na goroutine vira Skipped, close(done) é deferido, o join é deferido e collectCPU sempre chama stopCPU depois do select; provado por TestWindowGoroutineEnds e por mutação."
+    },
+    {
+      "id": "D2",
+      "titulo": "Corrida entre a goroutine do CPU e o semáforo de sessão",
+      "area": "collector/session.go:78",
+      "motivo": "Refutado: o slot só é liberado depois do join, que ocorre dentro do step; -race -count=10 limpo."
+    },
+    {
+      "id": "D3",
+      "titulo": "Cancelamento no intervalo do par perde o primeiro retrato",
+      "area": "collector/recipe.go:145-153",
+      "motivo": "Refutado: o 2º step devolve nil e Collect devolve os Raw já coletados com ctx.Err(); TestPlanPairCancelledInGap."
+    }
+  ]
+}

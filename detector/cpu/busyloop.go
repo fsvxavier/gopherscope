@@ -28,8 +28,8 @@ func (busyLoop) Needs() []report.Kind { return []report.Kind{report.KindCPU} }
 // passes through a wait function. Example: a loop with 9.5 s of flat time in a 10 s window is 0.95 of a core; with one stack
 // main.worker below it, depth 1, it fires with medium confidence, because a heavy computation has the same shape (R6).
 // When the total T is below cpu.min_cpu_total the profile is idle, and the rule returns the not-evaluated error of idleError.
-// The samples of a reported loop are charged to this rule, so cpu.hot_path skips them (RFC-0004 §5 R7). Detect returns an error when the window of the session is zero, since a fraction of a core needs it, and when
-// the profile has no value cpu.
+// The samples of a reported loop are charged to this rule, so cpu.hot_path skips them (RFC-0004 §5 R7). Detect returns an error when
+// the window of the session is zero, since a fraction of a core needs it, and when the profile has no value cpu.
 func (busyLoop) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
 	v, ok := b.View(report.KindCPU)
 	if !ok {
@@ -42,13 +42,26 @@ func (busyLoop) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresho
 	if float64(total) < t.Get("cpu.min_cpu_total") {
 		return nil, idleError(total, t)
 	}
-	w := b.Meta().Window
-	if w <= 0 {
+	if b.Meta().Window <= 0 {
 		return nil, fmt.Errorf("cpu.busy_loop: janela da sessão zero; sem ela não há fração de núcleo")
 	}
-	release(b) // the claims of an earlier Run over this bundle must not hide the loop again
+	return busyCharge(b, t, chargeBefore("cpu.busy_loop", b, t)), nil
+}
+
+// busyCharge applies R6 to the samples of b that cl does not hold, and marks in cl the samples of each loop it reports, so that
+// cpu.hot_path, which comes after it in Order, skips them (R7). It reports nothing when the window is zero: a rule that only charges
+// (cpu.hot_path reads the claims) must not fail on the window, and a loop without a window has no fraction of a core.
+func busyCharge(b *analysis.Bundle, t detector.Thresholds, cl *claims) []report.Finding {
+	v, ok := b.View(report.KindCPU)
+	if !ok {
+		return nil
+	}
+	w := b.Meta().Window
+	if w <= 0 {
+		return nil
+	}
 	wait := detector.Symbols("wait").Matcher(b.Meta().GoVersion)
-	keys, groups := leafGroups(sampled(v, b))
+	keys, groups := leafGroups(sampled(v, cl))
 	var out []report.Finding
 	for _, fn := range keys {
 		group := groups[fn]
@@ -61,9 +74,8 @@ func (busyLoop) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresho
 		if frac < t.Get("cpu.busy_core_fraction") || !shallowAndConstant(group, t) || anyWait(group, wait) {
 			continue
 		}
-		// R7: the samples of a reported loop are charged to this rule, so cpu.hot_path, which runs after it, skips them.
 		for _, x := range group {
-			claim(b).mark(x.idx)
+			cl.mark(x.idx)
 		}
 		out = append(out, report.Finding{
 			Code:        "cpu.busy_loop",
@@ -81,7 +93,7 @@ func (busyLoop) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresho
 			}},
 		})
 	}
-	return out, nil
+	return out
 }
 
 // shallowAndConstant reports whether the frames below the leaf of each sample of group are at most cpu.busy_max_depth deep, and

@@ -1,6 +1,7 @@
 //go:build integration
 
-// File live_integration_test.go runs the sample programs under runtime/pprof and checks that cpu.hot_path and cpu.busy_loop
+// File live_integration_test.go runs the sample programs under runtime/pprof and checks that cpu.hot_path, cpu.busy_loop and the
+// three category codes
 // point at the marked line of the defective version, and that the corrected version gives no problem (RFC-0004 §9 T1, T6;
 // PRJ-08 §3). It runs with -tags=integration.
 
@@ -18,6 +19,9 @@ import (
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -36,7 +40,7 @@ func liveBundle(t *testing.T, in []analysis.Input) *analysis.Bundle {
 	return b
 }
 
-// liveCase runs the two cpu rules, in the order of Run, over a live collection of the sample prog. The defective version must
+// liveCase runs the cpu rules over a live collection of the sample prog. The defective version must
 // give each marked finding of code at its marked line, and no finding of the other code: each sample proves one code only
 // (RFC-0004 §5 R7). The corrected version gives no finding of either code.
 func liveCase(t *testing.T, prog, code string) {
@@ -50,7 +54,8 @@ func liveCase(t *testing.T, prog, code string) {
 		t.Fatal(err)
 	}
 	capture := testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: liveWindow}
-	rules := []detector.Detector{hotPath{}, busyLoop{}}
+	// The rules of one session, in the order of Run: R7 is kept by each rule, so the order given does not matter (Order).
+	rules := []detector.Detector{hotPath{}, busyLoop{}, categoryRule{serialization}, categoryRule{regexCompile}, categoryRule{logging}}
 
 	defective, _, err := detector.Run(context.Background(), rules, liveBundle(t, testprog.Collect(t, p, false, capture)), detector.DefaultThresholds())
 	if err != nil {
@@ -62,7 +67,7 @@ func liveCase(t *testing.T, prog, code string) {
 			testprog.AssertFinding(t, defective, e)
 		}
 	}
-	for _, other := range []string{"cpu.hot_path", "cpu.busy_loop"} {
+	for _, other := range Order() {
 		if other != code {
 			testprog.AssertNoFinding(t, defective, other)
 		}
@@ -72,8 +77,9 @@ func liveCase(t *testing.T, prog, code string) {
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	testprog.AssertNoFinding(t, fixed, "cpu.hot_path")
-	testprog.AssertNoFinding(t, fixed, "cpu.busy_loop")
+	for _, c := range Order() {
+		testprog.AssertNoFinding(t, fixed, c)
+	}
 }
 
 // underModule returns fs with the file of each finding cut to rel when it ends with "/"+rel. Without -trimpath, analysis.relPath
@@ -99,4 +105,22 @@ func TestHotPathLive(t *testing.T) {
 // TestBusyLoopLive is T6: the busy loop of the busyloop sample is reported at its marked line, and the corrected sample is not.
 func TestBusyLoopLive(t *testing.T) {
 	liveCase(t, "busyloop", "cpu.busy_loop")
+}
+
+// TestJSONHeavyLive is T2: the encoding in the jsonheavy sample is reported at its marked line as cpu.serialization, and the
+// corrected sample is not (R2, R7).
+func TestJSONHeavyLive(t *testing.T) {
+	liveCase(t, "jsonheavy", "cpu.serialization")
+}
+
+// TestRegexLoopLive is T3: the compilation in the regexloop sample is reported at its marked line as cpu.regex_compile, and the
+// corrected sample, which compiles once, is not (R3).
+func TestRegexLoopLive(t *testing.T) {
+	liveCase(t, "regexloop", "cpu.regex_compile")
+}
+
+// TestLogSpamLive is T5: the log line in the logspam sample is reported at its marked line as cpu.logging, and the corrected sample is
+// not (R5).
+func TestLogSpamLive(t *testing.T) {
+	liveCase(t, "logspam", "cpu.logging")
 }
