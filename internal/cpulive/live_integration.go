@@ -9,7 +9,6 @@ package cpulive
 import (
 	"context"
 	"runtime"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,9 +53,8 @@ func UnderModule(fs []report.Finding, rel string) []report.Finding {
 
 // Case runs the rules of the cpu package over a live collection of the sample prog. The defective version must give each marked finding
 // of code at its marked line, and no finding of any other code of cpu.Order (RFC-0004 §5 R7). The corrected version gives no finding of
-// any code of cpu.Order. The codes in ignore are left out of both checks: a sample whose own allocation puts its collector share near
-// cpu.gc_share may bring cpu.gc_pressure, and the caller names that code and says why in its test.
-func Case(t *testing.T, prog, code string, ignore ...string) {
+// any code of cpu.Order.
+func Case(t *testing.T, prog, code string) {
 	t.Helper()
 	p, ok := testprog.Get(prog)
 	if !ok {
@@ -79,7 +77,7 @@ func Case(t *testing.T, prog, code string, ignore ...string) {
 		}
 	}
 	for _, other := range cpu.Order() {
-		if other != code && !slices.Contains(ignore, other) {
+		if other != code {
 			testprog.AssertNoFinding(t, defective, other)
 		}
 	}
@@ -89,8 +87,6 @@ func Case(t *testing.T, prog, code string, ignore ...string) {
 		t.Fatalf("Run: %v", err)
 	}
 	for _, c := range cpu.Order() {
-		if !slices.Contains(ignore, c) {
-			testprog.AssertNoFinding(t, fixed, c)
-		}
+		testprog.AssertNoFinding(t, fixed, c)
 	}
 }

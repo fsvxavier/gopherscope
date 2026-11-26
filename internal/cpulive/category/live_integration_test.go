@@ -21,11 +21,10 @@ func TestJSONHeavyLive(t *testing.T) {
 }
 
 // TestRegexLoopLive is T3: the compilation in the regexloop sample is reported at its marked line as cpu.regex_compile, and the corrected
-// sample, which compiles once, is not (R3). cpu.gc_pressure is left out: under -race the corrected sample spends 0.20 to 0.23 of T in the
-// collector (four runs measured in BE-F1-007), against cpu.gc_share 0.25, so the collector can fire on it. That is a fact of the sample's
-// FindString calls, not a fault of R3; the decision to tighten the sample or the threshold belongs to the owner.
+// sample, which compiles once, is not (R3). The corrected sample must not fire cpu.gc_pressure either: it matches with a precompiled
+// expression and MatchString, which allocates nothing (BE-F1-007, review M1 of PR #23).
 func TestRegexLoopLive(t *testing.T) {
-	cpulive.Case(t, "regexloop", "cpu.regex_compile", "cpu.gc_pressure")
+	cpulive.Case(t, "regexloop", "cpu.regex_compile")
 }
 
 // TestLogSpamLive is T5: the log line in the logspam sample is reported at its marked line as cpu.logging, and the corrected sample is
