@@ -165,3 +165,86 @@ func TestRetainersGolden(t *testing.T) {
 		}
 	}
 }
+
+// churnFinding is a mem.alloc_churn finding of the given subtype: a site with 0.15 of the allocation and 0.02 kept, in a window of
+// 60 s when windowed is set, and since the process started otherwise (RFC-0005 §5 R2; RFC-0015 §10.1, 2026-11-26).
+func churnFinding(subtype string, windowed bool) Finding {
+	var window int64
+	if windowed {
+		window = 60e9
+	}
+	return Finding{
+		Code:        "mem.alloc_churn",
+		Subtype:     subtype,
+		Severity:    SeverityMedium,
+		Confidence:  ConfidenceHigh,
+		Attribution: AttributionUser,
+		Evidence: []Evidence{
+			{Metric: "alloc_space", Value: 150 << 20, Unit: "bytes", Threshold: 1 << 30 / 10, WindowNS: window},
+			{Metric: "alloc_share", Value: 0.15, Unit: "ratio", Threshold: 0.10},
+			{Metric: "retained_ratio", Value: 0.02, Unit: "ratio", Threshold: 0.05},
+		},
+	}
+}
+
+// churnSubtypes are the subtypes of mem.alloc_churn with their own catalog entries (RFC-0005 §5 R2).
+var churnSubtypes = []string{"growslice", "bytes_string_conv", "pool"}
+
+// TestChurnSubtypeGolden compares the text of each subtype of mem.alloc_churn with testdata/text/subtypes, in both languages, with
+// high confidence. Run with -update to rewrite the files, and review them by hand before committing.
+func TestChurnSubtypeGolden(t *testing.T) {
+	dir := filepath.Join("testdata", "text", "subtypes")
+	if *update {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, sub := range churnSubtypes {
+		for _, lang := range langs {
+			tx, err := RenderText(churnFinding(sub, true), lang)
+			if err != nil {
+				t.Fatalf("%s %s: %v", sub, lang, err)
+			}
+			text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
+			path := filepath.Join(dir, "mem.alloc_churn."+sub+"."+lang+".high.golden")
+			if *update {
+				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Errorf("read golden %s: %v", path, err)
+				continue
+			}
+			if string(want) != text {
+				t.Errorf("%s differs from the golden file:\ngot:\n%s\nwant:\n%s", path, text, want)
+			}
+		}
+	}
+}
+
+// TestChurnWindowText checks that the text of mem.alloc_churn says which period the allocation counts: the window of the pair, or
+// the start of the process when there is one portrait (RFC-0005 §5 R2).
+func TestChurnWindowText(t *testing.T) {
+	cases := []struct {
+		lang     string
+		windowed bool
+		want     string
+	}{
+		{"pt-BR", true, "na janela da medição"},
+		{"pt-BR", false, "desde o início do processo"},
+		{"en-US", true, "over the measurement window"},
+		{"en-US", false, "since the process started"},
+	}
+	for _, c := range cases {
+		tx, err := RenderText(churnFinding("pool", c.windowed), c.lang)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(tx.Why, c.want) {
+			t.Errorf("%s windowed=%v: texto %q sem %q", c.lang, c.windowed, tx.Why, c.want)
+		}
+	}
+}

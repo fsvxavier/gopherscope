@@ -1,0 +1,4 @@
+Crescimento de slice sem pré-alocação soma 150 MiB
+Este ponto do código aloca 150 MiB no total e retém pouco, em memória alocada na janela da medição (alloc_space), e a alocação vem do crescimento de slice (runtime.growslice): cada append que passa da capacidade realoca e copia o array. Essa memória passa pelo coletor de lixo (GC) e custa CPU e latência de cauda.
+Pré-aloque o slice com make([]T, 0, n) quando n é conhecido, antes do laço; se não for, estime a capacidade e reutilize o slice entre chamadas.
+mem-alloc-churn

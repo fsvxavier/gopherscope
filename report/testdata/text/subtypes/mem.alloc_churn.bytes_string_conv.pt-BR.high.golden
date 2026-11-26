@@ -1,0 +1,4 @@
+Conversão entre string e []byte soma 150 MiB
+Este ponto do código aloca 150 MiB no total e retém pouco, em memória alocada na janela da medição (alloc_space), e a alocação vem de conversão entre string e []byte (runtime.slicebytetostring ou runtime.stringtoslicebyte): cada conversão copia os bytes para um objeto novo. Essa memória passa pelo coletor de lixo (GC) e custa CPU e latência de cauda.
+Trabalhe num tipo só: mantenha o dado como []byte ou como string do início ao fim, e converta uma vez fora do laço, não a cada iteração.
+mem-alloc-churn
