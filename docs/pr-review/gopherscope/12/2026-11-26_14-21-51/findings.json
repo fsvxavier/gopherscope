@@ -1,0 +1,74 @@
+{
+  "pr": {
+    "numero": 12,
+    "titulo": "BE-F1-001: coleta de retratos",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/12",
+    "base": "develop",
+    "head": "feat/BE-F1-001"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Aceite 'ParseData aceita' (RFC-0002 T1) verificado só por moldura gzip",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão / Aceite da tarefa",
+      "area": "collector/snapshot_test.go:20-30 · internal/archtest/archtest_test.go:339",
+      "descricao": "O Passo 1 e o Aceite pedem que cada tipo devolva dado que profile.ParseData aceita. O archtest r4 conta TestImports e XTestImports, então collector não pode importar github.com/google/pprof/profile nem em teste (ADR-0003, PRJ-05 §3). O teste usa assertGzipProto (gzip abre e descomprime), que não prova que o protobuf é um perfil válido.",
+      "impacto": "Uma regressão que gere gzip válido com protobuf inválido passaria. Risco baixo na prática (a origem é runtime/pprof), mas o critério de aceite fica cumprido só em parte.",
+      "como_reproduzir": "Adicionar import _ \"github.com/google/pprof/profile\" em collector/snapshot_test.go e rodar go test ./internal/archtest/...: falha com r4.",
+      "exemplo_correcao": "Mover a conferência para onde analysis e collector convivem: teste de integração da raiz (BE-F1-015, gopherscope_integration_test.go) que roda Collect com Kinds heap, allocs, goroutine, threadcreate e passa cada Raw.Data por analysis.Load/profile.ParseData. Registrar em RFC-0002 §10.1: 'T1 (ParseData) é verificado na BE-F1-015, porque collector não importa pprof/profile (ADR-0003); em collector basta a moldura gzip'. Alternativa: teste em package analysis_test que gera retratos com runtime/pprof (sem importar collector).",
+      "testes_regressao": "TestRunSnapshotsParse na BE-F1-015: para cada tipo, analysis.Load(Raw.Data) sem erro e SampleType esperado (inuse_space no heap, goroutineleak/count quando presente).",
+      "validacao": "Leitura de archtest_test.go:339 (imports somam TestImports e XTestImports) e do Passo 1 da tarefa. Proposta é de acervo: não aplicada, depende da decisão do owner."
+    },
+    {
+      "id": "B1",
+      "titulo": "TestHeapForceGC mede outra chamada WriteTo, não Raw.Data",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão (TestHeapForceGC)",
+      "area": "collector/snapshot_test.go:41-56 · collector/snapshot_test.go:118-135",
+      "descricao": "O teste chama snapshot(KindHeap,true) e depois lê o inuse do cabeçalho legado de pprof.Lookup(\"heap\").WriteTo(buf,1). Prova que runtime.GC rodou (efeito global), não que Raw.Data traz o estado novo. É deterministico (GC automático desligado com debug.SetGCPercent(-1)).",
+      "impacto": "Se snapshot passasse a gravar Data de outra fonte, o teste não notaria. Improvável.",
+      "como_reproduzir": "Não dispara hoje. Prova negativa feita: trocar forceGC para false no teste faz falhar (inuse_space = 33556576 >= 33554432), nas 3 execuções.",
+      "exemplo_correcao": "Quando houver parser permitido (teste na BE-F1-015, ver M1), conferir inuse_space de Raw.Data. Até lá, manter.",
+      "testes_regressao": "Mesmo teste, com a leitura sobre Raw.Data.",
+      "validacao": "Mutação local confirmou que o teste detecta a ausência do runtime.GC."
+    },
+    {
+      "id": "B2",
+      "titulo": "Campos de Recipe sem documentação própria",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Documentação do código (AGENTS.md §7)",
+      "area": "collector/collector.go:28-37",
+      "descricao": "O comentário de Recipe resume os campos, mas Pair, PairGap, ForceGC, BlockRate e MutexFrac não têm comentário de campo (RFC-0002 §4.1 traz unidade e semântica de cada um). Os campos são exportados.",
+      "impacto": "godoc do tipo fica menos informativo, sobretudo ForceGC (só vale para heap) e o 0 = padrão.",
+      "como_reproduzir": "go doc ./collector Recipe.",
+      "exemplo_correcao": "Acrescentar comentário de linha por campo, copiando as anotações de RFC-0002 §4.1 (ex.: ForceGC bool // runtime.GC() before each heap snapshot).",
+      "testes_regressao": "make doc-check e revisão (o lint não cobre campo).",
+      "validacao": "Leitura de collector.go e RFC-0002 §4.1. Não corrigido por ser editorial; pode entrar junto com BE-F1-002."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Contradição com PRJ-12 §2 V2 (alocação recente visível no heap sem GC)",
+      "area": "collector/snapshot_test.go:118",
+      "motivo": "Não reproduzido. Em programa isolado, 32 MiB alocados e retidos não aparecem no heap (cabeçalho continua 'heap profile: 1: 2048') até runtime.GC(); depois do GC aparecem (3: 33558528). Isso confirma V2 e o texto de go doc runtime/pprof ('as of the most recently completed garbage collection'). A observação do implementador provavelmente vem de um GC iniciado pela própria alocação grande, que é não determinístico; o redesenho do teste (GC automático desligado) elimina essa fonte."
+    },
+    {
+      "id": "D2",
+      "titulo": "ForceGC não se aplica a allocs",
+      "area": "collector/snapshot.go:36",
+      "motivo": "RFC-0002 §5 R2 e §4.1 limitam o runtime.GC ao heap; allocs é acumulado. Implementação conforme."
+    }
+  ]
+}
