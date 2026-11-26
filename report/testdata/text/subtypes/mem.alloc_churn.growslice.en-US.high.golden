@@ -1,0 +1,4 @@
+Slice growth without preallocation adds up to 150 MiB
+This point in the code allocates 150 MiB in total and keeps little, in memory allocated over the measurement window (alloc_space), and the allocation comes from slice growth (runtime.growslice): each append past the capacity reallocates and copies the array. That memory goes through the garbage collector (GC), costing CPU and tail latency.
+Preallocate the slice with make([]T, 0, n) when n is known, before the loop; if not, estimate the capacity and reuse the slice between calls.
+mem-alloc-churn

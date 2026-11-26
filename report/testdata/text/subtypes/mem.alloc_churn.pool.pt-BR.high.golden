@@ -1,0 +1,4 @@
+Alocações genéricas somam 150 MiB com pouca memória retida
+Este ponto do código aloca 150 MiB no total e retém pouco, em memória alocada na janela da medição (alloc_space), e a pilha não tem crescimento de slice nem conversão entre string e []byte: a alocação é genérica. Essa memória passa pelo coletor de lixo (GC) e custa CPU e latência de cauda.
+Reutilize o objeto com sync.Pool quando ele é curto e alocado com frequência; confirme antes com o perfil de alocações que o ponto está no caminho quente.
+mem-alloc-churn

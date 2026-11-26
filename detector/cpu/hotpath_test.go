@@ -92,13 +92,14 @@ func TestHotThresholdExact(t *testing.T) {
 	}
 }
 
-// TestHotLine: the finding points to line 12, the line with the most samples of the function (R1).
+// TestHotLine: the finding points to line 12, the line with the most samples of the function (R1). The function takes 4.5 s of
+// the 10 s T, 0.45 of a core, so it is a hot path and not a busy loop (R6 would claim 1.3 cores of a shallow stack before R1).
 func TestHotLine(t *testing.T) {
 	b := bundle(t,
-		smp(3e9, fr("main.hot", 10)),
-		smp(9e9, fr("main.hot", 12)),
-		smp(1e9, fr("main.hot", 13)),
-		stdJSON(7e9),
+		smp(1e9, fr("main.hot", 10)),
+		smp(3e9, fr("main.hot", 12)),
+		smp(5e8, fr("main.hot", 13)),
+		stdJSON(5.5e9),
 	)
 	fs := run(t, hotPath{}, b)
 	if len(fs) != 1 || fs[0].Location.Line != 12 {
@@ -126,16 +127,17 @@ func TestHotCum(t *testing.T) {
 	}
 }
 
-// TestOrder is R7: a sample that a category detector consumed (claim) does not enter cpu.hot_path.
-func TestOrder(t *testing.T) {
+// TestClaimedSkipped is R7: a sample that a rule has charged (claims) does not enter cpu.hot_path, and sampled gives only the rest.
+func TestClaimedSkipped(t *testing.T) {
 	b := bundle(t, smp(2e9, fr("main.hot", 10)), stdJSON(8e9))
 	if fs := run(t, hotPath{}, b); len(fs) != 1 {
 		t.Fatalf("sem consumo, findings = %d; quer 1", len(fs))
 	}
-	c := claim(b)
-	c.mark(0)
-	if fs := run(t, hotPath{}, b); len(fs) != 0 {
-		t.Fatalf("amostra consumida ainda entrou em cpu.hot_path: %+v", fs)
+	v, _ := b.View(report.KindCPU)
+	cl := &claims{taken: map[int]bool{}}
+	cl.mark(0)
+	if got := sampled(v, cl); len(got) != 1 || got[0].idx != 1 {
+		t.Fatalf("amostras não consumidas = %+v; quer só a de índice 1", got)
 	}
 }
 

@@ -1,4 +1,4 @@
 Alocações somam 1,2 GiB com pouca memória retida
-Este ponto do código aloca 1,2 GiB no total e retém pouco, em memória alocada desde o início do processo (alloc_space). Essa memória passa pelo coletor de lixo (GC) e custa CPU e latência de cauda.
+Este ponto do código aloca 1,2 GiB no total e retém pouco, em memória alocada na janela da medição (alloc_space). Essa memória passa pelo coletor de lixo (GC) e custa CPU e latência de cauda.
 Pré-aloque slices com make quando o tamanho é conhecido, reutilize buffers e evite converter entre string e []byte.
 mem-alloc-churn

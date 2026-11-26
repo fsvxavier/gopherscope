@@ -1,4 +1,4 @@
 Allocations add up to 1.2 GiB with little kept
-This point in the code allocates 1.2 GiB in total and keeps little, in memory allocated since the process started (alloc_space). That memory goes through the garbage collector (GC), costing CPU and tail latency.
+This point in the code allocates 1.2 GiB in total and keeps little, in memory allocated over the measurement window (alloc_space). That memory goes through the garbage collector (GC), costing CPU and tail latency.
 Preallocate slices with make when the size is known, reuse buffers, and avoid converting between string and []byte.
 mem-alloc-churn

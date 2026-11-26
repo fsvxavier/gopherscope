@@ -14,6 +14,7 @@ import (
 	"runtime"
 	"runtime/pprof"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -55,7 +56,8 @@ func Get(name string) (Program, bool) {
 
 // Capture says what Collect takes from a run. Kinds lists the profile kinds. Window is how long the program runs and must be above 0
 // and at most 2 s. With Pair, each instant kind (not cpu) is taken twice: once PairGap after the start and once at the end of the
-// window, so PairGap must be between 0 and Window.
+// window, so PairGap must be between 0 and Window. The cpu profile covers the whole window and can come with a pair; it is never
+// doubled (RFC-0005 §10.1, 2026-11-26).
 type Capture struct {
 	Kinds   []report.Kind
 	Window  time.Duration
@@ -79,7 +81,7 @@ const collectGrace = 2 * time.Second
 
 // Collect runs the defective version of p, or the corrected one when fixed is true, for c.Window, and returns one analysis.Input per
 // kind: the snapshots first (the first portraits when Pair is set, then the last ones), then the cpu profile. It fails the test when the
-// window is out of range, when Pair is set with a cpu kind, when a kind is not supported, or when the program is still running
+// window is out of range, when a kind is not supported, or when the program is still running
 // collectGrace after its window (it ignored its context). The block and mutex rates it sets are put back by the goroutine that runs the
 // program, once that program returns, so they are never restored while the program still runs, also when the test fails (RFC-0003 §5 R7).
 // The cpu profile is stopped by Collect itself. Collect changes the global profiling rates of the runtime, so it is not safe with
@@ -106,9 +108,6 @@ func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 		}
 		if k == report.KindCPU {
 			cpu = true
-			if c.Pair {
-				t.Fatalf("Pair não vale para cpu, que é por janela")
-			}
 		}
 	}
 	// The rates are set only after every kind is checked, so that a failed check leaves nothing changed.
@@ -212,28 +211,8 @@ func snapshots(t testing.TB, name string, kinds []report.Kind, window time.Durat
 // fails when there is no such file or more than one: run make record first.
 func LoadRecorded(t testing.TB, prog string, kind report.Kind, goVersion string) analysis.Input {
 	t.Helper()
-	root, err := moduleRoot()
-	if err != nil {
-		t.Fatal(err)
-	}
 	name := fmt.Sprintf("%s.%s.%s.pprof", prog, kind, goVersion)
-	var found []string
-	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			// Hidden directories (.git, .claude, .github) hold no packages; skipping them keeps the walk short.
-			if path != root && strings.HasPrefix(d.Name(), ".") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if d.Name() == name && filepath.Base(filepath.Dir(path)) == "testdata" {
-			found = append(found, path)
-		}
-		return nil
-	})
+	found, err := recordedFiles(name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,6 +224,43 @@ func LoadRecorded(t testing.TB, prog string, kind report.Kind, goVersion string)
 		t.Fatal(err)
 	}
 	return analysis.Input{Kind: kind, Name: name, Data: data}
+}
+
+// recordedIdx is the index of the recorded files: the paths under every testdata directory of the module, by file name. It is built once
+// per test binary, because a walk of the whole module from each call made the allocation tests slow on a large checkout.
+var recordedIdx struct {
+	once  sync.Once
+	files map[string][]string
+	err   error
+}
+
+// recordedFiles returns the paths of the recorded files called name under the testdata directories of the module.
+func recordedFiles(name string) ([]string, error) {
+	recordedIdx.once.Do(func() {
+		root, err := moduleRoot()
+		if err != nil {
+			recordedIdx.err = err
+			return
+		}
+		recordedIdx.files = map[string][]string{}
+		recordedIdx.err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				// Hidden directories (.git, .claude, .github) hold no packages; skipping them keeps the walk short.
+				if path != root && strings.HasPrefix(d.Name(), ".") {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if filepath.Base(filepath.Dir(path)) == "testdata" {
+				recordedIdx.files[d.Name()] = append(recordedIdx.files[d.Name()], path)
+			}
+			return nil
+		})
+	})
+	return recordedIdx.files[name], recordedIdx.err
 }
 
 // moduleRoot returns the nearest directory above the working directory that holds go.mod. Tests run in their package

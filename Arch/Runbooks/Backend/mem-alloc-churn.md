@@ -4,7 +4,7 @@
 
 ## 1. Quando usar
 
-Um ponto do código aloca muito e retém pouco: `alloc_space` alto, `inuse_space` baixo.
+Um ponto do código aloca muito e retém pouco: `alloc_space` alto, `inuse_space` baixo, num volume de pelo menos `mem.churn_min_bytes` (16 MiB) na janela. O perfil de CPU da mesma coleta dá o subtipo; sem ele o achado sai como `pool`, com confiança média (RFC-0005 §10.1, 2026-11-26).
 
 ## 2. Impacto
 
@@ -12,7 +12,7 @@ Pressão no coletor de lixo, CPU desperdiçada e latência de cauda.
 
 ## 3. Diagnóstico
 
-1. Veja o subtipo no cartão: `growslice`, conversão entre `string` e `[]byte`, ou genérico.
+1. Veja o subtipo no cartão: `growslice` (o crescimento de slice aparece na CPU do local), conversão entre `string` e `[]byte` (idem), ou `pool` (genérico, sem amostras de CPU que deem o tipo).
 2. Vá à linha e veja se está em laço ou em caminho por requisição.
 3. Confira o tamanho médio por objeto na evidência: muitos pequenos ou poucos grandes pedem correções diferentes.
 
