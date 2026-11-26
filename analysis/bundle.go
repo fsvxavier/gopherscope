@@ -47,13 +47,16 @@ type portrait struct {
 }
 
 // Bundle holds the profiles of one session by kind: the newest portrait of each kind (View), the delta of the two portraits
-// of a kind (Delta), the kinds skipped at capture, and the warnings of the reading. It is built by Load and not changed afterwards.
+// of a kind (Delta), the goroutine dump (Dump), the kinds skipped at capture, and the warnings of the reading. It is built by Load
+// and not changed afterwards.
 type Bundle struct {
 	meta     Meta
 	warmup   bool
 	views    map[report.Kind]*ProfileView
 	deltas   map[report.Kind]*ProfileView
 	spans    map[report.Kind]time.Duration
+	dump     *GoroutineDump
+	dumpAt   time.Time
 	skipped  map[report.Kind]string
 	warnings []string
 }
@@ -81,6 +84,11 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		if x.Skipped != "" {
 			b.skipped[x.Kind] = x.Skipped
 			continue
+		}
+		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && (b.dump == nil || x.TakenAt.After(b.dumpAt)) {
+			d := parseGoroutineDump(x.Text)
+			d.attribute(opts)
+			b.dump, b.dumpAt = d, x.TakenAt
 		}
 		v, err := parse(x)
 		if err != nil {
@@ -158,6 +166,10 @@ func (b *Bundle) DeltaSpan(kind report.Kind) (time.Duration, bool) {
 
 // Meta returns the facts about the process that were given to Load.
 func (b *Bundle) Meta() Meta { return b.meta }
+
+// Dump returns the goroutine dump that Load read from the newest goroutine Input with Text, attributed with the session Options, and
+// false when no such Input was given. The dump is not changed by the caller.
+func (b *Bundle) Dump() (*GoroutineDump, bool) { return b.dump, b.dump != nil }
 
 // Warmup reports whether the process was in warm-up at the capture (R11). The detectors of a regime read it and lower their confidence.
 func (b *Bundle) Warmup() bool { return b.warmup }
