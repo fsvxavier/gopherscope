@@ -1,0 +1,4 @@
+Envio em channel espera 15 s somados
+Este envio fica parado esperando quem recebe: a soma de espera é 15 s em 10 s de janela, contando todas as goroutines. Geralmente o consumidor é mais lento que o produtor, ou o channel não tem buffer para absorver rajadas.
+Faça todo envio com select e ctx.Done(), dimensione o consumidor pelo gargalo real e limite a fila com contrapressão.
+conc-channel-block

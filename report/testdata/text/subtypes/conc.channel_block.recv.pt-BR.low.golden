@@ -1,0 +1,4 @@
+Recepção em channel espera 15 s somados
+Há indício de que esta recepção fica parada esperando quem envia: a soma de espera é 15 s em 10 s de janela, contando todas as goroutines. Recepção num laço de worker é espera esperada quando o pool está ocioso; confira no código antes de mudar.
+Se o pool está ocioso, a espera é normal; se não está, acelere quem envia.
+conc-channel-block

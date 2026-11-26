@@ -1,0 +1,4 @@
+Channel receive waits 15 s in total
+There are signs that this receive stays blocked waiting for the sender: the waiting adds up to 15 s over 10 s of window, across all goroutines. A receive in a worker loop is an expected wait when the pool is idle; check the code before changing it.
+If the pool is idle, the wait is normal; if it is not, speed up the sender.
+conc-channel-block
