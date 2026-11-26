@@ -4,10 +4,12 @@
 package cpu
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
+	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -67,4 +69,38 @@ func TestRecordedBusyLoop(t *testing.T) {
 	if a.Function != b.Function || a.Line != b.Line || a.File != b.File {
 		t.Fatalf("go1.26 em %s:%d, go1.27 em %s:%d", a.File, a.Line, b.File, b.Line)
 	}
+}
+
+// TestRecordedCategories is T9 for the category samples: the Go 1.26 and the Go 1.27 profiles of jsonheavy, regexloop and logspam give
+// the same finding, of the category they plant, at the same function and line, and no other code (RFC-0004 §5 R7).
+func TestRecordedCategories(t *testing.T) {
+	cases := []struct{ prog, code string }{
+		{"jsonheavy", "cpu.serialization"},
+		{"regexloop", "cpu.regex_compile"},
+		{"logspam", "cpu.logging"},
+	}
+	for _, c := range cases {
+		var got [][]report.Finding
+		for _, goVersion := range []string{"go1.26", "go1.27"} {
+			b := recordedBundle(t, c.prog, goVersion, recordedWindow)
+			fs, _, err := detector.Run(context.Background(), recordedRules(), b, detector.DefaultThresholds())
+			if err != nil {
+				t.Fatalf("%s %s: Run: %v", c.prog, goVersion, err)
+			}
+			got = append(got, fs)
+		}
+		if len(got[0]) != 1 || len(got[1]) != 1 {
+			t.Fatalf("%s: findings go1.26 = %+v, go1.27 = %+v; quer 1 em cada", c.prog, got[0], got[1])
+		}
+		a, b := got[0][0], got[1][0]
+		if a.Code != c.code || b.Code != c.code || a.Location.Function != b.Location.Function || a.Location.Line != b.Location.Line {
+			t.Fatalf("%s: go1.26 %s em %s:%d, go1.27 %s em %s:%d; quer %s nos dois", c.prog,
+				a.Code, a.Location.Function, a.Location.Line, b.Code, b.Location.Function, b.Location.Line, c.code)
+		}
+	}
+}
+
+// recordedRules are the rules of one session, as Run gives them to the live tests.
+func recordedRules() []detector.Detector {
+	return []detector.Detector{hotPath{}, busyLoop{}, categoryRule{serialization}, categoryRule{regexCompile}, categoryRule{logging}}
 }

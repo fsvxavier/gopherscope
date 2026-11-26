@@ -16,8 +16,11 @@ import (
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -52,6 +55,22 @@ var plan = []recording{
 	{
 		// busyloop runs for 2 s so that its flat time is at least 0.9 of a core over the window (RFC-0004 §5 R6).
 		prog:    "busyloop",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		// The three category samples run for 2 s, well above cpu.min_cpu_total (RFC-0004 §5 R2, R3, R5, T9).
+		prog:    "jsonheavy",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		prog:    "regexloop",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		prog:    "logspam",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
 		dir:     "detector/cpu/testdata",
 	},
