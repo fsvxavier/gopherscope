@@ -117,7 +117,7 @@ func stuckGroups(d *analysis.GoroutineDump, minMinutes int) ([]analysis.Goroutin
 			continue
 		}
 		app++
-		if analysis.IsSyncWait(g.State) && g.WaitMinutes >= minMinutes {
+		if analysis.IsSyncWait(waitState(g.State)) && g.WaitMinutes >= minMinutes {
 			stuck = append(stuck, g)
 		}
 	}
@@ -137,6 +137,23 @@ func isApplication(g analysis.GoroutineInfo) bool {
 		}
 	}
 	return false
+}
+
+// gcFlags are the flags the runtime adds to a state once a GC has scanned the goroutine. They tell about the collection, not about the wait.
+var gcFlags = []string{" (leaked)", " (scan)"}
+
+// waitState returns state without its GC flags, so that IsSyncWait reads the wait: "sync.Mutex.Lock (leaked)" is "sync.Mutex.Lock". Only
+// the flags are removed; "chan receive (nil chan)" keeps its reason, which R3 does not count (RFC-0006 §10.1).
+func waitState(state string) string {
+	for trimmed := true; trimmed; {
+		trimmed = false
+		for _, f := range gcFlags {
+			if s := strings.TrimSuffix(state, f); s != state {
+				state, trimmed = s, true
+			}
+		}
+	}
+	return state
 }
 
 // isLibrary reports whether fn is a function of the gopherscope library, and not of its sample programs.

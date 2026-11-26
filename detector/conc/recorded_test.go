@@ -24,17 +24,24 @@ const (
 	goleakChanSrc = "internal/testprog/goleakchan/main.go"
 	goleakHTTPSrc = "internal/testprog/goleakhttp/main.go"
 	workerPoolSrc = "internal/testprog/workerpool/main.go"
+	deadlockSrc   = "internal/testprog/deadlockab/main.go"
 )
 
 // onlyExpect reads the markers of src and returns the single conc.goroutine_leak marker, failing the test on any other set.
 func onlyExpect(t *testing.T, src string) testprog.Expect {
 	t.Helper()
+	return onlyExpectOf(t, src, "conc.goroutine_leak")
+}
+
+// onlyExpectOf reads the markers of src and returns the single marker of code, failing the test on any other set.
+func onlyExpectOf(t *testing.T, src, code string) testprog.Expect {
+	t.Helper()
 	exps, err := testprog.Expectations(src)
 	if err != nil {
 		t.Fatalf("Expectations(%s): %v", src, err)
 	}
-	if len(exps) != 1 || exps[0].Code != "conc.goroutine_leak" {
-		t.Fatalf("%s: quer um marcador conc.goroutine_leak, veio %+v", src, exps)
+	if len(exps) != 1 || exps[0].Code != code {
+		t.Fatalf("%s: quer um marcador %s, veio %+v", src, code, exps)
 	}
 	return exps[0]
 }
@@ -188,6 +195,22 @@ func TestRecordedWorkerPool(t *testing.T) {
 					t.Errorf("%s: %s confidence %s at %s:%d; want low at most", ver, f.Code, f.Confidence, f.Location.Function, f.Location.Line)
 				}
 			}
+		})
+	}
+}
+
+// TestRecordedDeadlock is T4 of RFC-0006 §9 on the recorded dump: the dump of deadlock-ab taken after 70 s of wait (make record) gives
+// conc.deadlock on the marked line with the default limit of 1 minute, on each Go version.
+func TestRecordedDeadlock(t *testing.T) {
+	for _, ver := range recordedVersions {
+		t.Run(ver, func(t *testing.T) {
+			in := testprog.LoadRecorded(t, "deadlock-ab", report.KindGoroutine, ver)
+			in.Text, in.TakenAt = readDump(t, "deadlock-ab", "goroutine", ver), t0
+			fs, err := stuck.Detect(context.Background(), bundleOf(t, []analysis.Input{in}), detector.DefaultThresholds())
+			if err != nil {
+				t.Fatalf("Detect: %v", err)
+			}
+			testprog.AssertFinding(t, fs, onlyExpectOf(t, deadlockSrc, "conc.deadlock"), testprog.WithConfidence(report.ConfidenceMedium))
 		})
 	}
 }

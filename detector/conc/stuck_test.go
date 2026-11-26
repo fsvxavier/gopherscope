@@ -149,6 +149,21 @@ func TestStuckExact(t *testing.T) {
 	}
 }
 
+// TestGCFlagsIgnored: once the GC has looked at a goroutine, the runtime adds a flag to its state (leaked, scan). The flag says nothing about
+// the wait, so a leaked mutex wait counts as a mutex wait.
+func TestGCFlagsIgnored(t *testing.T) {
+	fs := stuckDetect(t, dumpText(
+		blk{60, "sync.Mutex.Lock (leaked)", 2, appAt("lock", 12)},
+		blk{40, "running", 0, appAt("work", 30)},
+	))
+	if len(fs) != 1 {
+		t.Fatalf("leaked waits gave %+v, want one finding", fs)
+	}
+	if got := waitState("sync.Mutex.Lock (scan) (leaked)"); got != "sync.Mutex.Lock" {
+		t.Errorf("waitState = %q, want sync.Mutex.Lock", got)
+	}
+}
+
 // TestIdleServer: workers parked on a receive with no known wait are an idle server, not a stuck one (RFC-0006 §5 R3).
 func TestIdleServer(t *testing.T) {
 	if fs := stuckDetect(t, dumpText(

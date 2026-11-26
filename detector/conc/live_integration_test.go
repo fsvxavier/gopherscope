@@ -6,12 +6,15 @@
 package conc
 
 import (
+	"bytes"
+	"context"
 	"runtime/pprof"
 	"strings"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/internal/testprog"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/deadlockab"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
 	"github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
@@ -111,4 +114,53 @@ func TestWorkerPoolNotAboveLow(t *testing.T) {
 			t.Errorf("workerpool: %s confidence %s at %s:%d; want low at most", f.Code, f.Confidence, f.Location.Function, f.Location.Line)
 		}
 	}
+}
+
+// sampleOnly keeps, in the goroutine dump of in, only the goroutines whose stack names fn, such as "deadlockab.run" for the defective
+// version. A sample leaves its goroutines blocked after its window, in the same test binary, so the later runs would see them and their
+// group would be the finding's (the same shortcut as inFile).
+func sampleOnly(in []analysis.Input, fn string) {
+	for i := range in {
+		if in[i].Kind != report.KindGoroutine || len(in[i].Text) == 0 {
+			continue
+		}
+		var keep [][]byte
+		for _, blk := range bytes.Split(in[i].Text, []byte("\n\n")) {
+			if bytes.Contains(blk, []byte(fn)) {
+				keep = append(keep, blk)
+			}
+		}
+		if len(keep) == 0 {
+			// shortcut: a dump must still exist, or the rule is not evaluable; this line parses to no goroutine, and the parser counts it as unparsed.
+			keep = [][]byte{[]byte("# no goroutine of " + fn)}
+		}
+		in[i].Text = bytes.Join(keep, []byte("\n\n"))
+	}
+}
+
+// deadlockDetect runs conc.deadlock on the dump of the deadlock-ab sample, the defective version or the corrected one, with the
+// stuck_min_minutes of 0: a window of 2 s cannot show a minute of wait, so this test checks the shape of the problem and the minutes
+// are proved by the synthetic cases and by TestRecordedDeadlock (RFC-0006 §9 T4, the lacuna of BE-F1-012).
+func deadlockDetect(t *testing.T, fixed bool) []report.Finding {
+	t.Helper()
+	fn := "deadlockab.run"
+	if fixed {
+		fn = "deadlockab.fixed"
+	}
+	in := liveInputs(t, "deadlock-ab", fixed)
+	sampleOnly(in, fn)
+	th := liveThresholds()
+	th["conc.stuck_min_minutes"] = 0
+	fs, err := stuck.Detect(context.Background(), bundleOf(t, in), th)
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	return fs
+}
+
+// TestDeadlockABLive is T4 of RFC-0006 §9 on the live sample: the defective version gives conc.deadlock on the marked line, the goroutines
+// that wait for the first mutex of the pair, and the corrected version gives none.
+func TestDeadlockABLive(t *testing.T) {
+	testprog.AssertFinding(t, deadlockDetect(t, false), onlyExpectOf(t, deadlockSrc, "conc.deadlock"), testprog.WithConfidence(report.ConfidenceMedium))
+	testprog.AssertNoFinding(t, deadlockDetect(t, true), "conc.deadlock")
 }
