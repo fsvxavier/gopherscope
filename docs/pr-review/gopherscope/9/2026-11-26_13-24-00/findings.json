@@ -1,0 +1,80 @@
+{
+  "pr": {
+    "numero": 9,
+    "titulo": "BE-F0-006: Bundle e delta",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/9",
+    "base": "develop",
+    "head": "feat/BE-F0-006"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "IsDelta() ausente: ProfileSummary.is_delta não tem de onde vir",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Spec (BE-F0-006 Passo 1 e Requisitos)",
+      "area": "analysis/bundle.go:140 · analysis/view.go · Arch/Plano/Backend/Tarefas/F0/BE-F0-006.md:23",
+      "descricao": "O Passo 1 da tarefa descreve `Delta => ... IsDelta()=true` e os Requisitos citam `ProfileSummary.is_delta` (DER-02 §4). O PR não implementa `IsDelta()` em ProfileView (nem outra marca) e não registra a diferença; a lista 'Produz' da tarefa também não a declara, então o acervo é inconsistente consigo mesmo.",
+      "impacto": "BE-F1-008 (mem.leak) e BE-F2-005 (subseção de perfis com a marca 'delta') precisam de is_delta. Hoje o chamador de Bundle.Delta sabe que a view é delta, mas a view entregue a `report` não carrega a informação, e uma view de Delta() é indistinguível de View(). Risco de cada tarefa futura inventar a marca de um jeito.",
+      "como_reproduzir": "grep -rn IsDelta analysis/ retorna vazio; `go doc ./analysis ProfileView` não lista IsDelta.",
+      "exemplo_correcao": "Opção A: campo `delta bool` em ProfileView, definido em deltaView (`v.delta = true`) e `func (v *ProfileView) IsDelta() bool`. Opção B: registrar em RFC-0003 §10.1 que a marca é derivada de `Bundle.Delta` e corrigir o comentário do Passo 1. Decisão do owner/Opus; não corrigido neste PR.",
+      "testes_regressao": "TestDelta: assert Delta(heap).IsDelta() == true e View(heap).IsDelta() == false.",
+      "validacao": "Leitura de view.go e bundle.go; BE-F1-008.md:9 e BE-F2-005.md:32 citam is_delta."
+    },
+    {
+      "id": "B1",
+      "titulo": "Decisões do implementador sem registro em RFC-0003 §10.1",
+      "severidade": "Baixo",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "AGENTS.md §3 (RFC muda por revisão registrada) e §1 item 4",
+      "area": "analysis/bundle.go:58-62,96-98,101-105",
+      "descricao": "Três escolhas sem texto no RFC: (1) com mais de dois retratos do mesmo Kind, o par é o mais antigo e o mais novo (R8 só fala em dois); (2) falha do delta (tipos incompatíveis) vira aviso e o Kind fica sem delta; (3) erro só quando nenhum perfil é legível. O godoc documenta, mas §10.1 não.",
+      "impacto": "Detectores de crescimento (BE-F1-008) assumirão a janela pelo godoc; um RFC que diga 'dois retratos consecutivos' contradiria o código. Com Uptime/tempo longo, oldest-vs-newest é razoável para vazamento (PRJ-04 §6), mas não está aprovado.",
+      "como_reproduzir": "Ler RFC-0003 §5 R8 e §10.1: sem menção a >2 retratos.",
+      "exemplo_correcao": "Acrescentar entrada datada em RFC-0003 §10.1: 'Load guarda o retrato mais antigo e o mais novo por Kind; falha do delta vira Warning e Delta devolve false'.",
+      "testes_regressao": "Já cobertos: TestKeepsOldestAndNewest e TestDeltaMismatch.",
+      "validacao": "Leitura do RFC-0003 §5 e §10.1 (nenhuma entrada de BE-F0-006)."
+    },
+    {
+      "id": "B2",
+      "titulo": "Meta zero (Uptime desconhecido) liga Warmup em silêncio",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "R11",
+      "area": "analysis/bundle.go:69",
+      "descricao": "`warmup: meta.Uptime < opts.Warmup` com Uptime 0 (não informado) marca Warmup=true. A comparação é `<` estrita e o limiar é nomeado (defaultWarmup, analysis.warmup), conforme pedido; mas o caso 'uptime desconhecido' não é distinguível de 'processo recém-iniciado'.",
+      "impacto": "Rebaixa a confiança dos detectores de regime quando o chamador esquece Meta.Uptime (ex.: CLI com arquivo .pprof). Rebaixamento é o lado seguro (PRJ-04 §6 regra 4).",
+      "como_reproduzir": "Load(nil, Meta{}, Options{}).Warmup() == true.",
+      "exemplo_correcao": "Documentar no godoc de Meta.Uptime que 0 significa 'recém-iniciado'; ou decidir em BE-F1 (CLI) que arquivo .pprof não liga aquecimento.",
+      "testes_regressao": "Caso de TestWarmup com Meta{} documentando o comportamento escolhido.",
+      "validacao": "Leitura do código; TestWarmup não cobre Uptime zero."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Merge descarta amostras de valor zero (delta idêntico some)",
+      "area": "analysis/delta.go:11",
+      "motivo": "Comportamento de profile.Merge (merge.go: isZeroSample) confirmado na fonte; stack sem mudança sai do delta, o que é o desejado, e está documentado no godoc."
+    },
+    {
+      "id": "D2",
+      "titulo": "Scale(-1) arredonda via math.Round",
+      "area": "analysis/delta.go:13",
+      "motivo": "Valores são int64; Round(-v) é exato para inteiros até 2^53. Sem perda para contagens e bytes realistas."
+    },
+    {
+      "id": "D3",
+      "titulo": "Merge soma DurationNanos e usa a maior Period no delta",
+      "area": "analysis/delta.go:14",
+      "motivo": "combineHeaders confirmado na fonte; o código não lê esses campos do delta (newView usa só SampleType e Sample)."
+    }
+  ]
+}

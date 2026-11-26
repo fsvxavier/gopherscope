@@ -54,6 +54,7 @@ type ProfileView struct {
 	values  []ValueType
 	samples []StackSample
 	index   map[string]int
+	delta   bool // set only by deltaView: the view is b − a, not a portrait
 }
 
 // newView builds the ProfileView of p under kind. Every Line of a Location becomes a Frame, innermost first, because
@@ -79,6 +80,10 @@ func newView(kind report.Kind, p *profile.Profile) *ProfileView {
 
 // Kind returns the kind of the profile: the declared Input.Kind, or the inferred one.
 func (v *ProfileView) Kind() report.Kind { return v.kind }
+
+// IsDelta reports whether the view is the difference b − a returned by Bundle.Delta. A view returned by Bundle.View is a portrait and
+// returns false (RFC-0003 §10.1, 2026-11-26).
+func (v *ProfileView) IsDelta() bool { return v.delta }
 
 // Values returns the value types of the profile, in the order of the profile. The slice must not be modified.
 func (v *ProfileView) Values() []ValueType { return v.values }
