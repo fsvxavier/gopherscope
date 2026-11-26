@@ -19,6 +19,7 @@ import (
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/bytesconv"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/chanunbuffered"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/churn"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/concat"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/deadlockab"
@@ -31,6 +32,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
@@ -116,6 +118,18 @@ var plan = []recording{
 	{
 		prog:    "workerpool",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
+		// mutex-hot and chan-unbuffered run for the window of the live test (contentionLiveCapture in detector/conc): a block and a mutex
+		// pair for mutex-hot (the waiters of R5 are read from block), and a block pair for chan-unbuffered (RFC-0006 §9 T5, T6).
+		prog:    "mutex-hot",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindBlock, report.KindMutex}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
+		prog:    "chan-unbuffered",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindBlock}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
 		dir:     "detector/conc/testdata",
 	},
 	{
