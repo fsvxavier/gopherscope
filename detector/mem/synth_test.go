@@ -21,10 +21,12 @@ type frame struct {
 	line int64
 }
 
-// sample is one synthetic heap sample: its stack, leaf first, and its inuse_space in bytes.
+// sample is one synthetic heap sample: its stack, leaf first, and its inuse_space in bytes. When values is set, it gives the
+// four heap values in the order of heapTypes instead, so that the allocation rules can read alloc_objects and alloc_space too.
 type sample struct {
-	stack []frame
-	inuse int64
+	stack  []frame
+	inuse  int64
+	values []int64
 }
 
 // userFrame returns the user frame of the Put method of the cache package at line.
@@ -113,6 +115,9 @@ func profileOf(types [][2]string, samples []sample) []byte {
 			v := int64(0)
 			if i == len(types)-1 {
 				v = s.inuse
+			}
+			if s.values != nil {
+				v = s.values[i]
 			}
 			m.int(2, v)
 		}
