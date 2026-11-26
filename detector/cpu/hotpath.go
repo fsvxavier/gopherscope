@@ -107,6 +107,14 @@ func claim(b *analysis.Bundle) *claims {
 	return c
 }
 
+// release drops the claims of b. cpu.busy_loop calls it before it reads the samples, so each Run starts from no claims and a second
+// Run over the same bundle gives the same findings as the first.
+func release(b *analysis.Bundle) {
+	claimsMu.Lock()
+	defer claimsMu.Unlock()
+	delete(claimsOf, b)
+}
+
 // claimed returns the claims of b without creating them, so it is nil when no category rule charged a sample of b.
 func claimed(b *analysis.Bundle) *claims {
 	claimsMu.Lock()

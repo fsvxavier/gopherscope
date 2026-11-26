@@ -46,6 +46,7 @@ func (busyLoop) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresho
 	if w <= 0 {
 		return nil, fmt.Errorf("cpu.busy_loop: janela da sessão zero; sem ela não há fração de núcleo")
 	}
+	release(b) // the claims of an earlier Run over this bundle must not hide the loop again
 	wait := detector.Symbols("wait").Matcher(b.Meta().GoVersion)
 	keys, groups := leafGroups(sampled(v, b))
 	var out []report.Finding
