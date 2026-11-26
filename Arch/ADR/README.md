@@ -12,33 +12,32 @@ cabeçalho. Modelo em `TEMPLATE.md`.
   pastas quando a decisão desenha uma árvore; Alternativas em tabela; Consequências (positivas,
   negativas, neutras e impacto em outros documentos); Reversibilidade e gatilhos.
 
-**Estado desta linha de base:** todos os ADRs estão como `🟡 Proposto`. Eles registram a recomendação
-do construtor do acervo depois da pesquisa (PRJ-12) e esperam a confirmação do owner. Um ADR
-proposto pode ser editado; ao ser aceito, o status passa a `✅ Aceito` e ele vira imutável.
+**Estado desta linha de base:** os 19 ADRs foram aceitos pelo owner em 2026-11-25 e estão como
+`✅ Aceito`. A partir daqui são imutáveis: mudança gera um novo ADR que substitui o anterior.
 
 ## 1. Índice
 
 | ID | Título | Status |
 |---|---|---|
-| [ADR-0001](backend/ADR-0001-biblioteca-embutivel-e-cli.md) | GopherScope é uma biblioteca Go embutível, com um CLI do mesmo código para análise offline | 🟡 Proposto |
-| [ADR-0002](backend/ADR-0002-nucleo-sem-framework-adaptadores-em-modulos.md) | Núcleo sem framework: um `http.Handler` único e um módulo Go por adaptador | 🟡 Proposto |
-| [ADR-0003](backend/ADR-0003-leitura-de-perfis-com-google-pprof-profile.md) | Perfis são lidos com `github.com/google/pprof/profile`, nunca por subprocesso | 🟡 Proposto |
-| [ADR-0004](backend/ADR-0004-deteccao-deterministica-por-regras.md) | Detecção exclusivamente determinística, por regras documentadas; nenhuma IA no caminho de decisão | 🟡 Proposto |
-| [ADR-0005](backend/ADR-0005-atribuicao-ao-quadro-do-usuario.md) | Todo problema é atribuído ao primeiro quadro de pilha do código do usuário | 🟡 Proposto |
-| [ADR-0006](backend/ADR-0006-coleta-in-process-uma-sessao-por-vez.md) | Coleta in-process pelo `runtime/pprof`, uma sessão por vez, com `block` e `mutex` ligados só na janela | 🟡 Proposto |
-| [ADR-0007](backend/ADR-0007-trace-com-flight-recorder-e-x-exp-trace.md) | Execution trace coletado pela biblioteca padrão e lido com `golang.org/x/exp/trace`, isolado num pacote | 🟡 Proposto |
-| [ADR-0008](backend/ADR-0008-goroutine-leak-pelo-runtime-com-heuristica.md) | Goroutine leak: perfil `goroutineleak` do runtime quando existe, heurística de crescimento quando não | 🟡 Proposto |
-| [ADR-0009](backend/ADR-0009-relatorio-html-autocontido.md) | Relatório em HTML autocontido, renderizado no servidor, sem recurso externo | 🟡 Proposto |
-| [ADR-0010](backend/ADR-0010-exportadores-csv-docx-pdf.md) | Exportação: CSV e DOCX só com a biblioteca padrão; PDF em módulo separado, em Go puro | 🟡 Proposto |
-| [ADR-0011](backend/ADR-0011-endpoint-fechado-por-padrao.md) | Endpoint fechado por padrão: sem função de autorização, o handler recusa tudo | 🟡 Proposto |
-| [ADR-0012](backend/ADR-0012-go-minimo-1-26.md) | Versão mínima do Go: 1.26 | 🟡 Proposto |
-| [ADR-0013](backend/ADR-0013-limiares-configuraveis-com-padrao-documentado.md) | Todo limiar de detector é configurável e tem valor padrão documentado no RFC | 🟡 Proposto |
-| [ADR-0014](backend/ADR-0014-acervo-no-modelo-de-referencia.md) | A documentação segue o modelo de acervo do projeto de origem | 🟡 Proposto |
-| [ADR-0015](backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md) | Skill `anti-hallucination` antes de escolher a skill de implementação | 🟡 Proposto |
-| [ADR-0016](backend/ADR-0016-integracao-opentelemetry-opcional.md) | Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino | 🟡 Proposto |
-| [ADR-0017](backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md) | Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites | 🟡 Proposto |
-| [ADR-0018](backend/ADR-0018-biblioteca-decimal-unica-apd.md) | Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas | 🟡 Proposto |
-| [ADR-0019](backend/ADR-0019-mutation-testing-nos-detectores.md) | Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores | 🟡 Proposto |
+| [ADR-0001](backend/ADR-0001-biblioteca-embutivel-e-cli.md) | GopherScope é uma biblioteca Go embutível, com um CLI do mesmo código para análise offline | ✅ Aceito |
+| [ADR-0002](backend/ADR-0002-nucleo-sem-framework-adaptadores-em-modulos.md) | Núcleo sem framework: um `http.Handler` único e um módulo Go por adaptador | ✅ Aceito |
+| [ADR-0003](backend/ADR-0003-leitura-de-perfis-com-google-pprof-profile.md) | Perfis são lidos com `github.com/google/pprof/profile`, nunca por subprocesso | ✅ Aceito |
+| [ADR-0004](backend/ADR-0004-deteccao-deterministica-por-regras.md) | Detecção exclusivamente determinística, por regras documentadas; nenhuma IA no caminho de decisão | ✅ Aceito |
+| [ADR-0005](backend/ADR-0005-atribuicao-ao-quadro-do-usuario.md) | Todo problema é atribuído ao primeiro quadro de pilha do código do usuário | ✅ Aceito |
+| [ADR-0006](backend/ADR-0006-coleta-in-process-uma-sessao-por-vez.md) | Coleta in-process pelo `runtime/pprof`, uma sessão por vez, com `block` e `mutex` ligados só na janela | ✅ Aceito |
+| [ADR-0007](backend/ADR-0007-trace-com-flight-recorder-e-x-exp-trace.md) | Execution trace coletado pela biblioteca padrão e lido com `golang.org/x/exp/trace`, isolado num pacote | ✅ Aceito |
+| [ADR-0008](backend/ADR-0008-goroutine-leak-pelo-runtime-com-heuristica.md) | Goroutine leak: perfil `goroutineleak` do runtime quando existe, heurística de crescimento quando não | ✅ Aceito |
+| [ADR-0009](backend/ADR-0009-relatorio-html-autocontido.md) | Relatório em HTML autocontido, renderizado no servidor, sem recurso externo | ✅ Aceito |
+| [ADR-0010](backend/ADR-0010-exportadores-csv-docx-pdf.md) | Exportação: CSV e DOCX só com a biblioteca padrão; PDF em módulo separado, em Go puro | ✅ Aceito |
+| [ADR-0011](backend/ADR-0011-endpoint-fechado-por-padrao.md) | Endpoint fechado por padrão: sem função de autorização, o handler recusa tudo | ✅ Aceito |
+| [ADR-0012](backend/ADR-0012-go-minimo-1-26.md) | Versão mínima do Go: 1.26 | ✅ Aceito |
+| [ADR-0013](backend/ADR-0013-limiares-configuraveis-com-padrao-documentado.md) | Todo limiar de detector é configurável e tem valor padrão documentado no RFC | ✅ Aceito |
+| [ADR-0014](backend/ADR-0014-acervo-no-modelo-de-referencia.md) | A documentação segue o modelo de acervo do projeto de origem | ✅ Aceito |
+| [ADR-0015](backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md) | Skill `anti-hallucination` antes de escolher a skill de implementação | ✅ Aceito |
+| [ADR-0016](backend/ADR-0016-integracao-opentelemetry-opcional.md) | Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino | ✅ Aceito |
+| [ADR-0017](backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md) | Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites | ✅ Aceito |
+| [ADR-0018](backend/ADR-0018-biblioteca-decimal-unica-apd.md) | Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas | ✅ Aceito |
+| [ADR-0019](backend/ADR-0019-mutation-testing-nos-detectores.md) | Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
 

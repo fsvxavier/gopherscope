@@ -1,0 +1,76 @@
+{
+  "pr": {
+    "numero": 2,
+    "titulo": "BE-F0-001: criar o repositório e a árvore",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/2",
+    "base": "develop",
+    "head": "feat/BE-F0-001"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": ".tool-versions não foi criado",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Sonnet 5.5 (revisão manual + QA)",
+      "area": "(ausente) · AGENTS.md:208 · Arch/ADR/backend/ADR-0012-go-minimo-1-26.md:38 · Arch/Plano/Backend/Tarefas/F0/BE-F0-001.md:14",
+      "descricao": "AGENTS.md §6 e ADR-0012 dizem que o toolchain fica no .tool-versions criado na BE-F0-001, mas a lista Arquivos da tarefa não o cita ('Nenhum outro arquivo'). A implementação seguiu a tarefa. O conflito está no acervo; pela regra de autoridade vale o ADR.",
+      "impacto": "Sem a versão do Go fixada, BE-F0-002 (CI) e os agentes não têm a fonte de verdade do toolchain; só a diretiva go 1.26 do go.mod é a versão mínima.",
+      "como_reproduzir": "ls .tool-versions -> não existe.",
+      "exemplo_correcao": "Criar .tool-versions com 'golang <versão 1.26.x usada>' (versão conferida com 'go version') em commit próprio, ou registrar em ADR-0012/BE-F0-001 que nasce na BE-F0-002.",
+      "testes_regressao": "Teste futuro: BE-F0-002 deve ler .tool-versions e comparar com go.mod.",
+      "validacao": "grep -n tool-versions em AGENTS.md, ADR-0012 e Tarefas/F0 confirma a divergência. Não corrigido por esta revisão: exige decisão do owner (versão e onde nasce)."
+    },
+    {
+      "id": "B1",
+      "titulo": "repomix-output.xml (3,3 MB) versionado apesar de AGENTS.md §6 e .gitignore",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Sonnet 5.5 (revisão manual + QA)",
+      "area": "repomix-output.xml · .gitignore:28",
+      "descricao": "O arquivo está rastreado desde o commit 4f5596f ('Update project'), anterior a esta PR; não aparece no diff da PR. O .gitignore da PR já tem 'repomix-output.*', mas ignorar não desrastreia arquivo já commitado.",
+      "impacto": "Repositório carrega retrato desatualizado e pesado do código; AGENTS §6 manda não commitar.",
+      "como_reproduzir": "git ls-files | grep repomix -> repomix-output.xml.",
+      "exemplo_correcao": "git rm --cached repomix-output.xml (commit separado, a critério do owner).",
+      "testes_regressao": "Sem teste; verificação: git ls-files | grep repomix vazio.",
+      "validacao": "git log --diff-filter=A -- repomix-output.xml -> 4f5596f; git diff origin/develop...HEAD --stat não o lista."
+    },
+    {
+      "id": "B2",
+      "titulo": "doc.go de detector/* cita faixa genérica RFC-0004 a RFC-0008",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Sonnet 5.5 (revisão manual + QA)",
+      "area": "detector/cpu/doc.go:3 · detector/mem/doc.go:3 · detector/conc/doc.go:3 · detector/ioint/doc.go:3 · detector/rt/doc.go:3",
+      "descricao": "Cada pacote de área poderia citar o RFC específico (cpu=RFC-0004, mem=RFC-0005, conc=RFC-0006, ioint=RFC-0007, rt=RFC-0008), conforme os títulos em Arch/RFC/. A faixa não é falsa, só imprecisa. AGENTS §7.2 pede lista de códigos e guia só quando os detectores existirem.",
+      "impacto": "Leitor do godoc não vai direto ao RFC certo.",
+      "como_reproduzir": "go doc ./detector/cpu",
+      "exemplo_correcao": "Trocar 'RFC-0004 to RFC-0008' pelo RFC da área em cada doc.go (ou na tarefa do primeiro detector de cada área).",
+      "testes_regressao": "Sem teste.",
+      "validacao": "Mapeamento conferido nos títulos de RFC-0004..0008. Não corrigido: depende de a equipe preferir a faixa ou o RFC exato."
+    },
+    {
+      "id": "B3",
+      "titulo": "doc.go de render/csv e render/docx citavam só o ADR-0017 (CORRIGIDO)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Sonnet 5.5 (revisão manual + QA)",
+      "area": "render/csv/doc.go:3 · render/docx/doc.go:3",
+      "descricao": "A frase 'standard library only' vem do ADR-0010 (CSV e DOCX só com a biblioteca padrão); ADR-0017 só governa a estrutura de pacotes.",
+      "impacto": "ADR incorreto no comentário de pacote exigido pela tarefa (Passo 3).",
+      "como_reproduzir": "Ler o doc.go e ADR-0010 (título).",
+      "exemplo_correcao": "(ADR-0017) -> (ADR-0010, ADR-0017)",
+      "testes_regressao": "make doc-check (BE-F0-002) não cobre ADR citado; conferência é na revisão.",
+      "validacao": "Corrigido no commit c6e8778; go vet, gofmt e checktree seguem verdes."
+    }
+  ],
+  "discarded": []
+}

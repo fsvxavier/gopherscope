@@ -1,6 +1,6 @@
 # ADR-0016 — Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-25)
 - **Data:** 2026-11-23
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** pedido do owner em 2026-11-23 ("deve poder integrar com opentelemetry")

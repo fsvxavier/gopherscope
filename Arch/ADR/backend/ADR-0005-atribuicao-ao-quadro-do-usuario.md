@@ -1,6 +1,6 @@
 # ADR-0005 — Todo problema é atribuído ao primeiro quadro de pilha do código do usuário
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-25)
 - **Data:** 2026-11-22
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** nenhuma versão anterior (pedido do owner na thread do projeto, 2026-11-22)

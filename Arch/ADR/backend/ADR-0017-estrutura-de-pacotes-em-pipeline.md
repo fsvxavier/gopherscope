@@ -1,6 +1,6 @@
 # ADR-0017 — Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-25)
 - **Data:** 2026-11-23
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de estrutura do projeto de origem, enviado pelo owner como exemplo em 2026-11-23; conteúdo antes só em PRJ-05 §3

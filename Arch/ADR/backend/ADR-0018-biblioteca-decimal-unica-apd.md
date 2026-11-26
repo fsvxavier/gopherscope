@@ -1,6 +1,6 @@
 # ADR-0018 — Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas
 
-- **Status:** 🟡 Proposto (aguarda aceite do owner)
+- **Status:** ✅ Aceito (owner, 2026-11-25)
 - **Data:** 2026-11-23
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** determinação do owner em 2026-11-23 (regra de mesmo teor do projeto de origem)

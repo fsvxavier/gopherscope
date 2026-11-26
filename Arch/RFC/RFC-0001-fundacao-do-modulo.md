@@ -116,7 +116,7 @@ Um registro `slog` por sessão, no início e no fim (RFC-0012 §8).
 
 ## 10. Abertos
 
-- Caminho do módulo (`github.com/fsvxavier/gopherscope`) e licença do repositório: owner, antes da BE-F0-001.
+- ~~Caminho do módulo e licença do repositório~~: resolvido em 2026-11-25 (§10.1).
 
 ### 10.1 Revisões registradas
 
@@ -125,3 +125,5 @@ Um registro `slog` por sessão, no início e no fim (RFC-0012 §8).
 - **2026-11-23 — quinta regra de dependência (ADR-0018).** §3.2 passa a valer para as cinco regras de PRJ-05 §3: a quinta proíbe as bibliotecas decimais listadas no ADR-0018 e restringe `github.com/cockroachdb/apd/v3` a `pkg/decimal`. O teste de arquitetura a confere com `go list -deps -test` em todo módulo e pela leitura dos `go.mod`. Motivo: determinação do owner.
 - **2026-11-23 — sexta regra de dependência (ADR-0017 §11).** §3.2 passa a valer para as seis regras de PRJ-05 §3: a sexta restringe driver, cliente e SDK de infraestrutura a wrappers em `pkg/`. O teste de arquitetura reprova, fora de `pkg/`, a importação de `database/sql` e dos prefixos de fornecedor da sua lista, e o uso de `http.Client` de saída fora de `cmd/gopherscope/pkg/httpclient`. Motivo: determinação do owner.
 - **2026-11-25 — `WithLang` antecipada.** `WithLang(lang string)` nasce em BE-F1-015 (não em BE-F2-008): `Run` e `Analyze` já devolvem o texto humanizado no idioma pedido, porque o catálogo existe desde BE-F0-009 (RFC-0015 §10.1). Idioma fora de `pt-BR` e `en-US` é opção inválida (R1).
+- **2026-11-25 — caminho do módulo confirmado.** O owner confirmou `github.com/fsvxavier/gopherscope` como caminho do módulo raiz (§3.1, §10) e a licença Apache 2.0 já presente no repositório. Motivo: lacunas registradas em BE-F0-001.
+- **2026-11-26 — diretiva `go 1.26.0`.** O owner aprovou `go 1.26.0` (não `go 1.26`) no `go.mod` do raiz e de todo módulo satélite e de exemplo. As versões atuais de `github.com/google/pprof` e dos frameworks declaram `go 1.26.0`, e com `go 1.26` o `go mod tidy` reescreve a diretiva. O mínimo continua 1.26 (ADR-0012). `tools/checktree.sh` passa a esperar `go 1.26.0` e a ignorar pacotes de apoio em `tools/`, `internal/` e `pkg/`.
