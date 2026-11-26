@@ -75,7 +75,7 @@ func (r categoryRule) Detect(_ context.Context, b *analysis.Bundle, t detector.T
 }
 
 // Order returns the codes of the rules that charge samples, in the order of RFC-0004 §5 R7: R3, R2, R5, R4, R6, R1. A rule charges
-// the samples it reports, and the rules after it do not see them. cpu.gc_pressure is listed here; its rule is BE-F1-007.
+// the samples it reports, and the rules after it do not see them.
 func Order() []string {
 	return []string{regexCompile.code, serialization.code, logging.code, "cpu.gc_pressure", "cpu.busy_loop", "cpu.hot_path"}
 }
@@ -89,6 +89,8 @@ func charge(code string, b *analysis.Bundle, t detector.Thresholds, cl *claims) 
 		detectCategory(b, serialization, cl, t)
 	case logging.code:
 		detectCategory(b, logging, cl, t)
+	case "cpu.gc_pressure":
+		gcCharge(b, t, cl)
 	case "cpu.busy_loop":
 		busyCharge(b, t, cl)
 	}

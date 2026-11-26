@@ -174,4 +174,12 @@ func init() {
 		SymbolEntry{PkgPrefix: "log"}, SymbolEntry{PkgPrefix: "go.uber.org/zap"},
 		SymbolEntry{PkgPrefix: "github.com/rs/zerolog"}, SymbolEntry{PkgPrefix: "github.com/sirupsen/logrus"},
 	)
+	// gc: the collector functions of R4, by exact name. Each one exists in go1.26 and go1.27 (checked in the Go 1.26.5 and 1.27.4
+	// sources), so no entry carries a version bound. gcAssistAlloc is in the rule but was not sampled in the recorded profiles.
+	DeclareSymbols("gc",
+		SymbolEntry{Exact: "runtime.gcBgMarkWorker"}, SymbolEntry{Exact: "runtime.gcAssistAlloc"},
+		SymbolEntry{Exact: "runtime.gcDrain"}, SymbolEntry{Exact: "runtime.bgsweep"},
+	)
+	// malloc: the allocation entry point, counted apart from gc as the cost of allocating (R4).
+	DeclareSymbols("malloc", SymbolEntry{Exact: "runtime.mallocgc"})
 }
