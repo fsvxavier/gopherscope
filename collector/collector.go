@@ -1,0 +1,47 @@
+// File collector.go declares the ports of the collector: Kind, Raw, Recipe and the Collector interface (RFC-0002 §4.1).
+
+package collector
+
+import (
+	"context"
+	"runtime/pprof"
+	"time"
+
+	"github.com/fsvxavier/gopherscope/report"
+)
+
+// Kind is the pprof profile type. It is an alias of report.Kind, which declares it (RFC-0002 §10.1).
+type Kind = report.Kind
+
+// Raw is one profile as collected, before analysis. Data is the pprof protobuf (debug=0). Text is set only for goroutine,
+// in the debug=2 form. Skipped gives the reason when the profile could not be collected; the other fields then stay zero.
+type Raw struct {
+	Kind     Kind
+	TakenAt  time.Time
+	Duration time.Duration // zero for a snapshot
+	Data     []byte
+	Text     []byte
+	Skipped  string
+}
+
+// Recipe is the list of profiles to collect and their parameters (RFC-0002 §4.1). Window applies to cpu, block and mutex;
+// the zero value of the optional fields means the collector's default.
+type Recipe struct {
+	Name      string
+	Window    time.Duration
+	Kinds     []Kind
+	Pair      []Kind
+	PairGap   time.Duration
+	ForceGC   bool
+	BlockRate int
+	MutexFrac int
+}
+
+// Collector collects the profiles of a recipe. It returns the raw profiles and the error that stopped the collection, if any.
+type Collector interface {
+	Collect(ctx context.Context, r Recipe) ([]Raw, error)
+}
+
+// lookup finds a predefined runtime profile by name. It is a variable so the tests can simulate a runtime without a profile
+// (RFC-0002 §9 T6).
+var lookup = pprof.Lookup
