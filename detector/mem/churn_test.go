@@ -102,6 +102,7 @@ func TestChurnSubtype(t *testing.T) {
 		{"slicebytetostring", []sample{cpuAt(rtFrame("runtime.slicebytetostring"), xFrame(42), 20)}, "bytes_string_conv"},
 		{"stringtoslicebyte", []sample{cpuAt(rtFrame("runtime.stringtoslicebyte"), xFrame(42), 20)}, "bytes_string_conv"},
 		{"amostras abaixo do limite", []sample{cpuAt(rtFrame("runtime.growslice"), xFrame(42), 3)}, "pool"},
+		{"amostras no limite", []sample{cpuAt(rtFrame("runtime.growslice"), xFrame(42), 4)}, "growslice"},
 		{"helper que não é subtipo", poolCPU(20), "pool"},
 	}
 	for _, c := range cases {

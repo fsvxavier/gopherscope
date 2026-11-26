@@ -81,8 +81,8 @@ func Order() []string {
 // Code returns mem.string_concat, the problem code of PRJ-04 §3 P-MEM-05.
 func (concatRule) Code() string { return "mem.string_concat" }
 
-// Needs lists the heap profile and the CPU profile: the heap gives the volume and the site, the CPU profile the kind of allocation
-// (RFC-0005 §10.1, 2026-11-26). Without the CPU profile the rule is not evaluable.
+// Needs lists the heap profile, the one that gives the volume and the site. The CPU profile gives the kind of allocation
+// (RFC-0005 §10.1, 2026-11-26) but is not listed: without it Detect returns detector.NotEvaluable.
 func (concatRule) Needs() []report.Kind { return []report.Kind{report.KindHeap} }
 
 // Detect applies R5 to b: a site whose samples call runtime.concatstrings and allocate more than mem.concat_min_objects objects in the
@@ -120,7 +120,7 @@ func (readallRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thre
 // Code returns mem.heap_escape, the problem code of PRJ-04 §3 P-MEM-04.
 func (escapeRule) Code() string { return "mem.heap_escape" }
 
-// Needs lists the heap profile and the CPU profile (see concatRule.Needs).
+// Needs lists the heap profile only; the CPU profile is checked in Detect (see concatRule.Needs).
 func (escapeRule) Needs() []report.Kind { return []report.Kind{report.KindHeap} }
 
 // Detect applies R4 to b: a site whose allocations call the object helper directly (runtime.newobject, or a runtime.mallocgc function),

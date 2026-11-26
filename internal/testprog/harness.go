@@ -55,8 +55,9 @@ func Get(name string) (Program, bool) {
 }
 
 // Capture says what Collect takes from a run. Kinds lists the profile kinds. Window is how long the program runs and must be above 0
-// and at most 2 s. With Pair, each instant kind (not cpu) is taken twice; a cpu profile covers the whole window and can come with a pair (RFC-0005 §10.1, 2026-11-26): once PairGap after the start and once at the end of the
-// window, so PairGap must be between 0 and Window.
+// and at most 2 s. With Pair, each instant kind (not cpu) is taken twice: once PairGap after the start and once at the end of the
+// window, so PairGap must be between 0 and Window. The cpu profile covers the whole window and can come with a pair; it is never
+// doubled (RFC-0005 §10.1, 2026-11-26).
 type Capture struct {
 	Kinds   []report.Kind
 	Window  time.Duration

@@ -75,6 +75,7 @@ func TestConcatFires(t *testing.T) {
 		{"no limite", 100000, 20, false},
 		{"abaixo do limite", 99999, 20, false},
 		{"amostras de CPU abaixo do limite", 150000, 3, false},
+		{"amostras de CPU no limite", 150000, 4, true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -303,5 +304,31 @@ func TestPatternsNotEvaluable(t *testing.T) {
 		if _, err := d.Detect(context.Background(), pair, detector.DefaultThresholds()); !errors.Is(err, detector.ErrNotEvaluable) {
 			t.Errorf("%s: erro %v, quer ErrNotEvaluable", d.Code(), err)
 		}
+	}
+}
+
+// TestEscapeObjectHelpers is the kind of R4 from the CPU profile: runtime.newobject (Go 1.26) and the runtime.mallocgc family (Go 1.27)
+// are the object helpers, a race helper between the site and the helper is skipped, and mem.kind_min_cpu_samples is inclusive.
+func TestEscapeObjectHelpers(t *testing.T) {
+	cases := []struct {
+		name  string
+		cpu   []sample
+		fires bool
+	}{
+		{"newobject", []sample{cpuAt(rtFrame("runtime.newobject"), xFrame(12), 4)}, true},
+		{"mallocgc de classe de tamanho", []sample{cpuAt(rtFrame("runtime.mallocgcSmallNoScanSC2"), xFrame(12), 4)}, true},
+		{"abaixo do limite de amostras", []sample{cpuAt(rtFrame("runtime.newobject"), xFrame(12), 3)}, false},
+		{"helper de race no meio", []sample{{stack: []frame{rtFrame("runtime.newobject"), rtFrame("runtime.racefuncenter"), xFrame(12)}, values: []int64{4, 0}}}, true},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := allocSample([]frame{xFrame(12)}, 2e6, 2e6*48, 0)
+			fs := runOne(t, escape, bundleKinds(t, []sample{s}, c.cpu))
+			if c.fires {
+				wantOneAt(t, fs, "mem.heap_escape", 12)
+			} else if len(fs) != 0 {
+				t.Fatalf("achados %+v, quer nenhum", fs)
+			}
+		})
 	}
 }
