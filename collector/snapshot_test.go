@@ -5,6 +5,7 @@ package collector
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"runtime"
 	"runtime/debug"
@@ -156,5 +157,36 @@ func TestSnapshotUnknownKind(t *testing.T) {
 	}
 	if r.Data != nil {
 		t.Errorf("tipo desconhecido não devia coletar dado")
+	}
+}
+
+// TestSnapshotWriteError checks that a failing write is reported in Skipped, with no data, for both the protobuf and the goroutine dump.
+func TestSnapshotWriteError(t *testing.T) {
+	saved := write
+	defer func() { write = saved }()
+	boom := errors.New("boom")
+	cases := []struct {
+		name   string
+		failAt int
+		want   string
+	}{
+		{"protobuf", 0, "profile heap: boom"},
+		{"dump", 2, "profile goroutine text: boom"},
+	}
+	for _, c := range cases {
+		write = func(p *pprof.Profile, w io.Writer, debug int) error {
+			if debug == c.failAt {
+				return boom
+			}
+			return p.WriteTo(w, debug)
+		}
+		kind := report.KindHeap
+		if c.failAt == 2 {
+			kind = report.KindGoroutine
+		}
+		r := snapshot(kind, false)
+		if r.Skipped != c.want || r.Data != nil || r.Text != nil {
+			t.Errorf("%s: Raw = Skipped %q, Data %d bytes, Text %d bytes; quer Skipped %q sem dado", c.name, r.Skipped, len(r.Data), len(r.Text), c.want)
+		}
 	}
 }

@@ -4,6 +4,7 @@ package collector
 
 import (
 	"context"
+	"io"
 	"runtime/pprof"
 	"time"
 
@@ -46,3 +47,7 @@ type Collector interface {
 // lookup finds a predefined runtime profile by name. It is a variable so the tests can simulate a runtime without a profile
 // (RFC-0002 §9 T6).
 var lookup = pprof.Lookup
+
+// write writes profile p to w in the given debug form. It is a variable so the tests can simulate a failing write, which a
+// bytes.Buffer never reports.
+var write = func(p *pprof.Profile, w io.Writer, debug int) error { return p.WriteTo(w, debug) }

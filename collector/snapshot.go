@@ -31,14 +31,14 @@ func snapshot(kind Kind, forceGC bool) Raw {
 		runtime.GC()
 	}
 	var buf bytes.Buffer
-	if err := p.WriteTo(&buf, 0); err != nil {
+	if err := write(p, &buf, 0); err != nil {
 		r.Skipped = "profile " + string(kind) + ": " + err.Error()
 		return r
 	}
 	r.Data = buf.Bytes()
 	if kind == report.KindGoroutine {
 		var text bytes.Buffer
-		if err := p.WriteTo(&text, 2); err != nil {
+		if err := write(p, &text, 2); err != nil {
 			r.Data = nil
 			r.Skipped = "profile goroutine text: " + err.Error()
 			return r
