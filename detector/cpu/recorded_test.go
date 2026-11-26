@@ -103,5 +103,53 @@ func TestRecordedCategories(t *testing.T) {
 
 // recordedRules are the rules of one session, as Run gives them to the live tests.
 func recordedRules() []detector.Detector {
-	return []detector.Detector{hotPath{}, busyLoop{}, categoryRule{serialization}, categoryRule{regexCompile}, categoryRule{logging}}
+	return []detector.Detector{hotPath{}, busyLoop{}, categoryRule{serialization}, categoryRule{regexCompile}, categoryRule{logging}, gcPressure{}}
+}
+
+// TestRecordedGC is T9 for gcpressure: the Go 1.26 and the Go 1.27 profiles give the same cpu.gc_pressure finding, with the gc_share
+// within 30 % of each other, the same first allocator, and no finding of any other code (RFC-0004 §5 R4, R7).
+func TestRecordedGC(t *testing.T) {
+	var got []report.Finding
+	var share []float64
+	for _, goVersion := range []string{"go1.26", "go1.27"} {
+		b := recordedBundle(t, "gcpressure", goVersion, recordedWindow)
+		fs, _, err := detector.Run(context.Background(), recordedRules(), b, detector.DefaultThresholds())
+		if err != nil {
+			t.Fatalf("%s: Run: %v", goVersion, err)
+		}
+		if len(fs) != 1 || fs[0].Code != "cpu.gc_pressure" {
+			t.Fatalf("%s: findings = %+v; quer um cpu.gc_pressure", goVersion, fs)
+		}
+		got = append(got, fs[0])
+		share = append(share, evidenceOf(fs[0], "gc_share")[0].Value)
+		if len(evidenceOf(fs[0], "allocator")) == 0 {
+			t.Fatalf("%s: sem evidência allocator", goVersion)
+		}
+	}
+	if a, b := evidenceOf(got[0], "allocator")[0].Note, evidenceOf(got[1], "allocator")[0].Note; a != b {
+		t.Fatalf("primeiro alocador: go1.26 %q, go1.27 %q", a, b)
+	}
+	t.Logf("gc_share go1.26 = %.4f, go1.27 = %.4f", share[0], share[1])
+	if rel := (share[0] - share[1]) / share[1]; rel > 0.30 || rel < -0.30 {
+		t.Fatalf("gc_share go1.26 = %v, go1.27 = %v; quer diferença relativa menor que 30 %%", share[0], share[1])
+	}
+}
+
+// TestRecordedGCOnlyGCSamples: the other recorded samples must not fire cpu.gc_pressure. Each one is a sample of its own code (R7), so
+// the collector share of each profile stays under gc_share in both versions.
+func TestRecordedGCOnlyGCSamples(t *testing.T) {
+	for _, prog := range []string{"hotpath", "busyloop", "jsonheavy", "regexloop", "logspam"} {
+		for _, goVersion := range []string{"go1.26", "go1.27"} {
+			b := recordedBundle(t, prog, goVersion, recordedWindow)
+			fs, _, err := detector.Run(context.Background(), recordedRules(), b, detector.DefaultThresholds())
+			if err != nil {
+				t.Fatalf("%s %s: Run: %v", prog, goVersion, err)
+			}
+			for _, f := range fs {
+				if f.Code == "cpu.gc_pressure" {
+					t.Fatalf("%s %s: cpu.gc_pressure em amostra de outro código: %+v", prog, goVersion, f.Evidence)
+				}
+			}
+		}
+	}
 }
