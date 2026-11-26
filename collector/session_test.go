@@ -160,3 +160,31 @@ func TestCancelStopsCPU(t *testing.T) {
 	}
 	pprof.StopCPUProfile()
 }
+
+// TestBusyTwoRunners checks that the session slot belongs to the process: a second Runner is refused while the first one
+// runs, and Busy reports it on both (RFC-0002 §6; ADR-0006).
+func TestBusyTwoRunners(t *testing.T) {
+	a, b := New(), New()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := a.Collect(ctx, Recipe{Window: 10 * time.Second, Kinds: []Kind{report.KindCPU}})
+		done <- err
+	}()
+	waitUntil(t, "the first Runner to start", a.Busy)
+
+	if !b.Busy() {
+		t.Fatal("b.Busy() = false while a session of another Runner runs, want true")
+	}
+	if _, err := b.Collect(context.Background(), Recipe{Kinds: []Kind{report.KindHeap}}); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second Runner err = %v, want ErrBusy", err)
+	}
+	cancel()
+	if err := <-done; !errors.Is(err, context.Canceled) {
+		t.Fatalf("first Runner err = %v, want context.Canceled", err)
+	}
+	if b.Busy() {
+		t.Fatal("Busy() after the first Runner ended, want false")
+	}
+}
