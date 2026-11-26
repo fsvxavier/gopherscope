@@ -13,10 +13,12 @@ import (
 // readBuildInfo is debug.ReadBuildInfo; a variable so that the tests can stub it.
 var readBuildInfo = debug.ReadBuildInfo
 
-// Options are the facts that classify the frames of a profile: the main module path, the extra user package prefixes, and the
-// warm-up time of the process (RFC-0003 §5 R2, R11).
+// Options are the facts that classify the frames of a profile: the main module path, the import path of the main package (the
+// directory of package main, RFC-0003 §5 R5; "" when unknown), the extra user package prefixes, and the warm-up time of the process
+// (RFC-0003 §5 R2, R5, R11).
 type Options struct {
 	MainModule   string
+	MainPackage  string
 	UserPackages []string
 	Warmup       time.Duration
 }
@@ -30,6 +32,18 @@ func MainModuleFromBuildInfo() string {
 		return ""
 	}
 	return bi.Main.Path
+}
+
+// MainPackageFromBuildInfo returns the import path of the main package of the running binary, read from debug.ReadBuildInfo().Path,
+// or "" when the binary carries no build information. It is the Options.MainPackage that gives the directory of the functions of
+// package main (relPath). Shortcut: a binary built by go run has command-line-arguments as its path, which is outside the main
+// module, so package main falls back to the last occurrence of the module directory.
+func MainPackageFromBuildInfo() string {
+	bi, ok := readBuildInfo()
+	if !ok {
+		return ""
+	}
+	return bi.Path
 }
 
 // pkgPath returns the import path of the package of a function name as pprof gives it. The path ends before the receiver or the

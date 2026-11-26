@@ -16,6 +16,8 @@ import (
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -27,13 +29,25 @@ type recording struct {
 	dir     string
 }
 
-// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata, and busyloop in detector/cpu/testdata (PRJ-08 §3).
+// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata, and busyloop in detector/cpu/testdata
+// (PRJ-08 §3). The memory samples record a heap pair: the first portrait is written as <prog>.heap.first.<go>.pprof, the second as
+// <prog>.heap.<go>.pprof (RFC-0005 §9 T1, T2). The capture is the one of detector/mem/samples_test.go.
 var plan = []recording{
 	{
 		// hotpath runs for 2 s, so that its total is well above cpu.min_cpu_total (B1 of the review of PR #13).
 		prog:    "hotpath",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
 		dir:     "analysis/testdata",
+	},
+	{
+		prog:    "leakmap",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/mem/testdata",
+	},
+	{
+		prog:    "leakslice",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/mem/testdata",
 	},
 	{
 		// busyloop runs for 2 s so that its flat time is at least 0.9 of a core over the window (RFC-0004 §5 R6).
@@ -78,16 +92,26 @@ func main() {
 			log.Fatalf("cobaia %s não registrado", r.prog)
 		}
 		for _, k := range r.capture.Kinds {
-			one := testprog.Capture{Kinds: []report.Kind{k}, Window: r.capture.Window}
+			one := testprog.Capture{Kinds: []report.Kind{k}, Window: r.capture.Window, Pair: r.capture.Pair, PairGap: r.capture.PairGap}
 			in := testprog.Collect(tb, p, false, one)
-			if len(in) != 1 {
-				log.Fatalf("%s %s: %d perfis; quer 1", r.prog, k, len(in))
+			want := 1
+			if one.Pair {
+				want = 2
 			}
-			path := filepath.Join(r.dir, r.prog+"."+string(k)+"."+ver+".pprof")
-			if err := os.WriteFile(path, in[0].Data, 0o644); err != nil {
-				log.Fatal(err)
+			if len(in) != want {
+				log.Fatalf("%s %s: %d perfis; quer %d", r.prog, k, len(in), want)
 			}
-			log.Printf("gravado %s", path)
+			for i, x := range in {
+				name := r.prog + "." + string(k) + "." + ver + ".pprof"
+				if one.Pair && i == 0 {
+					name = r.prog + "." + string(k) + ".first." + ver + ".pprof"
+				}
+				path := filepath.Join(r.dir, name)
+				if err := os.WriteFile(path, x.Data, 0o644); err != nil {
+					log.Fatal(err)
+				}
+				log.Printf("gravado %s", path)
+			}
 		}
 	}
 }

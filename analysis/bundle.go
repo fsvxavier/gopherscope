@@ -53,6 +53,7 @@ type Bundle struct {
 	warmup   bool
 	views    map[report.Kind]*ProfileView
 	deltas   map[report.Kind]*ProfileView
+	spans    map[report.Kind]time.Duration
 	skipped  map[report.Kind]string
 	warnings []string
 }
@@ -71,6 +72,7 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		warmup:  meta.Uptime < opts.Warmup,
 		views:   make(map[report.Kind]*ProfileView),
 		deltas:  make(map[report.Kind]*ProfileView),
+		spans:   make(map[report.Kind]time.Duration),
 		skipped: make(map[report.Kind]string),
 	}
 	portraits := make(map[report.Kind][]portrait)
@@ -106,6 +108,7 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 				continue
 			}
 			b.deltas[k] = dv
+			b.spans[k] = ps[1].takenAt.Sub(ps[0].takenAt)
 		}
 	}
 	return b, nil
@@ -143,6 +146,14 @@ func (b *Bundle) View(kind report.Kind) (*ProfileView, bool) {
 func (b *Bundle) Delta(kind report.Kind) (*ProfileView, bool) {
 	v, ok := b.deltas[kind]
 	return v, ok
+}
+
+// DeltaSpan returns the time between the two portraits that Delta subtracts for kind (the difference of their TakenAt), and
+// false when Delta returns false for kind. The rate of a delta is its value over this span, not over the window of a CPU profile
+// (RFC-0005 §5 R1; RFC-0003 §10.1, 2026-11-26).
+func (b *Bundle) DeltaSpan(kind report.Kind) (time.Duration, bool) {
+	d, ok := b.spans[kind]
+	return d, ok
 }
 
 // Meta returns the facts about the process that were given to Load.

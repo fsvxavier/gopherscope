@@ -6,6 +6,7 @@ package report
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -69,6 +70,84 @@ func TestSubtypeGolden(t *testing.T) {
 			}
 			text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
 			path := filepath.Join(dir, "cpu.hot_path.data_structure."+lang+"."+string(conf)+".golden")
+			if *update {
+				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				continue
+			}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Errorf("read golden %s: %v", path, err)
+				continue
+			}
+			if string(want) != text {
+				t.Errorf("%s differs from the golden file:\ngot:\n%s\nwant:\n%s", path, text, want)
+			}
+		}
+	}
+}
+
+// retainersFinding is a mem.leak finding of the retainers subtype: one portrait, with the largest retainers as its evidence
+// (RFC-0005 §6, PRJ-04 §6 rule 2).
+func retainersFinding(conf Confidence) Finding {
+	return Finding{
+		Code:        "mem.leak",
+		Subtype:     "retainers",
+		Severity:    SeverityInfo,
+		Confidence:  conf,
+		Attribution: AttributionUser,
+		Evidence: []Evidence{
+			{Metric: "inuse_retained", Value: 50 << 20, Unit: "bytes"},
+			{Metric: "inuse_retained", Value: 20 << 20, Unit: "bytes"},
+		},
+	}
+}
+
+// growthWords are the words that would say that memory grows from one portrait to the next, in either language.
+var growthWords = []string{"cresc", "grow", "a mais", "more between"}
+
+// TestRetainersTitles checks the title of the retainers subtype in both languages, and that the text of a single portrait
+// never says that memory grows (PRJ-04 §6 rule 2).
+func TestRetainersTitles(t *testing.T) {
+	cases := map[string]string{
+		"pt-BR": "Maior retentor de memória em uso: 50 MiB",
+		"en-US": "Largest memory retainer in use: 50 MiB",
+	}
+	for lang, want := range cases {
+		tx, err := RenderText(retainersFinding(ConfidenceLow), lang)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		if tx.Title != want || tx.Runbook != "mem-leak" {
+			t.Fatalf("%s: título %q, guia %q; quer %q, mem-leak", lang, tx.Title, tx.Runbook, want)
+		}
+		all := tx.Title + " " + tx.Why + " " + tx.Fix
+		for _, w := range growthWords {
+			if strings.Contains(all, w) {
+				t.Errorf("%s: o texto de um retrato contém %q: %q", lang, w, all)
+			}
+		}
+	}
+}
+
+// TestRetainersGolden compares the full text of the retainers subtype with testdata/text/subtypes in both languages and the
+// three confidences. Run with -update to rewrite the files, and review them by hand before committing.
+func TestRetainersGolden(t *testing.T) {
+	dir := filepath.Join("testdata", "text", "subtypes")
+	if *update {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, lang := range langs {
+		for _, conf := range []Confidence{ConfidenceHigh, ConfidenceMedium, ConfidenceLow} {
+			tx, err := RenderText(retainersFinding(conf), lang)
+			if err != nil {
+				t.Fatalf("%s %s: %v", lang, conf, err)
+			}
+			text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
+			path := filepath.Join(dir, "mem.leak.retainers."+lang+"."+string(conf)+".golden")
 			if *update {
 				if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
 					t.Fatal(err)
