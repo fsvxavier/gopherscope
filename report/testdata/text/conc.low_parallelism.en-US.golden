@@ -1,0 +1,4 @@
+Processors are 80% idle under load
+There are signs that this point in the code leaves 80% of the processors idle while goroutines wait on it; check the code before changing it. The service does not use the cores it has; latency rises while the machine sits idle.
+Split the work into independent parts with errgroup and a concurrency limit, and move what needs no order off the serial path.
+conc-low-parallelism

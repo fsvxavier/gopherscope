@@ -1,0 +1,4 @@
+Reading whole inputs into memory adds up to 500 MiB
+Probably this point in the code loads 500 MiB into memory at once (io.ReadAll or os.ReadFile). It may be a small, bounded file for which reading it whole is acceptable. Memory grows with the size of the file or body; one large input can bring the process down.
+Process it as a stream with io.Copy, json.Decoder or bufio.Scanner; if you need the whole content, limit its size before reading.
+mem-read-all

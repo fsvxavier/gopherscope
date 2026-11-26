@@ -1,0 +1,4 @@
+Espera por mutex soma 2,5 s na janela
+Provavelmente este ponto do código acumula espera por lock (mutex) de 8,3% da janela, somando 2,5 s. Pode ser um lock de pouca duração em pico de tráfego, que a carga normal não sente, e esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha. As goroutines fazem fila, e a vazão não cresce com mais núcleos.
+Encurte a seção crítica, divida o lock por chave e use sync/atomic para contador ou flag.
+conc-mutex-contention
