@@ -1,0 +1,4 @@
+String and []byte conversion adds up to 150 MiB
+This point in the code allocates 150 MiB in total and keeps little, in memory allocated over the measurement window (alloc_space), and the allocation comes from converting between string and []byte (runtime.slicebytetostring or runtime.stringtoslicebyte): each conversion copies the bytes into a new object. That memory goes through the garbage collector (GC), costing CPU and tail latency.
+Work with one type: keep the data as []byte or as string from start to end, and convert once outside the loop, not on each iteration.
+mem-alloc-churn

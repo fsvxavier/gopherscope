@@ -15,12 +15,17 @@ import (
 
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/bytesconv"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/churn"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/concat"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/escape"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/gcpressure"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -31,6 +36,14 @@ type recording struct {
 	prog    string
 	capture testprog.Capture
 	dir     string
+}
+
+// allocCapture is the capture of the allocation samples: a CPU profile and a heap pair of 1,5 s, the same as detector/mem/samples_test.go.
+var allocCapture = testprog.Capture{
+	Kinds:   []report.Kind{report.KindCPU, report.KindHeap},
+	Window:  1500 * time.Millisecond,
+	Pair:    true,
+	PairGap: 500 * time.Millisecond,
 }
 
 // plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata; busyloop and the category samples
@@ -52,6 +65,33 @@ var plan = []recording{
 	{
 		prog:    "leakslice",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/mem/testdata",
+	},
+	// The allocation samples record a CPU profile with the heap pair, in one run: the CPU profile gives the kind of each allocation
+	// (RFC-0005 §10.1, 2026-11-26), and the heap pair gives the window (RFC-0005 §5 R2).
+	{
+		prog:    "churn",
+		capture: allocCapture,
+		dir:     "detector/mem/testdata",
+	},
+	{
+		prog:    "bytesconv",
+		capture: allocCapture,
+		dir:     "detector/mem/testdata",
+	},
+	{
+		prog:    "readall",
+		capture: allocCapture,
+		dir:     "detector/mem/testdata",
+	},
+	{
+		prog:    "concat",
+		capture: allocCapture,
+		dir:     "detector/mem/testdata",
+	},
+	{
+		prog:    "escape",
+		capture: allocCapture,
 		dir:     "detector/mem/testdata",
 	},
 	{
@@ -110,7 +150,8 @@ func goVersion() string {
 	return parts[0] + "." + parts[1]
 }
 
-// main records every profile of plan, one kind per run, and prints the path of each file it writes.
+// main records every profile of plan, one run per sample, and prints the path of each file it writes. A heap pair is written as
+// <prog>.heap.first.<go>.pprof and <prog>.heap.<go>.pprof; the other kinds as <prog>.<kind>.<go>.pprof.
 func main() {
 	tb := recorderTB{}
 	ver := goVersion()
@@ -119,27 +160,36 @@ func main() {
 		if !ok {
 			log.Fatalf("cobaia %s não registrado", r.prog)
 		}
+		in := testprog.Collect(tb, p, false, r.capture)
+		heapKinds, want := 0, 0
 		for _, k := range r.capture.Kinds {
-			one := testprog.Capture{Kinds: []report.Kind{k}, Window: r.capture.Window, Pair: r.capture.Pair, PairGap: r.capture.PairGap}
-			in := testprog.Collect(tb, p, false, one)
-			want := 1
-			if one.Pair {
-				want = 2
-			}
-			if len(in) != want {
-				log.Fatalf("%s %s: %d perfis; quer %d", r.prog, k, len(in), want)
-			}
-			for i, x := range in {
-				name := r.prog + "." + string(k) + "." + ver + ".pprof"
-				if one.Pair && i == 0 {
-					name = r.prog + "." + string(k) + ".first." + ver + ".pprof"
+			if k == report.KindHeap {
+				heapKinds++
+				want += 1
+				if r.capture.Pair {
+					want++
 				}
-				path := filepath.Join(r.dir, name)
-				if err := os.WriteFile(path, x.Data, 0o644); err != nil {
-					log.Fatal(err)
-				}
-				log.Printf("gravado %s", path)
+			} else {
+				want++
 			}
+		}
+		if len(in) != want {
+			log.Fatalf("%s: %d perfis; quer %d", r.prog, len(in), want)
+		}
+		heapSeen := 0
+		for _, x := range in {
+			name := r.prog + "." + string(x.Kind) + "." + ver + ".pprof"
+			if x.Kind == report.KindHeap {
+				if r.capture.Pair && heapSeen < heapKinds {
+					name = r.prog + "." + string(x.Kind) + ".first." + ver + ".pprof"
+				}
+				heapSeen++
+			}
+			path := filepath.Join(r.dir, name)
+			if err := os.WriteFile(path, x.Data, 0o644); err != nil {
+				log.Fatal(err)
+			}
+			log.Printf("gravado %s", path)
 		}
 	}
 }

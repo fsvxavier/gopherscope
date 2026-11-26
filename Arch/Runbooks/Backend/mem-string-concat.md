@@ -4,7 +4,7 @@
 
 ## 1. Quando usar
 
-`runtime.concatstrings` aparece com muitas alocações a partir de uma linha sua.
+Muitas alocações de string a partir de uma linha sua, e o perfil de CPU da mesma coleta mostra a concatenação (`runtime.concatstring2` a `concatstring5` ou `concatstrings`) nessa linha. Sem o perfil de CPU o detector não avalia.
 
 ## 2. Impacto
 

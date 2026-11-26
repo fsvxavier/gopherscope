@@ -21,10 +21,12 @@ type frame struct {
 	line int64
 }
 
-// sample is one synthetic heap sample: its stack, leaf first, and its inuse_space in bytes.
+// sample is one synthetic heap sample: its stack, leaf first, and its inuse_space in bytes. When values is set, it gives the
+// four heap values in the order of heapTypes instead, so that the allocation rules can read alloc_objects and alloc_space too.
 type sample struct {
-	stack []frame
-	inuse int64
+	stack  []frame
+	inuse  int64
+	values []int64
 }
 
 // userFrame returns the user frame of the Put method of the cache package at line.
@@ -114,6 +116,9 @@ func profileOf(types [][2]string, samples []sample) []byte {
 			if i == len(types)-1 {
 				v = s.inuse
 			}
+			if s.values != nil {
+				v = s.values[i]
+			}
 			m.int(2, v)
 		}
 		p.msg(2, m)
@@ -157,6 +162,32 @@ func bundleUptime(t interface{ Fatalf(string, ...any) }, first, second []sample,
 	}
 	in = append(in, analysis.Input{Kind: report.KindHeap, Name: "second", Data: heapProfile(second), TakenAt: synthTime.Add(span)})
 	b, err := analysis.Load(in, analysis.Meta{Uptime: uptime}, analysis.Options{MainModule: testMainModule})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return b
+}
+
+// cpuTypes are the sample types of a Go CPU profile, in the order the runtime writes them.
+var cpuTypes = [][2]string{{"samples", "count"}, {"cpu", "nanoseconds"}}
+
+// cpuProfile encodes samples as an uncompressed CPU profile: the value of each sample is its count of samples, and cpu is zero.
+func cpuProfile(samples []sample) []byte { return profileOf(cpuTypes, samples) }
+
+// cpuAt returns a CPU profile sample of n samples whose stack is callee above the site frame: the callee is the helper that the
+// allocation of the site called (RFC-0005 §10.1, 2026-11-26).
+func cpuAt(callee, site frame, n int64) sample {
+	return sample{stack: []frame{callee, site}, values: []int64{n, 0}}
+}
+
+// bundleKinds loads a single heap portrait of heap and, when cpu is not nil, a CPU profile of one second with the samples cpu. It is the
+// bundle the allocation rules read: the heap gives the volume and the site, the CPU profile the kind of allocation.
+func bundleKinds(t interface{ Fatalf(string, ...any) }, heap []sample, cpu []sample) *analysis.Bundle {
+	in := []analysis.Input{{Kind: report.KindHeap, Name: "heap", Data: heapProfile(heap), TakenAt: synthTime}}
+	if cpu != nil {
+		in = append(in, analysis.Input{Kind: report.KindCPU, Name: "cpu", Data: cpuProfile(cpu), TakenAt: synthTime, Duration: time.Second})
+	}
+	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: testMainModule})
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

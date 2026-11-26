@@ -1,0 +1,4 @@
+Generic allocations add up to 150 MiB with little kept
+This point in the code allocates 150 MiB in total and keeps little, in memory allocated over the measurement window (alloc_space), and the stack has no slice growth or string and []byte conversion: the allocation is generic. That memory goes through the garbage collector (GC), costing CPU and tail latency.
+Reuse the object with sync.Pool when it is short-lived and allocated often; first confirm with the allocation profile that the site is on the hot path.
+mem-alloc-churn
