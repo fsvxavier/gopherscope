@@ -113,28 +113,53 @@ func TestSnapshotLeakPresent(t *testing.T) {
 	assertGzipProto(t, r.Data)
 }
 
-// sink keeps the 32 MiB object of TestHeapForceGC reachable until the test drops it.
+// sink keeps the 32 MiB object of TestHeapGC reachable until the test drops it.
 var sink []byte
 
-// TestHeapForceGC checks that a forced collection makes the heap snapshot reflect the present state (RFC-0002 §5 R2, PRJ-12 §2 V2).
-// The object is first published by a collection, then dropped: the profile is stale until the next collection. The in-use bytes
-// are read from the legacy text header, which is computed from the last completed collection.
-func TestHeapForceGC(t *testing.T) {
-	// Automatic GC off: only the explicit collections below change what the profile reports.
-	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+// TestHeapGC checks what the heap snapshot reports with and without a forced collection (RFC-0002 §5 R2, PRJ-12 §2 V2).
+// The profile reflects the last completed collection (runtime/mprof.go, mProf_PostSweep; go doc runtime/pprof.Profile), so:
+//   - published then dropped, with forceGC the object is gone and without it the profile is stale (still in use);
+//   - allocated and still live, without forceGC the recent allocation is absent, and with forceGC the collection publishes it.
+//
+// The in-use bytes are read from the legacy text header (debug=1), because github.com/google/pprof/profile may only be imported
+// by analysis (ADR-0003). Automatic GC is off, so only the explicit collections change what the profile reports.
+func TestHeapGC(t *testing.T) {
 	const size = 32 << 20
-	sink = make([]byte, size)
-	for i := range sink {
-		sink[i] = 1
+	cases := []struct {
+		name      string
+		forceGC   bool
+		published bool // a collection ran while the object was live, before the snapshot
+		drop      bool // the object is unreachable at the snapshot
+		wantInUse bool // in-use bytes at the snapshot include the object
+	}{
+		{"forceGC solta o objeto publicado", true, true, true, false},
+		{"sem GC o perfil fica obsoleto", false, true, true, true},
+		{"sem GC a alocação recente não aparece", false, false, false, false},
+		{"forceGC publica a alocação recente", true, false, false, true},
 	}
-	runtime.GC() // publishes the object as in use
-	sink = nil
-	r := snapshot(report.KindHeap, true)
-	if r.Skipped != "" {
-		t.Fatalf("Skipped = %q", r.Skipped)
-	}
-	if got := inuseBytesFromText(t); got >= size {
-		t.Errorf("inuse_space = %d bytes após o retrato com GC; quer menos de %d (perfil obsoleto)", got, size)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			defer debug.SetGCPercent(debug.SetGCPercent(-1))
+			sink = nil
+			runtime.GC() // clean baseline: nothing of the previous case is left in use
+			sink = make([]byte, size)
+			for i := range sink {
+				sink[i] = 1
+			}
+			if c.published {
+				runtime.GC() // publishes the object as in use
+			}
+			if c.drop {
+				sink = nil
+			}
+			r := snapshot(report.KindHeap, c.forceGC)
+			if r.Skipped != "" {
+				t.Fatalf("Skipped = %q", r.Skipped)
+			}
+			if got := inuseBytesFromText(t) >= size; got != c.wantInUse {
+				t.Errorf("inuse_space inclui o objeto de 32 MiB = %v; quer %v", got, c.wantInUse)
+			}
+		})
 	}
 }
 
