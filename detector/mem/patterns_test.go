@@ -56,26 +56,52 @@ func wantOneAt(t *testing.T, fs []report.Finding, code string, line int) report.
 	return fs[0]
 }
 
-// TestConcatFires is R5 (T6): alloc_objects of a site that calls runtime.concatstrings must pass 100 000. The limit is strict.
+// concatCPU is the CPU evidence of a concatenation at line 7 of Build: n samples in runtime.concatstring2.
+func concatCPU(n int64) []sample {
+	return []sample{cpuAt(rtFrame("runtime.concatstring2"), xFrame(7), n)}
+}
+
+// TestConcatFires is R5 (T6): alloc_objects of a site must pass 100 000 (strict), and the CPU profile must put at least
+// mem.kind_min_cpu_samples samples of the site in a concatenation helper.
 func TestConcatFires(t *testing.T) {
 	cases := []struct {
+		name    string
 		objects int64
+		cpu     int64
 		fires   bool
-	}{{150000, true}, {100001, true}, {100000, false}, {99999, false}}
+	}{
+		{"acima do limite", 150000, 20, true},
+		{"um acima", 100001, 20, true},
+		{"no limite", 100000, 20, false},
+		{"abaixo do limite", 99999, 20, false},
+		{"amostras de CPU abaixo do limite", 150000, 3, false},
+	}
 	for _, c := range cases {
-		b := bundleOf(t, nil, []sample{allocSample([]frame{rtFrame("runtime.concatstrings"), xFrame(7)}, c.objects, 4*mib, 0)}, 0)
-		fs := runOne(t, concat, b)
-		if !c.fires {
-			if len(fs) != 0 {
-				t.Errorf("objects %d: achados %+v, quer nenhum", c.objects, fs)
+		t.Run(c.name, func(t *testing.T) {
+			heap := []sample{allocSample([]frame{xFrame(7)}, c.objects, 4*mib, 0)}
+			fs := runOne(t, concat, bundleKinds(t, heap, concatCPU(c.cpu)))
+			if !c.fires {
+				if len(fs) != 0 {
+					t.Fatalf("achados %+v, quer nenhum", fs)
+				}
+				return
 			}
-			continue
-		}
-		f := wantOneAt(t, fs, "mem.string_concat", 7)
-		if f.Confidence != report.ConfidenceHigh {
-			t.Errorf("confiança %s, quer high (PRJ-04 §3.2)", f.Confidence)
-		}
-		wantEvidence(t, f, "alloc_objects", float64(c.objects))
+			f := wantOneAt(t, fs, "mem.string_concat", 7)
+			if f.Confidence != report.ConfidenceHigh {
+				t.Errorf("confiança %s, quer high (PRJ-04 §3.2)", f.Confidence)
+			}
+			wantEvidence(t, f, "alloc_objects", float64(c.objects))
+		})
+	}
+}
+
+// TestConcatNotEvaluable: without the CPU profile the kind of allocation is unknown, so R5 is not evaluable and gives no finding
+// (RFC-0005 §10.1, 2026-11-26).
+func TestConcatNotEvaluable(t *testing.T) {
+	heap := []sample{allocSample([]frame{xFrame(7)}, 150000, 4*mib, 0)}
+	_, err := concat.Detect(context.Background(), bundleKinds(t, heap, nil), detector.DefaultThresholds())
+	if !errors.Is(err, detector.ErrNotEvaluable) {
+		t.Fatalf("erro %v, quer ErrNotEvaluable sem perfil de CPU", err)
 	}
 }
 
@@ -130,8 +156,8 @@ func TestEscapeFires(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			s := allocSample([]frame{rtFrame("runtime.newobject"), xFrame(12)}, c.objects, c.objects*c.avg, 0)
-			fs := runOne(t, escape, bundleOf(t, nil, []sample{s}, 0))
+			s := allocSample([]frame{xFrame(12)}, c.objects, c.objects*c.avg, 0)
+			fs := runOne(t, escape, bundleKinds(t, []sample{s}, objectCPU(20)))
 			if !c.fires {
 				if len(fs) != 0 {
 					t.Fatalf("achados %+v, quer nenhum", fs)
@@ -146,11 +172,27 @@ func TestEscapeFires(t *testing.T) {
 	}
 }
 
+// objectCPU is the CPU evidence of an object allocation at line 12 of Build: n samples in runtime.newobject, the helper of Go 1.26
+// (Go 1.27 names mallocgcSmallNoScanSC2 for the same call, which isMallocgc also reads).
+func objectCPU(n int64) []sample {
+	return []sample{cpuAt(rtFrame("runtime.newobject"), xFrame(12), n)}
+}
+
+// TestEscapeNoSubtype: a site whose CPU samples go through a slice growth or a conversion, not directly to the object helper, is not an
+// object site (R4 reads the direct callee).
+func TestEscapeNoSubtype(t *testing.T) {
+	s := allocSample([]frame{xFrame(12)}, 2e6, 2e6*48, 0)
+	cpu := []sample{cpuAt(rtFrame("runtime.makeslice"), xFrame(12), 20)}
+	if fs := runOne(t, escape, bundleKinds(t, []sample{s}, cpu)); len(fs) != 0 {
+		t.Fatalf("achados %+v com makeslice como quadro filho, quer nenhum", fs)
+	}
+}
+
 // TestEscapeLowAndCommand is the second half of T7: the finding is low, and its evidence names the build command of the package
 // of the site, which the person runs to check the escape analysis.
 func TestEscapeLowAndCommand(t *testing.T) {
-	s := allocSample([]frame{rtFrame("runtime.newobject"), xFrame(12)}, 2e6, 2e6*48, 0)
-	f := wantOneAt(t, runOne(t, escape, bundleOf(t, nil, []sample{s}, 0)), "mem.heap_escape", 12)
+	s := allocSample([]frame{xFrame(12)}, 2e6, 2e6*48, 0)
+	f := wantOneAt(t, runOne(t, escape, bundleKinds(t, []sample{s}, objectCPU(20))), "mem.heap_escape", 12)
 	if f.Confidence != report.ConfidenceLow {
 		t.Fatalf("confiança %s, quer low", f.Confidence)
 	}
@@ -171,10 +213,10 @@ func TestEscapeLowAndCommand(t *testing.T) {
 // over one bundle gives the same result, because the claims are not kept between runs.
 func TestNoDoubleCount(t *testing.T) {
 	samples := []sample{
-		allocSample([]frame{rtFrame("runtime.concatstrings"), xFrame(7)}, 150000, 2<<30, 0),
+		allocSample([]frame{xFrame(7)}, 150000, 2<<30, 0),
 		allocSample([]frame{rtFrame("runtime.mallocgc"), hFrame(30)}, 10, 1*mib, 1*mib),
 	}
-	b := bundleOf(t, nil, samples, 0)
+	b := bundleKinds(t, samples, concatCPU(20))
 	rules := []detector.Detector{concat, readall, escape, churn}
 	for range 2 {
 		fs, _, err := detector.Run(context.Background(), rules, b, detector.DefaultThresholds())
@@ -225,10 +267,11 @@ func TestOrder(t *testing.T) {
 // TestZeroDivisors: a site without objects has no average for R3 and R4, and a site without bytes has no ratio for R2. None of them
 // panics or gives a finding.
 func TestZeroDivisors(t *testing.T) {
-	noObjects := allocSample([]frame{rtFrame("runtime.newobject"), xFrame(5)}, 0, 900*mib, 0)
+	noObjects := allocSample([]frame{xFrame(5)}, 0, 900*mib, 0)
 	readNoObjects := allocSample([]frame{rtFrame("io.ReadAll"), hFrame(6)}, 0, 64*mib, 0)
 	noBytes := allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(9)}, 5, 0, 0)
-	b := bundleOf(t, nil, []sample{noObjects, readNoObjects, noBytes}, 0)
+	cpu := append(objectCPU(20), cpuAt(rtFrame("runtime.mallocgc"), xFrame(9), 20))
+	b := bundleKinds(t, []sample{noObjects, readNoObjects, noBytes}, cpu)
 	if fs := runOne(t, readall, b); len(fs) != 0 {
 		t.Errorf("read_all com objetos zero: %+v", fs)
 	}
@@ -236,7 +279,7 @@ func TestZeroDivisors(t *testing.T) {
 		t.Errorf("heap_escape com objetos zero: %+v", fs)
 	}
 	// R2 divides by alloc_space only: the site with zero bytes gives no ratio, while the site that keeps everything is not a churn.
-	withTotal := bundleOf(t, nil, []sample{noBytes, allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(77)}, 1000, gib, gib)}, 0)
+	withTotal := bundleKinds(t, []sample{noBytes, allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(77)}, 1000, gib, gib)}, nil)
 	if fs := runOne(t, churn, withTotal); len(fs) != 0 {
 		t.Errorf("alloc_churn com bytes zero: %+v", fs)
 	}
@@ -244,8 +287,8 @@ func TestZeroDivisors(t *testing.T) {
 
 // TestEscapeFindingLocation is a small sanity check on the site of a finding: the line of the user frame, not the runtime leaf.
 func TestEscapeFindingLocation(t *testing.T) {
-	s := allocSample([]frame{rtFrame("runtime.newobject"), xFrame(12)}, 2e6, 2e6*48, 0)
-	f := wantOneAt(t, runOne(t, escape, bundleOf(t, nil, []sample{s}, 0)), "mem.heap_escape", 12)
+	s := allocSample([]frame{xFrame(12)}, 2e6, 2e6*48, 0)
+	f := wantOneAt(t, runOne(t, escape, bundleKinds(t, []sample{s}, objectCPU(20))), "mem.heap_escape", 12)
 	if !strings.HasSuffix(f.Location.Function, ".Build") || f.Attribution != report.AttributionUser {
 		t.Fatalf("local %+v, atribuição %s: quer x.Build com atribuição user", f.Location, f.Attribution)
 	}

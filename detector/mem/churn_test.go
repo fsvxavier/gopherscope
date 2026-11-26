@@ -1,6 +1,6 @@
 // File churn_test.go holds the synthetic cases of mem.alloc_churn (RFC-0005 §5 R2, §9 T3, T4; PRJ-08 §3 first layer): the share and the
-// retained ratio with their exact limits, the subtypes read from the runtime frames, the delta of a pair, and the cases that are not
-// evaluable.
+// retained ratio with their exact limits, the subtypes from the CPU profile, the confidence without it, the minimum volume, the delta of
+// a pair, and the cases that are not evaluable.
 
 package mem
 
@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -23,10 +24,15 @@ func churnCase(stack []frame, alloc, inuse int64) []sample {
 	}
 }
 
-// TestChurnFires is R2 with the numbers of the rule: 150 MiB allocated of 1 GiB, of which 3 MiB are kept. Its evidence gives the
-// share, the retained ratio and the total, and a single portrait says so in its note, because it counts from the start of the process.
+// poolCPU is the CPU evidence of a site with a generic allocation: its callee is runtime.mallocgc, which is not a subtype.
+func poolCPU(n int64) []sample {
+	return []sample{cpuAt(rtFrame("runtime.mallocgc"), xFrame(42), n)}
+}
+
+// TestChurnFires is R2 with the numbers of the rule: 150 MiB allocated of 1 GiB, of which 3 MiB are kept. With the CPU profile the
+// confidence is high (PRJ-04 §3.2); a single portrait says in its note that the window counts from the start of the process.
 func TestChurnFires(t *testing.T) {
-	b := bundleOf(t, nil, churnCase([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 150*mib, 3*mib), 0)
+	b := bundleKinds(t, churnCase([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 150*mib, 3*mib), poolCPU(20))
 	f := wantOneAt(t, runOne(t, churn, b), "mem.alloc_churn", 42)
 	if f.Confidence != report.ConfidenceHigh {
 		t.Errorf("confiança %s, quer high (PRJ-04 §3.2)", f.Confidence)
@@ -38,6 +44,15 @@ func TestChurnFires(t *testing.T) {
 	}
 	if f.Evidence[0].WindowNS != 0 {
 		t.Errorf("janela = %d com um retrato, quer 0", f.Evidence[0].WindowNS)
+	}
+}
+
+// TestChurnConfidenceWithoutCPU: without the CPU profile the subtype is pool and the confidence drops one level (RFC-0005 §10.1).
+func TestChurnConfidenceWithoutCPU(t *testing.T) {
+	b := bundleKinds(t, churnCase([]frame{rtFrame("runtime.growslice"), xFrame(42)}, 150*mib, 3*mib), nil)
+	f := wantOneAt(t, runOne(t, churn, b), "mem.alloc_churn", 42)
+	if f.Confidence != report.ConfidenceMedium || f.Subtype != "pool" {
+		t.Errorf("sem CPU: confiança %s subtipo %q, quer medium e pool", f.Confidence, f.Subtype)
 	}
 }
 
@@ -53,7 +68,7 @@ func TestChurnNotFires(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := bundleOf(t, nil, churnCase([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, c.alloc, c.inuse), 0)
+			b := bundleKinds(t, churnCase([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, c.alloc, c.inuse), poolCPU(20))
 			if fs := runOne(t, churn, b); len(fs) != 0 {
 				t.Fatalf("achados %+v, quer nenhum", fs)
 			}
@@ -61,40 +76,55 @@ func TestChurnNotFires(t *testing.T) {
 	}
 }
 
-// TestChurnExact: the limits are strict. A site at exactly 10% of the allocation, or at exactly 5% retained, is not a churn.
-// The total is 1 000 bytes, so both ratios are exact in binary.
+// TestChurnExact: the limits are strict. A site at exactly 10% of the allocation, or at exactly 5% retained, is not a churn. The total
+// is 1000 MiB, so both ratios are exact in binary.
 func TestChurnExact(t *testing.T) {
 	samples := []sample{
-		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 1, 100, 0),
-		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(43)}, 1, 200, 10),
-		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(77)}, 1, 700, 700),
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 1, 100*mib, 0),
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(43)}, 1, 200*mib, 10*mib),
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(77)}, 1, 700*mib, 700*mib),
 	}
-	if fs := runOne(t, churn, bundleOf(t, nil, samples, 0)); len(fs) != 0 {
+	if fs := runOne(t, churn, bundleKinds(t, samples, nil)); len(fs) != 0 {
 		t.Fatalf("achados %+v, quer nenhum no limite exato", fs)
 	}
 }
 
-// TestChurnSubtype is the subtype of R2, read from the runtime frame in the stack of the site: growslice, a conversion between string
-// and []byte, or the generic pool.
+// TestChurnSubtype is the subtype of R2 from the CPU profile: the helper that the site called, with enough samples, gives its subtype.
+// Without enough samples, or without any helper, the subtype is pool.
 func TestChurnSubtype(t *testing.T) {
+	stack := []frame{rtFrame("runtime.mallocgc"), xFrame(42)}
 	cases := []struct {
-		name  string
-		stack []frame
-		want  string
+		name string
+		cpu  []sample
+		want string
 	}{
-		{"growslice", []frame{rtFrame("runtime.growslice"), rtFrame("runtime.mallocgc"), xFrame(42)}, "growslice"},
-		{"slicebytetostring", []frame{rtFrame("runtime.mallocgc"), rtFrame("runtime.slicebytetostring"), xFrame(42)}, "bytes_string_conv"},
-		{"stringtoslicebyte", []frame{rtFrame("runtime.stringtoslicebyte"), xFrame(42)}, "bytes_string_conv"},
-		{"sem função conhecida", []frame{rtFrame("runtime.mallocgc"), rtFrame("runtime.makeslice"), xFrame(42)}, "pool"},
+		{"growslice", []sample{cpuAt(rtFrame("runtime.growslice"), xFrame(42), 20)}, "growslice"},
+		{"slicebytetostring", []sample{cpuAt(rtFrame("runtime.slicebytetostring"), xFrame(42), 20)}, "bytes_string_conv"},
+		{"stringtoslicebyte", []sample{cpuAt(rtFrame("runtime.stringtoslicebyte"), xFrame(42), 20)}, "bytes_string_conv"},
+		{"amostras abaixo do limite", []sample{cpuAt(rtFrame("runtime.growslice"), xFrame(42), 3)}, "pool"},
+		{"helper que não é subtipo", poolCPU(20), "pool"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			b := bundleOf(t, nil, churnCase(c.stack, 150*mib, 3*mib), 0)
+			b := bundleKinds(t, churnCase(stack, 150*mib, 3*mib), c.cpu)
 			f := wantOneAt(t, runOne(t, churn, b), "mem.alloc_churn", 42)
 			if f.Subtype != c.want {
 				t.Fatalf("subtipo = %q, quer %q", f.Subtype, c.want)
 			}
 		})
+	}
+}
+
+// TestChurnMinBytes: a window that allocates less than mem.churn_min_bytes is not evaluable, however large its share. A collector
+// that allocates 1 MB in a program that allocates nothing gives such a share (RFC-0005 §10.1, 2026-11-26).
+func TestChurnMinBytes(t *testing.T) {
+	small := []sample{
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 10, 1*mib, 0),
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(77)}, 10, 1*mib, 1*mib),
+	}
+	_, err := churn.Detect(context.Background(), bundleKinds(t, small, nil), detector.DefaultThresholds())
+	if !errors.Is(err, detector.ErrNotEvaluable) {
+		t.Fatalf("erro %v, quer ErrNotEvaluable por volume abaixo do mínimo", err)
 	}
 }
 
@@ -132,5 +162,53 @@ func TestChurnNotEvaluable(t *testing.T) {
 	empty := bundleOf(t, nil, []sample{allocSample(stack, 0, 0, 0)}, 0)
 	if _, err := churn.Detect(context.Background(), empty, detector.DefaultThresholds()); !errors.Is(err, detector.ErrNotEvaluable) {
 		t.Errorf("sem alocação: erro %v, quer ErrNotEvaluable", err)
+	}
+}
+
+// TestChurnSubtypeSkipsRace: under -race the append of a site is instrumented, so a race helper sits between the site and the growth
+// helper; the subtype is read past it (RFC-0005 §10.1, 2026-11-26).
+func TestChurnSubtypeSkipsRace(t *testing.T) {
+	stack := []frame{rtFrame("runtime.mallocgc"), xFrame(42)}
+	cpu := []sample{{stack: []frame{rtFrame("runtime.growslice"), rtFrame("runtime.racecalladdr"), xFrame(42)}, values: []int64{20, 0}}}
+	b := bundleKinds(t, churnCase(stack, 150*mib, 3*mib), cpu)
+	f := wantOneAt(t, runOne(t, churn, b), "mem.alloc_churn", 42)
+	if f.Subtype != "growslice" {
+		t.Fatalf("subtipo = %q, quer growslice com helper de race no meio", f.Subtype)
+	}
+}
+
+// TestHeapValuesMissing: a heap profile without the allocation values (alloc_objects, alloc_space) cannot be read, and the rules that read
+// them return that error. A profile with alloc_space but without inuse_space fails only in mem.alloc_churn, the rule that reads inuse_space.
+func TestHeapValuesMissing(t *testing.T) {
+	all4 := []detector.Detector{concat, readall, escape, churn}
+	cases := []struct {
+		name    string
+		types   [][2]string
+		vals    int
+		failing []detector.Detector
+	}{
+		{"sem valores de alocação", [][2]string{{"inuse_space", "bytes"}}, 1, all4},
+		{"sem inuse_space", [][2]string{{"alloc_objects", "count"}, {"alloc_space", "bytes"}}, 2, []detector.Detector{churn}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := sample{stack: []frame{xFrame(42)}, values: make([]int64, c.vals)}
+			for i := range s.values {
+				s.values[i] = 1 << 30
+			}
+			in := []analysis.Input{
+				{Kind: report.KindHeap, Name: "heap", Data: profileOf(c.types, []sample{s}), TakenAt: synthTime},
+				{Kind: report.KindCPU, Name: "cpu", Data: cpuProfile(objectCPU(20)), TakenAt: synthTime, Duration: time.Second},
+			}
+			b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: testMainModule})
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			for _, d := range c.failing {
+				if _, err := d.Detect(context.Background(), b, detector.DefaultThresholds()); err == nil {
+					t.Errorf("%s: sem erro com o perfil incompleto", d.Code())
+				}
+			}
+		})
 	}
 }

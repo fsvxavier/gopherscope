@@ -167,3 +167,29 @@ func bundleUptime(t interface{ Fatalf(string, ...any) }, first, second []sample,
 	}
 	return b
 }
+
+// cpuTypes are the sample types of a Go CPU profile, in the order the runtime writes them.
+var cpuTypes = [][2]string{{"samples", "count"}, {"cpu", "nanoseconds"}}
+
+// cpuProfile encodes samples as an uncompressed CPU profile: the value of each sample is its count of samples, and cpu is zero.
+func cpuProfile(samples []sample) []byte { return profileOf(cpuTypes, samples) }
+
+// cpuAt returns a CPU profile sample of n samples whose stack is callee above the site frame: the callee is the helper that the
+// allocation of the site called (RFC-0005 §10.1, 2026-11-26).
+func cpuAt(callee, site frame, n int64) sample {
+	return sample{stack: []frame{callee, site}, values: []int64{n, 0}}
+}
+
+// bundleKinds loads a single heap portrait of heap and, when cpu is not nil, a CPU profile of one second with the samples cpu. It is the
+// bundle the allocation rules read: the heap gives the volume and the site, the CPU profile the kind of allocation.
+func bundleKinds(t interface{ Fatalf(string, ...any) }, heap []sample, cpu []sample) *analysis.Bundle {
+	in := []analysis.Input{{Kind: report.KindHeap, Name: "heap", Data: heapProfile(heap), TakenAt: synthTime}}
+	if cpu != nil {
+		in = append(in, analysis.Input{Kind: report.KindCPU, Name: "cpu", Data: cpuProfile(cpu), TakenAt: synthTime, Duration: time.Second})
+	}
+	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: testMainModule})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return b
+}

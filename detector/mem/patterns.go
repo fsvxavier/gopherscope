@@ -1,6 +1,7 @@
 // File patterns.go holds the three allocation rules that charge their samples before mem.alloc_churn in the order of RFC-0005 §5 R6:
-// mem.string_concat (R5), mem.read_all (R3) and mem.heap_escape (R4), and the chain that runs them over one window. The thresholds
-// follow ADR-0013 and the confidences PRJ-04 §3.2.
+// mem.string_concat (R5), mem.read_all (R3) and mem.heap_escape (R4), and the chain that runs them over one window. The kind of each
+// allocation comes from the CPU profile of the same bundle, because the heap profile of Go 1.26 and 1.27 has no runtime frames
+// (RFC-0005 §10.1, 2026-11-26). The thresholds follow ADR-0013 and the confidences PRJ-04 §3.2.
 
 package mem
 
@@ -23,6 +24,7 @@ const (
 	thReadAllAvgBytes  = "mem.readall_avg_object_bytes"
 	thEscapeMaxBytes   = "mem.escape_max_object_bytes"
 	thEscapeMinObjects = "mem.escape_min_objects"
+	thKindMinSamples   = "mem.kind_min_cpu_samples"
 )
 
 // concatRule, readallRule and escapeRule are the rules of R5, R3 and R4. They are stateless: the thresholds come with each call.
@@ -47,15 +49,24 @@ func init() {
 	detector.DeclareThreshold(thReadAllAvgBytes, 1<<20, "bytes", detector.Domain{Min: 0, Max: math.Inf(1)})
 	detector.DeclareThreshold(thEscapeMaxBytes, 128, "bytes", detector.Domain{Min: 0, Max: math.Inf(1)})
 	detector.DeclareThreshold(thEscapeMinObjects, 1e6, "count", detector.Domain{Min: 0, Max: math.Inf(1)})
+	// 4 CPU samples at 100 Hz are 40 ms of CPU in the site. Measured in a 1,5 s window under -race, the samples of a growslice site
+	// are 5 to 11, and without -race 78 to 90; a site with no allocation gives 0 (RFC-0005 §10.1, 2026-11-26).
+	detector.DeclareThreshold(thKindMinSamples, 4, "count", detector.Domain{Min: 0, Max: math.Inf(1)})
 	// shortcut: the names are exact functions, as in mem.leak (detector.SymbolEntry matches prefixes only by package). A new
 	// function of these in a later Go version is added here (PRJ-12 §2 V9).
-	detector.DeclareSymbols("mem.concat", detector.SymbolEntry{Exact: "runtime.concatstrings"})
 	detector.DeclareSymbols("mem.readall",
 		detector.SymbolEntry{Exact: "io.ReadAll"},
 		detector.SymbolEntry{Exact: "os.ReadFile"},
 		detector.SymbolEntry{Exact: "bytes.(*Buffer).ReadFrom"},
 	)
-	detector.DeclareSymbols("mem.newobject", detector.SymbolEntry{Exact: "runtime.newobject"})
+	detector.DeclareSymbols("mem.kind_concat",
+		detector.SymbolEntry{Exact: "runtime.concatstring2"},
+		detector.SymbolEntry{Exact: "runtime.concatstring3"},
+		detector.SymbolEntry{Exact: "runtime.concatstring4"},
+		detector.SymbolEntry{Exact: "runtime.concatstring5"},
+		detector.SymbolEntry{Exact: "runtime.concatstrings"},
+	)
+	detector.DeclareSymbols("mem.kind_object", detector.SymbolEntry{Exact: "runtime.newobject"})
 	detector.Register(concat)
 	detector.Register(readall)
 	detector.Register(escape)
@@ -70,15 +81,21 @@ func Order() []string {
 // Code returns mem.string_concat, the problem code of PRJ-04 §3 P-MEM-05.
 func (concatRule) Code() string { return "mem.string_concat" }
 
-// Needs lists the heap profile, the one the rule reads (RFC-0005 §3).
+// Needs lists the heap profile and the CPU profile: the heap gives the volume and the site, the CPU profile the kind of allocation
+// (RFC-0005 §10.1, 2026-11-26). Without the CPU profile the rule is not evaluable.
 func (concatRule) Needs() []report.Kind { return []report.Kind{report.KindHeap} }
 
 // Detect applies R5 to b: a site whose samples call runtime.concatstrings and allocate more than mem.concat_min_objects objects in the
-// window is a finding. The rule reads the window of the chain (see window), so mem.alloc_churn does not count these samples again.
+// window is a finding, when the CPU profile puts at least mem.kind_min_cpu_samples samples of the same site in a concatenation helper.
+// Example: 150 000 objects with 90 CPU samples in runtime.concatstring2 fire with the defaults; 99 999 objects do not.
+// Without a CPU profile the rule is not evaluable.
 func (concatRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
 	ch, err := runChain(b, t)
 	if err != nil || ch == nil {
 		return nil, err
+	}
+	if !ch.cpu {
+		return nil, detector.NotEvaluable("cpu profile required to tell allocation kind")
 	}
 	return ch.concat.findings, nil
 }
@@ -103,17 +120,22 @@ func (readallRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thre
 // Code returns mem.heap_escape, the problem code of PRJ-04 §3 P-MEM-04.
 func (escapeRule) Code() string { return "mem.heap_escape" }
 
-// Needs lists the heap profile.
+// Needs lists the heap profile and the CPU profile (see concatRule.Needs).
 func (escapeRule) Needs() []report.Kind { return []report.Kind{report.KindHeap} }
 
-// Detect applies R4 to b: a site whose samples have runtime.newobject as their leaf, with more than mem.escape_min_objects objects of
-// fewer than mem.escape_max_object_bytes bytes each, is a finding with confidence low (the profile shows that the object went to the
-// heap, not that it had to). Its evidence names the build command that checks the escape analysis of the package of the site.
-// Example: 2 000 000 objects of 48 bytes each fire with the defaults; 2 000 000 objects of 512 bytes do not.
+// Detect applies R4 to b: a site whose allocations call the object helper directly (runtime.newobject, or a runtime.mallocgc function),
+// with more than mem.escape_min_objects objects of fewer than mem.escape_max_object_bytes bytes each, is a finding with confidence low
+// (the profile shows that the object went to the heap, not that it had to). The CPU profile must put at least mem.kind_min_cpu_samples
+// samples of the site under that helper. Its evidence names the build command that checks the escape analysis of the package of the site.
+// Example: 2 000 000 objects of 48 bytes, with 77 CPU samples in runtime.mallocgcSmallNoScanSC2, fire with the defaults; the same
+// objects of 512 bytes do not. Without a CPU profile the rule is not evaluable.
 func (escapeRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
 	ch, err := runChain(b, t)
 	if err != nil || ch == nil {
 		return nil, err
+	}
+	if !ch.cpu {
+		return nil, detector.NotEvaluable("cpu profile required to tell allocation kind")
 	}
 	return ch.escape.findings, nil
 }
@@ -150,6 +172,75 @@ func window(b *analysis.Bundle) (*analysis.ProfileView, int64, bool, error) {
 	}
 	v, _ := b.View(report.KindHeap)
 	return v, 0, false, nil
+}
+
+// kinds is the CPU evidence of one site: the CPU samples of the site whose direct callee is an allocation helper of each class.
+type kinds struct{ concat, object, grow, conv int64 }
+
+// siteKinds reads the CPU profile of b and charges each sample to the site of its frame above the callee, that is, the frame of the code
+// that asked for the allocation (RFC-0005 §10.1, 2026-11-26). The callee is the frame directly below the site, past any race-detector
+// helper, so a site with a makeslice between it and the object helper is not an object site. It returns false when the bundle has no CPU profile.
+func siteKinds(b *analysis.Bundle, gv string) (map[siteKey]kinds, bool) {
+	cpu, ok := b.View(report.KindCPU)
+	if !ok {
+		return nil, false
+	}
+	concatM := detector.Symbols("mem.kind_concat").Matcher(gv)
+	objectM := detector.Symbols("mem.kind_object").Matcher(gv)
+	growM := detector.Symbols("mem.leak_slice").Matcher(gv)
+	convM := detector.Symbols("mem.conv").Matcher(gv)
+	n := valueIndex(cpu, "samples")
+	out := map[siteKey]kinds{}
+	for _, s := range cpu.Match(all) {
+		k, ok := siteOf(s)
+		if !ok {
+			continue
+		}
+		j := siteIndex(s) - 1
+		for j >= 0 && isRaceFrame(s.Stack[j].Function) {
+			j--
+		}
+		if j < 0 {
+			continue
+		}
+		callee := s.Stack[j]
+		one := analysis.StackSample{Stack: s.Stack[j : j+1]}
+		c := out[k]
+		switch {
+		case concatM(one):
+			c.concat += s.Values[n]
+		case objectM(one), isMallocgc(callee.Function):
+			c.object += s.Values[n]
+		case growM(one):
+			c.grow += s.Values[n]
+		case convM(one):
+			c.conv += s.Values[n]
+		}
+		out[k] = c
+	}
+	return out, true
+}
+
+// isRaceFrame reports whether fn is a runtime helper of the race detector. Under -race it sits between an allocation and its helper, so
+// the callee is read past it: it is instrumentation, not the kind of the allocation (RFC-0005 §10.1, 2026-11-26).
+func isRaceFrame(fn string) bool {
+	return strings.HasPrefix(fn, "runtime.race")
+}
+
+// isMallocgc reports whether fn is a runtime.mallocgc function. Go 1.27 names the small-object allocation after its size class
+// (runtime.mallocgcSmallNoScanSC2), so the family cannot be listed as exact names (RFC-0005 §10.1, 2026-11-26).
+func isMallocgc(fn string) bool {
+	return strings.HasPrefix(fn, "runtime.mallocgc")
+}
+
+// valueIndex returns the index of the value named name in v, and 0 when v does not have it.
+func valueIndex(v *analysis.ProfileView, name string) int {
+	for i, vt := range v.Values() {
+		if vt.Name == name {
+			return i
+		}
+	}
+	return 0
 }
 
 // allocSite is one site of the window with the sums of alloc_objects and alloc_space over the samples charged to it.
@@ -201,29 +292,37 @@ type pass struct {
 	charged  claimed
 }
 
-// concatPass applies R5 to v. The site must allocate more than mem.concat_min_objects objects (strict, as the limit of RFC-0005 §5 R5).
-func concatPass(v *analysis.ProfileView, gv string, t detector.Thresholds, span int64, before claimed) (pass, error) {
-	match := detector.Symbols("mem.concat").Matcher(gv)
-	sites, err := allocSites(v, match, before)
+// enough reports whether a site has at least min CPU samples of its kind. A site with no sample of the kind never has enough, whatever
+// min is.
+func enough(n int64, min float64) bool {
+	return n > 0 && float64(n) >= min
+}
+
+// concatPass applies R5 to v. The site must allocate more than mem.concat_min_objects objects (strict, as the limit of RFC-0005 §5 R5),
+// and the CPU profile must put enough samples of it in a concatenation helper. The selection is every sample: the heap profile has no
+// runtime frame to select by, so the CPU kind of the site does that work.
+func concatPass(v *analysis.ProfileView, t detector.Thresholds, span int64, before claimed, ks map[siteKey]kinds) (pass, error) {
+	sites, err := allocSites(v, all, before)
 	if err != nil {
 		return pass{}, err
 	}
 	limit := t.Get(thConcatMinObjects)
+	minCPU := t.Get(thKindMinSamples)
 	emitted := map[siteKey]bool{}
 	var out []report.Finding
 	for _, s := range sites {
-		if float64(s.objects) <= limit {
+		if float64(s.objects) <= limit || !enough(ks[s.key()].concat, minCPU) {
 			continue
 		}
 		emitted[s.key()] = true
 		ev := []report.Evidence{{Metric: "alloc_objects", Value: float64(s.objects), Unit: "count", Threshold: limit, WindowNS: span}}
 		out = append(out, heapFinding("mem.string_concat", report.SeverityMedium, report.ConfidenceHigh, s, ev))
 	}
-	return pass{findings: out, charged: chargedBy(match, before, emitted)}, nil
+	return pass{findings: out, charged: chargedBy(all, before, emitted)}, nil
 }
 
 // readallPass applies R3 to v. A site fires when it allocates more than mem.readall_min_bytes (strict) and its average object is larger
-// than mem.readall_avg_object_bytes (strict). A site without objects has no average and is skipped.
+// than mem.readall_avg_object_bytes (strict). A site without objects has no average and is skipped. It does not read the CPU profile.
 func readallPass(v *analysis.ProfileView, gv string, t detector.Thresholds, span int64, before claimed) (pass, error) {
 	match := detector.Symbols("mem.readall").Matcher(gv)
 	sites, err := allocSites(v, match, before)
@@ -253,24 +352,21 @@ func readallPass(v *analysis.ProfileView, gv string, t detector.Thresholds, span
 	return pass{findings: out, charged: chargedBy(match, before, emitted)}, nil
 }
 
-// escapePass applies R4 to v. The sample's leaf must be runtime.newobject (the frame 0 of the stack). A site fires when it has more than
-// mem.escape_min_objects objects (strict) and an average object below mem.escape_max_object_bytes (strict). A site without objects is
-// skipped. Its note names the build command of its package: go build -gcflags='-m' ./<dir of the file>.
-func escapePass(v *analysis.ProfileView, gv string, t detector.Thresholds, span int64, before claimed) (pass, error) {
-	newobject := detector.Symbols("mem.newobject").Matcher(gv)
-	leaf := func(s analysis.StackSample) bool {
-		return len(s.Stack) > 0 && newobject(analysis.StackSample{Stack: s.Stack[:1]})
-	}
-	sites, err := allocSites(v, leaf, before)
+// escapePass applies R4 to v, over every sample as concatPass does. The site must have more than mem.escape_min_objects objects (strict) with an average below
+// mem.escape_max_object_bytes (strict), and the CPU profile must put enough of its samples under an object helper, called directly.
+// A site without objects is skipped. Its note names the build command of its package: go build -gcflags='-m' ./<dir of the file>.
+func escapePass(v *analysis.ProfileView, t detector.Thresholds, span int64, before claimed, ks map[siteKey]kinds) (pass, error) {
+	sites, err := allocSites(v, all, before)
 	if err != nil {
 		return pass{}, err
 	}
 	minObjects := t.Get(thEscapeMinObjects)
 	maxBytes := t.Get(thEscapeMaxBytes)
+	minCPU := t.Get(thKindMinSamples)
 	emitted := map[siteKey]bool{}
 	var out []report.Finding
 	for _, s := range sites {
-		if float64(s.objects) <= minObjects || s.objects <= 0 {
+		if float64(s.objects) <= minObjects || s.objects <= 0 || !enough(ks[s.key()].object, minCPU) {
 			continue
 		}
 		avg := float64(s.bytes) / float64(s.objects)
@@ -285,7 +381,7 @@ func escapePass(v *analysis.ProfileView, gv string, t detector.Thresholds, span 
 		}
 		out = append(out, heapFinding("mem.heap_escape", report.SeverityLow, report.ConfidenceLow, s, ev))
 	}
-	return pass{findings: out, charged: chargedBy(leaf, before, emitted)}, nil
+	return pass{findings: out, charged: chargedBy(all, before, emitted)}, nil
 }
 
 // heapFinding builds the finding of code for site s with the evidence ev. The evidence carries the profile of the rule, heap.
@@ -302,30 +398,35 @@ func heapFinding(code string, sev report.Severity, conf report.Confidence, s all
 }
 
 // chain is the outcome of R5, R3 and R4 run in the order of R6 over one window. Its charged claim is the samples the three charged, which
-// mem.alloc_churn leaves out.
+// mem.alloc_churn leaves out. cpu tells whether the bundle has a CPU profile, and kinds holds its evidence by site.
 type chain struct {
 	concat, readall, escape pass
 	charged                 claimed
+	cpu                     bool
+	kinds                   map[siteKey]kinds
 }
 
 // runChain runs R5, R3 and R4 over the window of b, each one after the claims of the ones before it. It returns nil, with no error, when
 // the session has no heap, and the error of window otherwise. Every rule calls it, so a rule gives the same findings whichever rules run
-// with it, and running a bundle twice gives the same result.
+// with it, and running a bundle twice gives the same result. Without a CPU profile R5 and R4 charge nothing: they are not evaluable, and
+// their Detect says so.
 func runChain(b *analysis.Bundle, t detector.Thresholds) (*chain, error) {
 	v, span, _, err := window(b)
 	if err != nil || v == nil {
 		return nil, err
 	}
 	gv := b.Meta().GoVersion
-	var ch chain
-	if ch.concat, err = concatPass(v, gv, t, span, none); err != nil {
-		return nil, err
-	}
-	if ch.readall, err = readallPass(v, gv, t, span, ch.concat.charged); err != nil {
-		return nil, err
+	ks, hasCPU := siteKinds(b, gv)
+	ch := chain{cpu: hasCPU, kinds: ks}
+	ch.concat, err = concatPass(v, t, span, none, ks)
+	if err == nil {
+		ch.readall, err = readallPass(v, gv, t, span, ch.concat.charged)
 	}
 	before := either(ch.concat.charged, ch.readall.charged)
-	if ch.escape, err = escapePass(v, gv, t, span, before); err != nil {
+	if err == nil {
+		ch.escape, err = escapePass(v, t, span, before, ks)
+	}
+	if err != nil {
 		return nil, err
 	}
 	ch.charged = either(before, ch.escape.charged)
