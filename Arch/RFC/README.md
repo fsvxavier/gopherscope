@@ -25,6 +25,7 @@ por isso a numeração das seções é estável. Modelo em `TEMPLATE.md`.
 | [RFC-0013](RFC-0013-cli-offline.md) | CLI: análise offline e coleta remota | ADR-0001, ADR-0003, ADR-0010, ADR-0017 | F3, F4 |
 | [RFC-0014](RFC-0014-integracao-opentelemetry.md) | Integração com OpenTelemetry | ADR-0016, ADR-0002, ADR-0017 | F3 |
 | [RFC-0015](RFC-0015-texto-humanizado-dos-problemas.md) | Texto humanizado dos problemas: catálogo, formatação de números e regras de redação | ADR-0004, ADR-0005, ADR-0013 | F0, F1, F2, F3 |
+| [RFC-0016](RFC-0016-exemplos-de-uso.md) | Exemplos de uso: forma de `examples/<nome>/`, relatórios gerados e gate no CI | ADR-0020, ADR-0002, ADR-0011 | F1, F2 |
 
 ## 2. Convenções
 
