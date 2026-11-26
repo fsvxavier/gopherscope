@@ -10,8 +10,9 @@ import (
 // relPath returns the file of a frame as the report shows it (RFC-0003 §5 R5). A file in the module cache keeps the path after
 // "/pkg/mod/"; a file of a package under the main module keeps the path from the package directory, which the import path of
 // the frame gives (inModule), so the name of the checkout directory does not matter; a file under GOROOT keeps the path after
-// "/src/". An absolute path that matches none of these keeps only its base name, so that the directory of the build machine does
-// not leave the process (PRJ-07 §3). A relative path is kept as it is.
+// "/src/", but only for a package outside the main module that is not package main (outsideMain), so that a checkout under
+// GOPATH/src does not leak its directory. Any other absolute path that matches none of these keeps only its base name, so that
+// the directory of the build machine does not leave the process (PRJ-07 §3). A relative path is kept as it is.
 // Shortcut: a package main without Options.MainPackage (a binary built by go run gives command-line-arguments), and a package
 // outside the module, do not tell their directory, so the last occurrence of the module directory is taken; a module path such as
 // example.com/app/v2, whose last element is v2, is not recognized and falls to the base name. Upgrade when every build reports
@@ -25,7 +26,7 @@ func relPath(file, pkg string, o Options) string {
 			return rel
 		}
 	}
-	if i := strings.Index(file, "/src/"); i >= 0 {
+	if i := strings.Index(file, "/src/"); i >= 0 && outsideMain(pkg, o) {
 		return file[i+len("/src/"):]
 	}
 	if isAbs(file) {
@@ -62,6 +63,20 @@ func inModule(file, pkg string, o Options) (string, bool) {
 		return "", false
 	}
 	return file[last+len(dir):], true
+}
+
+// outsideMain reports whether the "/src/" rule of relPath may apply to pkg: pkg is not package main and is not below the main
+// module. With no main module, only package main is excluded. A GOPATH/src checkout of the module would otherwise give its own
+// directory, whose "/src/" is not the GOROOT one.
+func outsideMain(pkg string, o Options) bool {
+	if pkg == "main" {
+		return false
+	}
+	if o.MainModule == "" {
+		return true
+	}
+	_, below := moduleDir(strings.TrimSuffix(pkg, "_test"), o.MainModule)
+	return !below
 }
 
 // moduleDir returns the directory of pkg below the module mod: "" for the module itself, and false when pkg is not under mod.

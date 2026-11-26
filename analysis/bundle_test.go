@@ -356,7 +356,7 @@ func TestKindsOrder(t *testing.T) {
 // when the bytes are not a profile; Load only reaches deltaView with portraits it already parsed.
 func TestDeltaViewBadPortrait(t *testing.T) {
 	good, _ := heapPair(t)
-	bad := portrait{data: []byte("no es un perfil")}
+	bad := portrait{data: []byte("not a profile")}
 	if _, err := deltaView(report.KindHeap, bad, portrait{data: good}, Options{}); err == nil {
 		t.Error("retrato anterior inválido: deltaView sem erro")
 	}

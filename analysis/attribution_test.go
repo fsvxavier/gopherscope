@@ -185,6 +185,9 @@ func TestRelPath(t *testing.T) {
 		{"dependência sem diretório conhecido", "/x/wt/vendor/github.com/x/y/z.go", "github.com/x/y", o, "z.go"},
 		{"dependência com caminho de Windows", "E:/build/a.go", "github.com/x/y", o, "a.go"},
 		{"caminho de Windows do módulo", "E:\\build\\app\\pkg\\a.go", "example.com/app/pkg", o, "a.go"},
+		{"main sem MainPackage num checkout em GOPATH/src", "/mnt/e/go/src/github.com/me/wt/cmd/main.go", "main", Options{MainModule: "example.com/app"}, "main.go"},
+		{"pacote do módulo sem correspondência em GOPATH/src", "/home/u/src/proj/other/a.go", "example.com/app/pkg", o, "a.go"},
+		{"GOROOT sem módulo principal", "/usr/local/go/src/net/http/server.go", "net/http", Options{}, "net/http/server.go"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
