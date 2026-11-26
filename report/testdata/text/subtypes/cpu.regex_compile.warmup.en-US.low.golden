@@ -1,0 +1,4 @@
+Regex compilation during warm-up uses 3% of the CPU
+This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 3% shows here; check whether the same compilation repeats in steady state before changing anything.
+If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is.
+cpu-regex-compile

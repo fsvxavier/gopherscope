@@ -165,3 +165,46 @@ func TestRetainersGolden(t *testing.T) {
 		}
 	}
 }
+
+// regexWarmupFinding is a cpu.regex_compile finding of the warmup subtype: a compilation in a profile taken during warm-up, with low
+// confidence (RFC-0004 §5 R3, R11). It has its own entry because compiling at start-up is the expected use (PRJ-04 §6 rule 4).
+func regexWarmupFinding() Finding {
+	return Finding{
+		Code:        "cpu.regex_compile",
+		Subtype:     "warmup",
+		Severity:    SeverityMedium,
+		Confidence:  ConfidenceLow,
+		Location:    Location{Function: "app/h.Handle", Package: "app/h", File: "h.go", Line: 4},
+		Attribution: AttributionUser,
+		Profile:     string(KindCPU),
+		Evidence:    []Evidence{{Metric: "share", Value: 0.03, Unit: "ratio", Threshold: 0.02, WindowNS: 10e9}},
+	}
+}
+
+// TestWarmupGolden compares the text of the warmup subtype of cpu.regex_compile with testdata/text/subtypes in both languages. Run
+// with -update to rewrite the files, and review them by hand before committing.
+func TestWarmupGolden(t *testing.T) {
+	dir := filepath.Join("testdata", "text", "subtypes")
+	for _, lang := range langs {
+		tx, err := RenderText(regexWarmupFinding(), lang)
+		if err != nil {
+			t.Fatalf("%s: %v", lang, err)
+		}
+		text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
+		path := filepath.Join(dir, "cpu.regex_compile.warmup."+lang+".low.golden")
+		if *update {
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		want, err := os.ReadFile(path)
+		if err != nil {
+			t.Errorf("read golden %s: %v", path, err)
+			continue
+		}
+		if string(want) != text {
+			t.Errorf("%s differs from the golden file:\ngot:\n%s\nwant:\n%s", path, text, want)
+		}
+	}
+}

@@ -9,7 +9,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
@@ -74,8 +73,8 @@ func init() {
 	detector.Register(busyLoop{})
 }
 
-// claims are the samples of one view that a category rule has already charged, by their index in the profile order.
-// The category rules of BE-F1-006 fill them; cpu.hot_path and cpu.busy_loop skip them (RFC-0004 §5 R7).
+// claims are the samples of one view that a rule has charged, by their index in the profile order. The category rules and cpu.busy_loop
+// fill them, in the order of Order, and cpu.hot_path skips them (RFC-0004 §5 R7). Each call builds its own claims, so none outlives it.
 type claims struct {
 	taken map[int]bool
 }
@@ -83,44 +82,8 @@ type claims struct {
 // mark records that the sample at index i of the view is charged to a category rule.
 func (c *claims) mark(i int) { c.taken[i] = true }
 
-// has reports whether the sample at index i was charged. A nil claims has none.
-func (c *claims) has(i int) bool { return c != nil && c.taken[i] }
-
-// claimsMu guards claimsOf, which is read and written by the rules of one session, possibly from several goroutines.
-var claimsMu sync.Mutex
-
-// claimsOf holds the claims of each bundle.
-// shortcut: the entries stay until the bundle is garbage, which only happens after this map is cleared; BE-F1-006 moves the
-// record into analysis.Bundle, so that a finished session releases it.
-var claimsOf = map[*analysis.Bundle]*claims{}
-
-// claim returns the claims of b, creating them when there are none. Only the category rules call it, to mark the samples they
-// charge, so a run that claims nothing stores nothing.
-func claim(b *analysis.Bundle) *claims {
-	claimsMu.Lock()
-	defer claimsMu.Unlock()
-	c := claimsOf[b]
-	if c == nil {
-		c = &claims{taken: map[int]bool{}}
-		claimsOf[b] = c
-	}
-	return c
-}
-
-// release drops the claims of b. cpu.busy_loop calls it before it reads the samples, so each Run starts from no claims and a second
-// Run over the same bundle gives the same findings as the first.
-func release(b *analysis.Bundle) {
-	claimsMu.Lock()
-	defer claimsMu.Unlock()
-	delete(claimsOf, b)
-}
-
-// claimed returns the claims of b without creating them, so it is nil when no category rule charged a sample of b.
-func claimed(b *analysis.Bundle) *claims {
-	claimsMu.Lock()
-	defer claimsMu.Unlock()
-	return claimsOf[b]
-}
+// has reports whether the sample at index i was charged.
+func (c *claims) has(i int) bool { return c.taken[i] }
 
 // indexed is a sample with its index in the profile order, which is the index that claims use.
 type indexed struct {
@@ -128,15 +91,14 @@ type indexed struct {
 	s   analysis.StackSample
 }
 
-// sampled returns the samples of the view of b that no category rule has charged, in the order of the profile, each with its
-// index. Match keeps the order, so the position in the call is the index of the sample.
-func sampled(v *analysis.ProfileView, b *analysis.Bundle) []indexed {
-	taken := claimed(b)
+// sampled returns the samples of v that cl does not hold, in the order of the profile, each with its index. Match keeps the order,
+// so the position in the call is the index of the sample.
+func sampled(v *analysis.ProfileView, cl *claims) []indexed {
 	var out []indexed
 	i := -1
 	v.Match(func(s analysis.StackSample) bool {
 		i++
-		if !taken.has(i) {
+		if !cl.has(i) {
 			out = append(out, indexed{idx: i, s: s})
 		}
 		return false
@@ -193,7 +155,7 @@ func (hotPath) Needs() []report.Kind { return []report.Kind{report.KindCPU} }
 //     called from one line gives 0.35, above 0.30. Only the low-level share counts, so a function that spends its time in
 //     encoding/json, which is not low-level, is not reported by this part.
 //
-// The samples charged by a category rule (claims, R7) are left out. Detect returns an error when the profile has no value cpu.
+// The samples charged by the rules before cpu.hot_path in Order (the category rules and cpu.busy_loop, R7) are left out. Detect returns an error when the profile has no value cpu.
 func (hotPath) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
 	v, ok := b.View(report.KindCPU)
 	if !ok {
@@ -207,7 +169,7 @@ func (hotPath) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 		return nil, idleError(total, t)
 	}
 	windowNS := int64(b.Meta().Window)
-	samples := sampled(v, b)
+	samples := sampled(v, chargeBefore("cpu.hot_path", b, t))
 	var out []report.Finding
 
 	keys, groups := leafGroups(samples)

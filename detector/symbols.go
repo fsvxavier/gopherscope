@@ -149,3 +149,29 @@ func parseGoVersion(v string) ([2]int, bool) {
 	}
 	return [2]int{major, minor}, true
 }
+
+// init declares the catalogs of the category rules of cpu (RFC-0004 §5 R2, R3 and R5). They name libraries, so they sit beside the
+// matcher that reads them. gopkg.in/yaml.v3 is left out: pkgOf cuts a function name at the first dot of its last path element, so
+// gopkg.in/yaml.v3.Marshal reads as package gopkg.in/yaml and never matches a PkgPrefix. Shortcut: yaml.v3 unmatched, upgrade with a
+// pkgOf that reads the version element (RFC-0004 §10.1, 2026-11-26).
+func init() {
+	// reflect is part of serialization, and is also the catalog of the reflect_share evidence of R2.
+	DeclareSymbols("reflect", SymbolEntry{PkgPrefix: "reflect"})
+	DeclareSymbols("serialization",
+		SymbolEntry{PkgPrefix: "encoding/json"}, SymbolEntry{PkgPrefix: "encoding/xml"}, SymbolEntry{PkgPrefix: "encoding/gob"},
+		SymbolEntry{PkgPrefix: "reflect"},
+		SymbolEntry{PkgPrefix: "github.com/json-iterator/go"}, SymbolEntry{PkgPrefix: "github.com/goccy/go-json"},
+		SymbolEntry{PkgPrefix: "github.com/bytedance/sonic"}, SymbolEntry{PkgPrefix: "google.golang.org/protobuf"},
+	)
+	// regex: the compile entry points of R3, by exact name.
+	DeclareSymbols("regex",
+		SymbolEntry{Exact: "regexp.Compile"}, SymbolEntry{Exact: "regexp.MustCompile"},
+		SymbolEntry{Exact: "regexp.compile"}, SymbolEntry{Exact: "regexp/syntax.Parse"},
+	)
+	// logging: the log packages and the known libraries of R5. fmt.Sprintf and fmt.Fprintf are not entries: with a log frame in the
+	// stack the sample already matches here, and alone they are not logging (TestSprintfOutsideLog).
+	DeclareSymbols("logging",
+		SymbolEntry{PkgPrefix: "log"}, SymbolEntry{PkgPrefix: "go.uber.org/zap"},
+		SymbolEntry{PkgPrefix: "github.com/rs/zerolog"}, SymbolEntry{PkgPrefix: "github.com/sirupsen/logrus"},
+	)
+}

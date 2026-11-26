@@ -16,8 +16,11 @@ import (
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -29,7 +32,8 @@ type recording struct {
 	dir     string
 }
 
-// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata, and busyloop in detector/cpu/testdata
+// plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata; busyloop and the category samples
+// (jsonheavy, regexloop, logspam) are recorded in detector/cpu/testdata
 // (PRJ-08 §3). The memory samples record a heap pair: the first portrait is written as <prog>.heap.first.<go>.pprof, the second as
 // <prog>.heap.<go>.pprof (RFC-0005 §9 T1, T2). The capture is the one of detector/mem/samples_test.go.
 var plan = []recording{
@@ -52,6 +56,22 @@ var plan = []recording{
 	{
 		// busyloop runs for 2 s so that its flat time is at least 0.9 of a core over the window (RFC-0004 §5 R6).
 		prog:    "busyloop",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		// The three category samples run for 2 s, well above cpu.min_cpu_total (RFC-0004 §5 R2, R3, R5, T9).
+		prog:    "jsonheavy",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		prog:    "regexloop",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		prog:    "logspam",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
 		dir:     "detector/cpu/testdata",
 	},

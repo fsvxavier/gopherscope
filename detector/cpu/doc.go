@@ -6,4 +6,12 @@
 //
 //   - cpu.hot_path: a user function, or a user location in low-level runtime work, with a large share of the CPU (RFC-0004 §5 R1; cpu-hot-path).
 //   - cpu.busy_loop: a user loop that keeps one core busy in a shallow, constant stack with no wait (RFC-0004 §5 R6; cpu-busy-loop).
+//   - cpu.serialization: a user site whose samples are in a serialization library, such as encoding/json or reflect (RFC-0004 §5 R2;
+//     cpu-serialization).
+//   - cpu.regex_compile: a user site whose samples compile a regular expression (RFC-0004 §5 R3; cpu-regex-compile). Under warm-up it
+//     reports the warmup subtype with low confidence (R11).
+//   - cpu.logging: a user site whose samples are in a log package or a known logging library (RFC-0004 §5 R5; cpu-logging).
+//
+// The order in which the rules charge samples is RFC-0004 §5 R7 (Order); the category rules are in category.go and their catalogs in
+// detector/symbols.go.
 package cpu
