@@ -287,15 +287,43 @@ func TestContentionSnapshotSkipped(t *testing.T) {
 	}
 }
 
-// TestStepsShareOneWindow checks that block and mutex share one contention step, placed where the first of them appears, and that
-// the other kinds keep their order around it (RFC-0002 §5 R4).
+// TestStepsShareOneWindow checks that block and mutex share one window step, which runs before the other snapshots, and that the
+// other kinds keep their order after it (RFC-0002 §5 R4, R6).
 func TestStepsShareOneWindow(t *testing.T) {
 	rc := Recipe{Window: time.Millisecond, Kinds: []Kind{report.KindHeap, report.KindMutex, report.KindGoroutine, report.KindBlock}}
-	got := steps(New(), rc)
+	got := New().plan(rc)
 	if len(got) != 3 {
-		t.Fatalf("got %d steps, want 3 (heap, contention, goroutine)", len(got))
+		t.Fatalf("got %d steps, want 3 (contention, heap, goroutine)", len(got))
 	}
-	if len(got[1].kinds) != 2 || got[1].kinds[0] != report.KindMutex || got[1].kinds[1] != report.KindBlock {
-		t.Fatalf("contention step kinds = %v, want [mutex block]", got[1].kinds)
+	if len(got[0].kinds) != 2 || got[0].kinds[0] != report.KindMutex || got[0].kinds[1] != report.KindBlock {
+		t.Fatalf("contention step kinds = %v, want [mutex block]", got[0].kinds)
+	}
+	if got[1].kinds[0] != report.KindHeap || got[2].kinds[0] != report.KindGoroutine {
+		t.Fatalf("snapshot order = %v then %v, want heap then goroutine", got[1].kinds, got[2].kinds)
+	}
+}
+
+// TestBlockOnlyLeavesMutex checks that a recipe with block alone does not turn the mutex profile on in its window (ressalva B1 of
+// BE-F1-003; RFC-0002 §5 R4).
+func TestBlockOnlyLeavesMutex(t *testing.T) {
+	resetContention(t)
+	var inWindow int
+	spyLookup(t, func(name string) {
+		if name == string(report.KindBlock) {
+			inWindow = runtime.SetMutexProfileFraction(-1)
+		}
+	})
+	if _, err := New().Collect(context.Background(), Recipe{Window: 20 * time.Millisecond, Kinds: []Kind{report.KindBlock}}); err != nil {
+		t.Fatal(err)
+	}
+	if inWindow != 0 {
+		t.Fatalf("mutex fraction in a block-only window = %d, want 0 (not turned on)", inWindow)
+	}
+}
+
+// TestWindowRatesWithoutBlock checks that a recipe with mutex alone reports no block rate for its window (RFC-0002 §5 R4).
+func TestWindowRatesWithoutBlock(t *testing.T) {
+	if got := windowRates(Recipe{Kinds: []Kind{report.KindMutex}}, 0); got.Block != 0 || got.MutexFraction != DefaultMutexFraction {
+		t.Fatalf("windowRates(mutex only) = %+v, want Block 0 and the default mutex fraction", got)
 	}
 }
