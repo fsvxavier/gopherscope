@@ -28,7 +28,7 @@ EOF
 )
 
 want_module="github.com/fsvxavier/gopherscope"
-want_go="go 1.26"
+want_go="go 1.26.0"
 
 module=$(go list -m)
 go_line=$(grep '^go ' go.mod || true)
@@ -52,7 +52,8 @@ done | LC_ALL=C sort)
 expected_sorted=$(printf '%s\n' "$expected" | LC_ALL=C sort)
 
 falta=$(comm -23 <(printf '%s\n' "$expected_sorted") <(printf '%s\n' "$actual"))
-sobra=$(comm -13 <(printf '%s\n' "$expected_sorted") <(printf '%s\n' "$actual"))
+# Pacotes de apoio (tools/, internal/, pkg/) nascem em tarefas próprias e não contam como sobra.
+sobra=$(comm -13 <(printf '%s\n' "$expected_sorted") <(printf '%s\n' "$actual") | grep -Ev '^(tools|internal|pkg)/' || true)
 
 if [ -n "$falta" ]; then
 	echo "pacotes faltando:"
