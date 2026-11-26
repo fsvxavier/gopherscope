@@ -87,4 +87,19 @@ Três casos por regra com dados sintéticos, mais:
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-26 (BE-F1-014, cobaia `slowhttp` medida no Go 1.26.5 e 1.27.4):** a espera pela resposta de um `http.Client` não fica na mesma
+  goroutine que tem o quadro de `httpclient` com `internal/poll.runtime_pollWait`. A goroutine da chamada espera em `select` dentro de
+  `net/http.(*persistConn).roundTrip`; a leitura que tem o `netwait` roda na goroutine `net/http.(*persistConn).readLoop`, que não tem
+  quadro de `httpclient`. Pela regra de R1 como escrita, o caso HTTP real não dispara. Decisão: R1 também aceita a espera de resposta,
+  quando a pilha tem `net/http.(*persistConn).roundTrip` (catálogo `httpresp`), além de `netwait`. A pilha continua exigindo um quadro de
+  `httpclient` ou de `sql`, e `net/http.(*conn).serve` continua excluído (T5). A espera de conexão (`getConn`, `queueForIdleConn`) não entra
+  em R1: é de R2. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014):** ponto de entrada do pacote de acesso a dados, lacuna de R3 (linha "Lacuna" do roteiro): é o quadro do
+  usuário imediatamente acima do primeiro quadro do catálogo `sql` da pilha (do folha para a raiz). Ele não é acusado; quadros acima dele
+  que passam por mais de `io.nplus_share` das amostras de `sql` são acusados, com confiança low. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014):** severidade de R2 não está fixada no RFC; a implementação usa `medium` (a confiança é `high`, por R2). Aguarda
+  aceite do owner.
+- **2026-11-26 (BE-F1-014):** lista de drivers do catálogo `sql` (§10) segue aberta: nenhum caminho de importação foi conferido no proxy
+  de módulos nesta tarefa, e a lista não entra no código. `database/sql` continua proibido fora de `pkg/` pelo r6 (ADR-0017 §11), o que
+  bloqueia o driver de teste e as cobaias `sqlpool` e `nplus` (ver a entrega de BE-F1-014). Proposta ao owner: liberar `database/sql` em
+  `internal/testprog/sqltest` ou aceitar um wrapper em `pkg/`.

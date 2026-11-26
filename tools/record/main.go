@@ -28,6 +28,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/httppool"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
@@ -35,6 +36,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/slowhttp"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -114,6 +116,18 @@ var plan = []recording{
 		prog:    "goleak-http",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
 		dir:     "detector/conc/testdata",
+	},
+	{
+		// slowhttp and httppool run for the window of the live test (internal/iolive): the goroutine dump of each, which the I/O rules
+		// read (RFC-0007 §9 T1, T3). The dump goes beside the profile, as the other samples do.
+		prog:    "slowhttp",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+	},
+	{
+		prog:    "httppool",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
 	},
 	{
 		prog:    "workerpool",
