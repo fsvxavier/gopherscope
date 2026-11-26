@@ -1,0 +1,74 @@
+{
+  "pr": {
+    "numero": 16,
+    "titulo": "fix(analysis): relPath pelo caminho do pacote",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/16",
+    "base": "develop",
+    "head": "fix/relpath-pacote"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Pacote main sem Options.MainPackage ainda vaza o diretório do checkout (prefixo GOPATH/src)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "QA / sonda de bordas de relPath",
+      "area": "analysis/path.go:19-33 · analysis/path.go:44-47",
+      "descricao": "Para função de package main sem MainPackage, moduleDir('main', módulo) falha e inModule só acha o módulo pela última ocorrência de '/<último elemento do módulo>/'. Se o checkout não tem esse nome (o caso do worktree), inModule devolve false e relPath cai na regra GOROOT '/src/', que casa com o '/src/' do GOPATH do desenvolvedor. O mesmo ocorre para arquivo de pacote do módulo que não termina no diretório do pacote (ex.: //line, gerado). O resultado não é absoluto, mas carrega o caminho do checkout.",
+      "impacto": "Em checkout dentro de GOPATH/src com nome diferente do módulo, Location.File de função de main sai com prefixo da máquina de build (PRJ-07 §3 trata isso como vazamento). Exatamente o sintoma original do PR, restrito a main sem MainPackage. Hoje nenhum chamador monta Options (MainPackageFromBuildInfo só é usado em teste), então o caminho de produção ainda não existe.",
+      "como_reproduzir": "relPath('/mnt/e/go/src/github.com/me/wt/cmd/main.go','main',Options{MainModule:'example.com/app'}) devolve 'github.com/me/wt/cmd/main.go'. Também relPath('/home/u/src/proj/other/a.go','example.com/app/pkg',o) devolve 'proj/other/a.go'.",
+      "exemplo_correcao": "Opção A: só aplicar a regra '/src/' quando o pacote não for do módulo principal nem main (pkg fora de hasPathPrefix(pkg, MainModule)); do contrário cair no nome-base.\nOpção B: manter e exigir que o chamador (BE-F1 que monta Options) sempre preencha MainPackage via MainPackageFromBuildInfo, registrando isso como critério de aceite.\nOpção C: aceitar o atalho já documentado em RFC-0003 §10.1.",
+      "testes_regressao": "Caso de tabela em TestRelPath: ('/mnt/e/go/src/github.com/me/wt/cmd/main.go','main',o) deve dar 'main.go' (opção A) e ('/home/u/src/proj/other/a.go','example.com/app/pkg',o) deve dar 'a.go'.",
+      "validacao": "Reproduzido com sonda temporária em analysis (removida). O atalho está declarado no godoc e no RFC-0003 §10.1, por isso Médio e não Alto; decisão de desenho, não corrigida neste PR."
+    },
+    {
+      "id": "B1",
+      "titulo": "Options.MainPackage e MainPackageFromBuildInfo ainda sem chamador de produção",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA",
+      "area": "analysis/origin.go:37-47",
+      "descricao": "A correção depende de o chamador preencher Options.MainPackage, mas nenhum código fora de teste monta Options. Sem o preenchimento, valem os atalhos de M1.",
+      "impacto": "Nenhum hoje; vira M1 quando o BE-F1 que monta Options for escrito sem usar MainPackageFromBuildInfo.",
+      "como_reproduzir": "grep -rn MainPackageFromBuildInfo --include=*.go . mostra só teste e definição.",
+      "exemplo_correcao": "Registrar nos Critérios de aceite da tarefa que montar Options: MainModule: MainModuleFromBuildInfo(), MainPackage: MainPackageFromBuildInfo().",
+      "testes_regressao": "Teste da tarefa que monta Options conferindo os dois campos.",
+      "validacao": "Leitura do código e grep."
+    },
+    {
+      "id": "B2",
+      "titulo": "TestDeltaViewBadPortrait fora do escopo e com texto em espanhol",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Escopo",
+      "area": "analysis/bundle_test.go:354-366",
+      "descricao": "O teste cobre o ramo de erro de deltaView, que não pertence à correção de relPath. Justificado: sem ele a cobertura de ./analysis cai para 99,2% (medido ao restaurar bundle_test.go de origin/develop), abaixo dos 100% mantidos no pacote. O dado inválido é 'no es un perfil', em espanhol, num projeto pt-BR/en.",
+      "impacto": "Só estilo e rastreabilidade de escopo.",
+      "como_reproduzir": "git checkout origin/develop -- analysis/bundle_test.go && go test -cover ./analysis/ dá 99.2%.",
+      "exemplo_correcao": "Trocar a string por 'not a profile' e registrar o teste na entrega como diferença justificada em relação a Arquivos:.",
+      "testes_regressao": "O próprio teste.",
+      "validacao": "Cobertura medida com e sem o arquivo."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "pkg 'x.test' (main gerado de go test) cai no nome-base",
+      "area": "analysis/path.go:44",
+      "motivo": "Arquivo gerado, sem caminho de usuário; nome-base é seguro."
+    },
+    {
+      "id": "D2",
+      "titulo": "Módulo /v2, subdiretório de mesmo nome (M2 do PR #8), -trimpath, Windows, GOROOT, cache",
+      "area": "analysis/path.go",
+      "motivo": "Verificados por sonda: /home/app/build/app/pkg/a.go dá pkg/a.go; example.com/app/v2/pkg dá pkg/a.go em qualquer checkout; caminho relativo de -trimpath fica relativo ao módulo; E:/ e E:\\ não vazam; sem defeito."
+    }
+  ]
+}
