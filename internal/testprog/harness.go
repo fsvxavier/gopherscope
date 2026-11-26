@@ -13,7 +13,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/pprof"
-	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -73,10 +73,17 @@ func supported(k report.Kind) bool {
 	return false
 }
 
+// collectGrace is how long Collect waits for the program to return after its window ends. A program that ignores its context
+// fails the test after this grace (see Collect).
+const collectGrace = 2 * time.Second
+
 // Collect runs the defective version of p, or the corrected one when fixed is true, for c.Window, and returns one analysis.Input per
 // kind: the snapshots first (the first portraits when Pair is set, then the last ones), then the cpu profile. It fails the test when the
-// window is out of range, when Pair is set with a cpu kind, or when a kind is not supported. The block and mutex rates it sets, and
-// the cpu profile it starts, are put back before it returns, also when the test fails (RFC-0003 §5 R7).
+// window is out of range, when Pair is set with a cpu kind, when a kind is not supported, or when the program is still running
+// collectGrace after its window (it ignored its context). The block and mutex rates it sets are put back by the goroutine that runs the
+// program, once that program returns, so they are never restored while the program still runs, also when the test fails (RFC-0003 §5 R7).
+// The cpu profile is stopped by Collect itself. Collect changes the global profiling rates of the runtime, so it is not safe with
+// t.Parallel: two tests that collect block or mutex profiles at the same time disturb each other.
 func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 	t.Helper()
 	if c.Window <= 0 || c.Window > maxWindow {
@@ -104,13 +111,22 @@ func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 			}
 		}
 	}
-	if slices.Contains(c.Kinds, report.KindBlock) {
-		runtime.SetBlockProfileRate(1)
-		defer runtime.SetBlockProfileRate(0) // shortcut: SetBlockProfileRate has no getter, so the rate goes back to 0, its default.
+	// The rates are set only after every kind is checked, so that a failed check leaves nothing changed.
+	var restores []func()
+	for _, k := range c.Kinds {
+		switch k {
+		case report.KindBlock:
+			runtime.SetBlockProfileRate(1)
+			restores = append(restores, func() { runtime.SetBlockProfileRate(0) }) // shortcut: SetBlockProfileRate has no getter, so the rate goes back to 0, its default.
+		case report.KindMutex:
+			old := runtime.SetMutexProfileFraction(1)
+			restores = append(restores, func() { runtime.SetMutexProfileFraction(old) })
+		}
 	}
-	if slices.Contains(c.Kinds, report.KindMutex) {
-		old := runtime.SetMutexProfileFraction(1)
-		defer runtime.SetMutexProfileFraction(old)
+	undo := func() {
+		for i := len(restores) - 1; i >= 0; i-- {
+			restores[i]()
+		}
 	}
 
 	var cpuBuf bytes.Buffer
@@ -122,6 +138,7 @@ func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 	}()
 	if cpu {
 		if err := pprof.StartCPUProfile(&cpuBuf); err != nil {
+			undo()
 			t.Fatalf("StartCPUProfile: %v", err)
 		}
 		cpuOn = true
@@ -132,7 +149,9 @@ func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
+		// The rates go back here, after the program has returned, and before done is closed, so that Collect returns with them restored.
 		defer close(done)
+		defer undo()
 		run(ctx)
 	}()
 
@@ -142,7 +161,12 @@ func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 			time.Sleep(c.PairGap)
 			out = append(out, snapshots(t, p.Name, c.Kinds, c.Window)...)
 		}
-		<-done
+		<-ctx.Done()
+		select {
+		case <-done:
+		case <-time.After(collectGrace):
+			t.Fatalf("programa %s ignorou o contexto: ainda roda %v depois da janela", p.Name, collectGrace)
+		}
 		out = append(out, snapshots(t, p.Name, c.Kinds, c.Window)...)
 	})
 	if cpuOn {
@@ -163,6 +187,11 @@ func snapshots(t testing.TB, name string, kinds []report.Kind, window time.Durat
 	for _, k := range kinds {
 		if k == report.KindCPU {
 			continue
+		}
+		if k == report.KindHeap || k == report.KindAllocs {
+			// The heap profile reports the state at the last completed GC; a collection makes the in-use figure current.
+			// It does not change runtime.MemProfileRate (ADR-0006).
+			runtime.GC()
 		}
 		var buf bytes.Buffer
 		if err := pprof.Lookup(string(k)).WriteTo(&buf, 0); err != nil {
@@ -189,7 +218,8 @@ func LoadRecorded(t testing.TB, prog string, kind report.Kind, goVersion string)
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == ".git" {
+			// Hidden directories (.git, .claude, .github) hold no packages; skipping them keeps the walk short.
+			if path != root && strings.HasPrefix(d.Name(), ".") {
 				return filepath.SkipDir
 			}
 			return nil

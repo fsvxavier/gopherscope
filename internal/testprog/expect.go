@@ -54,16 +54,62 @@ func parseExpectations(file, text string) ([]Expect, error) {
 	return out, nil
 }
 
-// AssertFinding fails the test with t.Errorf when no finding has the code of e at the file and line of e. The message shows the
-// expected location and the locations found for that code.
-func AssertFinding(t testing.TB, fs []report.Finding, e Expect) {
+// FindingOption narrows the finding that AssertFinding looks for. Build one with WithSeverity or WithConfidence.
+type FindingOption func(*findingWant)
+
+// findingWant holds the severity and confidence that a finding must have. An empty field is not checked.
+type findingWant struct {
+	severity   report.Severity
+	confidence report.Confidence
+}
+
+// WithSeverity makes AssertFinding also require the finding to have severity s (BE-F1-011 checks the severity of each rule).
+func WithSeverity(s report.Severity) FindingOption {
+	return func(w *findingWant) { w.severity = s }
+}
+
+// WithConfidence makes AssertFinding also require the finding to have confidence c.
+func WithConfidence(c report.Confidence) FindingOption {
+	return func(w *findingWant) { w.confidence = c }
+}
+
+// matches reports whether f has the code, file and line of e, and the severity and confidence that w asks for.
+func (w findingWant) matches(f report.Finding, e Expect) bool {
+	return f.Code == e.Code && f.Location.File == e.File && f.Location.Line == e.Line &&
+		(w.severity == "" || f.Severity == w.severity) &&
+		(w.confidence == "" || f.Confidence == w.confidence)
+}
+
+// describe names the severity and confidence that w asks for, for the failure message.
+func (w findingWant) describe() string {
+	var parts []string
+	if w.severity != "" {
+		parts = append(parts, "severidade "+string(w.severity))
+	}
+	if w.confidence != "" {
+		parts = append(parts, "confiança "+string(w.confidence))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " (" + strings.Join(parts, ", ") + ")"
+}
+
+// AssertFinding fails the test with t.Errorf when no finding matches e and the options. Without options the code, file and line
+// must match; WithSeverity and WithConfidence add the other two checks. The message shows the expected location and the findings
+// found for that code, with their severity and confidence.
+func AssertFinding(t testing.TB, fs []report.Finding, e Expect, opts ...FindingOption) {
 	t.Helper()
+	var want findingWant
+	for _, o := range opts {
+		o(&want)
+	}
 	for _, f := range fs {
-		if f.Code == e.Code && f.Location.File == e.File && f.Location.Line == e.Line {
+		if want.matches(f, e) {
 			return
 		}
 	}
-	t.Errorf("esperado %s em %s:%d; obtido %s", e.Code, e.File, e.Line, locations(fs, e.Code))
+	t.Errorf("esperado %s em %s:%d%s; obtido %s", e.Code, e.File, e.Line, want.describe(), locations(fs, e.Code))
 }
 
 // AssertNoFinding fails the test with t.Errorf for each finding that has the code. It is the check of the corrected version (PRJ-08 §3).
@@ -81,7 +127,7 @@ func locations(fs []report.Finding, code string) string {
 	var parts []string
 	for _, f := range fs {
 		if f.Code == code {
-			parts = append(parts, fmt.Sprintf("%s:%d", f.Location.File, f.Location.Line))
+			parts = append(parts, fmt.Sprintf("%s:%d [%s, %s]", f.Location.File, f.Location.Line, f.Severity, f.Confidence))
 		}
 	}
 	if len(parts) == 0 {

@@ -5,6 +5,7 @@ package testprog_test
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"runtime"
 	"runtime/pprof"
@@ -74,7 +75,7 @@ func TestExpectations(t *testing.T) {
 // TestCollectHotpath collects the hotpath sample live and checks that the analysis reads it and that its hot function leads.
 func TestCollectHotpath(t *testing.T) {
 	p := mustHotpath(t)
-	in := testprog.Collect(t, p, false, testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: time.Second})
+	in := testprog.Collect(t, p, false, testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 500 * time.Millisecond})
 	if len(in) != 1 || in[0].Kind != report.KindCPU || len(in[0].Data) == 0 {
 		t.Fatalf("Collect devolveu %d entradas; quer 1 de cpu não vazia", len(in))
 	}
@@ -105,7 +106,7 @@ func TestCollectHotpath(t *testing.T) {
 // TestCollectFixed checks that the fixed version of the sample does not have the hot function among its top functions.
 func TestCollectFixed(t *testing.T) {
 	p := mustHotpath(t)
-	in := testprog.Collect(t, p, true, testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: time.Second})
+	in := testprog.Collect(t, p, true, testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 500 * time.Millisecond})
 	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -211,5 +212,103 @@ func TestLoadRecordedCurrentGo(t *testing.T) {
 	runFake(f, func(tb testing.TB) { testprog.LoadRecorded(tb, "hotpath", report.KindCPU, "go0.0") })
 	if len(f.msgs) != 1 || !strings.Contains(f.msgs[0], "make record") {
 		t.Fatalf("mensagens = %q; quer uma citando make record", f.msgs)
+	}
+}
+
+// TestCollectPairHeap checks that the second heap portrait of a pair sees the 4 MiB that the sample keeps from 100 ms on.
+// Collect runs runtime.GC before each heap portrait, so the in-use figure is current (RFC-0003 §5 R8, ADR-0006).
+func TestCollectPairHeap(t *testing.T) {
+	var keep [][]byte
+	run := func(ctx context.Context) {
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(100 * time.Millisecond):
+		}
+		keep = append(keep, make([]byte, 4<<20))
+		<-ctx.Done()
+	}
+	p := testprog.Program{Name: "retainer", Run: run}
+	in := testprog.Collect(t, p, false, testprog.Capture{
+		Kinds:   []report.Kind{report.KindHeap},
+		Window:  300 * time.Millisecond,
+		Pair:    true,
+		PairGap: 50 * time.Millisecond,
+	})
+	if len(in) != 2 {
+		t.Fatalf("Collect em par devolveu %d entradas; quer 2", len(in))
+	}
+	first, second := inUse(t, in[0]), inUse(t, in[1])
+	if second-first < 2<<20 {
+		t.Fatalf("inuse_space do primeiro retrato %d e do segundo %d; quer crescimento de pelo menos 2 MiB", first, second)
+	}
+	runtime.KeepAlive(keep)
+}
+
+// inUse returns the inuse_space total of a heap input.
+func inUse(t *testing.T, in analysis.Input) int64 {
+	t.Helper()
+	b, err := analysis.Load([]analysis.Input{in}, analysis.Meta{Uptime: time.Hour}, analysis.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	v, ok := b.View(report.KindHeap)
+	if !ok {
+		t.Fatal("a sessão não tem perfil de heap")
+	}
+	total, err := v.Total("inuse_space")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return total
+}
+
+// TestCollectIgnoresCtx checks that a program which ignores its context makes Collect fail with a message, and that the mutex
+// rate is put back only after the program stops, not while it still runs (RFC-0003 §5 R7).
+func TestCollectIgnoresCtx(t *testing.T) {
+	stop := make(chan struct{})
+	p := testprog.Program{Name: "stubborn", Run: func(context.Context) { <-stop }}
+	before := runtime.SetMutexProfileFraction(-1)
+	f := &fakeTB{}
+	msgs := runFake(f, func(tb testing.TB) {
+		testprog.Collect(tb, p, false, testprog.Capture{Kinds: []report.Kind{report.KindMutex}, Window: 100 * time.Millisecond})
+	})
+	if len(msgs) != 1 || !strings.Contains(msgs[0], "ignorou o contexto") {
+		t.Fatalf("mensagens = %q; quer uma dizendo que o programa ignorou o contexto", msgs)
+	}
+	if now := runtime.SetMutexProfileFraction(-1); now == before {
+		t.Fatalf("taxa de mutex voltou enquanto o cobaia ainda roda")
+	}
+	close(stop)
+	deadline := time.Now().Add(5 * time.Second)
+	for runtime.SetMutexProfileFraction(-1) != before {
+		if time.Now().After(deadline) {
+			t.Fatal("taxa de mutex não voltou depois que o cobaia parou")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
+// TestAssertFindingSeverity checks that the severity and confidence options pass a matching finding, and that a different
+// value fails with a message that names the value found.
+func TestAssertFindingSeverity(t *testing.T) {
+	e := testprog.Expect{Code: "cpu.hot_path", File: hotPath, Line: 27}
+	fs := []report.Finding{{
+		Code:       "cpu.hot_path",
+		Severity:   report.SeverityHigh,
+		Confidence: report.ConfidenceHigh,
+		Location:   report.Location{File: hotPath, Line: 27},
+	}}
+	testprog.AssertFinding(t, fs, e, testprog.WithSeverity(report.SeverityHigh), testprog.WithConfidence(report.ConfidenceHigh))
+
+	f := &fakeTB{}
+	runFake(f, func(tb testing.TB) { testprog.AssertFinding(tb, fs, e, testprog.WithSeverity(report.SeverityMedium)) })
+	if len(f.msgs) != 1 || !strings.Contains(f.msgs[0], "medium") || !strings.Contains(f.msgs[0], "high") {
+		t.Fatalf("mensagem de severidade = %q; quer medium esperado e high obtido", f.msgs)
+	}
+	g := &fakeTB{}
+	runFake(g, func(tb testing.TB) { testprog.AssertFinding(tb, fs, e, testprog.WithConfidence(report.ConfidenceLow)) })
+	if len(g.msgs) != 1 || !strings.Contains(g.msgs[0], "low") {
+		t.Fatalf("mensagem de confiança = %q; quer low esperado", g.msgs)
 	}
 }
