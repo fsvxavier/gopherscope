@@ -58,11 +58,11 @@ func locationOf(f Frame) report.Location {
 
 // ByUserFrame groups the samples by their site and sums the value named value (the samples given, in any order). The samples
 // without a site are left out. The result is ordered by value from the highest, then by function, file, line and attribution
-// (R10: the order does not depend on the map iteration). An unknown value name gives nil, as TopFlat does (RFC-0003 §10.1).
-func (v *ProfileView) ByUserFrame(value string, samples []StackSample) []SiteStat {
-	i, ok := v.index[value]
-	if !ok {
-		return nil
+// (R10: the order does not depend on the map iteration). An unknown value name gives an error wrapping ErrUnknownValue, as TopFlat does (RFC-0003 §10.1).
+func (v *ProfileView) ByUserFrame(value string, samples []StackSample) ([]SiteStat, error) {
+	i, err := v.valueIndex(value)
+	if err != nil {
+		return nil, err
 	}
 	type site struct {
 		loc report.Location
@@ -96,17 +96,17 @@ func (v *ProfileView) ByUserFrame(value string, samples []StackSample) []SiteSta
 			cmp.Compare(a.Attribution, b.Attribution),
 		)
 	})
-	return out
+	return out, nil
 }
 
 // UserAttributedRatio returns the share of the value named value that is charged to a user frame, from 0 to 1, over all the
 // samples of the view. The share is weighted by the value, not by the sample count, because the signature takes a value name
-// (RFC-0003 §8 says "fração de amostras"; this is a difference recorded in the delivery). It returns 0 for an unknown value name
-// and for a total of zero.
-func (v *ProfileView) UserAttributedRatio(value string) float64 {
-	i, ok := v.index[value]
-	if !ok {
-		return 0
+// (RFC-0003 §8 says "fração de amostras"; this is a difference recorded in RFC-0003 §10.1 of 2026-11-26). It returns an error wrapping ErrUnknownValue for an unknown value name
+// and 0 for a total of zero.
+func (v *ProfileView) UserAttributedRatio(value string) (float64, error) {
+	i, err := v.valueIndex(value)
+	if err != nil {
+		return 0, err
 	}
 	var total, user int64
 	for _, s := range v.samples {
@@ -116,7 +116,7 @@ func (v *ProfileView) UserAttributedRatio(value string) float64 {
 		}
 	}
 	if total == 0 {
-		return 0
+		return 0, nil
 	}
-	return float64(user) / float64(total)
+	return float64(user) / float64(total), nil
 }

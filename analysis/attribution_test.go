@@ -3,6 +3,7 @@
 package analysis
 
 import (
+	"errors"
 	"runtime/debug"
 	"testing"
 
@@ -161,7 +162,7 @@ func TestRelPath(t *testing.T) {
 }
 
 // TestByUserFrame checks the aggregation by site: three leaves with the same user frame are one SiteStat with the sum,
-// the order is by value, then by function and line, a sample without a site is left out, and an unknown value gives nil.
+// the order is by value, then by function and line, a sample without a site is left out, and an unknown value gives an error wrapping ErrUnknownValue.
 func TestByUserFrame(t *testing.T) {
 	o := Options{MainModule: "example.com/app"}
 	v := viewOf(
@@ -174,7 +175,7 @@ func TestByUserFrame(t *testing.T) {
 		sampleOf(9, "runtime.goexit"),
 	)
 	v.attribute(o)
-	got := v.ByUserFrame("cpu", v.samples)
+	got := ok(v.ByUserFrame("cpu", v.samples))
 	want := []struct {
 		fn      string
 		value   int64
@@ -197,12 +198,12 @@ func TestByUserFrame(t *testing.T) {
 	if got[2].Attribution != report.AttributionNearest {
 		t.Errorf("sítio nearest sem marca: %q", got[2].Attribution)
 	}
-	if v.ByUserFrame("nope", v.samples) != nil {
-		t.Errorf("valor desconhecido: quer nil")
+	if _, err := v.ByUserFrame("nope", v.samples); !errors.Is(err, ErrUnknownValue) {
+		t.Errorf("valor desconhecido: err = %v; quer ErrUnknownValue", err)
 	}
 }
 
-// TestUserAttributedRatio checks the value-weighted share of the value that has a user frame, and the two zero cases.
+// TestUserAttributedRatio checks the value-weighted share of the value that has a user frame, the zero total and the unknown value name.
 func TestUserAttributedRatio(t *testing.T) {
 	o := Options{MainModule: "example.com/app"}
 	v := viewOf(
@@ -210,15 +211,15 @@ func TestUserAttributedRatio(t *testing.T) {
 		sampleOf(1, "runtime.gopark", "runtime.goexit"),
 	)
 	v.attribute(o)
-	if got := v.UserAttributedRatio("cpu"); got != 0.75 {
+	if got := ok(v.UserAttributedRatio("cpu")); got != 0.75 {
 		t.Errorf("razão = %v, quer 0.75", got)
 	}
-	if got := v.UserAttributedRatio("nope"); got != 0 {
-		t.Errorf("valor desconhecido: razão = %v, quer 0", got)
+	if _, err := v.UserAttributedRatio("nope"); !errors.Is(err, ErrUnknownValue) {
+		t.Errorf("valor desconhecido: err = %v; quer ErrUnknownValue", err)
 	}
 	z := viewOf(sampleOf(0, "example.com/app/pkg.F"))
 	z.attribute(o)
-	if got := z.UserAttributedRatio("cpu"); got != 0 {
+	if got := ok(z.UserAttributedRatio("cpu")); got != 0 {
 		t.Errorf("total zero: razão = %v, quer 0", got)
 	}
 }
