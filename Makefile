@@ -35,5 +35,7 @@ doc-check:
 
 # Regrava os perfis dos programas-cobaia com o Go ativo (AGENTS.md §6); o nome traz goX.Y, um arquivo por versão.
 # -trimpath grava caminhos do módulo, e não o caminho da máquina de quem gravou.
+# O binário é construído em /tmp: com go run ele ficaria no cache de build, cujo caminho (com o home de quem grava) entra no mapeamento do perfil.
 record:
-	go run -trimpath ./tools/record
+	go build -trimpath -o /tmp/gopherscope-record ./tools/record
+	/tmp/gopherscope-record

@@ -13,8 +13,9 @@ Indisponibilidade total ou parcial.
 ## 3. Diagnóstico
 
 1. Guarde o relatório e o dump bruto antes de reiniciar: depois, a evidência some.
-2. Veja o grupo que espera há mais tempo: tende a ser a origem.
-3. Para lock: ache quem **segura**. Procure uma goroutine que está dentro da seção crítica e parada em outra coisa (outro lock, I/O, channel).
+2. Veja o grupo que espera há mais tempo, que é o destacado. Ele pode ser só a vítima: com minutos iguais (a granularidade é de 1 minuto), o destaque cai no grupo de maior contagem, e quem segura o lock está em outro grupo. Quem espera é o sintoma; procure o dono.
+3. Para lock: ache quem **segura**. Procure uma goroutine que está dentro da seção crítica e parada em outra coisa (outro lock, I/O, channel). No exemplo `deadlock-ab`, o grupo de 50 goroutines espera o primeiro mutex, que a dupla segura: a dupla é a origem, e as 50 são o efeito.
+3a. Sem minutos no cabeçalho do dump (`[... N minutes]`), a regra não conta a espera: o runtime só mostra o tempo depois de um GC durante ela. Colete de novo com a espera maior antes de concluir que não há travamento.
 4. Padrões: dois locks adquiridos em ordens diferentes; `Lock` sem `Unlock` num caminho de erro; `RLock` reentrante com escritor esperando; chamada externa feita com o lock na mão.
 
 ## 4. Mitigação imediata
