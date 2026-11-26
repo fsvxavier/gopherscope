@@ -11,14 +11,15 @@ import (
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 )
 
-// workers is the size of the pool; each one is idle, parked on the receive of jobs, for the whole window.
-const workers = 20
+// Workers is the size of the pool; each one is idle, parked on the receive of jobs, for the whole window. The tests read it to check
+// that the dump shows the whole pool (RFC-0006 §9 T3).
+const Workers = 20
 
 // run starts the pool, waits for the window to end, then closes jobs so the workers return before run does.
 func run(ctx context.Context) {
 	jobs := make(chan int)
 	var wg sync.WaitGroup
-	for i := 0; i < workers; i++ {
+	for i := 0; i < Workers; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

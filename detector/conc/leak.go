@@ -69,10 +69,27 @@ func (leakRule) Needs() []report.Kind { return []report.Kind{report.KindGoroutin
 // Detect applies R1 and R2 to b and fuses their findings by place (R9). It returns no error: a session without the goroutineleak
 // profile still gets the growth source, and a session without goroutine profiles is not run (Run lists it as not collected).
 func (leakRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
+	rt := fromRuntime(b, t)
 	// The growth goes first: a fused finding keeps the first finding's evidence order, and the catalog text reads its first evidence.
-	fs := fromGrowth(b, t)
-	fs = append(fs, fromRuntime(b, t)...)
+	fs := append(withoutSingleAtRuntime(fromGrowth(b, t), rt), rt...)
 	return detector.Merge(fs), nil
+}
+
+// withoutSingleAtRuntime drops the one-portrait findings whose place the goroutineleak profile also gives: the runtime proof replaces
+// the reading of one portrait there (RFC-0006 §10.1, 2026-11-26, review M1 of PR #24). A pair finding at that place is kept, to be fused.
+func withoutSingleAtRuntime(growth, rt []report.Finding) []report.Finding {
+	at := make(map[report.Location]bool, len(rt))
+	for _, f := range rt {
+		at[f.Location] = true
+	}
+	var out []report.Finding
+	for _, f := range growth {
+		if f.Subtype == "single" && at[f.Location] {
+			continue
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 // all matches every sample; it selects the whole view in ByUserFrame.

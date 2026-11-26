@@ -6,18 +6,15 @@
 package conc
 
 import (
-	"context"
 	"runtime/pprof"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
-	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
-	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
+	"github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -25,23 +22,20 @@ import (
 // its expected confidence by it, because the proof of the runtime is the high confidence (ADR-0008 §5).
 func runtimeHasLeak() bool { return pprof.Lookup(string(report.KindGoroutineLeak)) != nil }
 
-// runLive collects the sample name (its defective version, or the corrected one when fixed is true) and runs conc.goroutine_leak on it.
-func runLive(t *testing.T, name string, fixed bool) []report.Finding {
+// liveInputs collects the sample name (its defective version, or the corrected one when fixed is true) with liveCapture.
+func liveInputs(t *testing.T, name string, fixed bool) []analysis.Input {
 	t.Helper()
 	p, ok := testprog.Get(name)
 	if !ok {
 		t.Fatalf("cobaia não registrado: %s", name)
 	}
-	in := testprog.Collect(t, p, fixed, liveCapture)
-	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	fs, _, err := detector.Run(context.Background(), []detector.Detector{leak}, b, liveThresholds())
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	return fs
+	return testprog.Collect(t, p, fixed, liveCapture)
+}
+
+// runLive collects the sample name and runs conc.goroutine_leak on it.
+func runLive(t *testing.T, name string, fixed bool) []report.Finding {
+	t.Helper()
+	return runOn(t, bundleOf(t, liveInputs(t, name, fixed)))
 }
 
 // confidenceOfSource is the confidence the sample must get on this Go build: high when the runtime proves the leak, medium when only
@@ -82,9 +76,37 @@ func TestGoLeakHTTPLive(t *testing.T) {
 	testprog.AssertNoFinding(t, inFunc(runLive(t, "goleak-http", true), "goleakhttp.fixed"), "conc.goroutine_leak")
 }
 
-// TestWorkerPoolNotAboveLow is T3 of RFC-0006 §9: an idle pool of workers, parked on a receive, never gives the rule above low.
+// dumpOnlyFirst keeps the goroutine dump of the earliest goroutine portrait only. The later portrait is taken after the sample has
+// stopped, and its dump would hide what the first one shows: Bundle.Dump reads the newest dump.
+func dumpOnlyFirst(in []analysis.Input) {
+	first := -1
+	for i, x := range in {
+		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && (first < 0 || x.TakenAt.Before(in[first].TakenAt)) {
+			first = i
+		}
+	}
+	for i := range in {
+		if in[i].Kind == report.KindGoroutine && i != first {
+			in[i].Text = nil
+		}
+	}
+}
+
+// TestWorkerPoolNotAboveLow is T3 of RFC-0006 §9: an idle pool of workers, parked on a receive, never gives the rule above low. The
+// check first proves that the pool is seen: the dump of the first portrait, taken while the pool is idle, holds its workers. The second
+// portrait is taken after the pool has stopped, so the bundle's newest dump is the first portrait's.
 func TestWorkerPoolNotAboveLow(t *testing.T) {
-	for _, f := range inFile(runLive(t, "workerpool", false), workerPoolSrc) {
+	in := liveInputs(t, "workerpool", false)
+	dumpOnlyFirst(in)
+	b := bundleOf(t, in)
+	d, ok := b.Dump()
+	if !ok {
+		t.Fatal("the bundle has no goroutine dump")
+	}
+	if n := poolWorkers(d); n < workerpool.Workers {
+		t.Errorf("the dump holds %d workers of the pool, want at least %d", n, workerpool.Workers)
+	}
+	for _, f := range inFile(runOn(t, b), workerPoolSrc) {
 		if f.Code == "conc.goroutine_leak" && f.Confidence != report.ConfidenceLow {
 			t.Errorf("workerpool: %s confidence %s at %s:%d; want low at most", f.Code, f.Confidence, f.Location.Function, f.Location.Line)
 		}

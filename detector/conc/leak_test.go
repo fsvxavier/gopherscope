@@ -340,7 +340,7 @@ func TestRuntimeAndSingleSubtypes(t *testing.T) {
 
 // growthWords are the words that say a count grows between portraits. The runtime path and the single-portrait path have one moment
 // only, so their text must not use them (PRJ-04 §6 rule 2).
-var growthWords = []string{"a mais", "more between", "cresc", "grow"}
+var growthWords = []string{"a mais", "more between", "cresc", "grow", "aument", "sobe", "subiu", "increas", "rising", "rose"}
 
 // TestNoGrowthWordsInSubtypes renders the runtime and the single-portrait findings in pt-BR and en-US, and checks that no title, why
 // or fix says the count grows.
@@ -364,5 +364,41 @@ func TestNoGrowthWordsInSubtypes(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestRuntimeReplacesSingleAtSamePlace is M1 of the review of PR #24: one portrait above leak_single_count and the goroutineleak profile
+// on the same place give one finding, the runtime one, with subtype runtime and confidence high. The runtime proof replaces the reading
+// of one portrait, so the text does not say that one portrait cannot show the number (RFC-0006 §10.1, 2026-11-26).
+func TestRuntimeReplacesSingleAtSamePlace(t *testing.T) {
+	fs := detect(t, load(t, gor(0, sendTo(1500)), leakProfile(sendTo(30))))
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, want 1 runtime finding: %+v", len(fs), fs)
+	}
+	f := fs[0]
+	if f.Subtype != "runtime" || f.Confidence != report.ConfidenceHigh {
+		t.Errorf("subtype %q, confidence %s; want runtime, high", f.Subtype, f.Confidence)
+	}
+	if len(f.Evidence) == 0 || f.Evidence[0].Metric != "leaked_goroutines" || f.Evidence[0].Value != 30 {
+		t.Errorf("primary evidence %+v; want leaked_goroutines 30 first", f.Evidence)
+	}
+	r := report.Report{Findings: fs}
+	r.Localize("pt-BR")
+	if strings.Contains(r.Findings[0].Why, "retrato único") {
+		t.Errorf("text of one portrait kept on the runtime finding: %s", r.Findings[0].Why)
+	}
+}
+
+// TestRuntimeKeepsSingleElsewhere checks that M1 is limited to the same place: a runtime finding at another line leaves the
+// one-portrait finding in the report, as its own finding.
+func TestRuntimeKeepsSingleElsewhere(t *testing.T) {
+	pop := analysistest.Sample{Stack: []analysistest.Frame{send, userAt("Pop", 20)}, Value: 30}
+	fs := detect(t, load(t, gor(0, sendTo(1500)), leakProfile(pop)))
+	subtypes := map[string]bool{}
+	for _, f := range fs {
+		subtypes[f.Subtype] = true
+	}
+	if len(fs) != 2 || !subtypes["runtime"] || !subtypes["single"] {
+		t.Errorf("got %d findings with subtypes %v; want the runtime and the single one", len(fs), subtypes)
 	}
 }

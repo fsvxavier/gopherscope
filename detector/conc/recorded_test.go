@@ -5,6 +5,9 @@ package conc
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -12,6 +15,7 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/internal/testprog"
+	"github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -35,6 +39,51 @@ func onlyExpect(t *testing.T, src string) testprog.Expect {
 	return exps[0]
 }
 
+// bundleOf loads inputs as a process that has run for an hour, with the main module of the samples, so no warm-up applies.
+func bundleOf(t *testing.T, in []analysis.Input) *analysis.Bundle {
+	t.Helper()
+	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return b
+}
+
+// runOn runs conc.goroutine_leak on b with the thresholds of the live tests and returns its findings.
+func runOn(t *testing.T, b *analysis.Bundle) []report.Finding {
+	t.Helper()
+	fs, _, err := detector.Run(context.Background(), []detector.Detector{leak}, b, liveThresholds())
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	return fs
+}
+
+// poolWorkers counts the goroutines of d whose stack has the worker closure of the workerpool sample (the function run.func1 of its
+// package). It is how a test shows that the pool is in the dump.
+func poolWorkers(d *analysis.GoroutineDump) int {
+	n := 0
+	for _, g := range d.Goroutines {
+		for _, f := range g.Stack {
+			if strings.Contains(f.Function, "workerpool.run.func1") {
+				n++
+				break
+			}
+		}
+	}
+	return n
+}
+
+// readDump returns the recorded goroutine dump of prog for kind (for example "goroutine.first") and ver, from testdata.
+func readDump(t *testing.T, prog, kind, ver string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", fmt.Sprintf("%s.%s.%s.dump.txt", prog, kind, ver)))
+	if err != nil {
+		t.Fatalf("read recorded dump: %v (rode make record)", err)
+	}
+	return data
+}
+
 // recordedRun loads the recorded goroutine pair of prog for ver, and on a Go build that has it, the recorded goroutineleak profile,
 // then runs the rule on them and returns its findings. The pair is taken PairGap apart inside a window of 2 s, as liveCapture takes it.
 func recordedRun(t *testing.T, prog, ver string) []report.Finding {
@@ -51,15 +100,7 @@ func recordedRun(t *testing.T, prog, ver string) []report.Finding {
 		leak.Kind, leak.TakenAt = report.KindGoroutineLeak, at
 		in = append(in, leak)
 	}
-	b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
-	if err != nil {
-		t.Fatalf("Load: %v", err)
-	}
-	fs, _, err := detector.Run(context.Background(), []detector.Detector{leak}, b, liveThresholds())
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	return fs
+	return runOn(t, bundleOf(t, in))
 }
 
 // liveCapture is the receita goroutine-growth (PRJ-04 §4): the goroutine pair and, when the runtime has it, the goroutineleak profile.
@@ -124,13 +165,25 @@ func TestRecordedGoLeakHTTP(t *testing.T) {
 	}
 }
 
-// TestRecordedWorkerPool loads the recorded pairs of workerpool: no conc.goroutine_leak above low on either version (RFC-0006 §9 T3).
+// TestRecordedWorkerPool loads the recorded pair of workerpool for each version. The dump of the first portrait, taken while the pool
+// is idle, holds the whole pool (RFC-0006 §9 T3); no conc.goroutine_leak of the pool's file is above low.
 func TestRecordedWorkerPool(t *testing.T) {
 	for _, ver := range recordedVersions {
 		t.Run(ver, func(t *testing.T) {
-			// The goroutineleak fixture was recorded in the same process after goleak-chan, so it holds that sample's blocked goroutines too:
-			// the check reads only the findings of the pool's own file (see inFile).
-			for _, f := range inFile(recordedRun(t, "workerpool", ver), workerPoolSrc) {
+			t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+			first := testprog.LoadRecorded(t, "workerpool", report.Kind("goroutine.first"), ver)
+			second := testprog.LoadRecorded(t, "workerpool", report.KindGoroutine, ver)
+			first.Kind, first.TakenAt, first.Text = report.KindGoroutine, t0, readDump(t, "workerpool", "goroutine.first", ver)
+			second.Kind, second.TakenAt = report.KindGoroutine, t0.Add(liveCapture.Window-liveCapture.PairGap)
+			b := bundleOf(t, []analysis.Input{first, second})
+			d, ok := b.Dump()
+			if !ok {
+				t.Fatal("the bundle has no goroutine dump")
+			}
+			if n := poolWorkers(d); n < workerpool.Workers {
+				t.Errorf("%s: the dump holds %d workers of the pool, want at least %d", ver, n, workerpool.Workers)
+			}
+			for _, f := range inFile(runOn(t, b), workerPoolSrc) {
 				if f.Confidence != report.ConfidenceLow {
 					t.Errorf("%s: %s confidence %s at %s:%d; want low at most", ver, f.Code, f.Confidence, f.Location.Function, f.Location.Line)
 				}

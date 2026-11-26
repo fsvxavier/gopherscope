@@ -207,6 +207,14 @@ func main() {
 				log.Fatal(err)
 			}
 			log.Printf("gravado %s", path)
+			// The goroutine dump of the same portrait goes beside it, as <name without .pprof>.dump.txt (RFC-0006 §3).
+			if len(x.Text) > 0 {
+				dump := filepath.Join(r.dir, strings.TrimSuffix(name, ".pprof")+".dump.txt")
+				if err := os.WriteFile(dump, x.Text, 0o644); err != nil {
+					log.Fatal(err)
+				}
+				log.Printf("gravado %s", dump)
+			}
 		}
 	}
 }
