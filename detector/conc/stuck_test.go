@@ -164,6 +164,19 @@ func TestGCFlagsIgnored(t *testing.T) {
 	}
 }
 
+// TestGCFlagsOneGroup: goroutines on one stack that the GC has flagged and ones it has not are one group, so that the count against
+// stuck_group_count is not split by the flag (RFC-0006 §10.1, BE-F1-012).
+func TestGCFlagsOneGroup(t *testing.T) {
+	d := parseDump(t, dumpText(
+		blk{60, "sync.Mutex.Lock (leaked)", 2, appAt("lock", 12)},
+		blk{50, "sync.Mutex.Lock", 2, appAt("lock", 12)},
+	))
+	groups, _ := stuckGroups(d, 1)
+	if len(groups) != 1 || groups[0].Count != 110 || groups[0].State != "sync.Mutex.Lock" {
+		t.Errorf("groups = %+v, want one group of 110 in sync.Mutex.Lock", groups)
+	}
+}
+
 // TestIdleServer: workers parked on a receive with no known wait are an idle server, not a stuck one (RFC-0006 §5 R3).
 func TestIdleServer(t *testing.T) {
 	if fs := stuckDetect(t, dumpText(

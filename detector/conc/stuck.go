@@ -117,7 +117,8 @@ func stuckGroups(d *analysis.GoroutineDump, minMinutes int) ([]analysis.Goroutin
 			continue
 		}
 		app++
-		if analysis.IsSyncWait(waitState(g.State)) && g.WaitMinutes >= minMinutes {
+		// The state goes without its GC flags, so that flagged and unflagged goroutines of one stack are one group and the note is the wait.
+		if g.State = waitState(g.State); analysis.IsSyncWait(g.State) && g.WaitMinutes >= minMinutes {
 			stuck = append(stuck, g)
 		}
 	}
