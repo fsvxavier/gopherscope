@@ -14,7 +14,8 @@ import (
 type Kind = report.Kind
 
 // Raw is one profile as collected, before analysis. Data is the pprof protobuf (debug=0). Text is set only for goroutine,
-// in the debug=2 form. Skipped gives the reason when the profile could not be collected; the other fields then stay zero.
+// in the debug=2 form. Skipped gives the reason when the profile could not be collected; then Data and Text are empty.
+// Kind and TakenAt are always set.
 type Raw struct {
 	Kind     Kind
 	TakenAt  time.Time

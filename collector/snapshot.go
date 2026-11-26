@@ -39,6 +39,7 @@ func snapshot(kind Kind, forceGC bool) Raw {
 	if kind == report.KindGoroutine {
 		var text bytes.Buffer
 		if err := p.WriteTo(&text, 2); err != nil {
+			r.Data = nil
 			r.Skipped = "profile goroutine text: " + err.Error()
 			return r
 		}
