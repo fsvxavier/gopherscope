@@ -121,6 +121,32 @@ func TestDelta(t *testing.T) {
 	}
 }
 
+// TestIsDelta (M1): the view of Delta reports IsDelta, and the view of View does not.
+func TestIsDelta(t *testing.T) {
+	a, b := heapPair(t)
+	bu, err := Load([]Input{
+		{Kind: report.KindHeap, Data: a, TakenAt: t0},
+		{Kind: report.KindHeap, Data: b, TakenAt: t1},
+	}, Meta{}, Options{MainModule: "example.com/app"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, ok := bu.Delta(report.KindHeap)
+	if !ok {
+		t.Fatal("Delta(heap) sem par de retratos")
+	}
+	if !d.IsDelta() {
+		t.Fatal("Delta(heap).IsDelta() = false; quer true")
+	}
+	v, ok := bu.View(report.KindHeap)
+	if !ok {
+		t.Fatal("View(heap) ausente")
+	}
+	if v.IsDelta() {
+		t.Fatal("View(heap).IsDelta() = true; quer false")
+	}
+}
+
 // TestDeltaNegative: the negative value of g (-30) is kept, so the total is 80 - 30 + 7 = 57 (R8).
 func TestDeltaNegative(t *testing.T) {
 	a, b := heapPair(t)
@@ -283,6 +309,7 @@ func TestWarmup(t *testing.T) {
 		{"no limiar", Meta{Uptime: 60 * time.Second}, Options{Warmup: 60 * time.Second}, false},
 		{"limiar zero usa 60 s", Meta{Uptime: 59 * time.Second}, Options{}, true},
 		{"limiar zero, acima de 60 s", Meta{Uptime: 61 * time.Second}, Options{}, false},
+		{"uptime desconhecido (zero) conta como aquecimento", Meta{}, Options{}, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
