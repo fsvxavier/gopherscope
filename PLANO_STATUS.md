@@ -18,6 +18,7 @@
 | BE-F1-005 | [#13](https://github.com/fsvxavier/gopherscope/pull/13) | 2026-11-26 |
 | BE-F1-006 | [#19](https://github.com/fsvxavier/gopherscope/pull/19) | 2026-11-26 |
 | BE-F1-008 | [#14](https://github.com/fsvxavier/gopherscope/pull/14) | 2026-11-26 |
+| BE-F1-009 | [#21](https://github.com/fsvxavier/gopherscope/pull/21) | 2026-11-26 |
 | BE-F1-010 | [#20](https://github.com/fsvxavier/gopherscope/pull/20) | 2026-11-26 |
 
 ## Marcos fechados

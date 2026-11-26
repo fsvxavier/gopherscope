@@ -4,7 +4,7 @@
 
 ## 1. Quando usar
 
-Uma linha aloca muitos objetos pequenos no heap. A confiança é sempre baixa: o perfil mostra que foi para o heap, não que poderia não ir.
+Uma linha aloca muitos objetos pequenos no heap, com a alocação feita diretamente pelo auxiliar de objeto (`runtime.newobject` no Go 1.26, `runtime.mallocgc*` no Go 1.27) segundo o perfil de CPU da mesma coleta. A confiança é sempre baixa: o perfil mostra que foi para o heap, não que poderia não ir. Sem o perfil de CPU o detector não avalia.
 
 ## 2. Impacto
 

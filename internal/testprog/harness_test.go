@@ -170,6 +170,26 @@ func TestCollectPair(t *testing.T) {
 	}
 }
 
+// TestCollectPairWithCPU checks that a pair of heap portraits can come with a cpu profile of the same run: two heap inputs, then the
+// cpu one (RFC-0005 §10.1, 2026-11-26). Collect used to refuse Pair with the cpu kind.
+func TestCollectPairWithCPU(t *testing.T) {
+	p := mustHotpath(t)
+	in := testprog.Collect(t, p, false, testprog.Capture{
+		Kinds:   []report.Kind{report.KindCPU, report.KindHeap},
+		Window:  300 * time.Millisecond,
+		Pair:    true,
+		PairGap: 50 * time.Millisecond,
+	})
+	var kinds []report.Kind
+	for _, x := range in {
+		kinds = append(kinds, x.Kind)
+	}
+	want := []report.Kind{report.KindHeap, report.KindHeap, report.KindCPU}
+	if len(kinds) != len(want) || kinds[0] != want[0] || kinds[1] != want[1] || kinds[2] != want[2] {
+		t.Fatalf("tipos = %v; quer %v", kinds, want)
+	}
+}
+
 // TestAssertFinding checks that a finding on the marked line passes, and that one line off fails and shows both lines.
 func TestAssertFinding(t *testing.T) {
 	e := testprog.Expect{Code: "cpu.hot_path", File: hotPath, Line: 27}
