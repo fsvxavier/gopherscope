@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test lint archtest coverage-check acervo-check doc-check
+.PHONY: build test lint archtest coverage-check acervo-check doc-check record
 
 build:
 	go build ./...
@@ -27,3 +27,7 @@ acervo-check:
 
 doc-check:
 	bash tools/doccheck/check.sh
+
+# Regrava os perfis dos programas-cobaia com o Go ativo (AGENTS.md §6); o nome traz goX.Y, um arquivo por versão.
+record:
+	go run ./tools/record
