@@ -286,3 +286,16 @@ func TestContentionSnapshotSkipped(t *testing.T) {
 		t.Fatalf("failed write = %+v, want Skipped %q and no data", r, "profile mutex: disk full")
 	}
 }
+
+// TestStepsShareOneWindow checks that block and mutex share one contention step, placed where the first of them appears, and that
+// the other kinds keep their order around it (RFC-0002 §5 R4).
+func TestStepsShareOneWindow(t *testing.T) {
+	rc := Recipe{Window: time.Millisecond, Kinds: []Kind{report.KindHeap, report.KindMutex, report.KindGoroutine, report.KindBlock}}
+	got := steps(New(), rc)
+	if len(got) != 3 {
+		t.Fatalf("got %d steps, want 3 (heap, contention, goroutine)", len(got))
+	}
+	if len(got[1].kinds) != 2 || got[1].kinds[0] != report.KindMutex || got[1].kinds[1] != report.KindBlock {
+		t.Fatalf("contention step kinds = %v, want [mutex block]", got[1].kinds)
+	}
+}
