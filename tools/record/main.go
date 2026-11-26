@@ -30,8 +30,9 @@ type recording struct {
 // plan lists the samples to record. hotpath has its cpu profile recorded in analysis/testdata, and busyloop in detector/cpu/testdata (PRJ-08 §3).
 var plan = []recording{
 	{
+		// hotpath runs for 2 s, so that its total is well above cpu.min_cpu_total (B1 of the review of PR #13).
 		prog:    "hotpath",
-		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: time.Second},
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
 		dir:     "analysis/testdata",
 	},
 	{

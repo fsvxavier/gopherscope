@@ -7,6 +7,7 @@
 package cpu
 
 import (
+	"context"
 	"runtime"
 	"strings"
 	"testing"
@@ -35,9 +36,10 @@ func liveBundle(t *testing.T, in []analysis.Input) *analysis.Bundle {
 	return b
 }
 
-// liveCase checks one sample program: the defective version must give each marked finding of code at its marked line, and
-// the corrected one must give no finding of code (the idle finding is not a problem, so it is left out).
-func liveCase(t *testing.T, prog, code string, d detector.Detector) {
+// liveCase runs the two cpu rules, in the order of Run, over a live collection of the sample prog. The defective version must
+// give each marked finding of code at its marked line, and no finding of the other code: each sample proves one code only
+// (RFC-0004 §5 R7). The corrected version gives no finding of either code.
+func liveCase(t *testing.T, prog, code string) {
 	t.Helper()
 	p, ok := testprog.Get(prog)
 	if !ok {
@@ -48,16 +50,30 @@ func liveCase(t *testing.T, prog, code string, d detector.Detector) {
 		t.Fatal(err)
 	}
 	capture := testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: liveWindow}
+	rules := []detector.Detector{hotPath{}, busyLoop{}}
 
-	defective := run(t, d, liveBundle(t, testprog.Collect(t, p, false, capture)))
+	defective, _, err := detector.Run(context.Background(), rules, liveBundle(t, testprog.Collect(t, p, false, capture)), detector.DefaultThresholds())
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	defective = underModule(defective, p.Source)
 	for _, e := range marks {
 		if e.Code == code {
-			testprog.AssertFinding(t, underModule(defective, e.File), e)
+			testprog.AssertFinding(t, defective, e)
+		}
+	}
+	for _, other := range []string{"cpu.hot_path", "cpu.busy_loop"} {
+		if other != code {
+			testprog.AssertNoFinding(t, defective, other)
 		}
 	}
 
-	fixed := run(t, d, liveBundle(t, testprog.Collect(t, p, true, capture)))
-	testprog.AssertNoFinding(t, withoutIdle(fixed), code)
+	fixed, _, err := detector.Run(context.Background(), rules, liveBundle(t, testprog.Collect(t, p, true, capture)), detector.DefaultThresholds())
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	testprog.AssertNoFinding(t, fixed, "cpu.hot_path")
+	testprog.AssertNoFinding(t, fixed, "cpu.busy_loop")
 }
 
 // underModule returns fs with the file of each finding cut to rel when it ends with "/"+rel. Without -trimpath, analysis.relPath
@@ -75,23 +91,12 @@ func underModule(fs []report.Finding, rel string) []report.Finding {
 	return out
 }
 
-// withoutIdle returns the findings that are not the idle finding of T8, which is information and not a problem.
-func withoutIdle(fs []report.Finding) []report.Finding {
-	var out []report.Finding
-	for _, f := range fs {
-		if f.Subtype != "idle" {
-			out = append(out, f)
-		}
-	}
-	return out
-}
-
 // TestHotPathLive is T1: the loop of the hotpath sample is reported at its marked line, and the corrected sample is not.
 func TestHotPathLive(t *testing.T) {
-	liveCase(t, "hotpath", "cpu.hot_path", hotPath{})
+	liveCase(t, "hotpath", "cpu.hot_path")
 }
 
 // TestBusyLoopLive is T6: the busy loop of the busyloop sample is reported at its marked line, and the corrected sample is not.
 func TestBusyLoopLive(t *testing.T) {
-	liveCase(t, "busyloop", "cpu.busy_loop", busyLoop{})
+	liveCase(t, "busyloop", "cpu.busy_loop")
 }

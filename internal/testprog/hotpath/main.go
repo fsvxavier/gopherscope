@@ -30,9 +30,24 @@ func Hot(ctx context.Context) uint64 {
 	return x
 }
 
-// run is the defective version: all its CPU time goes to Hot until the window ends.
+// hotDepth is the number of calls between run and Hot. It is more than cpu.busy_max_depth (4, RFC-0004 §5 R6), so the stack
+// below the loop is too deep for cpu.busy_loop, and cpu.hot_path is the only rule that reports the samples. Without it the
+// loop, which spends 1.1 cores in a shallow stack, would be reported as a busy loop and claimed away from cpu.hot_path (R7).
+const hotDepth = 6
+
+// deep calls Hot through n frames of its own, so that the stack below Hot is hotDepth deep. It is kept out of line.
+//
+//go:noinline
+func deep(ctx context.Context, n int) uint64 {
+	if n == 0 {
+		return Hot(ctx)
+	}
+	return deep(ctx, n-1)
+}
+
+// run is the defective version: all its CPU time goes to Hot, through hotDepth frames, until the window ends.
 func run(ctx context.Context) {
-	x := Hot(ctx)
+	x := deep(ctx, hotDepth)
 	runtime.KeepAlive(x) // the result is used, so that the compiler keeps the loop
 }
 

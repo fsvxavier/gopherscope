@@ -5,6 +5,7 @@ package cpu
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 
@@ -27,16 +28,20 @@ func firstEvidence(t testing.TB, f report.Finding) report.Evidence {
 	return f.Evidence[0]
 }
 
-// TestIdle is T8: a profile with T = 0.5 s gives exactly one finding, info, the idle subtype, and no other from either rule.
+// TestIdle is T8 as amended by RFC-0004 §10.1 (2026-11-26): a profile with T = 0.5 s gives no finding from either rule.
+// Both rules return the not-evaluable error with the reason of the idle profile, so Run lists them in notEvaluated.
 func TestIdle(t *testing.T) {
 	b := bundle(t, smp(5e8, fr("main.spin", 10)))
-	fs := append(run(t, hotPath{}, b), run(t, busyLoop{}, b)...)
-	if len(fs) != 1 {
-		t.Fatalf("findings = %d, quer 1: %+v", len(fs), fs)
+	fs, err := hotPath{}.Detect(context.Background(), b, detector.DefaultThresholds())
+	if len(fs) != 0 {
+		t.Fatalf("hot_path ocioso: findings = %+v; quer nenhum", fs)
 	}
-	f := fs[0]
-	if f.Code != "cpu.hot_path" || f.Severity != report.SeverityInfo || f.Subtype != "idle" {
-		t.Fatalf("finding = code %s severity %s subtype %q; quer cpu.hot_path info idle", f.Code, f.Severity, f.Subtype)
+	if !errors.Is(err, detector.ErrNotEvaluable) || err.Error() != "idle: cpu total 500ms below 1s" {
+		t.Fatalf("hot_path ocioso: erro = %v; quer not-evaluable com o motivo idle", err)
+	}
+	_, notEval, runErr := detector.Run(context.Background(), []detector.Detector{hotPath{}, busyLoop{}}, b, detector.DefaultThresholds())
+	if runErr != nil || len(notEval) != 2 || notEval[0].Reason != "idle: cpu total 500ms below 1s" {
+		t.Fatalf("Run: notEvaluated = %+v, err = %v; quer os dois regras com o motivo idle", notEval, runErr)
 	}
 }
 

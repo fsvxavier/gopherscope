@@ -1,5 +1,5 @@
 // File recorded_test.go runs the cpu rules on the profiles recorded by make record for each Go version (RFC-0004 §9 T9;
-// PRJ-08 §3). The recorded window is the one of tools/record, one second.
+// PRJ-08 §3). The recorded window is the one of tools/record, two seconds.
 
 package cpu
 
@@ -13,18 +13,24 @@ import (
 )
 
 // recordedWindow is the window of the recorded hotpath profile, as tools/record writes it (plan in tools/record/main.go).
-const recordedWindow = time.Second
+const recordedWindow = 2 * time.Second
 
 // recordedHotPath loads the recorded cpu profile of hotpath for goVersion and returns the cpu.hot_path findings of its session.
 func recordedHotPath(t *testing.T, goVersion string) []report.Finding {
 	t.Helper()
-	in := testprog.LoadRecorded(t, "hotpath", report.KindCPU, goVersion)
-	meta := analysis.Meta{GoVersion: goVersion, Uptime: time.Hour, Window: recordedWindow}
+	return run(t, hotPath{}, recordedBundle(t, "hotpath", goVersion, recordedWindow))
+}
+
+// recordedBundle loads the recorded cpu profile of prog for goVersion as a session of the given window.
+func recordedBundle(t *testing.T, prog, goVersion string, window time.Duration) *analysis.Bundle {
+	t.Helper()
+	in := testprog.LoadRecorded(t, prog, report.KindCPU, goVersion)
+	meta := analysis.Meta{GoVersion: goVersion, Uptime: time.Hour, Window: window}
 	b, err := analysis.Load([]analysis.Input{in}, meta, analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
 	if err != nil {
 		t.Fatalf("analysis.Load %s: %v", goVersion, err)
 	}
-	return run(t, hotPath{}, b)
+	return b
 }
 
 // TestRecorded is T9 for hotpath: the Go 1.26 and the Go 1.27 profiles give the same finding, at the same function and line.
@@ -33,6 +39,12 @@ func TestRecorded(t *testing.T) {
 	v127 := recordedHotPath(t, "go1.27")
 	if len(v126) != 1 || len(v127) != 1 {
 		t.Fatalf("findings go1.26 = %d, go1.27 = %d; quer 1 em cada", len(v126), len(v127))
+	}
+	// Each sample proves one code only: the hotpath profile gives no cpu.busy_loop (RFC-0004 §5 R7).
+	for _, goVersion := range []string{"go1.26", "go1.27"} {
+		if fs := run(t, busyLoop{}, recordedBundle(t, "hotpath", goVersion, recordedWindow)); len(fs) != 0 {
+			t.Fatalf("%s: cpu.busy_loop em hotpath = %+v; quer nenhum", goVersion, fs)
+		}
 	}
 	a, b := v126[0].Location, v127[0].Location
 	if a.Function != b.Function || a.Line != b.Line || a.File != b.File {
@@ -45,12 +57,7 @@ func TestRecorded(t *testing.T) {
 func TestRecordedBusyLoop(t *testing.T) {
 	var got [][]report.Finding
 	for _, goVersion := range []string{"go1.26", "go1.27"} {
-		in := testprog.LoadRecorded(t, "busyloop", report.KindCPU, goVersion)
-		meta := analysis.Meta{GoVersion: goVersion, Uptime: time.Hour, Window: 2 * time.Second}
-		b, err := analysis.Load([]analysis.Input{in}, meta, analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
-		if err != nil {
-			t.Fatalf("analysis.Load %s: %v", goVersion, err)
-		}
+		b := recordedBundle(t, "busyloop", goVersion, 2*time.Second)
 		got = append(got, run(t, busyLoop{}, b))
 	}
 	if len(got[0]) != 1 || len(got[1]) != 1 {

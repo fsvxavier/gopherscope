@@ -1,0 +1,4 @@
+Estrutura de dados consome 35% da CPU
+Este ponto do código gasta 35% do tempo de CPU em operações de mapa, hash, comparação ou cópia de memória feitas pelo código do serviço. Cada requisição que passa por aqui espera esse trabalho; com mais tráfego, a latência sobe junto.
+Confira se essas operações se repetem sobre a mesma coleção; troque a busca linear por um mapa ou índice montado uma vez, e tire do laço a cópia que não muda. O guia mostra como confirmar com um benchmark.
+cpu-hot-path

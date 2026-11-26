@@ -1,14 +1,16 @@
-// File hotpath.go holds the rule cpu.hot_path (RFC-0004 §5 R1), the idle finding of §3, the claims that category rules
+// File hotpath.go holds the rule cpu.hot_path (RFC-0004 §5 R1), the not-evaluated error of an idle profile (§3, §10.1), the claims that category rules
 // record so that cpu.hot_path skips their samples (RFC-0004 §5 R7), and the catalogs and thresholds that the cpu rules share.
 
 package cpu
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"math"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/detector"
@@ -112,27 +114,54 @@ func claimed(b *analysis.Bundle) *claims {
 	return claimsOf[b]
 }
 
-// sampled returns the samples of the view of b that no category rule has charged, in the order of the profile. The
-// index used by claims is the position in that order, so Match, which keeps the order, gives the index of each sample.
-func sampled(v *analysis.ProfileView, b *analysis.Bundle) []analysis.StackSample {
+// indexed is a sample with its index in the profile order, which is the index that claims use.
+type indexed struct {
+	idx int
+	s   analysis.StackSample
+}
+
+// sampled returns the samples of the view of b that no category rule has charged, in the order of the profile, each with its
+// index. Match keeps the order, so the position in the call is the index of the sample.
+func sampled(v *analysis.ProfileView, b *analysis.Bundle) []indexed {
 	taken := claimed(b)
+	var out []indexed
 	i := -1
-	return v.Match(func(analysis.StackSample) bool {
+	v.Match(func(s analysis.StackSample) bool {
 		i++
-		return !taken.has(i)
+		if !taken.has(i) {
+			out = append(out, indexed{idx: i, s: s})
+		}
+		return false
 	})
+	return out
+}
+
+// samplesOf returns the samples of group without their indexes, for the aggregations of the view.
+func samplesOf(group []indexed) []analysis.StackSample {
+	out := make([]analysis.StackSample, len(group))
+	for i, x := range group {
+		out[i] = x.s
+	}
+	return out
 }
 
 // leafGroups groups the samples whose leaf frame is a user function by the name of that function, the flat sum of the rules
 // of R1 and R6. The keys are returned sorted, so the findings do not depend on map order (RFC-0003 §5 R10).
-func leafGroups(samples []analysis.StackSample) (keys []string, groups map[string][]analysis.StackSample) {
-	groups = map[string][]analysis.StackSample{}
-	for _, s := range samples {
-		if len(s.Stack) > 0 && s.Stack[0].Origin == report.OriginUser {
-			groups[s.Stack[0].Function] = append(groups[s.Stack[0].Function], s)
+func leafGroups(samples []indexed) (keys []string, groups map[string][]indexed) {
+	groups = map[string][]indexed{}
+	for _, x := range samples {
+		if len(x.s.Stack) > 0 && x.s.Stack[0].Origin == report.OriginUser {
+			groups[x.s.Stack[0].Function] = append(groups[x.s.Stack[0].Function], x)
 		}
 	}
 	return slices.Sorted(maps.Keys(groups)), groups
+}
+
+// idleError is the not-evaluated error of a profile whose total T is below cpu.min_cpu_total (RFC-0004 §3, §10.1 of 2026-11-26).
+// Both cpu rules return it, so Run lists them in notEvaluated with the reason: the total and the minimum, as durations.
+func idleError(total int64, t detector.Thresholds) error {
+	return detector.NotEvaluable(fmt.Sprintf("idle: cpu total %v below %v",
+		time.Duration(total), time.Duration(t.Get("cpu.min_cpu_total"))))
 }
 
 // hotPath is the rule cpu.hot_path (RFC-0004 §5 R1). It implements detector.Detector.
@@ -145,8 +174,8 @@ func (hotPath) Code() string { return "cpu.hot_path" }
 func (hotPath) Needs() []report.Kind { return []report.Kind{report.KindCPU} }
 
 // Detect applies R1 to the cpu profile of b. When the total T of the profile is below cpu.min_cpu_total (1 s by default), it
-// returns only the idle finding, info, with the idle subtype, because there are too few samples to tell a hot path from noise
-// (RFC-0004 §3, T8). Otherwise it reports:
+// returns no finding and the not-evaluated error of idleError, because there are too few samples to tell a hot path from
+// noise (RFC-0004 §3, T8, as amended in §10.1 of 2026-11-26). Otherwise it reports:
 //
 //   - the flat rule: a user function whose own time, flat, is more than cpu.hot_flat_share (15 %) of T. The location is the
 //     line of that function with the most value. Example: a function with 2.0 s of 10.0 s of T has a flat share of 0.20, above
@@ -167,7 +196,7 @@ func (hotPath) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 		return nil, err
 	}
 	if float64(total) < t.Get("cpu.min_cpu_total") {
-		return []report.Finding{idleFinding(b, total, t)}, nil
+		return nil, idleError(total, t)
 	}
 	windowNS := int64(b.Meta().Window)
 	samples := sampled(v, b)
@@ -175,7 +204,7 @@ func (hotPath) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 
 	keys, groups := leafGroups(samples)
 	for _, fn := range keys {
-		sites, _ := v.ByUserFrame(valueName, groups[fn]) // cannot fail: Total has already found the value
+		sites, _ := v.ByUserFrame(valueName, samplesOf(groups[fn])) // cannot fail: Total has already found the value
 		var flat int64
 		for _, st := range sites {
 			flat += st.Value
@@ -188,9 +217,9 @@ func (hotPath) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 
 	low := detector.Symbols("lowlevel").Matcher(b.Meta().GoVersion)
 	var lowSamples []analysis.StackSample
-	for _, s := range samples {
-		if len(s.Stack) > 0 && low(analysis.StackSample{Stack: s.Stack[:1]}) {
-			lowSamples = append(lowSamples, s)
+	for _, x := range samples {
+		if len(x.s.Stack) > 0 && low(analysis.StackSample{Stack: x.s.Stack[:1]}) {
+			lowSamples = append(lowSamples, x.s)
 		}
 	}
 	sites, _ := v.ByUserFrame(valueName, lowSamples) // cannot fail: Total has already found the value
@@ -226,25 +255,5 @@ func hotFinding(loc report.Location, subtype string, sev report.Severity, metric
 		Attribution: report.AttributionUser,
 		Profile:     string(report.KindCPU),
 		Evidence:    []report.Evidence{{Metric: metric, Value: share, Unit: "ratio", Threshold: threshold, WindowNS: windowNS}},
-	}
-}
-
-// idleFinding is the info finding of a profile whose total T is below cpu.min_cpu_total (RFC-0004 §3). It has no location,
-// because no sample was judged; its evidence is the total in nanoseconds against the minimum.
-func idleFinding(b *analysis.Bundle, total int64, t detector.Thresholds) report.Finding {
-	return report.Finding{
-		Code:        "cpu.hot_path",
-		Subtype:     "idle",
-		Severity:    report.SeverityInfo,
-		Confidence:  report.ConfidenceHigh,
-		Attribution: report.AttributionNearest,
-		Profile:     string(report.KindCPU),
-		Evidence: []report.Evidence{{
-			Metric:    "cpu_total",
-			Value:     float64(total),
-			Unit:      "nanoseconds",
-			Threshold: t.Get("cpu.min_cpu_total"),
-			WindowNS:  int64(b.Meta().Window),
-		}},
 	}
 }

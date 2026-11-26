@@ -5,6 +5,7 @@ package cpu
 
 import (
 	"context"
+	"errors"
 	"math"
 	"testing"
 
@@ -75,10 +76,11 @@ func TestBusyWait(t *testing.T) {
 	}
 }
 
-// TestBusyIdle: an idle profile gives nothing from this rule, because the idle finding belongs to cpu.hot_path (T8).
+// TestBusyIdle: an idle profile is not evaluated by this rule either, with the same reason as cpu.hot_path (RFC-0004 §10.1).
 func TestBusyIdle(t *testing.T) {
-	if fs := run(t, busyLoop{}, bundle(t, spinOn(5e8))); len(fs) != 0 {
-		t.Fatalf("ocioso: findings = %+v; quer nenhum", fs)
+	_, err := busyLoop{}.Detect(context.Background(), bundle(t, spinOn(5e8)), detector.DefaultThresholds())
+	if !errors.Is(err, detector.ErrNotEvaluable) || err.Error() != "idle: cpu total 500ms below 1s" {
+		t.Fatalf("erro = %v; quer not-evaluable com o motivo idle", err)
 	}
 }
 
@@ -87,5 +89,22 @@ func TestBusyWindow(t *testing.T) {
 	b := bundleWith(t, 0, analysistest.CPU("test", spinOn(9.5e9)))
 	if _, err := (busyLoop{}).Detect(context.Background(), b, detector.DefaultThresholds()); err == nil {
 		t.Fatal("janela zero: Detect não devolveu erro")
+	}
+}
+
+// TestBusyConsumesHotPath is R7 (RFC-0004 §5 R7): a loop that cpu.busy_loop reports is charged to it, so cpu.hot_path, which
+// runs after it in the order of Run, does not report the same samples. The set of codes is exactly cpu.busy_loop.
+func TestBusyConsumesHotPath(t *testing.T) {
+	b := bundle(t, spinOn(9.5e9), stdJSON(5e8))
+	fs, notEval, err := detector.Run(context.Background(), []detector.Detector{hotPath{}, busyLoop{}}, b, detector.DefaultThresholds())
+	if err != nil || len(notEval) != 0 {
+		t.Fatalf("Run: err = %v, notEvaluated = %+v", err, notEval)
+	}
+	codes := map[string]int{}
+	for _, f := range fs {
+		codes[f.Code]++
+	}
+	if len(fs) != 1 || codes["cpu.busy_loop"] != 1 {
+		t.Fatalf("códigos = %v (achados %d); quer só cpu.busy_loop", codes, len(fs))
 	}
 }

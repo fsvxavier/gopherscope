@@ -4,7 +4,7 @@
 
 ## 1. Quando usar
 
-Uma função sua ocupa pelo menos 0,9 de um núcleo durante a janela (`cpu.busy_core_fraction`), com até 4 quadros abaixo dela, no máximo 3 pilhas distintas e sem espera por nenhuma amostra.
+Uma função sua ocupa pelo menos 0,9 de um núcleo durante a janela (`cpu.busy_core_fraction`), com até 4 quadros abaixo dela, no máximo 3 pilhas distintas e sem espera por nenhuma amostra. A regra cobre goroutines de trabalho com pilha rasa: um laço sob handler HTTP (`net/http`, `serverHandler`, `ServeHTTP`) tem pilha mais funda e não dispara.
 
 ## 2. Impacto
 
