@@ -65,6 +65,12 @@ func init() {
 		detector.SymbolEntry{Exact: "runtime.concatstring4"},
 		detector.SymbolEntry{Exact: "runtime.concatstring5"},
 		detector.SymbolEntry{Exact: "runtime.concatstrings"},
+		// The []byte concatenation helpers (runtime/string.go, Go 1.27).
+		detector.SymbolEntry{Exact: "runtime.concatbyte2"},
+		detector.SymbolEntry{Exact: "runtime.concatbyte3"},
+		detector.SymbolEntry{Exact: "runtime.concatbyte4"},
+		detector.SymbolEntry{Exact: "runtime.concatbyte5"},
+		detector.SymbolEntry{Exact: "runtime.concatbytes"},
 	)
 	detector.DeclareSymbols("mem.kind_object", detector.SymbolEntry{Exact: "runtime.newobject"})
 	detector.Register(concat)

@@ -44,7 +44,13 @@ func init() {
 		detector.SymbolEntry{Exact: "runtime.mapassign_fast32"},
 		detector.SymbolEntry{Exact: "runtime.mapassign_fast32ptr"},
 	)
-	detector.DeclareSymbols("mem.leak_slice", detector.SymbolEntry{Exact: "runtime.growslice"})
+	// The growslice wrappers call growslice and appear as the direct callee when not inlined (runtime/slice.go, Go 1.27).
+	detector.DeclareSymbols("mem.leak_slice",
+		detector.SymbolEntry{Exact: "runtime.growslice"},
+		detector.SymbolEntry{Exact: "runtime.growsliceBuf"},
+		detector.SymbolEntry{Exact: "runtime.growsliceBufNoAlias"},
+		detector.SymbolEntry{Exact: "runtime.growsliceNoAlias"},
+	)
 	detector.Register(leak)
 }
 

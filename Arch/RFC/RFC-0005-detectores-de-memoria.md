@@ -64,6 +64,8 @@ Limiares padrão (ADR-0013), a calibrar:
 | `escape_max_object_bytes` | 128 B |
 | `escape_min_objects` | 1 000 000 |
 | `concat_min_objects` | 100 000 |
+| `kind_min_cpu_samples` | 4 amostras de CPU no local (revisão de 2026-11-26 em §10.1) |
+| `churn_min_bytes` | 16 MiB na janela (revisão de 2026-11-26 em §10.1) |
 
 ## 6. Estados e erros
 
