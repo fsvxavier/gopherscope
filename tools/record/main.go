@@ -5,10 +5,13 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"log"
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/pprof"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +21,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/bytesconv"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/churn"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/concat"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/deadlockab"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/escape"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/gcpressure"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
@@ -170,11 +174,50 @@ func goVersion() string {
 	return parts[0] + "." + parts[1]
 }
 
+// deadlockWait is how long the recorder waits before it takes the dump of deadlock-ab. A wait shows its minutes in the dump only when a GC
+// has run during it: a probe on Go 1.27.4 showed no minutes with one GC at 0,1 s and a dump at 65 s, and one minute with a second GC at 62 s
+// and a dump at 65 s (RFC-0006 §10.1). The recorder runs a GC at 0,2 s, another at deadlockWait-3 s, and dumps 3 s after the second.
+const deadlockWait = 70 * time.Second
+
+// recordDeadlock records the goroutine profile and its dump of deadlock-ab, deadlockWait after the start, for ver, in detector/conc/testdata.
+// Collect cannot wait that long (its window is at most 2 s), so the recorder runs the defective version itself. It runs before the plan:
+// the goroutines it leaves parked stay until the process ends, so they must not reach the dumps of the other samples' pairs in the
+// middle of the plan. shortcut: they do reach them when the plan runs after; the checks of those samples read only their own file.
+func recordDeadlock(ver string) {
+	p, ok := testprog.Get("deadlock-ab")
+	if !ok {
+		log.Fatal("cobaia deadlock-ab não registrado")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go p.Run(ctx)
+	time.Sleep(200 * time.Millisecond)
+	runtime.GC()
+	time.Sleep(deadlockWait - 3*time.Second)
+	runtime.GC()
+	time.Sleep(3 * time.Second)
+	var prof, dump bytes.Buffer
+	if err := pprof.Lookup("goroutine").WriteTo(&prof, 0); err != nil {
+		log.Fatal(err)
+	}
+	if err := pprof.Lookup("goroutine").WriteTo(&dump, 2); err != nil {
+		log.Fatal(err)
+	}
+	base := filepath.Join("detector/conc/testdata", "deadlock-ab.goroutine."+ver)
+	for path, data := range map[string][]byte{base + ".pprof": prof.Bytes(), base + ".dump.txt": dump.Bytes()} {
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("gravado %s", path)
+	}
+}
+
 // main records every profile of plan, one run per sample, and prints the path of each file it writes. A heap pair is written as
 // <prog>.heap.first.<go>.pprof and <prog>.heap.<go>.pprof; the other kinds as <prog>.<kind>.<go>.pprof.
 func main() {
 	tb := recorderTB{}
 	ver := goVersion()
+	recordDeadlock(ver)
 	for _, r := range plan {
 		p, ok := testprog.Get(r.prog)
 		if !ok {
