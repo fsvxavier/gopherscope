@@ -79,7 +79,7 @@ func validateFindings(list string, findings []Finding) error {
 	return nil
 }
 
-// validate checks the enums of a finding and of its frames, and the limit of twelve frames.
+// validate checks the enums of a finding, of its frames and of its evidence units, and the limit of twelve frames.
 func (f *Finding) validate() error {
 	switch {
 	case !f.Severity.valid():
@@ -98,19 +98,24 @@ func (f *Finding) validate() error {
 			return fmt.Errorf("stack[%d]: %w", i, invalid("origin", f.Stack[i].Origin))
 		}
 	}
+	for i := range f.Evidence {
+		if !validUnit(f.Evidence[i].Unit) {
+			return fmt.Errorf("evidence[%d]: %w", i, invalid("unit", f.Evidence[i].Unit))
+		}
+	}
 	return nil
 }
 
 // MarshalJSON validates r and writes it as JSON with the field names of DER-02. The same report always
 // gives the same bytes: map keys come out in ascending order. Both session instants are written in UTC.
-// It does not change r.
-func (r *Report) MarshalJSON() ([]byte, error) {
+// It does not change r. The receiver is a value, so json.Marshal(r) and json.Marshal(&r) both validate.
+func (r Report) MarshalJSON() ([]byte, error) {
 	if err := r.Validate(); err != nil {
 		return nil, err
 	}
 	// The plain type has no MarshalJSON, so json.Marshal does not call this method again.
 	type plain Report
-	p := plain(*r)
+	p := plain(r)
 	p.Session.StartedAt = p.Session.StartedAt.UTC()
 	p.Session.FinishedAt = p.Session.FinishedAt.UTC()
 	return json.Marshal(p)
@@ -131,17 +136,27 @@ func Decode(data []byte) (*Report, error) {
 // MarshalJSON writes the ratio with four decimal places at most. A NaN or an infinite ratio is an error,
 // because encoding/json refuses to write it.
 func (r Ratio) MarshalJSON() ([]byte, error) {
-	return json.Marshal(math.Round(float64(r)*1e4) / 1e4)
+	return json.Marshal(round4(float64(r)))
 }
 
 // MarshalJSON writes the evidence. When Unit is "ratio", Value and Threshold get four decimal places at
-// most, so a ratio is written the same way wherever it appears (DER-01 §1.5).
+// most, so a ratio is written the same way wherever it appears (DER-01 §1 item 5).
 func (e Evidence) MarshalJSON() ([]byte, error) {
 	type plain Evidence
 	p := plain(e)
 	if e.Unit == "ratio" {
-		p.Value = math.Round(p.Value*1e4) / 1e4
-		p.Threshold = math.Round(p.Threshold*1e4) / 1e4
+		p.Value = round4(p.Value)
+		p.Threshold = round4(p.Threshold)
 	}
 	return json.Marshal(p)
+}
+
+// round4 rounds x to four decimal places and turns a negative zero into a plain zero, so -0.00001 is
+// written as 0 and not as -0.
+func round4(x float64) float64 {
+	v := math.Round(x*1e4) / 1e4
+	if v == 0 {
+		return 0
+	}
+	return v
 }

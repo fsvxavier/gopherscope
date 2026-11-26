@@ -150,9 +150,10 @@ type Finding struct {
 }
 
 // Evidence is one measurement that a rule compared with its threshold (DER-02 §3). Unit is one of
-// nanoseconds, bytes, count or ratio. A ratio is written with four decimal places at most.
+// nanoseconds, bytes, count or ratio (DER-01 §1 item 3); Report.Validate rejects any other value.
+// A ratio is written with four decimal places at most.
 //
-// Value and Threshold are float64, which DER-01 §1.5 allows only for ratios. The DER-02 §3 text does not
+// Value and Threshold are float64, which DER-01 §1 item 5 allows only for ratios. The DER-02 §3 text does not
 // fix their type; a count or a byte total is still exact below 2^53.
 type Evidence struct {
 	Metric    string  `json:"metric"`
@@ -161,6 +162,15 @@ type Evidence struct {
 	Threshold float64 `json:"threshold"`
 	WindowNS  int64   `json:"window_ns,omitempty"`
 	Note      string  `json:"note,omitempty"`
+}
+
+// validUnit reports whether u is one of the four units of DER-01 §1 item 3. The empty string is not a unit.
+func validUnit(u string) bool {
+	switch u {
+	case "nanoseconds", "bytes", "count", "ratio":
+		return true
+	}
+	return false
 }
 
 // Location is the point of the code the person should open (DER-02 §4). Line is 0 when the profile

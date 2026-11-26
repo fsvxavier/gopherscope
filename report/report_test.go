@@ -361,3 +361,71 @@ func TestDecodeErrors(t *testing.T) {
 		t.Fatalf("invalid state: Decode() = %v, want ErrInvalidEnum", err)
 	}
 }
+
+// TestMarshalValueValidates checks that a Report passed by value goes through the same validation and
+// UTC conversion as a pointer, so json.Marshal(*r) cannot write an invalid enum.
+func TestMarshalValueValidates(t *testing.T) {
+	r := validReport()
+	r.Findings[0].Severity = "urgent"
+	if _, err := json.Marshal(*r); !errors.Is(err, ErrInvalidEnum) {
+		t.Fatalf("json.Marshal(value) = %v, want ErrInvalidEnum", err)
+	}
+}
+
+// TestMarshalValueUTC checks that an instant in a +5h zone is written in UTC when the report is passed
+// by value: 17:00 at +05:00 is 12:00Z.
+func TestMarshalValueUTC(t *testing.T) {
+	r := validReport()
+	zone := time.FixedZone("UTC+5", 5*3600)
+	r.Session.StartedAt = time.Date(2026, 11, 25, 17, 0, 0, 0, zone)
+	r.Session.FinishedAt = r.Session.StartedAt.Add(time.Second)
+	data, err := json.Marshal(*r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte("2026-11-25T12:00:00Z")) || bytes.Contains(data, []byte("+05:00")) {
+		t.Fatalf("instant not written in UTC: %s", data)
+	}
+}
+
+// TestEvidenceUnitEnum checks that Evidence.Unit accepts only the four units of DER-01 §1 item 3, and that
+// an error names the field and wraps ErrInvalidEnum, in findings and in suppressed findings.
+func TestEvidenceUnitEnum(t *testing.T) {
+	for _, unit := range []string{"nanoseconds", "bytes", "count", "ratio"} {
+		r := validReport()
+		r.Findings[0].Evidence[0].Unit = unit
+		if err := r.Validate(); err != nil {
+			t.Fatalf("unit %q: Validate() = %v", unit, err)
+		}
+	}
+	for _, unit := range []string{"", "seconds", "Ratio"} {
+		r := validReport()
+		r.Findings[0].Evidence[0].Unit = unit
+		if err := r.Validate(); !errors.Is(err, ErrInvalidEnum) || !strings.Contains(err.Error(), "unit") {
+			t.Fatalf("unit %q: Validate() = %v, want ErrInvalidEnum naming unit", unit, err)
+		}
+		r = validReport()
+		r.Suppressed[0].Evidence[0].Unit = unit
+		if _, err := r.MarshalJSON(); !errors.Is(err, ErrInvalidEnum) {
+			t.Fatalf("suppressed unit %q: MarshalJSON() = %v, want ErrInvalidEnum", unit, err)
+		}
+	}
+}
+
+// TestRatioNegativeZero checks that a ratio that rounds to zero is written as 0, not -0.
+func TestRatioNegativeZero(t *testing.T) {
+	data, err := json.Marshal(Ratio(-0.00001))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(data) != "0" {
+		t.Fatalf("Ratio(-0.00001) = %s, want 0", data)
+	}
+	data, err = json.Marshal(Evidence{Metric: "m", Value: -0.00001, Unit: "ratio", Threshold: 0.3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(`"value":0,`)) {
+		t.Fatalf("evidence value = %s, want 0", data)
+	}
+}
