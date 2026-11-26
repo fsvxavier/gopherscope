@@ -29,5 +29,6 @@ doc-check:
 	bash tools/doccheck/check.sh
 
 # Regrava os perfis dos programas-cobaia com o Go ativo (AGENTS.md §6); o nome traz goX.Y, um arquivo por versão.
+# -trimpath grava caminhos do módulo, e não o caminho da máquina de quem gravou.
 record:
-	go run ./tools/record
+	go run -trimpath ./tools/record

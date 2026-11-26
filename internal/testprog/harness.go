@@ -143,8 +143,8 @@ func Collect(t testing.TB, p Program, fixed bool, c Capture) []analysis.Input {
 			out = append(out, snapshots(t, p.Name, c.Kinds, c.Window)...)
 		}
 		<-done
+		out = append(out, snapshots(t, p.Name, c.Kinds, c.Window)...)
 	})
-	out = append(out, snapshots(t, p.Name, c.Kinds, c.Window)...)
 	if cpuOn {
 		pprof.StopCPUProfile()
 		cpuOn = false
