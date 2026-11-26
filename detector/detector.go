@@ -49,12 +49,18 @@ func Default() []Detector {
 // Run evaluates ds against b with the thresholds t. It runs the rules one at a time, sorted by Code whatever
 // the order of ds (RFC-0003 §5 R10), and returns their findings merged with Merge (R9). A rule whose Needs
 // are missing from b, that returns an error, or that panics is listed in notEvaluated with its reason, and
-// the other rules still run (RFC-0012 §5 R7). Run starts no goroutine.
-func Run(ctx context.Context, ds []Detector, b *analysis.Bundle, t Thresholds) (findings []report.Finding, notEvaluated []report.NotEvaluated) {
+// the other rules still run (RFC-0012 §5 R7). When ctx is canceled, Run calls no more rules: the rest are listed
+// in notEvaluated with the reason "canceled", and err wraps the context error. Run starts no goroutine.
+func Run(ctx context.Context, ds []Detector, b *analysis.Bundle, t Thresholds) (findings []report.Finding, notEvaluated []report.NotEvaluated, err error) {
 	sorted := append([]Detector(nil), ds...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Code() < sorted[j].Code() })
 	var all []report.Finding
 	for _, d := range sorted {
+		if e := ctx.Err(); e != nil {
+			err = fmt.Errorf("detector: run stopped: %w", e)
+			notEvaluated = append(notEvaluated, report.NotEvaluated{Code: d.Code(), Reason: "canceled: " + e.Error()})
+			continue
+		}
 		if kind, ok := missing(d, b); ok {
 			notEvaluated = append(notEvaluated, report.NotEvaluated{Code: d.Code(), Reason: fmt.Sprintf("profile %s not collected", kind)})
 			continue
@@ -66,7 +72,7 @@ func Run(ctx context.Context, ds []Detector, b *analysis.Bundle, t Thresholds) (
 		}
 		all = append(all, fs...)
 	}
-	return Merge(all), notEvaluated
+	return Merge(all), notEvaluated, err
 }
 
 // missing returns the first kind that d needs and b does not hold, and whether there is one.

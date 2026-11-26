@@ -7,7 +7,6 @@ package detector
 import (
 	"errors"
 	"fmt"
-	"math"
 	"sort"
 )
 
@@ -15,10 +14,23 @@ import (
 // errors of Validate wrap it and name the threshold.
 var ErrThreshold = errors.New("detector: limiar inválido")
 
-// thresholdDecl is a declared threshold: its default value and its unit (ADR-0013 §1).
+// Domain is the range of values a threshold accepts. Both bounds are inclusive; use math.Inf(1) as Max when
+// there is no upper bound (ADR-0013 §1). Example: a ratio has Domain{Min: 0, Max: 1}.
+type Domain struct {
+	Min float64
+	Max float64
+}
+
+// contains reports whether v is inside the domain. A NaN is never inside, because both comparisons are false.
+func (d Domain) contains(v float64) bool {
+	return v >= d.Min && v <= d.Max
+}
+
+// thresholdDecl is a declared threshold: its default value, its unit and its domain (ADR-0013 §1).
 type thresholdDecl struct {
 	def  float64
 	unit string
+	dom  Domain
 }
 
 // thresholdDecls holds the declared thresholds by name.
@@ -28,14 +40,19 @@ var thresholdDecls = map[string]thresholdDecl{}
 // default (Get). Its names are checked by Validate.
 type Thresholds map[string]float64
 
-// DeclareThreshold declares the threshold name with its default value def and its unit, such as "ratio"
-// (ADR-0013 §1). It panics when name is already declared, because a second declaration would hide the first.
-// Example: DeclareThreshold("cpu.hot_flat_share", 0.25, "ratio") makes a flat share of 0.25 the default.
-func DeclareThreshold(name string, def float64, unit string) {
+// DeclareThreshold declares the threshold name with its default value def, its unit, such as "ratio", and its
+// domain dom (ADR-0013 §1). It panics when name is already declared or when def is outside dom, because a
+// second declaration would hide the first and a default outside its domain could never be valid.
+// Example: DeclareThreshold("cpu.hot_flat_share", 0.25, "ratio", Domain{Min: 0, Max: 1}) makes a flat share
+// of 0.25 the default, and any value outside [0, 1] invalid.
+func DeclareThreshold(name string, def float64, unit string, dom Domain) {
 	if _, dup := thresholdDecls[name]; dup {
 		panic(fmt.Sprintf("detector: threshold %q declared twice", name))
 	}
-	thresholdDecls[name] = thresholdDecl{def: def, unit: unit}
+	if !dom.contains(def) {
+		panic(fmt.Sprintf("detector: threshold %q default %v is outside its domain [%v, %v]", name, def, dom.Min, dom.Max))
+	}
+	thresholdDecls[name] = thresholdDecl{def: def, unit: unit, dom: dom}
 }
 
 // DefaultThresholds returns every declared threshold at its default value.
@@ -60,9 +77,9 @@ func (t Thresholds) Get(name string) float64 {
 	return d.def
 }
 
-// Validate checks that every name in t is declared and that every value is finite and not negative. The
-// names are checked in sorted order, so the same error comes back on every run (RFC-0003 §5 R10). Errors wrap
-// ErrThreshold and name the threshold.
+// Validate checks that every name in t is declared and that every value is inside the domain of its threshold.
+// The names are checked in sorted order, so the same error comes back on every run (RFC-0003 §5 R10). Errors
+// wrap ErrThreshold and name the threshold, its value and its domain.
 func (t Thresholds) Validate() error {
 	names := make([]string, 0, len(t))
 	for name := range t {
@@ -71,11 +88,12 @@ func (t Thresholds) Validate() error {
 	sort.Strings(names)
 	for _, name := range names {
 		v := t[name]
-		if _, ok := thresholdDecls[name]; !ok {
+		d, ok := thresholdDecls[name]
+		if !ok {
 			return fmt.Errorf("%w: %q não foi declarado", ErrThreshold, name)
 		}
-		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
-			return fmt.Errorf("%w: %s = %v; o valor deve ser finito e não negativo", ErrThreshold, name, v)
+		if !d.dom.contains(v) {
+			return fmt.Errorf("%w: %q = %v fora do domínio [%v, %v]", ErrThreshold, name, v, d.dom.Min, d.dom.Max)
 		}
 	}
 	return nil

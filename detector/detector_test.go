@@ -77,7 +77,7 @@ func TestRegisterDefault(t *testing.T) {
 
 func TestThresholds(t *testing.T) {
 	isolate(t)
-	DeclareThreshold("cpu.hot_flat_share", 0.25, "ratio")
+	DeclareThreshold("cpu.hot_flat_share", 0.25, "ratio", Domain{Min: 0, Max: 1})
 	if got := DefaultThresholds().Get("cpu.hot_flat_share"); got != 0.25 {
 		t.Fatalf("Get = %v, want 0.25", got)
 	}
@@ -197,7 +197,7 @@ func TestRunNotEvaluated(t *testing.T) {
 		run: func() ([]report.Finding, error) {
 			return []report.Finding{{Code: "conc.mutex"}}, nil
 		}}}
-	findings, notEvaluated := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+	findings, notEvaluated, _ := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
 	if len(findings) != 0 {
 		t.Fatalf("findings = %v, want none when the profile is missing", findings)
 	}
@@ -214,7 +214,7 @@ func TestRunPanic(t *testing.T) {
 			return []report.Finding{{Code: "cpu.ok", Evidence: []report.Evidence{{Metric: "ok"}}}}, nil
 		}},
 	}
-	findings, notEvaluated := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+	findings, notEvaluated, _ := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
 	if fmt.Sprint(metrics(findings)) != "[ok]" {
 		t.Fatalf("findings = %v, want the finding of cpu.ok", metrics(findings))
 	}
@@ -230,7 +230,7 @@ func TestRunDeterministic(t *testing.T) {
 		ds = append(ds, fakeMapDetector(c))
 	}
 	runJSON := func() string {
-		findings, notEvaluated := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+		findings, notEvaluated, _ := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
 		b, err := json.Marshal(struct {
 			Findings     []report.Finding
 			NotEvaluated []report.NotEvaluated
@@ -261,10 +261,11 @@ func mustPanic(t *testing.T, what string, f func()) {
 
 func TestDeclarePanics(t *testing.T) {
 	isolate(t)
-	DeclareThreshold("cpu.x", 1, "count")
-	mustPanic(t, "second DeclareThreshold", func() { DeclareThreshold("cpu.x", 2, "count") })
+	DeclareThreshold("cpu.x", 1, "count", Domain{Min: 0, Max: math.Inf(1)})
+	mustPanic(t, "second DeclareThreshold", func() { DeclareThreshold("cpu.x", 2, "count", Domain{Min: 0, Max: math.Inf(1)}) })
 	DeclareSymbols("gc", SymbolEntry{Exact: "runtime.x"})
 	mustPanic(t, "second DeclareSymbols", func() { DeclareSymbols("gc") })
+	mustPanic(t, "default outside its domain", func() { DeclareThreshold("cpu.bad", 2, "ratio", Domain{Min: 0, Max: 1}) })
 	mustPanic(t, "entry without Exact or PkgPrefix", func() { DeclareSymbols("empty", SymbolEntry{Since: "go1.26"}) })
 	mustPanic(t, "bad bound version", func() { DeclareSymbols("bad", SymbolEntry{Exact: "a.b", Until: "1.26"}) })
 	mustPanic(t, "undeclared catalog", func() { Symbols("nao.existe") })
@@ -272,7 +273,7 @@ func TestDeclarePanics(t *testing.T) {
 
 func TestThresholdValues(t *testing.T) {
 	isolate(t)
-	DeclareThreshold("cpu.x", 0.5, "ratio")
+	DeclareThreshold("cpu.x", 0.5, "ratio", Domain{Min: 0, Max: 1})
 	if got := (Thresholds{"cpu.x": 0.75}).Get("cpu.x"); got != 0.75 {
 		t.Fatalf("Get with a set value = %v, want 0.75", got)
 	}
@@ -324,7 +325,7 @@ func TestRunError(t *testing.T) {
 	ds := []Detector{fake{code: "mem.err", run: func() ([]report.Finding, error) {
 		return nil, errors.New("bad sample")
 	}}}
-	_, notEvaluated := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
+	_, notEvaluated, _ := Run(context.Background(), ds, &analysis.Bundle{}, DefaultThresholds())
 	if len(notEvaluated) != 1 || notEvaluated[0].Reason != "error: bad sample" {
 		t.Fatalf("notEvaluated = %+v, want the error as reason", notEvaluated)
 	}
@@ -356,7 +357,7 @@ func TestMergeNoEvidence(t *testing.T) {
 // TestThresholdDefaultFallback checks that a name the map does not set takes its default.
 func TestThresholdDefaultFallback(t *testing.T) {
 	isolate(t)
-	DeclareThreshold("cpu.x", 0.5, "ratio")
+	DeclareThreshold("cpu.x", 0.5, "ratio", Domain{Min: 0, Max: 1})
 	if got := (Thresholds{}).Get("cpu.x"); got != 0.5 {
 		t.Fatalf("Get of an unset name = %v, want the default 0.5", got)
 	}
@@ -369,5 +370,77 @@ func TestPkgOfWithoutDot(t *testing.T) {
 	m := Symbols("pkg").Matcher("go1.26")
 	if m(analysis.StackSample{Stack: []analysis.Frame{{Function: "plain"}}}) {
 		t.Fatal("a name with no dot matched the package prefix encoding")
+	}
+}
+
+// TestThresholdDomain checks that Validate rejects a value outside the declared domain, and accepts both
+// inclusive bounds (ADR-0013 §1).
+func TestThresholdDomain(t *testing.T) {
+	isolate(t)
+	DeclareThreshold("cpu.ratio", 0.25, "ratio", Domain{Min: 0, Max: 1})
+	DeclareThreshold("mem.count", 10, "count", Domain{Min: 0, Max: math.Inf(1)})
+	for _, ok := range []Thresholds{{"cpu.ratio": 0, "mem.count": 0}, {"cpu.ratio": 1, "mem.count": 1e9}} {
+		if err := ok.Validate(); err != nil {
+			t.Errorf("Validate(%v) = %v, want nil on the inclusive bounds", ok, err)
+		}
+	}
+	cases := []struct {
+		name string
+		v    float64
+	}{
+		{"cpu.ratio", 1.5},
+		{"mem.count", -1},
+		{"cpu.ratio", math.NaN()},
+	}
+	for _, c := range cases {
+		err := Thresholds{c.name: c.v}.Validate()
+		if !errors.Is(err, ErrThreshold) || !strings.Contains(err.Error(), c.name) {
+			t.Errorf("Validate(%s = %v) = %v, want ErrThreshold naming the threshold", c.name, c.v, err)
+			continue
+		}
+		if !strings.Contains(err.Error(), fmt.Sprint(c.v)) && c.v == c.v {
+			t.Errorf("Validate(%s = %v) = %v, want the value in the message", c.name, c.v, err)
+		}
+	}
+	err := Thresholds{"cpu.ratio": 1.5}.Validate()
+	if err == nil || !strings.Contains(err.Error(), "[0, 1]") {
+		t.Fatalf("Validate(1.5) = %v, want the domain [0, 1] in the message", err)
+	}
+}
+
+// TestRunCanceled checks that a context canceled by one detector stops the calls to the others: they are
+// listed as not evaluated, and Run returns the findings already made and the context error.
+func TestRunCanceled(t *testing.T) {
+	isolate(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	ds := []Detector{
+		fake{code: "a.first", run: func() ([]report.Finding, error) {
+			cancel()
+			return []report.Finding{{Code: "a.first", Evidence: []report.Evidence{{Metric: "first"}}}}, nil
+		}},
+		fake{code: "b.second", run: func() ([]report.Finding, error) {
+			t.Error("b.second ran after the context was canceled")
+			return nil, nil
+		}},
+		fake{code: "c.third", run: func() ([]report.Finding, error) {
+			t.Error("c.third ran after the context was canceled")
+			return nil, nil
+		}},
+	}
+	findings, notEvaluated, err := Run(ctx, ds, &analysis.Bundle{}, DefaultThresholds())
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if fmt.Sprint(metrics(findings)) != "[first]" {
+		t.Fatalf("findings = %v, want the finding made before the cancel", metrics(findings))
+	}
+	if len(notEvaluated) != 2 || notEvaluated[0].Code != "b.second" || notEvaluated[1].Code != "c.third" {
+		t.Fatalf("notEvaluated = %+v, want b.second and c.third", notEvaluated)
+	}
+	for _, n := range notEvaluated {
+		if !strings.HasPrefix(n.Reason, "canceled:") {
+			t.Errorf("reason of %s = %q, want the prefix canceled:", n.Code, n.Reason)
+		}
 	}
 }
