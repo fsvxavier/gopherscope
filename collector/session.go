@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -18,43 +19,77 @@ var ErrBusy = errors.New("gopherscope: session already running")
 // slot is the process-wide session semaphore: one token, taken without waiting, so a second session fails at once (RFC-0002 §6).
 var slot = make(chan struct{}, 1)
 
-// Runner collects a recipe in one session and implements Collector. The session state is process-wide, not per Runner.
-type Runner struct{}
+// Runner collects a recipe in one session and implements Collector. The session slot is process-wide; the rates and the
+// block rate to restore belong to the Runner.
+type Runner struct {
+	prevBlock int // block rate left after a window, set by WithPreviousBlockRate; 0 by default (RFC-0002 §5 R4)
 
-// New returns a Runner. It holds no state of its own, because the session slot belongs to the process (ADR-0006).
-func New() *Runner { return &Runner{} }
+	mu    sync.Mutex
+	rates Rates // rates in effect in the last window of this Runner
+}
+
+// New returns a Runner configured by opts. Without options the block rate is restored to 0 after a window (RFC-0002 §5 R4).
+func New(opts ...RunnerOption) *Runner {
+	r := &Runner{}
+	for _, o := range opts {
+		o(r)
+	}
+	return r
+}
 
 // Busy reports whether a session is running in the process right now.
 func (r *Runner) Busy() bool { return len(slot) == 1 }
 
-// step is one profile of a recipe: its kind and the function that collects it. The run function receives the session context.
+// step is one unit of a recipe: the kinds it produces and the function that collects them. The run function receives the session
+// context. A step produces one Raw, except the contention window, which produces two snapshots of each of its kinds (RFC-0002 §5 R4).
 type step struct {
-	kind Kind
-	run  func(ctx context.Context) Raw
+	kinds []Kind
+	run   func(ctx context.Context) []Raw
 }
 
 // steps turns a recipe into its steps, in the order of rc.Kinds. The cpu step uses rc.Window; every other kind is a snapshot,
-// and a kind that is not a snapshot (block, mutex, trace) comes back Skipped from snapshot.
-func steps(rc Recipe) []step {
+// and a kind that is not a snapshot (trace) comes back Skipped from snapshot. block and mutex share one contention window,
+// placed where the first of them appears (RFC-0002 §5 R4). The cpu window is not shared with it; sharing is RFC-0002 R6 (BE-F1-004).
+func steps(r *Runner, rc Recipe) []step {
 	out := make([]step, 0, len(rc.Kinds))
+	windowDone := false
 	for _, k := range rc.Kinds {
-		if k == report.KindCPU {
-			out = append(out, step{kind: k, run: func(ctx context.Context) Raw { return collectCPU(ctx, rc.Window) }})
-			continue
+		switch {
+		case isContention(k):
+			if windowDone {
+				continue
+			}
+			windowDone = true
+			kinds := contentionOf(rc.Kinds)
+			out = append(out, step{kinds: kinds, run: func(ctx context.Context) []Raw { return r.contentionWindow(ctx, rc, kinds) }})
+		case k == report.KindCPU:
+			out = append(out, step{kinds: []Kind{k}, run: func(ctx context.Context) []Raw { return []Raw{collectCPU(ctx, rc.Window)} }})
+		default:
+			out = append(out, step{kinds: []Kind{k}, run: func(context.Context) []Raw { return []Raw{snapshot(k, rc.ForceGC)} }})
 		}
-		out = append(out, step{kind: k, run: func(context.Context) Raw { return snapshot(k, rc.ForceGC) }})
 	}
 	return out
 }
 
-// runStep runs one step. A panic in the step becomes a Skipped Raw with the panic text, so the session goes on and releases the slot.
-func runStep(ctx context.Context, s step) (raw Raw) {
+// runStep runs one step. A panic in the step becomes a Skipped Raw per kind of the step, with the panic text, so the session goes
+// on and releases the slot.
+func runStep(ctx context.Context, s step) (raws []Raw) {
 	defer func() {
 		if p := recover(); p != nil {
-			raw = Raw{Kind: s.kind, TakenAt: time.Now(), Skipped: fmt.Sprintf("panic: %v", p)}
+			raws = nil
+			for _, k := range s.kinds {
+				raws = append(raws, Raw{Kind: k, TakenAt: time.Now(), Skipped: fmt.Sprintf("panic: %v", p)})
+			}
 		}
 	}()
 	return s.run(ctx)
+}
+
+// setRates records the rates of the window for LastRates.
+func (r *Runner) setRates(rates Rates) {
+	r.mu.Lock()
+	r.rates = rates
+	r.mu.Unlock()
 }
 
 // Collect runs the recipe as one session. If another session runs, it returns ErrBusy at once. Otherwise it runs the steps in
@@ -68,12 +103,13 @@ func (r *Runner) Collect(ctx context.Context, rc Recipe) ([]Raw, error) {
 	}
 	defer func() { <-slot }()
 
+	r.setRates(Rates{})
 	var raws []Raw
-	for _, s := range steps(rc) {
+	for _, s := range steps(r, rc) {
 		if ctx.Err() != nil {
 			break
 		}
-		raws = append(raws, runStep(ctx, s))
+		raws = append(raws, runStep(ctx, s)...)
 	}
 	return raws, ctx.Err()
 }
