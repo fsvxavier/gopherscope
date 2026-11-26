@@ -1,0 +1,140 @@
+// File report.go declares the Report root and the session, step, profile and summary entities of DER-02 §1, §2 and §4.
+
+package report
+
+import "time"
+
+// SchemaVersion is the version of the Report JSON schema (DER-01 §1.7, RFC-0011 §5 R1). A removal or a
+// change of meaning raises it; a new optional field does not.
+const SchemaVersion = 1
+
+// Report is the result of one session: what the page shows and what the exporters receive (DER-02 §1).
+type Report struct {
+	SchemaVersion int                `json:"schema_version"`
+	Session       Session            `json:"session"`
+	Summary       Summary            `json:"summary"`
+	Findings      []Finding          `json:"findings"`
+	Suppressed    []Finding          `json:"suppressed"`
+	Profiles      []ProfileSummary   `json:"profiles"`
+	NotEvaluated  []NotEvaluated     `json:"not_evaluated"`
+	Warnings      []string           `json:"warnings"`
+	Thresholds    map[string]float64 `json:"thresholds"`
+}
+
+// Summary counts the findings of a report by severity and keeps the highest one (DER-02 §1).
+type Summary struct {
+	Counts      map[string]int64 `json:"counts"`
+	MaxSeverity Severity         `json:"max_severity,omitempty"`
+}
+
+// State is the lifecycle state of a session (RFC-0002 §6).
+type State string
+
+// The lifecycle states of a session.
+const (
+	StatePending    State = "pending"
+	StateCollecting State = "collecting"
+	StateAnalyzing  State = "analyzing"
+	StateDone       State = "done"
+	StateFailed     State = "failed"
+	StateCanceled   State = "canceled"
+)
+
+// valid reports whether s is one of the six states above.
+func (s State) valid() bool {
+	switch s {
+	case StatePending, StateCollecting, StateAnalyzing, StateDone, StateFailed, StateCanceled:
+		return true
+	}
+	return false
+}
+
+// Trigger says what started a session (DER-02 §2).
+type Trigger string
+
+// The ways a session can start.
+const (
+	TriggerManual Trigger = "manual"
+	TriggerAuto   Trigger = "auto"
+	TriggerCLI    Trigger = "cli"
+)
+
+// valid reports whether t is one of the three triggers above.
+func (t Trigger) valid() bool {
+	switch t {
+	case TriggerManual, TriggerAuto, TriggerCLI:
+		return true
+	}
+	return false
+}
+
+// Session describes how, when and where a collection was made, so the report can be reproduced and
+// compared (DER-02 §2). Instants are written in RFC 3339 UTC.
+type Session struct {
+	ID         string    `json:"id"`
+	State      State     `json:"state"`
+	Recipe     string    `json:"recipe"`
+	Trigger    Trigger   `json:"trigger"`
+	Actor      string    `json:"actor,omitempty"`
+	StartedAt  time.Time `json:"started_at"`
+	FinishedAt time.Time `json:"finished_at"`
+	Service    string    `json:"service"`
+	Instance   string    `json:"instance"`
+	GoVersion  string    `json:"go_version"`
+	MainModule string    `json:"main_module"`
+	GOMAXPROCS int       `json:"gomaxprocs"`
+	NumCPU     int       `json:"num_cpu"`
+	UptimeNS   int64     `json:"uptime_ns"`
+	Warmup     bool      `json:"warmup"`
+	Steps      []Step    `json:"steps"`
+	Rates      Rates     `json:"rates"`
+	Error      string    `json:"error,omitempty"`
+}
+
+// Step is the outcome of one requested profile in a session (DER-02 §2). Skipped holds the reason when
+// the profile was not taken.
+type Step struct {
+	Kind       Kind   `json:"kind"`
+	DurationNS int64  `json:"duration_ns"`
+	Bytes      int64  `json:"bytes"`
+	Skipped    string `json:"skipped,omitempty"`
+}
+
+// Rates holds the sampling rates in force during the session window (DER-02 §2). The unit is in each
+// field name, as DER-01 §1.3 asks.
+type Rates struct {
+	BlockRateNS         int64 `json:"block_rate_ns"`
+	MutexFraction       int64 `json:"mutex_fraction"`
+	MemProfileRateBytes int64 `json:"mem_profile_rate_bytes"`
+}
+
+// NotEvaluated names a detector that did not run and why (DER-02 §1).
+type NotEvaluated struct {
+	Code   string `json:"code"`
+	Reason string `json:"reason"`
+}
+
+// ProfileSummary is the summary of one collected profile, for the top tables and the flame graph (DER-02 §4).
+type ProfileSummary struct {
+	Kind                Kind             `json:"kind"`
+	SampleTypes         []SampleType     `json:"sample_types"`
+	Totals              map[string]int64 `json:"totals"`
+	Samples             int64            `json:"samples"`
+	Stacks              int64            `json:"stacks"`
+	UserAttributedRatio Ratio            `json:"user_attributed_ratio"`
+	TopFlat             []FuncStat       `json:"top_flat"`
+	TopCum              []FuncStat       `json:"top_cum"`
+	IsDelta             bool             `json:"is_delta"`
+}
+
+// SampleType is the name and unit of one value of a profile. Its Totals key is Name and Unit joined by "/".
+type SampleType struct {
+	Name string `json:"name"`
+	Unit string `json:"unit"`
+}
+
+// FuncStat is one row of a top table: a function and its value for the chosen sample type.
+type FuncStat struct {
+	Function string `json:"function"`
+	Value    int64  `json:"value"`
+}
