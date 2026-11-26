@@ -92,7 +92,7 @@ Três casos por regra com perfil sintético, mais os programas-cobaia:
 
 ## 10. Abertos
 
-- **Subtipo `map_growth` no Go 1.27.4.** A pilha de uma inserção em map, no perfil de heap, traz só o quadro do usuário: `runtime.mapassign` não aparece (o quadro de `runtime.newobject` aparece em outras amostras, mas não nesta). Com isso o subtipo de map não se lê do perfil nessa versão. Decisão pendente do owner: aceitar a ausência do subtipo de map (o detector segue dando o local) ou buscar outro sinal. A regra de leitura por quadro entre a folha e o quadro do usuário fica como está.
+- **Subtipo `map_growth` no Go 1.27.4.** A pilha de uma inserção em map, no perfil de heap, traz só o quadro do usuário: `runtime.mapassign` não aparece (o quadro de `runtime.newobject` aparece em outras amostras, mas não nesta). Com isso o subtipo de map não se lê do perfil nessa versão. Decisão pendente do owner: aceitar a ausência do subtipo de map (o detector segue dando o local) ou buscar outro sinal. A regra de leitura por quadro entre a folha e o quadro do usuário fica como está. **Decidido em 2026-11-26 (orquestrador, §10.1):** aceita-se a ausência. O subtipo `map_growth` só sai quando `runtime.mapassign*` aparece na pilha; sem ele, o vazamento sai sem subtipo, com a mesma evidência. Buscar outro sinal fica fora desta linha de base.
 
 ### 10.1 Revisões registradas
 
