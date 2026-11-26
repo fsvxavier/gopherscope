@@ -20,6 +20,8 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/concat"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/escape"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/gcpressure"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
@@ -27,6 +29,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -95,6 +98,23 @@ var plan = []recording{
 		dir:     "detector/mem/testdata",
 	},
 	{
+		// goleak-chan, goleak-http and workerpool run for the window of the live test (liveCapture in detector/conc): a goroutine pair
+		// and, where the Go build has it, the goroutineleak profile (RFC-0006 §9 T1 to T3).
+		prog:    "goleak-chan",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
+		prog:    "goleak-http",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
+		prog:    "workerpool",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
 		// busyloop runs for 2 s so that its flat time is at least 0.9 of a core over the window (RFC-0004 §5 R6).
 		prog:    "busyloop",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
@@ -160,36 +180,49 @@ func main() {
 		if !ok {
 			log.Fatalf("cobaia %s não registrado", r.prog)
 		}
+		// One run per sample: with Pair, each instant kind comes twice (first portraits, then last ones), and cpu once.
 		in := testprog.Collect(tb, p, false, r.capture)
-		heapKinds, want := 0, 0
+		want := map[report.Kind]int{}
 		for _, k := range r.capture.Kinds {
-			if k == report.KindHeap {
-				heapKinds++
-				want += 1
-				if r.capture.Pair {
-					want++
-				}
-			} else {
-				want++
+			want[k] = 1
+			if r.capture.Pair && k != report.KindCPU {
+				want[k] = 2
 			}
 		}
-		if len(in) != want {
-			log.Fatalf("%s: %d perfis; quer %d", r.prog, len(in), want)
+		got := map[report.Kind]int{}
+		for _, x := range in {
+			got[x.Kind]++
 		}
-		heapSeen := 0
+		for k, n := range want {
+			// goroutineleak has no snapshot on a Go build without the experiment (ADR-0008 §5): nothing is recorded for it there.
+			if k == report.KindGoroutineLeak && got[k] == 0 {
+				log.Printf("%s %s: sem perfil neste Go (sem o experimento); nada gravado", r.prog, k)
+				continue
+			}
+			if got[k] != n {
+				log.Fatalf("%s %s: %d perfis; quer %d", r.prog, k, got[k], n)
+			}
+		}
+		seen := map[report.Kind]int{}
 		for _, x := range in {
 			name := r.prog + "." + string(x.Kind) + "." + ver + ".pprof"
-			if x.Kind == report.KindHeap {
-				if r.capture.Pair && heapSeen < heapKinds {
-					name = r.prog + "." + string(x.Kind) + ".first." + ver + ".pprof"
-				}
-				heapSeen++
+			if want[x.Kind] == 2 && seen[x.Kind] == 0 {
+				name = r.prog + "." + string(x.Kind) + ".first." + ver + ".pprof"
 			}
+			seen[x.Kind]++
 			path := filepath.Join(r.dir, name)
 			if err := os.WriteFile(path, x.Data, 0o644); err != nil {
 				log.Fatal(err)
 			}
 			log.Printf("gravado %s", path)
+			// The goroutine dump of the same portrait goes beside it, as <name without .pprof>.dump.txt (RFC-0006 §3).
+			if len(x.Text) > 0 {
+				dump := filepath.Join(r.dir, strings.TrimSuffix(name, ".pprof")+".dump.txt")
+				if err := os.WriteFile(dump, x.Text, 0o644); err != nil {
+					log.Fatal(err)
+				}
+				log.Printf("gravado %s", dump)
+			}
 		}
 	}
 }
