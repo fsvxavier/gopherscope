@@ -5,6 +5,7 @@ package mem
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -247,5 +248,17 @@ func TestEscapeFindingLocation(t *testing.T) {
 	f := wantOneAt(t, runOne(t, escape, bundleOf(t, nil, []sample{s}, 0)), "mem.heap_escape", 12)
 	if !strings.HasSuffix(f.Location.Function, ".Build") || f.Attribution != report.AttributionUser {
 		t.Fatalf("local %+v, atribuição %s: quer x.Build com atribuição user", f.Location, f.Attribution)
+	}
+}
+
+// TestPatternsNotEvaluable: a pair taken at the same instant has no window, so the three rules of R3 to R5 are not evaluable, as
+// mem.alloc_churn is (detector.NotEvaluable), and none of them gives a finding.
+func TestPatternsNotEvaluable(t *testing.T) {
+	s := allocSample([]frame{rtFrame("io.ReadAll"), hFrame(12)}, 16, 64*mib, 0)
+	pair := bundleOf(t, []sample{s}, []sample{s}, 0)
+	for _, d := range []detector.Detector{concat, readall, escape} {
+		if _, err := d.Detect(context.Background(), pair, detector.DefaultThresholds()); !errors.Is(err, detector.ErrNotEvaluable) {
+			t.Errorf("%s: erro %v, quer ErrNotEvaluable", d.Code(), err)
+		}
 	}
 }
