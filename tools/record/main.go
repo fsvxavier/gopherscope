@@ -15,9 +15,12 @@ import (
 
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -48,6 +51,23 @@ var plan = []recording{
 		prog:    "leakslice",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
 		dir:     "detector/mem/testdata",
+	},
+	{
+		// goleak-chan, goleak-http and workerpool run for the window of the live test (liveCapture in detector/conc): a goroutine pair
+		// and, where the Go build has it, the goroutineleak profile (RFC-0006 §9 T1 to T3).
+		prog:    "goleak-chan",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
+		prog:    "goleak-http",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
+	},
+	{
+		prog:    "workerpool",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		dir:     "detector/conc/testdata",
 	},
 	{
 		// busyloop runs for 2 s so that its flat time is at least 0.9 of a core over the window (RFC-0004 §5 R6).
@@ -97,6 +117,11 @@ func main() {
 			want := 1
 			if one.Pair {
 				want = 2
+			}
+			// goroutineleak has no snapshot on a Go build without the experiment (ADR-0008 §5): nothing is recorded for it there.
+			if k == report.KindGoroutineLeak && len(in) == 0 {
+				log.Printf("%s %s: sem perfil neste Go (sem o experimento); nada gravado", r.prog, k)
+				continue
 			}
 			if len(in) != want {
 				log.Fatalf("%s %s: %d perfis; quer %d", r.prog, k, len(in), want)

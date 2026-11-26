@@ -66,7 +66,7 @@ type Capture struct {
 // supported lists the kinds that Collect takes. trace and the other kinds are left out, because no sample needs them yet.
 func supported(k report.Kind) bool {
 	switch k {
-	case report.KindCPU, report.KindHeap, report.KindAllocs, report.KindGoroutine,
+	case report.KindCPU, report.KindHeap, report.KindAllocs, report.KindGoroutine, report.KindGoroutineLeak,
 		report.KindBlock, report.KindMutex, report.KindThreadCreate:
 		return true
 	}
@@ -186,6 +186,11 @@ func snapshots(t testing.TB, name string, kinds []report.Kind, window time.Durat
 	var out []analysis.Input
 	for _, k := range kinds {
 		if k == report.KindCPU {
+			continue
+		}
+		// The goroutineleak profile exists on Go 1.27, and on 1.26 only with GOEXPERIMENT=goroutineleakprofile (ADR-0008 §5): without it
+		// there is no snapshot, and the caller gets none.
+		if k == report.KindGoroutineLeak && pprof.Lookup(string(k)) == nil {
 			continue
 		}
 		if k == report.KindHeap || k == report.KindAllocs {
