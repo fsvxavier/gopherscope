@@ -575,3 +575,29 @@ func TestRunSkippedReason(t *testing.T) {
 		t.Fatalf("notEvaluated = %+v, want reason %q", notEvaluated, want)
 	}
 }
+
+// TestRunNotEvaluable is the contract of an idle profile (RFC-0004 §10.1, 2026-11-26): a rule that returns an error wrapping
+// ErrNotEvaluable is listed in notEvaluated with its reason, without the "error:" prefix, and it is not a failure of the run.
+func TestRunNotEvaluable(t *testing.T) {
+	b, err := analysis.Load([]analysis.Input{{Kind: report.KindMutex, Skipped: "off"}}, analysis.Meta{}, analysis.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reason := "idle: cpu total 500ms below 1s"
+	skip := fake{code: "cpu.hot_path", run: func() ([]report.Finding, error) {
+		return nil, NotEvaluable(reason)
+	}}
+	fs, notEval, err := Run(context.Background(), []Detector{skip}, b, DefaultThresholds())
+	if err != nil {
+		t.Fatalf("Run: %v; quer nil", err)
+	}
+	if len(fs) != 0 {
+		t.Fatalf("findings = %+v; quer nenhum", fs)
+	}
+	if len(notEval) != 1 || notEval[0].Code != "cpu.hot_path" || notEval[0].Reason != reason {
+		t.Fatalf("notEvaluated = %+v; quer cpu.hot_path com motivo %q", notEval, reason)
+	}
+	if !errors.Is(NotEvaluable(reason), ErrNotEvaluable) {
+		t.Fatal("NotEvaluable não satisfaz ErrNotEvaluable")
+	}
+}

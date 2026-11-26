@@ -108,7 +108,7 @@ func parseCatalog(lang string, src []byte) (*langCatalog, error) {
 		if err != nil {
 			return nil, err
 		}
-		lc.raw[key] = Text{Title: e.Title, Why: e.Why, Fix: e.Fix, Runbook: runbookSlug(key)}
+		lc.raw[key] = Text{Title: e.Title, Why: e.Why, Fix: e.Fix, Runbook: runbookSlug(baseCode(key))}
 		lc.compiled[key] = ce
 	}
 	return lc, nil
@@ -216,7 +216,14 @@ func Lookup(lang, code string) (Text, bool) {
 	return t, ok
 }
 
-// Codes returns every code in the catalog, sorted.
+// baseCode returns the code of a catalog key: the part before the "/" of an entry by subtype, such as cpu.hot_path for
+// cpu.hot_path/data_structure (RFC-0015 §10.1, 2026-11-26). A key without a subtype is the code itself.
+func baseCode(key string) string {
+	code, _, _ := strings.Cut(key, "/")
+	return code
+}
+
+// Codes returns every code in the catalog, sorted. The entries by subtype are not codes, so they are left out.
 func Codes() []string {
 	set, err := catalogs()
 	if err != nil {
@@ -225,7 +232,9 @@ func Codes() []string {
 	raw := set.langs[defaultLang].raw
 	codes := make([]string, 0, len(raw))
 	for code := range raw {
-		codes = append(codes, code)
+		if baseCode(code) == code {
+			codes = append(codes, code)
+		}
 	}
 	sort.Strings(codes)
 	return codes
@@ -240,7 +249,12 @@ func RenderText(f Finding, lang string) (Text, error) {
 		return Text{}, err
 	}
 	lc := set.langs[resolveLang(lang)]
-	ce, ok := lc.compiled[f.Code]
+	// An entry by subtype (code/subtype) wins over the entry of the code, which is the fallback (RFC-0015 §10.1, 2026-11-26).
+	key := f.Code
+	if _, ok := lc.compiled[f.Code+"/"+f.Subtype]; ok && f.Subtype != "" {
+		key = f.Code + "/" + f.Subtype
+	}
+	ce, ok := lc.compiled[key]
 	if !ok {
 		return Text{}, fmt.Errorf("report: code %q is not in the catalog", f.Code)
 	}

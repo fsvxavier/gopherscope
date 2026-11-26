@@ -1,0 +1,152 @@
+// File hotpath_test.go checks the rule cpu.hot_path (RFC-0004 §5 R1, R7) on synthetic profiles: the three cases of PRJ-08 §3
+// and the idle profile of T8 (RFC-0004 §9).
+
+package cpu
+
+import (
+	"context"
+	"errors"
+	"math"
+	"testing"
+
+	"github.com/fsvxavier/gopherscope/analysis/analysistest"
+	"github.com/fsvxavier/gopherscope/detector"
+	"github.com/fsvxavier/gopherscope/report"
+)
+
+// stdJSON is a stdlib sample with no user frame: encoding/json.Marshal on the leaf.
+func stdJSON(value int64) analysistest.Sample {
+	return smp(value, analysistest.Frame{Function: "encoding/json.Marshal", File: "encode.go", Line: 1})
+}
+
+// firstEvidence returns the first evidence of f and fails the test when there is none.
+func firstEvidence(t testing.TB, f report.Finding) report.Evidence {
+	t.Helper()
+	if len(f.Evidence) == 0 {
+		t.Fatalf("finding %s has no evidence", f.Code)
+	}
+	return f.Evidence[0]
+}
+
+// TestIdle is T8 as amended by RFC-0004 §10.1 (2026-11-26): a profile with T = 0.5 s gives no finding from either rule.
+// Both rules return the not-evaluable error with the reason of the idle profile, so Run lists them in notEvaluated.
+func TestIdle(t *testing.T) {
+	b := bundle(t, smp(5e8, fr("main.spin", 10)))
+	fs, err := hotPath{}.Detect(context.Background(), b, detector.DefaultThresholds())
+	if len(fs) != 0 {
+		t.Fatalf("hot_path ocioso: findings = %+v; quer nenhum", fs)
+	}
+	if !errors.Is(err, detector.ErrNotEvaluable) || err.Error() != "idle: cpu total 500ms below 1s" {
+		t.Fatalf("hot_path ocioso: erro = %v; quer not-evaluable com o motivo idle", err)
+	}
+	_, notEval, runErr := detector.Run(context.Background(), []detector.Detector{hotPath{}, busyLoop{}}, b, detector.DefaultThresholds())
+	if runErr != nil || len(notEval) != 2 || notEval[0].Reason != "idle: cpu total 500ms below 1s" {
+		t.Fatalf("Run: notEvaluated = %+v, err = %v; quer os dois regras com o motivo idle", notEval, runErr)
+	}
+}
+
+// TestHotFires: flat = 20 % of T gives cpu.hot_path with medium severity, high confidence, user attribution and the flat evidence.
+func TestHotFires(t *testing.T) {
+	b := bundle(t, smp(2e9, fr("main.hot", 10)), stdJSON(8e9))
+	fs := run(t, hotPath{}, b)
+	if len(fs) != 1 {
+		t.Fatalf("findings = %d, quer 1: %+v", len(fs), fs)
+	}
+	f := fs[0]
+	if f.Severity != report.SeverityMedium || f.Confidence != report.ConfidenceHigh || f.Attribution != report.AttributionUser {
+		t.Fatalf("severity %s confidence %s attribution %s; quer medium high user", f.Severity, f.Confidence, f.Attribution)
+	}
+	if f.Location.Function != "main.hot" {
+		t.Fatalf("location = %s; quer main.hot", f.Location.Function)
+	}
+	ev := firstEvidence(t, f)
+	want := report.Evidence{Metric: "flat_share", Value: 0.20, Unit: "ratio", Threshold: 0.15, WindowNS: 10e9}
+	if ev.Metric != want.Metric || math.Abs(ev.Value-want.Value) > 1e-9 || ev.Unit != want.Unit || ev.Threshold != want.Threshold || ev.WindowNS != want.WindowNS {
+		t.Fatalf("evidence = %+v; quer %+v", ev, want)
+	}
+}
+
+// TestHotHigh: flat = 41 % of T gives high severity.
+func TestHotHigh(t *testing.T) {
+	b := bundle(t, smp(4.1e9, fr("main.hot", 10)), stdJSON(5.9e9))
+	fs := run(t, hotPath{}, b)
+	if len(fs) != 1 || fs[0].Severity != report.SeverityHigh {
+		t.Fatalf("findings = %+v; quer 1 com severidade high", fs)
+	}
+}
+
+// TestHotNotFires: flat = 14 % does not fire, and a stdlib function with 50 % and no user frame does not fire by the flat rule.
+func TestHotNotFires(t *testing.T) {
+	if fs := run(t, hotPath{}, bundle(t, smp(1.4e9, fr("main.hot", 10)), stdJSON(8.6e9))); len(fs) != 0 {
+		t.Fatalf("findings = %+v; quer nenhum", fs)
+	}
+	if fs := run(t, hotPath{}, bundle(t, stdJSON(5e9), stdJSON(5e9))); len(fs) != 0 {
+		t.Fatalf("findings = %+v; quer nenhum para biblioteca padrão sem quadro user", fs)
+	}
+}
+
+// TestHotThresholdExact: flat = 15.0 % exactly does not fire, because the rule is "passa de" (strictly above).
+func TestHotThresholdExact(t *testing.T) {
+	if fs := run(t, hotPath{}, bundle(t, smp(1.5e9, fr("main.hot", 10)), stdJSON(8.5e9))); len(fs) != 0 {
+		t.Fatalf("findings = %+v; quer nenhum no limiar exato", fs)
+	}
+}
+
+// TestHotLine: the finding points to line 12, the line with the most samples of the function (R1).
+func TestHotLine(t *testing.T) {
+	b := bundle(t,
+		smp(3e9, fr("main.hot", 10)),
+		smp(9e9, fr("main.hot", 12)),
+		smp(1e9, fr("main.hot", 13)),
+		stdJSON(7e9),
+	)
+	fs := run(t, hotPath{}, b)
+	if len(fs) != 1 || fs[0].Location.Line != 12 {
+		t.Fatalf("findings = %+v; quer uma no local linha 12", fs)
+	}
+}
+
+// TestHotCum is the second part of R1: a user site whose samples fall in the low-level runtime (map access) with a share above
+// hot_cum_share gives the data_structure subtype, and the same share in encoding/json (not low-level) gives nothing.
+func TestHotCum(t *testing.T) {
+	mapAccess := analysistest.Frame{Function: "runtime.mapaccess1_faststr", File: "map.go", Line: 1}
+	b := bundle(t, smp(3.5e9, mapAccess, fr("main.lookup", 20), fr("main.main", 5)), stdJSON(6.5e9))
+	fs := run(t, hotPath{}, b)
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v; quer 1", fs)
+	}
+	f := fs[0]
+	ev := firstEvidence(t, f)
+	if f.Subtype != "data_structure" || ev.Metric != "cum_share" || ev.Threshold != 0.30 || f.Location.Function != "main.lookup" || f.Location.Line != 20 {
+		t.Fatalf("finding = %+v; quer data_structure, cum_share, limiar 0.30, main.lookup:20", f)
+	}
+	json := bundle(t, smp(3.5e9, analysistest.Frame{Function: "encoding/json.Marshal", File: "encode.go", Line: 1}, fr("main.lookup", 20)), stdJSON(6.5e9))
+	if fs := run(t, hotPath{}, json); len(fs) != 0 {
+		t.Fatalf("findings = %+v; quer nenhum para encoding/json", fs)
+	}
+}
+
+// TestOrder is R7: a sample that a category detector consumed (claim) does not enter cpu.hot_path.
+func TestOrder(t *testing.T) {
+	b := bundle(t, smp(2e9, fr("main.hot", 10)), stdJSON(8e9))
+	if fs := run(t, hotPath{}, b); len(fs) != 1 {
+		t.Fatalf("sem consumo, findings = %d; quer 1", len(fs))
+	}
+	c := claim(b)
+	c.mark(0)
+	if fs := run(t, hotPath{}, b); len(fs) != 0 {
+		t.Fatalf("amostra consumida ainda entrou em cpu.hot_path: %+v", fs)
+	}
+}
+
+// TestUnknownValue: a profile without the value cpu gives an error from Detect, and Run lists the rule as not evaluated.
+func TestUnknownValue(t *testing.T) {
+	heap := analysistest.Profile("heap", report.KindCPU, "inuse_space", "bytes", smp(10, fr("main.hot", 10)))
+	b := bundleWith(t, window, heap)
+	if _, err := (hotPath{}).Detect(context.Background(), b, detector.DefaultThresholds()); err == nil {
+		t.Fatal("Detect sem o valor cpu não devolveu erro")
+	}
+	if _, err := (busyLoop{}).Detect(context.Background(), b, detector.DefaultThresholds()); err == nil {
+		t.Fatal("busyLoop sem o valor cpu não devolveu erro")
+	}
+}
