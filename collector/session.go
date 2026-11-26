@@ -9,8 +9,6 @@ import (
 	"fmt"
 	"sync"
 	"time"
-
-	"github.com/fsvxavier/gopherscope/report"
 )
 
 // ErrBusy is returned by Runner.Collect when another session already runs in the process (ADR-0006, RFC-0002 §6).
@@ -47,30 +45,6 @@ type step struct {
 	run   func(ctx context.Context) []Raw
 }
 
-// steps turns a recipe into its steps, in the order of rc.Kinds. The cpu step uses rc.Window; every other kind is a snapshot,
-// and a kind that is not a snapshot (trace) comes back Skipped from snapshot. block and mutex share one contention window,
-// placed where the first of them appears (RFC-0002 §5 R4). The cpu window is not shared with it; sharing is RFC-0002 R6 (BE-F1-004).
-func steps(r *Runner, rc Recipe) []step {
-	out := make([]step, 0, len(rc.Kinds))
-	windowDone := false
-	for _, k := range rc.Kinds {
-		switch {
-		case isContention(k):
-			if windowDone {
-				continue
-			}
-			windowDone = true
-			kinds := contentionOf(rc.Kinds)
-			out = append(out, step{kinds: kinds, run: func(ctx context.Context) []Raw { return r.contentionWindow(ctx, rc, kinds) }})
-		case k == report.KindCPU:
-			out = append(out, step{kinds: []Kind{k}, run: func(ctx context.Context) []Raw { return []Raw{collectCPU(ctx, rc.Window)} }})
-		default:
-			out = append(out, step{kinds: []Kind{k}, run: func(context.Context) []Raw { return []Raw{snapshot(k, rc.ForceGC)} }})
-		}
-	}
-	return out
-}
-
 // runStep runs one step. A panic in the step becomes a Skipped Raw per kind of the step, with the panic text, so the session goes
 // on and releases the slot.
 func runStep(ctx context.Context, s step) (raws []Raw) {
@@ -105,7 +79,7 @@ func (r *Runner) Collect(ctx context.Context, rc Recipe) ([]Raw, error) {
 
 	r.setRates(Rates{})
 	var raws []Raw
-	for _, s := range steps(r, rc) {
+	for _, s := range r.plan(rc) {
 		if ctx.Err() != nil {
 			break
 		}
