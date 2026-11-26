@@ -15,7 +15,7 @@ O processo é morto por falta de memória; antes disso, o coletor trabalha cada 
 1. Veja no cartão os dois valores e a taxa de crescimento.
 2. Vá à linha: é onde a memória é **alocada**, não onde fica retida. Procure quem guarda a referência: map ou slice de pacote, cache, campo de struct de vida longa.
 3. Repita a receita com intervalo maior (10 minutos). Cache enchendo estabiliza; vazamento continua crescendo.
-4. Se o subtipo for `growslice` ou map, procure a coleção que só recebe inserção.
+4. Se o subtipo aparecer (`map_growth` ou `slice_growth`), procure a coleção que só recebe inserção. No Go 1.27.4 o subtipo de map não aparece no perfil de heap (a pilha da inserção traz só o quadro do usuário, RFC-0005 §10.1): nesse caso a ausência de subtipo não quer dizer nada, e a coleção se acha pela linha.
 5. Se a memória do processo cresce e o heap não, a causa está fora do heap do Go (cgo, mmap) e o perfil não vê.
 
 ## 4. Mitigação imediata
