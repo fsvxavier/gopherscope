@@ -1,0 +1,93 @@
+goroutine 1 [running]:
+runtime/pprof.writeGoroutineStacks({0x676c30, 0x31646c702028})
+	runtime/pprof/pprof.go:816 +0x69
+runtime/pprof.writeGoroutine({0x676c30?, 0x31646c702028?}, 0x408e35?)
+	runtime/pprof/pprof.go:779 +0x25
+runtime/pprof.(*Profile).WriteTo(0x523a03?, {0x676c30?, 0x31646c702028?}, 0x6797e8?)
+	runtime/pprof/pprof.go:405 +0x149
+main.main()
+	example.com/gendump/main.go:31 +0x91
+
+goroutine 21 [chan receive, 1 minutes]:
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:49 +0x2f
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:46 +0x1b
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:46 +0x1b
+created by main.startWorkers in goroutine 1
+	example.com/gendump/main.go:39 +0x4a
+
+goroutine 22 [chan receive, 1 minutes]:
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:49 +0x2f
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:46 +0x1b
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:46 +0x1b
+created by main.startWorkers in goroutine 1
+	example.com/gendump/main.go:39 +0x4a
+
+goroutine 23 [chan receive, 1 minutes]:
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:49 +0x2f
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:46 +0x1b
+main.worker(0x0?, 0x0?)
+	example.com/gendump/main.go:46 +0x1b
+created by main.startWorkers in goroutine 1
+	example.com/gendump/main.go:39 +0x4a
+
+goroutine 24 [chan receive, 1 minutes, locked to thread]:
+main.startLocked.func1()
+	example.com/gendump/main.go:56 +0x25
+created by main.startLocked in goroutine 1
+	example.com/gendump/main.go:54 +0x1a
+
+goroutine 25 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x31646c71c0e0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+main.startMutex.func1()
+	example.com/gendump/main.go:64 +0x2c
+created by main.startMutex in goroutine 1
+	example.com/gendump/main.go:64 +0x8b
+
+goroutine 26 [select, 1 minutes]:
+main.startSelect.func1()
+	example.com/gendump/main.go:70 +0x52
+created by main.startSelect in goroutine 1
+	example.com/gendump/main.go:69 +0x1a
+
+goroutine 27 [IO wait, 1 minutes]:
+internal/poll.runtime_pollWait(0x78328ca23000, 0x72)
+	runtime/netpoll.go:351 +0x85
+internal/poll.(*pollDesc).wait(0x31646c734080?, 0x100?, 0x0)
+	internal/poll/fd_poll_runtime.go:84 +0x27
+internal/poll.(*pollDesc).waitRead(...)
+	internal/poll/fd_poll_runtime.go:89
+internal/poll.(*FD).Accept(0x31646c734080)
+	internal/poll/fd_unix.go:618 +0x27d
+net.(*netFD).accept(0x31646c734080)
+	net/fd_unix.go:149 +0x29
+net.(*TCPListener).accept(0x31646c72c040)
+	net/tcpsock_posix.go:159 +0x1b
+net.(*TCPListener).Accept(0x31646c72c040)
+	net/tcpsock.go:387 +0x30
+main.startIO.func1()
+	example.com/gendump/main.go:83 +0x1c
+created by main.startIO in goroutine 1
+	example.com/gendump/main.go:83 +0x8d
+
+goroutine 28 [sleep, 1 minutes]:
+time.Sleep(0x34630b8a000)
+	runtime/time.go:368 +0x165
+main.startSleep.func1()
+	example.com/gendump/main.go:88 +0x1d
+created by main.startSleep in goroutine 1
+	example.com/gendump/main.go:88 +0x1a
