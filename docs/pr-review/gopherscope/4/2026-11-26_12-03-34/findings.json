@@ -1,0 +1,134 @@
+{
+  "pr": {
+    "numero": 4,
+    "titulo": "BE-F0-003: modelo do relatório e JSON determinístico",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/4",
+    "base": "feat/BE-F0-002",
+    "head": "feat/BE-F0-003"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "MarshalJSON com receptor ponteiro: json.Marshal(Report) por valor ignora Validate e a normalização UTC",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/json.go:107",
+      "descricao": "MarshalJSON é método de *Report. Quando o chamador faz json.Marshal(r) com r do tipo Report (valor, não endereçável) ou embute Report por valor em outra struct, o encoding/json não usa o método e serializa a struct direta: nenhum Validate, nenhum UTC.",
+      "impacto": "O aceite da tarefa diz 'enum inválido é erro' e DER-01 §1.4 exige UTC. Quem serializar por valor grava severity inválida e instantes com fuso local, sem erro, quebrando o determinismo (mesmo Report, bytes diferentes por fuso).",
+      "como_reproduzir": "Probe: r := validReport(); r.Findings[0].Severity = \"urgent\"; _, err := json.Marshal(*r) retorna err == nil. Com StartedAt em FixedZone(+5h) o JSON sai com offset.",
+      "exemplo_correcao": "func (r Report) MarshalJSON() ([]byte, error) // receptor por valor; Validate passa a ser chamado em copia\n// ou documentar no godoc que só *Report é suportado e cobrir com teste.",
+      "testes_regressao": "Teste: json.Marshal(*r) com severity inválida deve retornar erro; com StartedAt fora de UTC deve sair em Z.",
+      "validacao": "Probe executado e removido (resultado: err=<nil> nos dois casos). Lacuna do contrato, não afeta o Passo 1 literal (testes usam ponteiro)."
+    },
+    {
+      "id": "M2",
+      "titulo": "Evidence.Unit não é validada contra nanoseconds/bytes/count/ratio",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/json.go:83-102 · report/finding.go:157",
+      "descricao": "DER-01 §1.3 fixa as quatro unidades e o godoc de Evidence as lista, mas Validate não confere Unit. O arredondamento de ratio depende de Unit == \"ratio\" (json.go:142): um erro de digitação em um detector ('Ratio', 'percent') passa sem erro e deixa de arredondar a quatro casas.",
+      "impacto": "Detector com unidade errada escapa do Validate e viola DER-01 §1.5 (ratio com mais de quatro casas) em silêncio, o mesmo risco que TestValidateEnums quer evitar.",
+      "como_reproduzir": "Probe: Evidence[0].Unit = \"bananas\"; r.MarshalJSON() retorna err == nil.",
+      "exemplo_correcao": "case !validUnit(e.Unit): return invalid(\"unit\", e.Unit) // em Finding.validate, iterando f.Evidence",
+      "testes_regressao": "Teste: Unit inválida => errors.Is(err, ErrInvalidEnum) e mensagem com \"unit\"; as quatro válidas passam.",
+      "validacao": "Probe executado e removido. Nota: DER-02 não chama Unit de enum, mas DER-01 §1.3 enumera os valores; decisão do owner se vira erro ou aviso."
+    },
+    {
+      "id": "B1",
+      "titulo": "Ratio pequeno negativo é escrito como -0",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/json.go:133-135",
+      "descricao": "math.Round(-0.00001*1e4)/1e4 devolve -0 e encoding/json escreve \"-0\". Ratio é fração de 0 a 1, então só ocorre com dado inválido, mas o token '-0' difere de '0' byte a byte.",
+      "impacto": "Baixo: ratio negativo não deve existir; sem validação de faixa de 0 a 1 (DER-02 §3 Exemplar.share diz 0 a 1), o valor ruim passa.",
+      "como_reproduzir": "json.Marshal(Ratio(-0.00001)) => -0 (probe).",
+      "exemplo_correcao": "v := math.Round(...)/1e4; if v == 0 { v = 0 } // normaliza -0\n// e, se o owner quiser, Validate rejeita Ratio fora de [0,1]",
+      "testes_regressao": "Teste: Ratio(-0.00001) escreve 0; Ratio(1.5) é erro se a faixa for validada.",
+      "validacao": "Probe executado e removido."
+    },
+    {
+      "id": "B2",
+      "titulo": "nil vira null no JSON (declarado)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/report.go:16-21 · report/finding.go:142-143",
+      "descricao": "Slices e mapas nil saem como null (steps, findings, suppressed, profiles, not_evaluated, warnings, thresholds, counts, evidence, stack). Report zero produz null em tudo (probe). DER-02 não fixa se lista vazia é [] ou null.",
+      "impacto": "Consumidores JS/CSV precisam tratar null e [] como equivalentes; Decode(Marshal(r)) mantém DeepEqual (nil volta nil), mas um [] decodificado difere de nil.",
+      "como_reproduzir": "(&Report{SchemaVersion:1, Session: ...}).MarshalJSON() => \"findings\":null.",
+      "exemplo_correcao": "Decidir no DER-01 e normalizar na saída (nil => []) com teste de golden; sem inventar solução aqui.",
+      "testes_regressao": "Teste: Report zero => listas como [] (se a decisão for essa).",
+      "validacao": "Lacuna já declarada; gravidade avaliada como Baixa por ser decisão de contrato, não defeito."
+    },
+    {
+      "id": "B3",
+      "titulo": "Campos fora do texto de DER-02 (Summary, Rates, NotEvaluated, FuncStat, SampleType) com forma inventada pelo implementador",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/report.go:24-28,103-115,130-140",
+      "descricao": "DER-02 chama summary de 'objeto', rates de 'objeto', not_evaluated de 'lista', top_flat/top_cum de 'lista' e sample_types de 'lista' sem fixar campos. O código escolheu: summary{counts map[string]int64, max_severity}, rates{block_rate_ns, mutex_fraction, mem_profile_rate_bytes}, not_evaluated[{code,reason}], FuncStat{function,value}, SampleType{name,unit}. Totals usa chave 'name/unit' (godoc de SampleType). O godoc cita a lacuna em Evidence mas não em Summary/Rates/FuncStat.",
+      "impacto": "O JSON é contrato (DER-02 §5): o CSV e a página (F3, BE-F0-004/009) vão depender desses nomes. Mudar depois exige subir schema_version. Os nomes são plausíveis e seguem DER-01 §1.1/§1.3, mas não têm fonte.",
+      "como_reproduzir": "Comparar report/report.go com Arch/DER/DER-02-entidades-do-relatorio.md §1, §2, §4.",
+      "exemplo_correcao": "Registrar os campos em DER-02 (revisão do acervo antes de BE-F0-004) em vez de deixar só no código.",
+      "testes_regressao": "Golden já fixa a forma; falta o DER.",
+      "validacao": "Lacuna declarada pelo implementador; avaliada aqui. Não há fonte no acervo para decidir diferente."
+    },
+    {
+      "id": "B4",
+      "titulo": "Evidence.Value/Threshold em float64 diante de DER-01 §1.5 (declarado)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/finding.go:152-164",
+      "descricao": "DER-01 §1.5 proíbe ponto flutuante para contagem e bytes; DER-02 §3 só diz 'número'. float64 é exato até 2^53 (~9 PB como bytes, ou 9e15 ns = 104 dias). O godoc documenta a escolha. O JSON de um valor inteiro grande sai sem expoente até 1e21.",
+      "impacto": "Latente: só perde precisão acima de 2^53; ratio e contagens reais cabem. Troca posterior (int64 + float64 por unidade) é mudança de contrato.",
+      "como_reproduzir": "n/a (não dispara com valores realistas).",
+      "exemplo_correcao": "Decisão do owner: manter float64 e registrar em DER-02 §3, ou usar json.Number/par int64+ratio.",
+      "testes_regressao": "Teste: Value = 1<<53 + 1 documenta a perda, se mantido.",
+      "validacao": "Lacuna declarada; classificação Latente."
+    },
+    {
+      "id": "B5",
+      "titulo": "Justificativa de suppressed sem campo (declarado)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "report/report.go:17",
+      "descricao": "DER-02 §1 diz que suppressed leva 'a justificativa', mas Finding não tem campo para ela e a tabela de Finding não define um. Suppressed é []Finding comum.",
+      "impacto": "A razão do silenciamento (configuração) não chega ao relatório até que o DER defina onde mora (Note de Evidence? campo novo?). Campo novo opcional não muda schema_version (DER-01 §1.7), então não bloqueia.",
+      "como_reproduzir": "Inspecionar Finding: nenhum campo suppress_reason.",
+      "exemplo_correcao": "Definir no DER-02 (ex.: campo opcional em Finding) numa revisão do acervo; não inventado aqui.",
+      "testes_regressao": "Teste de golden cobrindo o campo, após a decisão.",
+      "validacao": "Lacuna declarada; custo de adiar é baixo."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Decode não rejeita campos desconhecidos",
+      "area": "report/json.go:120",
+      "motivo": "Campo novo opcional não muda a versão (DER-01 §1.7); tolerância é intencional."
+    },
+    {
+      "id": "D2",
+      "titulo": "Decode não normaliza fuso de instantes",
+      "area": "report/json.go:120",
+      "motivo": "A saída é sempre UTC; a entrada com offset é RFC 3339 válido e MarshalJSON normaliza."
+    }
+  ]
+}
