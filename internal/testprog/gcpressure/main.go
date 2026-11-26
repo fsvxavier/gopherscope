@@ -14,11 +14,8 @@ import (
 // sink keeps each allocation alive until the next one, so that the compiler cannot drop it.
 var sink []byte
 
-// live is a set of small objects that stays reachable for the whole run: each collection has to mark it, so the collector has work
-// that grows with the heap, as in a service with a large working set.
-var live = build()
-
-// build returns 1<<18 pointers to 64-byte objects.
+// build returns 1<<18 pointers to 64-byte objects: a set that stays reachable while run holds it, so each collection has to mark it,
+// as in a service with a large working set.
 func build() []*[64]byte {
 	out := make([]*[64]byte, 1<<18)
 	for i := range out {
@@ -30,6 +27,7 @@ func build() []*[64]byte {
 // run is the defective version: each round allocates a new slice of 256 bytes and drops it, so the time goes to mallocgc and to the
 // collector that runs behind it. The marked line is the allocation that the analysis must name.
 func run(ctx context.Context) {
+	live := build()
 	for ctx.Err() == nil {
 		for i := 0; i < 1<<12; i++ {
 			sink = make([]byte, 256) // gopherscope:expect cpu.gc_pressure
