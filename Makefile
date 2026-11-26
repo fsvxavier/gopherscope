@@ -1,12 +1,17 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test lint archtest coverage-check acervo-check doc-check record
+.PHONY: build test integration lint archtest coverage-check acervo-check doc-check record
 
 build:
 	go build ./...
 
 test:
 	go test -race -timeout 30s ./...
+
+# Testes ao vivo (cobaias em processo, tag integration). -p 1 roda um pacote por vez: a fração de CPU medida por eles depende da carga
+# que os outros pacotes põem nos núcleos (BE-F1-007, review M2 of PR #23).
+integration:
+	go test -tags=integration -race -timeout 30s -p 1 ./...
 
 lint:
 	go vet ./...

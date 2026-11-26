@@ -4,7 +4,7 @@
 
 ## 1. Quando usar
 
-Funções do runtime ligadas a alocação e coleta (`runtime.mallocgc`, `runtime.gcBgMarkWorker`, `runtime.gcAssistAlloc`) somam fração alta da CPU.
+O coletor (`runtime.gcBgMarkWorker`, `runtime.gcAssistAlloc`, `runtime.gcDrain`, `runtime.bgsweep`) soma fração alta da CPU. `runtime.mallocgc` é medido à parte, como custo de alocar (`malloc_share`); a amostra de um assist do coletor sob `mallocgc` conta nas duas somas.
 
 ## 2. Impacto
 
