@@ -351,3 +351,16 @@ func TestKindsOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestDeltaViewBadPortrait checks that deltaView returns the parse error of either portrait, the older (a) or the newer (c),
+// when the bytes are not a profile; Load only reaches deltaView with portraits it already parsed.
+func TestDeltaViewBadPortrait(t *testing.T) {
+	good, _ := heapPair(t)
+	bad := portrait{data: []byte("not a profile")}
+	if _, err := deltaView(report.KindHeap, bad, portrait{data: good}, Options{}); err == nil {
+		t.Error("retrato anterior inválido: deltaView sem erro")
+	}
+	if _, err := deltaView(report.KindHeap, portrait{data: good}, bad, Options{}); err == nil {
+		t.Error("retrato posterior inválido: deltaView sem erro")
+	}
+}
