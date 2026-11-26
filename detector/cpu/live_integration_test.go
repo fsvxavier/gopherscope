@@ -8,6 +8,7 @@ package cpu
 
 import (
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,12 +52,27 @@ func liveCase(t *testing.T, prog, code string, d detector.Detector) {
 	defective := run(t, d, liveBundle(t, testprog.Collect(t, p, false, capture)))
 	for _, e := range marks {
 		if e.Code == code {
-			testprog.AssertFinding(t, defective, e)
+			testprog.AssertFinding(t, underModule(defective, e.File), e)
 		}
 	}
 
 	fixed := run(t, d, liveBundle(t, testprog.Collect(t, p, true, capture)))
 	testprog.AssertNoFinding(t, withoutIdle(fixed), code)
+}
+
+// underModule returns fs with the file of each finding cut to rel when it ends with "/"+rel. Without -trimpath, analysis.relPath
+// keeps the path below the directory named after the module ("gopherscope"), so a checkout or worktree with another name (as
+// the worktrees of AGENTS.md §5) would keep a longer path, and the test would fail for the name of a directory. Only the
+// location of the file changes; the line and the function are the ones measured.
+func underModule(fs []report.Finding, rel string) []report.Finding {
+	out := make([]report.Finding, len(fs))
+	for i, f := range fs {
+		if strings.HasSuffix(f.Location.File, "/"+rel) {
+			f.Location.File = rel
+		}
+		out[i] = f
+	}
+	return out
 }
 
 // withoutIdle returns the findings that are not the idle finding of T8, which is information and not a problem.
