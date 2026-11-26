@@ -15,6 +15,7 @@ import (
 
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/gcpressure"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
@@ -73,6 +74,13 @@ var plan = []recording{
 	{
 		prog:    "logspam",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/cpu/testdata",
+	},
+	{
+		// gcpressure records cpu and allocs over 2 s: cpu.gc_pressure reads the share of the collector and cites the allocators of
+		// allocs (RFC-0004 §5 R4, RFC-0005 §5 R2; T4, T9).
+		prog:    "gcpressure",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU, report.KindAllocs}, Window: 2 * time.Second},
 		dir:     "detector/cpu/testdata",
 	},
 }
