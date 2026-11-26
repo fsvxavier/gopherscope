@@ -1,0 +1,29 @@
+# go tool pprof -top -nodecount=5 -sample_index=cpu -unit=ns cpu.go1.27.pprof
+File: gen
+Build ID: ab0ddfa7a955e7741e004e2254f31dbf6209da61
+Type: cpu
+Time: 2026-11-26 11:32:15 -03
+Duration: 1.73s, Total samples = 1790000000ns (103.48%)
+Showing nodes accounting for 1790000000ns, 100% of 1790000000ns total
+Showing top 5 nodes out of 7
+      flat  flat%   sum%        cum   cum%
+580000000ns 32.40% 32.40% 580000000ns 32.40%  main.workA
+490000000ns 27.37% 59.78% 490000000ns 27.37%  main.workB
+350000000ns 19.55% 79.33% 350000000ns 19.55%  main.workC
+250000000ns 13.97% 93.30% 250000000ns 13.97%  main.workD
+120000000ns  6.70%   100% 120000000ns  6.70%  main.workE
+
+# go tool pprof -top -cum -nodecount=5 -sample_index=cpu -unit=ns cpu.go1.27.pprof
+File: gen
+Build ID: ab0ddfa7a955e7741e004e2254f31dbf6209da61
+Type: cpu
+Time: 2026-11-26 11:32:15 -03
+Duration: 1.73s, Total samples = 1790000000ns (103.48%)
+Showing nodes accounting for 1420000000ns, 79.33% of 1790000000ns total
+Showing top 5 nodes out of 7
+      flat  flat%   sum%        cum   cum%
+         0     0%     0% 1790000000ns   100%  main.main
+         0     0%     0% 1790000000ns   100%  runtime.main
+580000000ns 32.40% 32.40% 580000000ns 32.40%  main.workA
+490000000ns 27.37% 59.78% 490000000ns 27.37%  main.workB
+350000000ns 19.55% 79.33% 350000000ns 19.55%  main.workC
