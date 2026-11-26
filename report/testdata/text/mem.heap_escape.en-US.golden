@@ -1,4 +1,4 @@
 Line sends 52,000 small objects to the heap
-There are signs that this point in the code creates 52,000 small objects on the heap (runtime.newobject). Check the code before changing it. Each object is allocated and then collected; removing some may change nothing.
+There are signs that this point in the code creates 52,000 small objects on the heap (runtime.newobject); check the code before changing it. Each object is allocated and then collected; removing some may change nothing.
 Check with go build -gcflags='-m' before changing; if confirmed, return a value instead of a pointer to a small struct.
 mem-heap-escape

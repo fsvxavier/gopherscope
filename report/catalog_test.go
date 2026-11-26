@@ -563,3 +563,150 @@ func TestNearest(t *testing.T) {
 		}
 	}
 }
+
+// nearestMark is the sentence that R6 requires when the attribution is nearest, as each language writes it.
+var nearestMark = map[string]string{
+	"pt-BR": "código que não é do serviço",
+	"en-US": "code that is not the service's",
+}
+
+// caveatLow is the warning of R4 that a low finding keeps, as each language writes it, after the semicolon of its
+// cost sentence. The explanation of a medium finding is code-specific, so TestConfidenceWithNearest reads it from the
+// text instead of listing it here.
+var caveatLow = map[string]string{
+	"pt-BR": "confira no código antes de mudar",
+	"en-US": "check the code before changing it",
+}
+
+// explanation returns the second sentence of a why, without its final mark: the legitimate explanation that a
+// medium finding carries (RFC-0004 §5 R6). It returns "" when the why has fewer than two sentences.
+func explanation(why string) string {
+	loc := sentenceEnd.FindAllStringIndex(why, -1)
+	if len(loc) < 2 {
+		return ""
+	}
+	return why[loc[0][1]:loc[1][0]]
+}
+
+// TestConfidenceWithNearest renders every code with each confidence and attribution in both languages. The nearest
+// sentence (RFC-0015 R6), the explanation of a medium finding and the warning of a low one (R4, R9) must all appear
+// when they apply, so one never replaces another (review M1).
+func TestConfidenceWithNearest(t *testing.T) {
+	for _, lang := range langs {
+		for _, code := range Codes() {
+			for _, conf := range []Confidence{ConfidenceHigh, ConfidenceMedium, ConfidenceLow} {
+				for _, attr := range []Attribution{AttributionUser, AttributionNearest} {
+					f := syntheticFinding(code)
+					f.Confidence, f.Attribution = conf, attr
+					tx, err := RenderText(f, lang)
+					if err != nil {
+						t.Fatalf("%s %s %s %s: %v", code, lang, conf, attr, err)
+					}
+					if has := strings.Contains(tx.Why, nearestMark[lang]); has != (attr == AttributionNearest) {
+						t.Errorf("%s %s %s %s: nearest sentence present = %v, want %v: %q",
+							code, lang, conf, attr, has, attr == AttributionNearest, tx.Why)
+					}
+					if has := strings.Contains(tx.Why, caveatLow[lang]); has != (conf == ConfidenceLow) {
+						t.Errorf("%s %s %s %s: low caveat present = %v, want %v: %q",
+							code, lang, conf, attr, has, conf == ConfidenceLow, tx.Why)
+					}
+					if conf == ConfidenceMedium {
+						base := syntheticFinding(code)
+						base.Confidence = conf
+						btx, err := RenderText(base, lang)
+						if err != nil {
+							t.Fatalf("%s %s %s: %v", code, lang, conf, err)
+						}
+						if e := explanation(btx.Why); e == "" || !strings.Contains(tx.Why, e) {
+							t.Errorf("%s %s %s %s: explanation %q missing: %q", code, lang, conf, attr, e, tx.Why)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+// absoluteOnly lists the codes whose Primary has no base in the evidence, so their text gives only the absolute
+// value. Each reason is recorded in RFC-0015 §10.1 (2026-11-26). Every other code states a relative figure first.
+var absoluteOnly = map[string]bool{
+	"conc.goroutine_leak": true, "conc.thread_creation": true, "io.conn_pool_starvation": true,
+	"io.slow_external_call": true, "mem.alloc_churn": true, "mem.heap_escape": true, "mem.leak": true,
+	"mem.read_all": true, "mem.string_concat": true, "rt.sched_latency": true,
+}
+
+// TestRelativeFirst checks R5 (review M2): every code outside absoluteOnly writes a percentage in its why, and when
+// its Primary is not already a ratio, the percentage comes before the absolute value.
+func TestRelativeFirst(t *testing.T) {
+	for _, lang := range langs {
+		for _, code := range Codes() {
+			if absoluteOnly[code] {
+				continue
+			}
+			f := syntheticFinding(code)
+			tx, err := RenderText(f, lang)
+			if err != nil {
+				t.Fatalf("%s %s: %v", code, lang, err)
+			}
+			rel := strings.Index(tx.Why, "%")
+			if rel < 0 {
+				t.Errorf("%s %s: why has no relative figure: %q", code, lang, tx.Why)
+				continue
+			}
+			if samples[code].unit == "ratio" {
+				continue
+			}
+			abs, err := newNumberFormat(lang).value(f.Evidence[0])
+			if err != nil {
+				t.Fatalf("%s %s: %v", code, lang, err)
+			}
+			if i := strings.Index(tx.Why, abs); i >= 0 && i < rel {
+				t.Errorf("%s %s: absolute %q comes before the relative figure: %q", code, lang, abs, tx.Why)
+			}
+		}
+	}
+}
+
+// variantCodes lists one code per area, so the nearest variants of the medium and low confidences have golden files
+// in every area (review B3).
+var variantCodes = []string{"conc.mutex_contention", "cpu.hot_path", "io.slow_external_call", "mem.leak", "rt.gc_latency"}
+
+// TestCatalogVariantGolden renders the nearest attribution with medium and low confidence for variantCodes in both
+// languages and compares it with testdata/text/variants/<code>.<lang>.<confidence>.nearest.golden. Run with -update
+// to rewrite the files, and review them by hand before committing.
+func TestCatalogVariantGolden(t *testing.T) {
+	dir := filepath.Join("testdata", "text", "variants")
+	if *update {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, code := range variantCodes {
+		for _, lang := range langs {
+			for _, conf := range []Confidence{ConfidenceMedium, ConfidenceLow} {
+				f := syntheticFinding(code)
+				f.Confidence, f.Attribution = conf, AttributionNearest
+				tx, err := RenderText(f, lang)
+				if err != nil {
+					t.Fatalf("%s %s %s: %v", code, lang, conf, err)
+				}
+				text := tx.Title + "\n" + tx.Why + "\n" + tx.Fix + "\n" + tx.Runbook + "\n"
+				path := filepath.Join(dir, code+"."+lang+"."+string(conf)+".nearest.golden")
+				if *update {
+					if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				want, err := os.ReadFile(path)
+				if err != nil {
+					t.Errorf("read golden %s: %v", path, err)
+					continue
+				}
+				if string(want) != text {
+					t.Errorf("%s differs from the golden file:\ngot:\n%s\nwant:\n%s", path, text, want)
+				}
+			}
+		}
+	}
+}

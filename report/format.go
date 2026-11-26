@@ -1,6 +1,6 @@
 // File format.go formats the numbers of a humanized text by language (RFC-0015 §5 R3): bytes, durations,
-// fractions, counts, cores and rates. Its functions reach the catalog templates through funcs, so a number in
-// a text always comes from this table and never from the model itself.
+// fractions, counts, cores, rates and shares of a window. Its functions reach the catalog templates through funcs,
+// so a number in a text always comes from this table and never from the model itself.
 
 package report
 
@@ -60,7 +60,7 @@ func newNumberFormat(lang string) numberFormat {
 func (f numberFormat) funcs() template.FuncMap {
 	return template.FuncMap{
 		"value": f.value, "bytes": f.bytes, "dur": f.dur, "pct": f.pct,
-		"count": f.count, "cores": f.cores, "rate": f.rate,
+		"count": f.count, "cores": f.cores, "rate": f.rate, "windowPct": f.windowPct,
 	}
 }
 
@@ -84,7 +84,8 @@ func (f numberFormat) value(e Evidence) (string, error) {
 }
 
 // bytes formats a byte count with IEC units. Below 1024 it is the exact count of B; from 1024 up it takes the
-// largest unit where the value is at least 1. Example: bytes(1288490188) is "1,2 GiB" in pt-BR and "1.2 GiB" in en-US.
+// largest unit where the rounded value is below 1024, so 1048575 is "1 MiB", not "1024 KiB" (RFC-0015 R3).
+// Example: bytes(1288490188) is "1,2 GiB" in pt-BR and "1.2 GiB" in en-US.
 func (f numberFormat) bytes(n int64) string {
 	sign := ""
 	a := uint64(n)
@@ -97,15 +98,16 @@ func (f numberFormat) bytes(n int64) string {
 	}
 	v := float64(a)
 	i := -1
-	for v >= 1024 && i < len(byteUnits)-1 {
+	for math.Round(v) >= 1024 && i < len(byteUnits)-1 {
 		v /= 1024
 		i++
 	}
 	return sign + f.num(v, false) + " " + byteUnits[i]
 }
 
-// dur formats a duration in the largest unit where it is at least 1: min, s, ms, µs or ns. Example: dur(350000000)
-// is "350 ms" in both languages.
+// dur formats a duration in the largest unit where it is at least 1: min, s, ms, µs or ns. A value that rounds up to
+// the size of the next unit is shown in that unit, so 999999999 ns is "1 s" and not "1000 ms" (RFC-0015 R3).
+// Example: dur(350000000) is "350 ms" in both languages.
 func (f numberFormat) dur(ns int64) string {
 	sign := ""
 	v := float64(ns)
@@ -113,8 +115,11 @@ func (f numberFormat) dur(ns int64) string {
 		sign = "-"
 		v = -v
 	}
-	for _, u := range durUnits {
+	for i, u := range durUnits {
 		if v >= u.size {
+			if i > 0 && math.Round(v/u.size) >= durUnits[i-1].size/u.size {
+				u = durUnits[i-1]
+			}
 			return sign + f.num(v/u.size, false) + " " + u.name
 		}
 	}
@@ -140,6 +145,17 @@ func (f numberFormat) pct(r float64) string {
 		return "> -" + f.num(0.1, false) + "%"
 	}
 	return sign + f.num(p, true) + "%"
+}
+
+// windowPct formats a wait time as the share of its window it takes, delay / W (RFC-0006 §5 R4, RFC-0015 R5). A wait
+// is summed over goroutines, so the share can pass 100%. It fails for a unit other than nanoseconds, for a missing
+// window and for a non-finite value, since a share without a window means nothing. Example: a 2.5 s wait in a 30 s
+// window is "8,3%" in pt-BR and "8.3%" in en-US.
+func (f numberFormat) windowPct(e Evidence) (string, error) {
+	if math.IsNaN(e.Value) || math.IsInf(e.Value, 0) || e.Unit != "nanoseconds" || e.WindowNS <= 0 {
+		return "", fmt.Errorf("report: evidence %q has no share of a window", e.Metric)
+	}
+	return f.pct(e.Value / float64(e.WindowNS)), nil
 }
 
 // count formats an integer with the thousands separator of the language. Example: count(12345) is "12.345" in pt-BR.

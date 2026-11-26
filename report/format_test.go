@@ -25,6 +25,11 @@ func TestFormat(t *testing.T) {
 		{"dur min", func(f numberFormat) string { return f.dur(90000000000) }, "1,5 min", "1.5 min"},
 		{"dur zero", func(f numberFormat) string { return f.dur(0) }, "0 ns", "0 ns"},
 		{"dur negative", func(f numberFormat) string { return f.dur(-350000000) }, "-350 ms", "-350 ms"},
+		{"bytes below the MiB boundary", func(f numberFormat) string { return f.bytes(1048000) }, "1023 KiB", "1023 KiB"},
+		{"bytes MiB boundary", func(f numberFormat) string { return f.bytes(1048575) }, "1 MiB", "1 MiB"},
+		{"dur below the second boundary", func(f numberFormat) string { return f.dur(999000000) }, "999 ms", "999 ms"},
+		{"dur second boundary", func(f numberFormat) string { return f.dur(999999999) }, "1 s", "1 s"},
+		{"dur minute boundary", func(f numberFormat) string { return f.dur(59999999999) }, "1 min", "1 min"},
 		{"pct", func(f numberFormat) string { return f.pct(0.4213) }, "42%", "42%"},
 		{"pct one decimal", func(f numberFormat) string { return f.pct(0.035) }, "3,5%", "3.5%"},
 		{"pct under 0.1", func(f numberFormat) string { return f.pct(0.0004) }, "< 0,1%", "< 0.1%"},
@@ -84,6 +89,42 @@ func TestValueNonFinite(t *testing.T) {
 	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
 		if _, err := newNumberFormat("pt-BR").value(Evidence{Metric: "m", Unit: "bytes", Value: v}); err == nil {
 			t.Errorf("value(%v) returned no error", v)
+		}
+	}
+}
+
+// TestWindowPct checks the share of the window that a wait time takes: delay / W, in RFC-0006 §5 R4 (review M2).
+// The function is reached through a template, so a missing function shows as a failed parse.
+func TestWindowPct(t *testing.T) {
+	cases := []struct {
+		name    string
+		e       Evidence
+		want    map[string]string
+		wantErr bool
+	}{
+		{"2.5 s in a 30 s window", Evidence{Unit: "nanoseconds", Value: 2.5e9, WindowNS: 30e9},
+			map[string]string{"pt-BR": "8,3%", "en-US": "8.3%"}, false},
+		{"more waiting than window", Evidence{Unit: "nanoseconds", Value: 4.5e10, WindowNS: 3e10},
+			map[string]string{"pt-BR": "150%", "en-US": "150%"}, false},
+		{"no window", Evidence{Unit: "nanoseconds", Value: 2.5e9}, nil, true},
+		{"not a time", Evidence{Unit: "bytes", Value: 2.5e9, WindowNS: 30e9}, nil, true},
+	}
+	for _, tc := range cases {
+		for _, lang := range langs {
+			tmpl, err := compileText(lang, "probe", "{{windowPct .Primary}}")
+			if err != nil {
+				t.Fatalf("windowPct is not a template function in %s: %v", lang, err)
+			}
+			got, err := renderWith(tmpl, Finding{Code: "conc.mutex_contention", Evidence: []Evidence{tc.e}})
+			if tc.wantErr {
+				if err == nil {
+					t.Errorf("%s %s: got %q, want an error", tc.name, lang, got)
+				}
+				continue
+			}
+			if err != nil || got != tc.want[lang] {
+				t.Errorf("%s %s: got %q, %v; want %q", tc.name, lang, got, err, tc.want[lang])
+			}
 		}
 	}
 }
