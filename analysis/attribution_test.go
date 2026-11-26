@@ -5,6 +5,7 @@ package analysis
 import (
 	"errors"
 	"runtime/debug"
+	"strings"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -174,14 +175,28 @@ func TestRelPath(t *testing.T) {
 		{"pacote main sem diretório conhecido", "/home/app/build/app/main.go", "main", o, "main.go"},
 		{"cache de módulos", "/root/go/pkg/mod/github.com/x/y@v1.2.3/z.go", "github.com/x/y", o, "github.com/x/y@v1.2.3/z.go"},
 		{"GOROOT", "/usr/local/go/src/net/http/server.go", "net/http", o, "net/http/server.go"},
-		{"absoluto sem correspondência", "/home/ci/other/z.go", "example.com/app/other", o, "z.go"},
+		{"absoluto sem correspondência", "/home/ci/elsewhere/z.go", "example.com/app/other", o, "z.go"},
 		{"relativo fica como está", "pkg/a.go", "example.com/app/pkg", o, "pkg/a.go"},
 		{"sem módulo principal", "/home/ci/build/app/pkg/a.go", "example.com/app/pkg", Options{}, "a.go"},
+		{"checkout com nome diferente", "/x/gopherscope-wt/BE-F1-005/internal/testprog/hotpath/main.go", "github.com/fsvxavier/gopherscope/internal/testprog/hotpath", Options{MainModule: "github.com/fsvxavier/gopherscope"}, "internal/testprog/hotpath/main.go"},
+		{"caminho relativo do -trimpath", "github.com/fsvxavier/gopherscope/internal/testprog/hotpath/main.go", "github.com/fsvxavier/gopherscope/internal/testprog/hotpath", Options{MainModule: "github.com/fsvxavier/gopherscope"}, "internal/testprog/hotpath/main.go"},
+		{"pacote de teste externo", "/x/wt/BE-F1-005/pkg/x_test.go", "example.com/app/pkg_test", o, "pkg/x_test.go"},
+		{"main com MainPackage", "/ci/work/cmd/server/main.go", "main", Options{MainModule: "github.com/x/app", MainPackage: "github.com/x/app/cmd/server"}, "cmd/server/main.go"},
+		{"dependência sem diretório conhecido", "/x/wt/vendor/github.com/x/y/z.go", "github.com/x/y", o, "z.go"},
+		{"dependência com caminho de Windows", "E:/build/a.go", "github.com/x/y", o, "a.go"},
+		{"caminho de Windows do módulo", "E:\\build\\app\\pkg\\a.go", "example.com/app/pkg", o, "a.go"},
+		{"main sem MainPackage num checkout em GOPATH/src", "/mnt/e/go/src/github.com/me/wt/cmd/main.go", "main", Options{MainModule: "example.com/app"}, "main.go"},
+		{"pacote do módulo sem correspondência em GOPATH/src", "/home/u/src/proj/other/a.go", "example.com/app/pkg", o, "a.go"},
+		{"GOROOT sem módulo principal", "/usr/local/go/src/net/http/server.go", "net/http", Options{}, "net/http/server.go"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := relPath(c.file, c.pkg, c.o); got != c.want {
+			got := relPath(c.file, c.pkg, c.o)
+			if got != c.want {
 				t.Errorf("relPath(%q) = %q, quer %q", c.file, got, c.want)
+			}
+			if strings.HasPrefix(got, "/") || strings.Contains(got, ":\\") {
+				t.Errorf("relPath(%q) = %q: caminho absoluto vazou da máquina de build", c.file, got)
 			}
 		})
 	}
@@ -273,5 +288,20 @@ func TestMainModuleFromBuildInfo(t *testing.T) {
 	}
 	if got := MainModuleFromBuildInfo(); got != "example.com/app" {
 		t.Errorf("MainModuleFromBuildInfo() = %q, quer example.com/app", got)
+	}
+}
+
+// TestMainPackageFromBuildInfo checks the import path of the main package read from the build information, with the reader stubbed.
+func TestMainPackageFromBuildInfo(t *testing.T) {
+	defer func(f func() (*debug.BuildInfo, bool)) { readBuildInfo = f }(readBuildInfo)
+	readBuildInfo = func() (*debug.BuildInfo, bool) { return nil, false }
+	if got := MainPackageFromBuildInfo(); got != "" {
+		t.Errorf("sem informação de build: %q, quer vazio", got)
+	}
+	readBuildInfo = func() (*debug.BuildInfo, bool) {
+		return &debug.BuildInfo{Path: "example.com/app/cmd/server", Main: debug.Module{Path: "example.com/app"}}, true
+	}
+	if got := MainPackageFromBuildInfo(); got != "example.com/app/cmd/server" {
+		t.Errorf("MainPackageFromBuildInfo() = %q, quer example.com/app/cmd/server", got)
 	}
 }
