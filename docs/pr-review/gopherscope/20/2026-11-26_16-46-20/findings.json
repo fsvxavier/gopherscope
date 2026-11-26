@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 20,
+    "titulo": "BE-F1-010: analisador do dump de goroutines",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/20",
+    "base": "develop",
+    "head": "feat/BE-F1-010"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "R3 depende de WaitMinutes, que fica 0 sem ciclo de GC: o RFC não tem regra para 'sem minutos' diferente de 'espera curta'",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão (achado do implementador) + RFC-0006 §5 R3",
+      "area": "analysis/goroutinedump.go:38-42 · analysis/goroutinedump.go:140-147 · Arch/RFC/RFC-0006-detectores-de-concorrencia.md:58",
+      "descricao": "Confirmado na fonte do Go 1.27.4: runtime/mgcmark.go:271-274 grava gp.waitsince só quando o marcador de GC varre a pilha da goroutine, e runtime/traceback.go:1296-1298,1324-1326 só imprime ', N minutes' quando waitfor >= 1. Um processo sem GC durante a espera (ou com espera menor que 1 min) mostra a goroutine presa sem minutos. O parser devolve WaitMinutes=0 nos dois casos, indistinguíveis. R3 exige 'há pelo menos stuck_min_minutes' (padrão 1).",
+      "impacto": "Um deadlock real em processo com pouca alocação pode não disparar conc.deadlock (falso negativo) quando o detector comparar WaitMinutes >= 1. O §10.1 registra o fato, mas R3 não diz o que fazer.",
+      "como_reproduzir": "Dump com 'goroutine 5 [sync.Mutex.Lock]:' e sem minutos: WaitMinutes = 0.",
+      "exemplo_correcao": "Opções de desenho (decisão do owner/RFC): (a) R3 trata 'sem minutos' como desconhecido e usa o par de retratos (a goroutine presa nos dois dumps, com o mesmo ID, no mesmo estado) como prova de espera; (b) a coleta força runtime.GC antes do dump em sessão; (c) aceitar o falso negativo e rebaixar a confiança. Em qualquer caso, registrar a regra em RFC-0006 §5 R3 / §10.1 antes de BE-F1-011+.",
+      "testes_regressao": "Caso do detector R3 com dump sem minutos e dois retratos com o mesmo ID.",
+      "validacao": "Leitura da fonte do runtime (linhas citadas) e do RFC. Não é defeito do parser desta tarefa; é furo de regra a tratar na tarefa do detector."
+    },
+    {
+      "id": "B1",
+      "titulo": "Sufixos '(scan)' e '(leaked)' ficam no State e fazem IsSyncWait falhar",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Leitura de traceback.go:1306-1313 + sondagem",
+      "area": "analysis/goroutinedump.go:140-147",
+      "descricao": "goroutineheader imprime ' (leaked)' e ' (scan)' logo após o estado, antes da vírgula. Sondagem: '[chan receive (scan), 2 minutes]' dá State='chan receive (scan)', e IsSyncWait devolve false. O RFC §10.1 documenta o cabeçalho com esses sufixos, mas o parser não os normaliza.",
+      "impacto": "Raro (scan ocorre durante GC; leaked só com o perfil goroutineleak), mas uma goroutine presa pode ser ignorada pelo R3.",
+      "como_reproduzir": "ParseGoroutineDump('goroutine 4 [chan receive (scan), 2 minutes]:') e IsSyncWait(State).",
+      "exemplo_correcao": "Opção: guardar o sufixo em campo próprio (ou comparar com strings.TrimSuffix de ' (scan)' e ' (leaked)' em IsSyncWait). É decisão de desenho, pois '(durable)' faz parte do nome do motivo.",
+      "testes_regressao": "Linha de TestHeaderLine e de TestIsSyncWait com '(scan)'.",
+      "validacao": "Leitura da fonte e sondagem executada."
+    },
+    {
+      "id": "B2",
+      "titulo": "IsSyncWait inclui 'semacquire', que não está na lista de R3 do RFC",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Comparação código x RFC",
+      "area": "analysis/goroutinedump.go:38-42 · RFC-0006:58",
+      "descricao": "O comentário diz 'closed list of RFC-0006 §5 R3', mas R3 lista sete estados e o código tem nove (acrescenta semacquire e sync.RWMutex.RLock explícito, este coberto por 'sync.RWMutex.*').",
+      "impacto": "Divergência pequena entre ADR > RFC > código; semacquire cobre o mutex interno do runtime e pode aumentar falsos positivos.",
+      "como_reproduzir": "Comparar o mapa com o texto de R3.",
+      "exemplo_correcao": "Remover semacquire ou registrar a inclusão em RFC-0006 §10.1.",
+      "testes_regressao": "TestIsSyncWait espelhando a lista do RFC.",
+      "validacao": "Leitura."
+    },
+    {
+      "id": "B3",
+      "titulo": "Arquivo com espaço no nome descarta o frame (contado em Unparsed)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Sondagem",
+      "area": "analysis/goroutinedump.go:195-205",
+      "descricao": "parseLocation corta no primeiro espaço; '/a b/c.go:1' vira '/a' sem ':' e o par é contado em Unparsed (2). Não vaza dado. É o atalho já documentado no godoc de ParseGoroutineDump.",
+      "impacto": "Frame perdido, mas visível em Unparsed.",
+      "como_reproduzir": "'goroutine 5 [x]:\\nmain.x()\\n\\t/a b/c.go:1'.",
+      "exemplo_correcao": "Cortar no último ' +0x' ou ' fp=' em vez do primeiro espaço.",
+      "testes_regressao": "Caso em TestMalformed.",
+      "validacao": "Sondagem executada; atalho documentado."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Argumentos vazam em Function/CreatedBy/File",
+      "area": "analysis/goroutinedump.go:150-165",
+      "motivo": "Refutado: sondagem e o novo TestNameForms cobrem receptor com chaves, genéricos [...], func1.2, tipos com espaço e created by; nenhum 0x/{ nos campos, e File nunca tem diretório."
+    },
+    {
+      "id": "D2",
+      "titulo": "Minutos lidos como segundos",
+      "area": "analysis/goroutinedump.go:140-147",
+      "motivo": "Refutado: traceback.go imprime (nanotime-waitsince)/60e9 e o parser guarda o número; TestWaitMinutes cobre."
+    },
+    {
+      "id": "D3",
+      "titulo": "Regressão em analysis/bundle.go",
+      "area": "analysis/bundle.go:85-95",
+      "motivo": "Refutado: Load só lê o Text de KindGoroutine, escolhe o retrato mais novo e atribui com as Options da sessão; parse(x) segue igual; suíte completa e cobertura 100% de analysis verdes. Observação: o PR descreve 'Dump() refaz a atribuição', mas o código atribui no Load (equivalente)."
+    }
+  ]
+}
