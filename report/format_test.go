@@ -3,7 +3,10 @@
 
 package report
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 // TestFormat checks each formatting function against the RFC-0015 §9 T2 table, in pt-BR and en-US.
 func TestFormat(t *testing.T) {
@@ -72,5 +75,15 @@ func TestValueByUnit(t *testing.T) {
 func TestValueUnknownUnit(t *testing.T) {
 	if _, err := newNumberFormat("pt-BR").value(Evidence{Unit: "furlongs", Value: 1}); err == nil {
 		t.Error("value with an unknown unit returned no error")
+	}
+}
+
+// TestValueNonFinite checks that NaN and infinite values are errors: converting them to int64 is undefined and
+// would print a made-up number.
+func TestValueNonFinite(t *testing.T) {
+	for _, v := range []float64{math.NaN(), math.Inf(1), math.Inf(-1)} {
+		if _, err := newNumberFormat("pt-BR").value(Evidence{Metric: "m", Unit: "bytes", Value: v}); err == nil {
+			t.Errorf("value(%v) returned no error", v)
+		}
 	}
 }

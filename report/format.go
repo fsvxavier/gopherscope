@@ -67,6 +67,9 @@ func (f numberFormat) funcs() template.FuncMap {
 // value formats an Evidence with the function its Unit names (RFC-0015 §5 R3): bytes, nanoseconds (dur),
 // ratio (pct) or count. Any other unit is an error, so an unknown unit cannot reach a text.
 func (f numberFormat) value(e Evidence) (string, error) {
+	if math.IsNaN(e.Value) || math.IsInf(e.Value, 0) {
+		return "", fmt.Errorf("report: evidence %q has a non-finite value", e.Metric)
+	}
 	switch e.Unit {
 	case "bytes":
 		return f.bytes(int64(math.Round(e.Value))), nil
