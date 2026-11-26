@@ -66,10 +66,14 @@ func (r *Runner) setRates(rates Rates) {
 	r.mu.Unlock()
 }
 
-// Collect runs the recipe as one session. If another session runs, it returns ErrBusy at once. Otherwise it runs the steps in
+// Collect runs the recipe as one session. A recipe that does not pass Validate is refused with an error that wraps ErrRecipe, before
+// the slot is taken and before any rate is touched (RFC-0002 §4.1, §5 R5). If another session runs, it returns ErrBusy at once. Otherwise it runs the steps in
 // order and stops before the next step when ctx is cancelled; it then returns the profiles already collected with ctx.Err().
 // The session slot is released on every return, including a panic (RFC-0002 §5 R8, §6; ADR-0006).
 func (r *Runner) Collect(ctx context.Context, rc Recipe) ([]Raw, error) {
+	if err := rc.Validate(); err != nil {
+		return nil, err
+	}
 	select {
 	case slot <- struct{}{}:
 	default:

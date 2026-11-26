@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"runtime"
+	"runtime/pprof"
 	"testing"
 	"time"
 
@@ -246,4 +248,59 @@ func TestPlanEmpty(t *testing.T) {
 	if steps := New().plan(Recipe{}); len(steps) != 0 {
 		t.Fatalf("empty recipe planned %d steps, want 0", len(steps))
 	}
+}
+
+// TestCollectInvalidRecipe checks that Collect refuses an invalid recipe with ErrRecipe before taking the slot or touching any rate
+// (revisão do PR #18: Collect did not call Validate).
+func TestCollectInvalidRecipe(t *testing.T) {
+	r := New()
+	before := runtime.SetMutexProfileFraction(-1)
+	raws, err := r.Collect(context.Background(), Recipe{Window: time.Second, Kinds: []Kind{report.KindMutex}, MutexFrac: -5})
+	if !errors.Is(err, ErrRecipe) || raws != nil {
+		t.Fatalf("Collect = %v, %v, want nil and ErrRecipe", raws, err)
+	}
+	if r.Busy() || runtime.SetMutexProfileFraction(-1) != before {
+		t.Fatal("invalid recipe took the slot or changed the mutex fraction")
+	}
+}
+
+// TestWindowGoroutineEnds is the negative proof that the cpu goroutine of a shared window always ends: after a normal window, a
+// cancellation, a cpu panic and a contention panic, no goroutine is left and the cpu profiler is free again (RFC-0002 §5 R6, R8).
+func TestWindowGoroutineEnds(t *testing.T) {
+	savedStart := startCPU
+	t.Cleanup(func() { startCPU = savedStart })
+	rc := Recipe{Window: 30 * time.Millisecond, Kinds: []Kind{report.KindCPU, report.KindBlock}}
+	before := runtime.NumGoroutine()
+
+	run := func(name string, ctx context.Context, rc Recipe) {
+		t.Helper()
+		if _, err := New().Collect(ctx, rc); err != nil && !errors.Is(err, context.Canceled) {
+			t.Fatalf("%s: err = %v", name, err)
+		}
+		waitUntil(t, name+": no goroutine left", func() bool { return runtime.NumGoroutine() <= before })
+	}
+	run("normal", context.Background(), rc)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	time.AfterFunc(10*time.Millisecond, cancel)
+	run("cancelled", ctx, Recipe{Window: 10 * time.Second, Kinds: rc.Kinds})
+
+	startCPU = func(io.Writer) error { panic("boom") }
+	run("cpu panic", context.Background(), rc)
+	startCPU = savedStart
+
+	// A panic in the contention side: the deferred wait still joins the cpu goroutine.
+	savedLookup := lookup
+	t.Cleanup(func() { lookup = savedLookup })
+	lookup = func(string) *pprof.Profile { panic("lookup boom") }
+	raws, err := New().Collect(context.Background(), rc)
+	if err != nil || len(raws) != 2 || raws[0].Skipped == "" {
+		t.Fatalf("contention panic: raws = %+v, err = %v, want skipped raws", raws, err)
+	}
+	lookup = savedLookup
+	// No waiting here: Collect must have joined the cpu goroutine before it returned, so the profiler is already free.
+	if err := startCPU(io.Discard); err != nil {
+		t.Fatalf("cpu profiler still in use after the sessions: %v", err)
+	}
+	stopCPU()
 }
