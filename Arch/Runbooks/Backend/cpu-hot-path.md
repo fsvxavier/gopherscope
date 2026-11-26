@@ -12,7 +12,7 @@ Latência sobe com a carga; o serviço escala em máquinas para compensar um alg
 
 ## 3. Diagnóstico
 
-1. Abra o cartão do problema e vá à linha indicada: é a linha com mais amostras dentro da função. Se essa linha for o cabeçalho de um `for`, a causa está no corpo do laço, que recebe as amostras do próprio laço (o programa-cobaia `hotpath` mostra isso: 67% no corpo, 33% no cabeçalho).
+1. Abra o cartão do problema e vá à linha indicada: é a linha com mais amostras dentro da função. Se essa linha for o cabeçalho de um `for`, a causa está no corpo do laço, que recebe as amostras do próprio laço (o programa-cobaia `hotpath` mostra isso: a linha do corpo recebe a maior parte das amostras).
 2. Olhe a pilha resumida: quem chama essa função e com que frequência (o acumulado do chamador).
 3. No flame graph de `cpu`, veja se a largura está na própria função (laço) ou no que ela chama (estrutura de dados).
 4. Procure o padrão: busca linear dentro de laço, ordenação repetida, laço aninhado sobre a mesma coleção.
