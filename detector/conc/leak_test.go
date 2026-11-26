@@ -218,13 +218,18 @@ func TestFusion(t *testing.T) {
 
 // TestRuntimeAbsent is T8: without the goroutineleak profile only R2 runs, with no error and no rule listed as not evaluated.
 func TestRuntimeAbsent(t *testing.T) {
-	b := pair(t, []analysistest.Sample{sendTo(80)}, []analysistest.Sample{sendTo(200)})
+	// The goroutineleak profile is skipped at capture, as the collector records a kind the runtime does not give (T8).
+	skipped := analysis.Input{Kind: report.KindGoroutineLeak, Skipped: "goroutineleak profile not available"}
+	b := load(t, gor(0, sendTo(80)), gor(2*time.Second, sendTo(200)), skipped)
 	fs, notEval, err := detector.Run(context.Background(), []detector.Detector{leak}, b, detector.DefaultThresholds())
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if len(notEval) != 0 || len(fs) != 1 {
 		t.Errorf("findings %d, not evaluated %+v; want 1 and none", len(fs), notEval)
+	}
+	if _, ok := b.Skipped()[report.KindGoroutineLeak]; !ok {
+		t.Errorf("the goroutineleak skip was not kept in the bundle")
 	}
 }
 
@@ -293,5 +298,27 @@ func TestTimerWaitOtherSites(t *testing.T) {
 		if f.Confidence != want {
 			t.Errorf("%s: confidence %s, want %s", f.Location.Function, f.Confidence, want)
 		}
+	}
+}
+
+// TestRendersEachPath localizes the findings of each path with the catalog (pt-BR): every path must render without a warning and with
+// a title, and its text is logged for review (-v). The single-portrait path renders the growth text of the code (see the registry).
+func TestRendersEachPath(t *testing.T) {
+	paths := map[string][]report.Finding{
+		"runtime": detect(t, load(t, leakProfile(sendTo(30)))),
+		"growth":  detect(t, pair(t, []analysistest.Sample{sendTo(80)}, []analysistest.Sample{sendTo(200)})),
+		"single":  detect(t, load(t, gor(0, sendTo(1001)))),
+		"fused":   detect(t, load(t, gor(0, sendTo(80)), gor(2*time.Second, sendTo(200)), leakProfile(sendTo(30)))),
+	}
+	for name, fs := range paths {
+		if len(fs) != 1 {
+			t.Fatalf("%s: got %d findings, want 1", name, len(fs))
+		}
+		r := report.Report{Findings: fs}
+		r.Localize("pt-BR")
+		if len(r.Warnings) != 0 || r.Findings[0].Title == "" {
+			t.Errorf("%s: warnings %v, title %q; want none and a title", name, r.Warnings, r.Findings[0].Title)
+		}
+		t.Logf("%s: %s | %s", name, r.Findings[0].Title, r.Findings[0].Why)
 	}
 }

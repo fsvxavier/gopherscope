@@ -31,8 +31,9 @@ func server() *httptest.Server {
 	}))
 }
 
-// run is the defective version: each goroutine waits on a request with no deadline. The client is the test server's own, which talks
-// only to the loopback address; the outbound-HTTP rule of the architecture test (r6) covers the product, not this sample.
+// run is the defective version: each goroutine waits on a request with no deadline. The client is the loopback client of httptest:
+// the outbound-HTTP check of the architecture test (r6) matches http.Get, http.Post, http.Client and http.DefaultClient, and does not
+// match it. Whether internal/testprog is exempt from r6 is an owner decision, not made here.
 func run(ctx context.Context) {
 	srv := server()
 	client := srv.Client()

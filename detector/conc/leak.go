@@ -69,8 +69,9 @@ func (leakRule) Needs() []report.Kind { return []report.Kind{report.KindGoroutin
 // Detect applies R1 and R2 to b and fuses their findings by place (R9). It returns no error: a session without the goroutineleak
 // profile still gets the growth source, and a session without goroutine profiles is not run (Run lists it as not collected).
 func (leakRule) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
-	fs := fromRuntime(b, t)
-	fs = append(fs, fromGrowth(b, t)...)
+	// The growth goes first: a fused finding keeps the first finding's evidence order, and the catalog text reads its first evidence.
+	fs := fromGrowth(b, t)
+	fs = append(fs, fromRuntime(b, t)...)
 	return detector.Merge(fs), nil
 }
 
@@ -198,18 +199,20 @@ func fromGrowth(b *analysis.Bundle, t detector.Thresholds) []report.Finding {
 			Location:    g.Location,
 			Attribution: g.Attribution,
 			Profile:     string(report.KindGoroutine),
+			// The growth comes first: the catalog text reads its first evidence as the primary value ("N goroutines a mais").
 			Evidence: []report.Evidence{
+				{Metric: "growth", Value: float64(g.Value), Unit: "count", Threshold: minGrowth, WindowNS: int64(span), Note: note},
 				{Metric: "goroutines_first", Value: float64(first), Unit: "count"},
 				{Metric: "goroutines_second", Value: float64(second), Unit: "count"},
-				{Metric: "growth", Value: float64(g.Value), Unit: "count", Threshold: minGrowth, WindowNS: int64(span), Note: note},
 			},
 		})
 	}
 	return out
 }
 
-// singleFindings is the no-pair case of R2: each site of now above leak_single_count is a finding with confidence low. The timer
-// filter does not apply here: a single portrait is low already.
+// singleFindings is the no-pair case of R2: each site of now above leak_single_count is a finding with confidence low and severity
+// info, as mem.leak gives a single portrait (PRJ-04 §6 rule 2): one moment shows no growth, so it names no problem of size. The count
+// is the first evidence, which the catalog reads as the primary value; the text of the code still speaks of growth (see the registry).
 func singleFindings(now []analysis.SiteStat, t detector.Thresholds, note string) []report.Finding {
 	limit := t.Get(thSingleCount)
 	var out []report.Finding
@@ -219,7 +222,7 @@ func singleFindings(now []analysis.SiteStat, t detector.Thresholds, note string)
 		}
 		out = append(out, report.Finding{
 			Code:        "conc.goroutine_leak",
-			Severity:    report.SeverityMedium,
+			Severity:    report.SeverityInfo,
 			Confidence:  report.ConfidenceLow,
 			Location:    s.Location,
 			Attribution: s.Attribution,

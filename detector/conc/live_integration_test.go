@@ -8,6 +8,7 @@ package conc
 import (
 	"context"
 	"runtime/pprof"
+	"strings"
 	"testing"
 	"time"
 
@@ -52,21 +53,33 @@ func confidenceOfSource() report.Confidence {
 	return report.ConfidenceMedium
 }
 
+// inFunc returns the findings of fs whose function name contains name, such as "goleakchan.fixed" for the corrected closure.
+func inFunc(fs []report.Finding, name string) []report.Finding {
+	var out []report.Finding
+	for _, f := range fs {
+		if strings.Contains(f.Location.Function, name) {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
 // TestGoLeakChanLive is T1 of RFC-0006 §9: the goroutines that wait to send on a channel with no receiver give the finding on the send
-// line, with high confidence on Go 1.27 and medium where only the growth runs. The corrected version runs first, so its checks see no
-// goroutine of the defective run.
+// line, with high confidence on Go 1.27 and medium where only the growth runs. The corrected version gives no finding in its own code:
+// the goroutines that the defective run left blocked sit in the defective closure, which the check does not read.
 func TestGoLeakChanLive(t *testing.T) {
-	testprog.AssertNoFinding(t, inFile(runLive(t, "goleak-chan", true), goleakChanSrc), "conc.goroutine_leak")
 	fs := runLive(t, "goleak-chan", false)
 	testprog.AssertFinding(t, fs, onlyExpect(t, goleakChanSrc), testprog.WithConfidence(confidenceOfSource()))
+	testprog.AssertNoFinding(t, inFunc(runLive(t, "goleak-chan", true), "goleakchan.fixed"), "conc.goroutine_leak")
 }
 
 // TestGoLeakHTTPLive is T2 of RFC-0006 §9: the goroutines that wait on an HTTP call without a deadline give the finding on the call line
-// with medium confidence, because the runtime profile does not see blocking on I/O (ADR-0008 §2). The corrected version runs first.
+// with medium confidence, because the runtime profile does not see blocking on I/O (ADR-0008 §2). The corrected version gives no finding
+// in its own code. The server handler is shared by both versions, so its goroutines are not read by this check.
 func TestGoLeakHTTPLive(t *testing.T) {
-	testprog.AssertNoFinding(t, inFile(runLive(t, "goleak-http", true), goleakHTTPSrc), "conc.goroutine_leak")
 	fs := runLive(t, "goleak-http", false)
 	testprog.AssertFinding(t, fs, onlyExpect(t, goleakHTTPSrc), testprog.WithConfidence(report.ConfidenceMedium))
+	testprog.AssertNoFinding(t, inFunc(runLive(t, "goleak-http", true), "goleakhttp.fixed"), "conc.goroutine_leak")
 }
 
 // TestWorkerPoolNotAboveLow is T3 of RFC-0006 §9: an idle pool of workers, parked on a receive, never gives the rule above low.
