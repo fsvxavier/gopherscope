@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -99,7 +100,10 @@ func writeHTML(w http.ResponseWriter) {
 // create handles POST /sessions (RFC-0009 §4.2, §5 R2). The body is {"recipe": name, "window": duration}; window is optional and,
 // when empty, the recipe's own applies. Responses: 202 with {"id"} and a Location of sessions/{id}; 400 invalid_recipe for a body that
 // does not decode, has an unknown field or is over 4 KiB, or for an unknown recipe; 400 invalid_window for a window that is not a
-// positive duration; 409 busy while another session runs.
+// positive duration, or that is above MaxCPUWindow (or MaxTraceWindow for a recipe with the trace), the default window included,
+// and the message names the maximum; 403 unauthorized is answered by the authorize check before this handler runs (RFC-0012 §5 R1), so it
+// never comes from here; 409 busy while another session runs; 429 rate_limited, with
+// Retry-After in whole seconds, while MinInterval has not passed since the last session ended (RFC-0012 §5 R2).
 func (a *api) create(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Recipe string `json:"recipe"`
@@ -126,10 +130,18 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		}
 		rc.Window = d
 	}
-	id, err := a.run.Start(rc, Meta{Trigger: string(report.TriggerManual)})
+	if err := a.checkWindow(rc); err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidWindow, err.Error())
+		return
+	}
+	id, err := a.run.Start(rc, Meta{Actor: actorFrom(r.Context()), Trigger: string(report.TriggerManual)})
+	var limited *rateLimitedError
 	switch {
 	case errors.Is(err, collector.ErrBusy):
-		writeError(w, http.StatusConflict, codeBusy, "a session is already running")
+		a.denied(w, r, codeBusy, http.StatusConflict, "a session is already running")
+	case errors.As(err, &limited):
+		w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(limited.retryAfter)))
+		a.denied(w, r, codeRateLimited, http.StatusTooManyRequests, "a session started too soon; wait for Retry-After seconds")
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, codeInternal, "the session could not be started")
 	default:

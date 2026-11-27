@@ -81,9 +81,20 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 	portraits := make(map[report.Kind][]portrait)
 	var errs []error
 	for _, x := range in {
+		// The size and the mask are applied here, before parse and before the portrait keeps the bytes, so the view and the delta read the
+		// same masked profile (RFC-0012 §5 R5, R9). A failed mask keeps the bytes: parse then refuses them, and no label reaches the report.
+		if opts.MaxProfileBytes > 0 && int64(len(x.Data)) > opts.MaxProfileBytes {
+			x.Skipped = "profile larger than max_profile_bytes"
+			b.warnings = append(b.warnings, fmt.Sprintf("perfil %s ignorado: %s", strings.TrimSpace(string(x.Kind)+" "+x.Name), x.Skipped))
+		}
 		if x.Skipped != "" {
 			b.skipped[x.Kind] = x.Skipped
 			continue
+		}
+		if x.Kind != report.KindTrace && len(opts.MaskedKeys) > 0 && len(x.Data) > 0 {
+			if masked, err := MaskProfileBytes(x.Data, opts.MaskedKeys); err == nil {
+				x.Data = masked
+			}
 		}
 		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && (b.dump == nil || x.TakenAt.After(b.dumpAt)) {
 			d := parseGoroutineDump(x.Text)

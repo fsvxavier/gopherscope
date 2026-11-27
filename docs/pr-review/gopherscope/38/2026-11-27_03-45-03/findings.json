@@ -1,0 +1,137 @@
+{
+  "pr": {
+    "numero": 38,
+    "titulo": "BE-F2-003: autorização, limites, máscara de rótulos e recuperação de pânico",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/38",
+    "base": "develop",
+    "head": "feat/BE-F2-003"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Perfis brutos de sessão cancelada ou com erro saem sem máscara no download",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "Segurança adversarial: caminho de erro de Collect",
+      "area": "gopherscope.go:105-110 · httpapi/routes.go:280-290 · collector/session.go:92",
+      "descricao": "Scope.session chamava maskRaws só depois do `if err != nil { return nil, raws, ... }`. Collect devolve os perfis já colhidos junto com ctx.Err() (cancelamento por DELETE ou timeout), e o runner guarda esses raws no Entry. GET /sessions/{id}/profiles/{kind} serve raw.Data em qualquer estado final, sem máscara.",
+      "impacto": "Valor de rótulo sensível (user_id etc.) vaza pelo download do perfil bruto de uma sessão cancelada, contrariando RFC-0012 §5 R5 e T5.",
+      "como_reproduzir": "Goroutine com pprof.Labels(\"user_id\",\"secret\"), sessão cpu-high janela 3s, ctx com timeout 1,5s: raws[cpu].Data contém \"secret\" (TestMaskOnCanceledSession falhava).",
+      "exemplo_correcao": "mover s.maskRaws(raws) para antes do `if err != nil` em Scope.session (aplicado no commit desta revisão).",
+      "testes_regressao": "TestMaskOnCanceledSession em gopherscope_maskcancel_test.go.",
+      "validacao": "Repro empírico: teste falhou antes da correção e passa depois (go test -race -run TestMaskOnCanceledSession). CORRIGIDO na branch."
+    },
+    {
+      "id": "M1",
+      "titulo": "maskRaws faz parse de todo perfil antes do limite max_profile_bytes",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "R9: memória antes de recusar",
+      "area": "gopherscope.go:117-134 · analysis/bundle.go:85-98",
+      "descricao": "Em Load o perfil acima do limite é pulado antes do parse, mas no caminho de sessão maskRaws chama MaskProfileBytes (ParseData + Write) em todo raw, sem olhar maxProfileBytes. O perfil grande é inflado e reescrito na memória; depois continua baixável (Raw.Skipped só vem do coletor).",
+      "impacto": "R9 (orçamento de memória) não vale no caminho de sessão; custo de memória 2x o perfil, mais descompressão sem limite.",
+      "como_reproduzir": "Sessão com perfil bruto acima de WithMaxProfileBytes: maskRaws o decodifica por inteiro.",
+      "exemplo_correcao": "em maskRaws, se int64(len(r.Data)) > s.cfg.maxProfileBytes, descartar r.Data (nil) em vez de parsear; decisão do owner se o download some.",
+      "testes_regressao": "teste com WithMaxProfileBytes(1024) e raw de 4 KiB: maskRaws não chama ParseData e o raw não sai no download.",
+      "validacao": "Leitura de código; não corrigido por mudar o comportamento do download (não inequívoco)."
+    },
+    {
+      "id": "M2",
+      "titulo": "Traço de execução sem máscara e baixável",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Latente",
+      "origem": "Foco: trace sem máscara",
+      "area": "gopherscope.go:121-124 · httpapi/routes.go:280-290",
+      "descricao": "maskRaws pula KindTrace e o download serve o traço inteiro. O próprio RFC-0012 §10.1(c) registra a lacuna (trace.Log tem rótulos próprios). O conteúdo exato de um traço do Go 1.26 não foi conferido por mim.",
+      "impacto": "Mensagens de trace.Log, nomes de task e region podem carregar dado sensível e saem por /profiles/trace para quem passa no autorizador.",
+      "como_reproduzir": "Receita com trace e programa que chama trace.Log(ctx,\"k\",\"user@x\"); baixar /profiles/trace.",
+      "exemplo_correcao": "ou não servir o traço por padrão (404 salvo opção explícita), ou documentar o risco no guia de segurança; registrar como decisão do owner.",
+      "testes_regressao": "teste de rota: GET /profiles/trace conforme a decisão.",
+      "validacao": "Lacuna documentada no RFC; risco avaliado por leitura, não reproduzido."
+    },
+    {
+      "id": "B1",
+      "titulo": "WithMaskedLabels() sem argumentos desliga a máscara e substitui o padrão",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: máscara",
+      "area": "options.go (WithMaskedLabels) · analysis/mask.go:25-27",
+      "descricao": "Lista vazia é aceita; MaskLabels e maskRaws tratam lista vazia como 'não mascara nada'. WithMaskedLabels(\"user\") também deixa de mascarar token, email, authorization.",
+      "impacto": "Desligamento acidental da proteção por engano de configuração; o godoc diz 'em lugar de' mas não avisa.",
+      "como_reproduzir": "New(WithMaskedLabels()) e sessão com rótulo user_id.",
+      "exemplo_correcao": "rejeitar lista vazia com erro, ou documentar que WithMaskedLabels() desliga a máscara.",
+      "testes_regressao": "TestMaskedLabelsEmpty em options_test.go.",
+      "validacao": "Leitura de código."
+    },
+    {
+      "id": "B2",
+      "titulo": "TestClosedByDefault usa tabela escrita à mão",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão da tarefa",
+      "area": "httpapi/auth_test.go:93-125",
+      "descricao": "A tarefa pede teste 'gerado a partir da tabela de rotas'. O ServeMux não enumera padrões; a lista é manual e uma rota nova não entra no teste sozinha. Mitiga: authorize envolve todo o handler, antes do mux.",
+      "impacto": "Regressão futura de ordem dos middlewares é pega (404/405 testados), mas rota nova não é listada.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "manter a lista de padrões em uma variável usada por routes() e pelo teste.",
+      "testes_regressao": "o mesmo teste, lendo a variável.",
+      "validacao": "Leitura de código."
+    },
+    {
+      "id": "B3",
+      "titulo": "max_profile_bytes mede bytes comprimidos; limite de janela sem guarda de estouro",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: MaxProfileBytes / limites",
+      "area": "analysis/bundle.go:86 · httpapi/runner.go:63 · httpapi/limits.go:52",
+      "descricao": "O limite compara len(Data) (gzip), então um perfil pequeno pode inflar muito. Com MaxCPUWindow zero (só via httpapi.Config direto) uma janela de centenas de anos estoura Window+PairGap+margem. O Scope nunca zera esses limites.",
+      "impacto": "Só atinge uso direto de httpapi ou perfis de origem não confiável (Analyze offline).",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "limitar a descompressão em MaskProfileBytes/parse; validar janela > 0 e < máximo absoluto em New.",
+      "testes_regressao": "fuzz de gzip inflado; janela 9999999h com limite zero.",
+      "validacao": "Leitura de código."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Autorização depois do corpo ou do Busy",
+      "area": "httpapi/handler.go:70",
+      "motivo": "authorize é o primeiro middleware; TestAuthBeforeBody e TestDeniedLearnsNothing (novo) provam 0 bytes lidos e 403 genérico mesmo com sessão ocupada."
+    },
+    {
+      "id": "D2",
+      "titulo": "Ator forjável pelo cliente",
+      "area": "options.go · gopherscope.go:164-180",
+      "motivo": "O ator vem de slot no contexto do servidor preenchido só pelo autorizador; TestActorNotFromRequest (novo) com X-Actor forjado dá ator vazio."
+    },
+    {
+      "id": "D3",
+      "titulo": "Corrida no limitador",
+      "area": "httpapi/runner.go:55-80",
+      "motivo": "checagem de Busy, intervalo e registro na mesma seção crítica; TestConcurrentStartsOnePasses (novo) com 16 POSTs: um 202, 15 409."
+    },
+    {
+      "id": "D4",
+      "titulo": "Comparação de token em tempo constante",
+      "area": "-",
+      "motivo": "Não há token na biblioteca: o autorizador é do serviço. Nada a comparar."
+    },
+    {
+      "id": "D5",
+      "titulo": "Pânico do autorizador abre rota",
+      "area": "httpapi/auth.go",
+      "motivo": "Falha fechada: nada é escrito nem chamado (TestAuthorizerPanicFailsClosed, novo)."
+    }
+  ]
+}
