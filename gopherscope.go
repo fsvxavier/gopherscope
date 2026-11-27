@@ -142,11 +142,7 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 	}
 	in := make([]analysis.Input, 0, len(raws))
 	for _, r := range raws {
-		// The trace is not a pprof profile: the analysis would refuse its bytes, so they stay out (BE-F3-007 reads them through tracex).
-		// A skipped trace goes in without bytes, so its reason still reaches the detectors that need it.
-		if r.Kind == report.KindTrace && r.Skipped == "" {
-			continue
-		}
+		// The trace goes in with its bytes: analysis keeps them for tracex and does not parse them as pprof (RFC-0008 §10.1, 2026-11-27).
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
 	rep, err = s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, trigger), rc.Window)
