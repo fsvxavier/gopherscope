@@ -1,6 +1,7 @@
 // File main.go is the library example (ADR-0020, RFC-0001 §4.1): it plants a busy loop in package main, runs one session of the
 // library on it and prints the findings. The library excludes the frames of its own module, not those of this program, so the
 // loop shows.
+
 package main
 
 import (
