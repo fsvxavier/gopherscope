@@ -4,6 +4,7 @@
 - **Data:** 2026-11-26
 - **Decisores:** Owner (Fabricio) · Tech Lead (agente de análise)
 - **Origem:** pedido do owner em 2026-11-26: "devem ter exemplos de sucesso e exemplos de problemas que podem ser encontrados com pprof, com relatório". A granularidade "um por problema" foi escolhida pelo owner na mesma data.
+- **Nota de revisão (2026-11-27, ADR-0023):** a parte do item 5 sobre o driver de `database/sql` escrito no próprio exemplo foi substituída por ADR-0023: o driver simulado vem do wrapper `pkg/sqltest`. Os demais itens não mudam.
 - **Referências:** ADR-0020 (item 8 substituído por este) · ADR-0005 · ADR-0011 · ADR-0017 · RFC de exemplos de uso (RFC-0016) · RFC-0003 · RFC-0004 · RFC-0005 · RFC-0006 · RFC-0007 · PRJ-04 §3 · PRJ-05 §3 · PRJ-08 §3
 
 ## Contexto
