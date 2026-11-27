@@ -1,0 +1,116 @@
+{
+  "pr": {
+    "numero": 48,
+    "titulo": "BE-F2-006: prefixo, WithTrustProxy, examples/nethttp e examples/chi",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/48",
+    "base": "develop",
+    "head": "feat/BE-F2-006"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Prefixo aceita TAB, espaço e caracteres de controle: X-Forwarded-Prefix vira open redirect no Location",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "Foco 1 (segurança do prefixo)",
+      "area": "httpapi/basepath.go:20 (cleanPrefix)",
+      "descricao": "cleanPrefix recusava '?', '#', '\\\\', ':' e segmentos vazios, '.' e '..', mas aceitava '\\t', '\\n', espaço e NUL dentro de um segmento. Com WithTrustProxy, X-Forwarded-Prefix: '/<TAB>/evil.example' passava e o Location do 202/303 saia como '/<TAB>/evil.example/sessions/<id>'. Navegadores removem TAB e LF de URLs, então o destino vira '//evil.example/sessions/<id>' (protocolo relativo, outro host). O mesmo vale para Config.BasePath, mas ali a origem é o programador.",
+      "impacto": "Open redirect (e Location controlado por quem fala com o proxy) em qualquer implantação com WithTrustProxy cujo proxy repassa o cabeçalho do cliente.",
+      "como_reproduzir": "POST /sessions em New(svc, Config{TrustProxy:true,...}) com cabeçalho X-Forwarded-Prefix: '/\\t/evil.example'; ler Location.",
+      "exemplo_correcao": "if strings.ContainsAny(p, \"?#\\\\:\") || strings.IndexFunc(p, func(r rune) bool { return r <= ' ' || r == 0x7f }) >= 0 { return \"\", errBadPrefix }",
+      "testes_regressao": "TestCleanPrefix (casos TAB, LF, espaço, NUL, DEL) e TestForwardedPrefixInLocation (ponta a ponta: com e sem TrustProxy, valores maliciosos nunca viram Location absoluto). O segundo falha sem a correção (verificado com git stash).",
+      "validacao": "Reproduzido com sonda antes da correção (cleanPrefix('/\\t/evil.com') devolvia nil). CORRIGIDO no commit 5764c4f desta revisão."
+    },
+    {
+      "id": "B1",
+      "titulo": "RFC-0009 §10.1 diz que o ServeMux responde 301 à barra final; responde 307",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco 2 (registro da mudança de contrato)",
+      "area": "Arch/RFC/RFC-0009-handler-http-e-adaptadores.md:115 · examples/nethttp/main.go:52",
+      "descricao": "O registro afirmava que o próprio Go responde 301 antes do handler; net/http (Go 1.27.4, server.go RedirectHandler(..., StatusTemporaryRedirect)) e curl no exemplo nethttp mostram 307 com a query preservada. O comentário do exemplo dizia que HandlerAt responde o prefixo nu, mas no nethttp quem responde é o mux (no chi é HandlerAt, 308 com Cache-Control: no-store).",
+      "impacto": "Documentação errada sobre o contrato; sem efeito em runtime.",
+      "como_reproduzir": "curl -i http://127.0.0.1:<porta>/debug/gopherscope?x=1 no exemplo nethttp.",
+      "exemplo_correcao": "Texto do RFC: o próprio ServeMux responde 307. Comentário do exemplo: the ServeMux itself redirects the bare prefix to the slash (307).",
+      "testes_regressao": "Não aplicável (texto); TestTrailingSlash já cobre o 308 do handler.",
+      "validacao": "CORRIGIDO no commit 5764c4f. check_ids.py verde."
+    },
+    {
+      "id": "B2",
+      "titulo": "Exemplos sem teste de 403 fora do loopback e sem teste de SIGINT para Close",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco 5 (interface R3)",
+      "area": "examples/nethttp/example_test.go · examples/chi/example_test.go",
+      "descricao": "httptest.NewServer conecta de 127.0.0.1, então TestToken não exercita o ramo 'sem token e fora de 127.0.0.1'; nenhum teste envia SIGINT. O comportamento está correto (verificado à mão), mas sem prova automática.",
+      "impacto": "Regressão do authorizer ou do shutdown passaria despercebida.",
+      "como_reproduzir": "Não é defeito; lacuna de teste.",
+      "exemplo_correcao": "Chamar authorizer('') com um *http.Request de RemoteAddr '10.0.0.1:1234' e esperar erro; teste de processo que envia SIGINT ao binário e espera saída 0.",
+      "testes_regressao": "Os dois testes acima.",
+      "validacao": "Manual: bind 0.0.0.0:18089, curl pelo IP não loopback sem token = 403, loopback = 200, com token = 200, token errado = 403; SIGINT encerra o processo."
+    },
+    {
+      "id": "B3",
+      "titulo": "Comparação do bearer token no exemplo não é de tempo constante",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco 5",
+      "area": "examples/nethttp/main.go:38 · examples/chi/main.go (authorizer)",
+      "descricao": "r.Header.Get(\"Authorization\") != \"Bearer \"+token usa comparação comum. Em exemplo copiado por júnior, a boa prática é subtle.ConstantTimeCompare.",
+      "impacto": "Baixo: ataque de tempo remoto é impraticável aqui, mas o exemplo é modelo de cópia.",
+      "como_reproduzir": "Leitura de código.",
+      "exemplo_correcao": "subtle.ConstantTimeCompare([]byte(got), []byte(\"Bearer \"+token)) != 1",
+      "testes_regressao": "TestToken já cobre token certo e ausente.",
+      "validacao": "Leitura de código; não corrigido (decisão de didática do owner)."
+    },
+    {
+      "id": "M1",
+      "titulo": "Flake pré-existente: problem-mem-leak TestFixedClean falha sob carga",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco 7",
+      "area": "examples/problem-mem-leak/example_test.go:40",
+      "descricao": "make examples falhou uma vez em problem-mem-leak (-fixed reporta mem.leak com confiança baixa); com -race -count=1 isolado falhou 1 de 3 execuções (ok, ok, FAIL). O PR não toca esse exemplo: o defeito já existe em develop.",
+      "impacto": "Quebra intermitente de make examples e do CI; mascara regressões reais.",
+      "como_reproduzir": "cd examples/problem-mem-leak && go test -race -count=1 . (repetir até 5 vezes).",
+      "exemplo_correcao": "Fora do escopo do PR: estabilizar a versão corrigida (runtime.GC antes do snapshot, ou aceitar baixa confiança como não-achado) em tarefa própria.",
+      "testes_regressao": "go test -race -count=20 no exemplo.",
+      "validacao": "Reproduzido nesta revisão (2 falhas em 4 execuções, uma delas dentro de make examples)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Flake de collector/snapshot_test.go:141",
+      "area": "collector/snapshot_test.go:141",
+      "motivo": "Não reproduzido: 6 execuções paralelas de go test -race -count=1 ./collector, todas ok. Fica declarado como não reproduzido."
+    },
+    {
+      "id": "D2",
+      "titulo": "Location prefixado em 202/303 sem registro",
+      "area": "Arch/RFC/RFC-0009 §10.1",
+      "motivo": "Registrado em RFC-0009 §10.1 (2026-11-27, itens 1 a 5) e RFC-0001 §10.1; testado em TestLocationHeader, TestMounts e TestForwardedPrefixInLocation."
+    },
+    {
+      "id": "D3",
+      "titulo": "Dois prefixos criam dois runners/stores",
+      "area": "gopherscope.go HandlerAt",
+      "motivo": "HandlerAt devolve httpapi.Prefixed(s.api, basePath): o mesmo api (um runner e um store por Scope); Prefixed só coloca o prefixo no contexto."
+    },
+    {
+      "id": "D4",
+      "titulo": "/gsx casa com /gs",
+      "area": "httpapi/basepath.go enter",
+      "motivo": "enter usa CutPrefix(mount+\"/\"); TestPrefixedMatchesWholeSegment dá 404 e curl em /debug/gopherscopex/ deu 404."
+    }
+  ]
+}
