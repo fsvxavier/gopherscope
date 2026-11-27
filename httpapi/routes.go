@@ -232,7 +232,8 @@ var renderReport = html.Render
 
 // reportPage handles GET /sessions/{id}/report (RFC-0009 §4.2, §10.1): 200 with the HTML report once the session has ended; while it
 // runs, 200 with the waiting page for a client that accepts HTML and 409 not_ready for any other; 200 with the page of the error for
-// a failed session that has no report; 404 not_found when a canceled session has none.
+// a failed session that has no report; 404 not_found when a canceled session has none. ?lang= (pt-BR or en-US) sets the language of
+// the page and of its finding texts (RFC-0010 §5 R6, RFC-0015 §4.1); another value falls to the Scope's language (RFC-0015 §6).
 func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
@@ -255,7 +256,7 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, codeNotFound, "the session has no report")
 		return
 	default:
-		err = renderReport(&page, e.Report, opts)
+		err = renderReport(&page, localized(e.Report, opts.Lang, a.cfg.Lang), opts)
 	}
 	// The page is built before the status line is written, so a failed render is still a 500 in the error shape of §6.
 	if err != nil {
@@ -263,6 +264,30 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeHTML(w, page.Bytes())
+}
+
+// localized returns r with its finding texts in lang when lang is not the Scope's language (BE-F2-008, RFC-0015 §4.1). The copy
+// is changed, and the stored session is not: the texts the Scope wrote are cleared on the copy, because Localize keeps the
+// fields a finding already carries. A render failure adds its warning to the copy only.
+func localized(r *report.Report, lang, scope string) *report.Report {
+	if lang == scope {
+		return r
+	}
+	c := *r
+	c.Findings = clearTexts(r.Findings)
+	c.Suppressed = clearTexts(r.Suppressed)
+	c.Warnings = slices.Clone(r.Warnings)
+	c.Localize(lang)
+	return &c
+}
+
+// clearTexts returns a copy of fs whose title, why, fix and runbook are empty, so that Localize fills them again.
+func clearTexts(fs []report.Finding) []report.Finding {
+	out := slices.Clone(fs)
+	for i := range out {
+		out[i].Title, out[i].Why, out[i].Fix, out[i].Runbook = "", "", "", ""
+	}
+	return out
 }
 
 // lang returns the language of a page: ?lang= when it is one of the page's, else the Scope's (BE-F2-004 review M1). Accept-Language
