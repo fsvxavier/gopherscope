@@ -20,7 +20,7 @@ const sessionMargin = 30 * time.Second
 type runner struct {
 	svc   Service
 	store Store
-	busy  func() bool // reports a session running in the process; Start refuses at once when it does
+	busy  func() bool // optional: reports a session running in the process; Start refuses at once when it does
 
 	wg      sync.WaitGroup
 	mu      sync.Mutex
@@ -36,20 +36,22 @@ func newRunner(svc Service, store Store, busy func() bool) *runner {
 // session running, it returns collector.ErrBusy and creates no entry. The context of the session expires after
 // recipe.Window + recipe.PairGap + sessionMargin, a bound that is never shorter than the session needs.
 func (r *runner) Start(recipe collector.Recipe, meta Meta) (string, error) {
-	if r.busy() {
-		return "", collector.ErrBusy
-	}
 	id, err := newID()
 	if err != nil {
 		return "", err
 	}
+	// The check and the registration share one critical section, so two concurrent starts cannot both pass it.
+	r.mu.Lock()
+	if len(r.cancels) > 0 || (r.busy != nil && r.busy()) {
+		r.mu.Unlock()
+		return "", collector.ErrBusy
+	}
 	meta.ID = id
 	ctx, cancel := context.WithTimeout(context.Background(), recipe.Window+recipe.PairGap+sessionMargin)
 	start := &Entry{ID: id, State: report.StateCollecting, Recipe: recipe.Name, Actor: meta.Actor, StartedAt: time.Now()}
-	r.store.Put(start)
-	r.mu.Lock()
 	r.cancels[id] = cancel
 	r.mu.Unlock()
+	r.store.Put(start)
 	r.wg.Add(1)
 	go r.run(ctx, cancel, start, recipe, meta)
 	return id, nil

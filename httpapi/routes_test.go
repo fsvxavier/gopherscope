@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -203,6 +204,7 @@ func TestCreateSession(t *testing.T) {
 	}{
 		{"not json", `{"recipe":`, "invalid_recipe"},
 		{"unknown field", `{"recipe":"cpu-high","extra":1}`, "invalid_recipe"},
+		{"trailing value", `{"recipe":"cpu-high"} {"recipe":"full"}`, "invalid_recipe"},
 		{"window abc", `{"recipe":"cpu-high","window":"abc"}`, "invalid_window"},
 		{"window -1s", `{"recipe":"cpu-high","window":"-1s"}`, "invalid_window"},
 		{"window 0s", `{"recipe":"cpu-high","window":"0s"}`, "invalid_window"},
@@ -345,3 +347,36 @@ func TestUnknownRouteShape(t *testing.T) {
 
 // errStub is an error value used where a test needs one.
 var errStub = errors.New("stub failure")
+
+// TestConcurrentPostOneSession: of many simultaneous POST /sessions exactly one starts a session and the rest get 409 (RFC-0009 §9 T3).
+// The busy check and the registration of the session are one critical section; a check-then-register gap lets two sessions start.
+func TestConcurrentPostOneSession(t *testing.T) {
+	release := make(chan struct{})
+	h := New(fakeSvc{fn: func(context.Context, collector.Recipe, Meta) Result {
+		<-release
+		return Result{}
+	}}, Config{})
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	accepted, busy := 0, 0
+	for range 50 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high"}`, nil)
+			mu.Lock()
+			defer mu.Unlock()
+			switch rec.Code {
+			case http.StatusAccepted:
+				accepted++
+			case http.StatusConflict:
+				busy++
+			}
+		}()
+	}
+	wg.Wait()
+	close(release)
+	if accepted != 1 || busy != 49 {
+		t.Errorf("accepted %d and busy %d, want 1 and 49", accepted, busy)
+	}
+}

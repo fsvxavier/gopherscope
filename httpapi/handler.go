@@ -44,20 +44,10 @@ func New(svc Service, cfg Config) http.Handler {
 	}
 	store := NewMemStore(defaultMaxSessions, defaultMaxStoreBytes)
 	run := newRunner(svc, store, nil)
-	if cfg.Busy == nil {
-		cfg.Busy = run.running
-	}
 	run.busy = cfg.Busy
 	a := &api{cfg: cfg, store: store, run: run}
 	a.mux = a.routes()
 	return securityHeaders(checkOrigin(a))
-}
-
-// running reports whether a session of this handler is running. It is the busy check when Config gives none.
-func (r *runner) running() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	return len(r.cancels) > 0
 }
 
 // securityHeaders sets the headers of RFC-0009 §5 R6 on every response before the handler writes it.

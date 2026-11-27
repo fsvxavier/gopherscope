@@ -108,7 +108,8 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil {
+	// A second JSON value after the first is as invalid as a malformed one.
+	if err := dec.Decode(&in); err != nil || dec.More() {
 		writeError(w, http.StatusBadRequest, codeInvalidRecipe, "body must be JSON with recipe and window")
 		return
 	}
