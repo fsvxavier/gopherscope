@@ -104,4 +104,6 @@ Gancho opcional `WithObserver(func(Event))` para o serviço alimentar suas métr
 
 ### 10.1 Revisões registradas
 
+- **2026-11-27 — entrada maior que o limite de bytes (BE-F2-001, PR #33).** O `Put` da Store nunca remove a entrada que acabou de gravar: uma sessão terminada que sozinha passa de `max_bytes` remove as terminadas mais antigas e fica legível até o próximo `Put`. Motivo: sem isso o resultado sumia no próprio `Put` e o `GET` respondia 404 para uma sessão que acabou de terminar. Decisão do orquestrador; o limite passa a ser flexível para uma entrada.
+
 - **2026-11-23 — tipo `Event` (ADR-0016).** O gancho `WithObserver(func(Event))` de §8 passa a ter o tipo `Event` e a ordem de publicação definidos em RFC-0014 §4.1 e §5 R1 e R2. Os registros `slog` de §8 não mudam. Motivo: o módulo de integração com OpenTelemetry consome esse gancho.
