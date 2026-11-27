@@ -14,10 +14,11 @@ import (
 )
 
 // TestSlowHTTPLive is T1: 80 goroutines waiting for a 5 s answer give io.slow_external_call on the client.Do line, with confidence
-// medium and the subtype http; the corrected version, with 100 ms deadlines, gives none in its closure.
+// low (one portrait does not say growth, RFC-0007 §5 R1, 2026-11-26) and the subtype http; the corrected version, with 100 ms deadlines,
+// gives none in its closure.
 func TestSlowHTTPLive(t *testing.T) {
 	fs := Run(t, "slowhttp", false)
-	testprog.AssertFinding(t, fs, Mark(t, "slowhttp", "io.slow_external_call"), testprog.WithConfidence(report.ConfidenceMedium))
+	testprog.AssertFinding(t, fs, Mark(t, "slowhttp", "io.slow_external_call"), testprog.WithConfidence(report.ConfidenceLow))
 	testprog.AssertNoFinding(t, InFunc(Run(t, "slowhttp", true), "slowhttp.fixed"), "io.slow_external_call")
 }
 
