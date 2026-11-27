@@ -99,10 +99,12 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(ctx context.Context) {
 		raws, err = s.coll.Collect(ctx, rc)
 	})
+	// The raws are masked before the error is looked at: a cancelled or failed session keeps the profiles already taken, and a download
+	// serves them in any final state (RFC-0012 §5 R5).
+	s.maskRaws(raws)
 	if err != nil {
 		return nil, raws, fmt.Errorf("gopherscope: run: %w", err)
 	}
-	s.maskRaws(raws)
 	in := make([]analysis.Input, 0, len(raws))
 	for _, r := range raws {
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
