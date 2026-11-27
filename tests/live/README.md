@@ -22,7 +22,7 @@ Without Docker, each live test skips with `Docker indisponível: <reason>` and `
   pure rule of skip and failure (`decide_test.go` covers its table).
 - `pkg/pgdb`: the only file that imports the Postgres driver (`github.com/jackc/pgx/v5/stdlib`). It returns `DB`, an alias of `*sql.DB`.
 - `slowsrv/`: the slow server. `?delay=<duration>` sets the answer time, capped at 10 s. `Dockerfile` builds it in two stages.
-- `*_live_test.go` (tag `live`): T1 to T5. `idle_live_test.go` runs first, by file order (see its header).
+- `*_live_test.go` (tag `live`): T1 to T5. `idle_live_test.go` ignores the leftovers of the other samples, so the tests do not depend on their order.
 
 ## Limits
 

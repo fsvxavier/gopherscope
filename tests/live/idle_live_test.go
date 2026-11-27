@@ -2,8 +2,9 @@
 
 // File idle_live_test.go is T5 of RFC-0007 §9 against a real loopback socket: a server with 50 keep-alive connections that wait for the
 // next request gives no io.* finding. Its goroutines are server goroutines in IO wait, which R1 does not count (RFC-0007 §5 R1).
-// The file sorts before ioint_live_test.go, and go test runs the tests of a package in file order, so this test runs first: the
-// goroutines that the samples leave waiting on their server would otherwise show up in its dump.
+// The samples of ioint_live_test.go leave goroutines waiting on their server after they return, and those show up in this test's dump
+// when it runs after them (go test -shuffle). The test therefore ignores findings located in internal/testprog/, which are never the
+// idle server's own code, so it does not depend on the order of the tests.
 
 package live
 
@@ -11,9 +12,11 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/internal/testprog"
+	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tests/live/pkg/ctr"
 )
 
@@ -45,7 +48,12 @@ func TestIdleServerLive(t *testing.T) {
 			_ = srv.Close()
 		},
 	}
-	fs := collect(t, p, false, goroutineCapture)
+	var fs []report.Finding
+	for _, f := range collect(t, p, false, goroutineCapture) {
+		if !strings.HasPrefix(f.Location.File, "internal/testprog/") {
+			fs = append(fs, f)
+		}
+	}
 	if len(fs) != 0 {
 		t.Errorf("idle server: %+v, want no io.* finding", fs)
 	}
