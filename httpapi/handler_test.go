@@ -44,7 +44,7 @@ func TestHeadersEverywhere(t *testing.T) {
 		"Cache-Control":           "no-store",
 		"X-Content-Type-Options":  "nosniff",
 		"Referrer-Policy":         "no-referrer",
-		"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:",
+		"Content-Security-Policy": contentSecurityPolicy,
 	}
 	cases := []struct {
 		name, method, path string

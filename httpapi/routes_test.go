@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -378,5 +379,40 @@ func TestConcurrentPostOneSession(t *testing.T) {
 	close(release)
 	if accepted != 1 || busy != 49 {
 		t.Errorf("accepted %d and busy %d, want 1 and 49", accepted, busy)
+	}
+}
+
+// TestReportPage is RFC-0010 through RFC-0009 §4.2: the report of a finished session is the HTML page in the language of the
+// config, and the CSP of the response admits exactly the inline script and style of that page (RFC-0009 §5 R6).
+func TestReportPage(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("report status %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type %q", ct)
+	}
+	page := rec.Body.String()
+	if !strings.Contains(page, `id="gs-findings"`) || !strings.Contains(page, `<html lang="pt-BR">`) {
+		t.Errorf("the body is not the report page: %.200s", page)
+	}
+	csp := rec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, html.ScriptSource()) || !strings.Contains(csp, html.StyleSource()) {
+		t.Errorf("CSP %q does not admit the page's inline script and style", csp)
+	}
+	if strings.Contains(csp, "unsafe-inline") {
+		t.Errorf("CSP still allows unsafe-inline: %q", csp)
+	}
+
+	en := New(fakeSvc{}, Config{Authorize: allowAll, Store: NewMemStore(5, 64<<20), Lang: "en-US", BasePath: "/gs/"})
+	id = startSession(t, en, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, en, id, "done")
+	rec = do(en, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if !strings.Contains(rec.Body.String(), `<html lang="en-US">`) || !strings.Contains(rec.Body.String(), `href="gs/report.json"`) {
+		t.Errorf("Lang and BasePath of the config are not in the page")
 	}
 }

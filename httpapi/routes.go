@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"slices"
 	"strconv"
@@ -16,14 +15,15 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
 // exportFormats are the extensions of GET /sessions/{id}/report.{ext} (RFC-0009 §4.2). json is always served.
 var exportFormats = []string{"json", "csv", "docx", "pdf"}
 
-// htmlPlaceholder is the page of GET / and of GET /sessions/{id}/report until BE-F2-004 writes the real one (RFC-0010).
-const htmlPlaceholder = `<!doctype html><title>GopherScope</title>`
+// homePage is the page of GET / until BE-F2-005 writes the home page (RFC-0009 §4.2: receitas e sessões recentes).
+const homePage = `<!doctype html><title>GopherScope</title>`
 
 // routes builds the mux of the routes of §4.2. The method and the pattern are the ones the standard library matches.
 func (a *api) routes() *http.ServeMux {
@@ -80,9 +80,9 @@ func (a *api) unmatched(w http.ResponseWriter, r *http.Request) {
 	writeError(w, http.StatusNotFound, codeNotFound, "no such route")
 }
 
-// home handles GET / (RFC-0009 §4.2): 200 with the page. The page is the placeholder until BE-F2-004.
+// home handles GET / (RFC-0009 §4.2): 200 with the home page. It is the placeholder homePage until BE-F2-005.
 func (a *api) home(w http.ResponseWriter, _ *http.Request) {
-	writeHTML(w)
+	writeHTML(w, []byte(homePage))
 }
 
 // healthz handles GET /healthz (RFC-0009 §4.2): 204 with no body. It reveals nothing about the library.
@@ -90,11 +90,11 @@ func (a *api) healthz(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// writeHTML writes the placeholder page with the HTML content type.
-func writeHTML(w http.ResponseWriter) {
+// writeHTML writes the page body with the HTML content type.
+func writeHTML(w http.ResponseWriter, body []byte) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.WriteHeader(http.StatusOK)
-	_, _ = io.WriteString(w, htmlPlaceholder)
+	_, _ = w.Write(body)
 }
 
 // create handles POST /sessions (RFC-0009 §4.2, §5 R2). The body is {"recipe": name, "window": duration}; window is optional and,
@@ -227,7 +227,13 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, codeNotFound, "the session has no report")
 		return
 	}
-	writeHTML(w)
+	// The page is built before the status line is written, so a failed render is still a 500 in the error shape of §6.
+	var page bytes.Buffer
+	if err := html.Render(&page, e.Report, html.Options{Lang: a.cfg.Lang, BasePath: a.cfg.BasePath}); err != nil {
+		writeError(w, http.StatusInternalServerError, codeInternal, "the report page could not be rendered")
+		return
+	}
+	writeHTML(w, page.Bytes())
 }
 
 // export handles GET /sessions/{id}/{file} for file report.{json,csv,docx,pdf} (RFC-0009 §4.2). The body is the report in that format,
