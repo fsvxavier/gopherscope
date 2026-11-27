@@ -216,7 +216,7 @@ func TestMountDelete(t *testing.T) {
 	}
 }
 
-// TestMountPrefix: mounted at /debug/gs and at /admin/gs under a group, every link and form of the report page resolves under its
+// TestMountPrefix: mounted at /debug/gs, at /admin/gs under a group and at /a/b/gs under a group of a group, every link and form of the report page resolves under its
 // prefix, and no link of the page answers 404.
 func TestMountPrefix(t *testing.T) {
 	cases := []struct {
@@ -225,6 +225,7 @@ func TestMountPrefix(t *testing.T) {
 	}{
 		{"app", "/debug/gs", func(app *fiber.App, s *gopherscope.Scope) { Mount(app, "/debug/gs", s) }},
 		{"group", "/admin/gs", func(app *fiber.App, s *gopherscope.Scope) { Mount(app.Group("/admin"), "/gs", s) }},
+		{"nested group", "/a/b/gs", func(app *fiber.App, s *gopherscope.Scope) { Mount(app.Group("/a").Group("/b"), "/gs", s) }},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
