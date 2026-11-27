@@ -21,8 +21,7 @@ Each finding prints its code, its function and its file and line.
 ## Expected output
 
 The command above prints one line: the code `cpu.busy_loop`, the function `main.spin` and the line of the loop in `main.go`. The full
-report, as it was recorded, is in [output/report.json](output/report.json). The output of the command is in
-[output/commands.txt](output/commands.txt).
+report is in [output/report.json](output/report.json). The output of the command is in [output/commands.txt](output/commands.txt).
 
 ## Regenerate
 

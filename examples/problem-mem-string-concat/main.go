@@ -9,8 +9,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
@@ -41,16 +39,18 @@ func defect(ctx context.Context) {
 	Sink = s
 }
 
-// corrected appends to a strings.Builder, which grows in place, and restarts at the same bound.
+// corrected appends to a byte slice allocated once, with room for the bound, and restarts its length at the same bound. The loop
+// allocates nothing, runs a bounded number of times, and then waits for the window to end.
 func corrected(ctx context.Context) {
-	var b strings.Builder
-	for ctx.Err() == nil {
-		if b.Len() > bound {
-			b.Reset()
+	buf := make([]byte, 0, bound+len(piece))
+	for i := 0; i < 1<<20; i++ {
+		if len(buf) > bound {
+			buf = buf[:0]
 		}
-		b.WriteString(piece)
+		buf = append(buf, piece...)
 	}
-	Sink = b.String()
+	Sink = string(buf)
+	<-ctx.Done()
 }
 
 // scenario runs one session of two seconds, with the defect or the corrected version, and returns its report. The test of the example
@@ -88,6 +88,6 @@ func main() {
 		return
 	}
 	for _, f := range r.Findings {
-		fmt.Printf("%s %s %s:%d\n", f.Code, f.Location.Function, filepath.Base(f.Location.File), f.Location.Line)
+		fmt.Printf("%s %s\n", f.Code, exampletest.Where(f))
 	}
 }

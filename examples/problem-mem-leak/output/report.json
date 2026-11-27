@@ -37,40 +37,46 @@
         "function": "main.defect",
         "package": "main",
         "file": "main.go",
-        "line": 35
+        "line": 34
       },
       "attribution": "user",
       "profile": "heap",
       "evidence": [
         {
           "metric": "inuse_growth",
-          "value": 11326034,
+          "value": 7328611,
           "unit": "bytes",
           "threshold": 1048576,
-          "window_ns": 1000272410
+          "window_ns": 1000819432
+        },
+        {
+          "metric": "growth_ratio",
+          "value": 11,
+          "unit": "ratio",
+          "threshold": 0.2
         },
         {
           "metric": "inuse_first",
-          "value": 0,
+          "value": 666237,
           "unit": "bytes",
           "threshold": 0
         },
         {
           "metric": "inuse_second",
-          "value": 11326034,
+          "value": 7994848,
           "unit": "bytes",
           "threshold": 0
         },
         {
           "metric": "bytes_per_minute",
-          "value": 679376970.9193518,
+          "value": 439356637.1121379,
           "unit": "bytes",
           "threshold": 0
         }
       ],
       "stack": null,
-      "title": "Retained memory grows 11 MiB between snapshots",
-      "why": "There are signs that this point in the code keeps 11 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.",
+      "title": "Retained memory grows 7 MiB between snapshots",
+      "why": "There are signs that this point in the code keeps 7 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.",
       "fix": "Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array.",
       "runbook": "mem-leak"
     }
@@ -98,63 +104,67 @@
         }
       ],
       "totals": {
-        "alloc_objects": 6271,
-        "alloc_space": 13426306,
-        "inuse_objects": 6271,
-        "inuse_space": 13426306
+        "alloc_objects": 33579,
+        "alloc_space": 10622573,
+        "inuse_objects": 33579,
+        "inuse_space": 10622573
       },
       "samples": 7,
-      "stacks": 5,
-      "user_attributed_ratio": 0.8436,
+      "stacks": 6,
+      "user_attributed_ratio": 0.7526,
       "top_flat": [
         {
           "function": "main.defect",
-          "value": 11326034
+          "value": 7994848
         },
         {
           "function": "runtime.mallocgc",
-          "value": 2100272
+          "value": 1050624
+        },
+        {
+          "function": "vendor/golang.org/x/net/http2/hpack.init",
+          "value": 526980
+        },
+        {
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 525825
+        },
+        {
+          "function": "regexp/syntax.(*Regexp).CapNames",
+          "value": 524296
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 11326034
+          "value": 7994848
         },
         {
-          "function": "runtime.mallocgc",
-          "value": 2100272
+          "function": "runtime.doInit",
+          "value": 1577101
         },
         {
-          "function": "runtime.newobject",
-          "value": 2100272
+          "function": "runtime.doInit1",
+          "value": 1577101
+        },
+        {
+          "function": "runtime.main",
+          "value": 1577101
         },
         {
           "function": "runtime.allocm",
-          "value": 1575936
+          "value": 1050624
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1050624
         },
         {
           "function": "runtime.newm",
-          "value": 1575936
-        },
-        {
-          "function": "runtime.startm",
-          "value": 1575936
-        },
-        {
-          "function": "runtime.wakep",
-          "value": 1575936
-        },
-        {
-          "function": "runtime.mstart",
           "value": 1050624
         },
         {
-          "function": "runtime.mstart0",
-          "value": 1050624
-        },
-        {
-          "function": "runtime.mstart1",
+          "function": "runtime.newobject",
           "value": 1050624
         },
         {
@@ -162,36 +172,48 @@
           "value": 1050624
         },
         {
-          "function": "runtime.(*gcControllerState).enlistWorker",
+          "function": "runtime.startm",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 1050624
+        },
+        {
+          "function": "github.com/google/pprof/profile.init",
+          "value": 1050121
+        },
+        {
+          "function": "regexp.Compile",
+          "value": 1050121
+        },
+        {
+          "function": "regexp.MustCompile",
+          "value": 1050121
+        },
+        {
+          "function": "regexp.compile",
+          "value": 1050121
+        },
+        {
+          "function": "vendor/golang.org/x/net/http2/hpack.init",
+          "value": 526980
+        },
+        {
+          "function": "github.com/google/pprof/profile.init.func48",
+          "value": 525825
+        },
+        {
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 525825
+        },
+        {
+          "function": "regexp/syntax.Compile",
+          "value": 525825
+        },
+        {
+          "function": "runtime.mcall",
           "value": 525312
-        },
-        {
-          "function": "runtime.gcBgMarkWorker.func2",
-          "value": 525312
-        },
-        {
-          "function": "runtime.gcDrain",
-          "value": 525312
-        },
-        {
-          "function": "runtime.gcDrainMarkWorkerDedicated",
-          "value": 525312
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 525312
-        },
-        {
-          "function": "runtime.systemstack",
-          "value": 525312
-        },
-        {
-          "function": "runtime.(*scavengerState).init",
-          "value": 524336
-        },
-        {
-          "function": "runtime.bgscavenge",
-          "value": 524336
         }
       ],
       "is_delta": false
@@ -256,7 +278,7 @@
     },
     {
       "code": "mem.alloc_churn",
-      "reason": "alloc volume 12376658 bytes below mem.churn_min_bytes 1.6777216e+07"
+      "reason": "alloc volume 7853923 bytes below mem.churn_min_bytes 1.6777216e+07"
     },
     {
       "code": "mem.heap_escape",

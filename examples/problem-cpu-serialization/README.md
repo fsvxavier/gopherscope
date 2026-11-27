@@ -18,17 +18,18 @@ The symptom is a service whose CPU goes to serialization. The planted code is `d
 ./problem-cpu-serialization -fixed
 ```
 
-With `-fixed` the corrected version runs, and the report has no `cpu.serialization` in this file.
+With `-fixed` the command prints nothing: the corrected version has no finding.
 
 ## Expected output
 
-The defect prints one finding: `cpu.serialization`, the function `main.defect` and the line in `main.go` that the defect marks. The
-report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
+The defect prints one finding: `cpu.serialization`, the function `main.defect` and the line of the `json.Marshal` call in `main.go`.
+
+The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
 [output/commands.txt](output/commands.txt).
 
-The correction is the diff from `json.Marshal` inside the loop to one `json.Marshal` before it: the bytes are kept, and the loop does not encode again. The window then keeps busy with a sort that is not serialization, so the profile is not idle.
+The correction is the diff from `json.Marshal` inside the loop to one `json.Marshal` before it: the bytes are kept, and the loop does not encode again. The window then keeps busy with a sort that is not serialization.
 
-The report of the corrected version, without this code, is in [output-fixed/report.json](output-fixed/report.json).
+The report of the corrected version is in [output-fixed/report.json](output-fixed/report.json).
 
 ## Regenerate
 

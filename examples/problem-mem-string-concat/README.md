@@ -13,24 +13,23 @@ The symptom is allocation that grows with the size of the string built in a loop
 ./problem-mem-string-concat
 ```
 
-<!-- verify expect="(?s).*" -->
+<!-- verify expect="^$" -->
 ```sh
 ./problem-mem-string-concat -fixed
 ```
 
-With `-fixed` the corrected version runs, and the report has no `mem.string_concat` in this file.
+With `-fixed` the command prints nothing.
 
 ## Expected output
 
-The defect prints one finding: `mem.string_concat`, the function `main.defect` and the line in `main.go` that the defect marks. The
-report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
+The defect prints `mem.string_concat` on the `+=` line of `main.go`. The same run also prints `cpu.gc_pressure (process)`: the copies are collector work.
+
+The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
 [output/commands.txt](output/commands.txt).
 
-The correction is the diff from `s += piece` to `strings.Builder.WriteString`, which grows the buffer in place.
+The correction is the diff from `s += piece` to appends into a byte slice allocated once, which is restarted at the same bound.
 
-The corrected run may print `mem.alloc_churn` and `cpu.gc_pressure`: the builder still allocates while it grows. The test checks that `mem.string_concat` is absent.
-
-The report of the corrected version, without this code, is in [output-fixed/report.json](output-fixed/report.json).
+The report of the corrected version is in [output-fixed/report.json](output-fixed/report.json).
 
 ## Regenerate
 

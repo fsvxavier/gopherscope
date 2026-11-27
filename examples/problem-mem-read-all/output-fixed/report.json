@@ -38,7 +38,7 @@
         "function": "main.prepare",
         "package": "main",
         "file": "main.go",
-        "line": 36
+        "line": 35
       },
       "attribution": "user",
       "profile": "heap",
@@ -47,8 +47,8 @@
           "metric": "alloc_space",
           "value": 16777216,
           "unit": "bytes",
-          "threshold": 1853128.7000000002,
-          "window_ns": 2035397528
+          "threshold": 1853198,
+          "window_ns": 2018191033
         },
         {
           "metric": "alloc_share",
@@ -85,47 +85,43 @@
         }
       ],
       "totals": {
-        "cpu": 1900000000,
-        "samples": 190
+        "cpu": 1950000000,
+        "samples": 195
       },
-      "samples": 15,
+      "samples": 16,
       "stacks": 13,
-      "user_attributed_ratio": 0.9947,
+      "user_attributed_ratio": 0.9949,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1740000000
+          "value": 1780000000
         },
         {
-          "function": "internal/poll.(*FD).Read",
-          "value": 30000000
+          "function": "io.discard.ReadFrom",
+          "value": 60000000
         },
         {
           "function": "internal/poll.(*fdMutex).rwlock",
           "value": 20000000
         },
         {
+          "function": "internal/poll.(*pollDesc).prepareRead",
+          "value": 10000000
+        },
+        {
           "function": "internal/runtime/atomic.(*Uint32).CompareAndSwap",
-          "value": 20000000
-        },
-        {
-          "function": "io.discard.ReadFrom",
-          "value": 20000000
-        },
-        {
-          "function": "internal/poll.(*fdMutex).rwunlock",
           "value": 10000000
         },
         {
-          "function": "os.(*File).Read",
+          "function": "os.(*File).checkValid",
           "value": 10000000
         },
         {
-          "function": "runtime.SetFinalizer",
+          "function": "os.(*File).wrapErr",
           "value": 10000000
         },
         {
-          "function": "runtime.exitsyscall",
+          "function": "runtime.SetFinalizer.func1",
           "value": 10000000
         },
         {
@@ -133,7 +129,11 @@
           "value": 10000000
         },
         {
-          "function": "runtime.removespecial",
+          "function": "runtime.getcallerfp",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.reentersyscall",
           "value": 10000000
         },
         {
@@ -144,27 +144,27 @@
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 1890000000
+          "value": 1940000000
         },
         {
           "function": "io.Copy",
-          "value": 1870000000
+          "value": 1910000000
         },
         {
           "function": "io.copyBuffer",
-          "value": 1870000000
+          "value": 1910000000
         },
         {
           "function": "io.discard.ReadFrom",
-          "value": 1870000000
+          "value": 1910000000
         },
         {
           "function": "os.(*File).WriteTo",
-          "value": 1870000000
+          "value": 1910000000
         },
         {
           "function": "os.genericWriteTo",
-          "value": 1870000000
+          "value": 1910000000
         },
         {
           "function": "os.(*File).Read",
@@ -172,35 +172,35 @@
         },
         {
           "function": "internal/poll.(*FD).Read",
-          "value": 1840000000
+          "value": 1830000000
         },
         {
           "function": "os.(*File).read",
-          "value": 1840000000
+          "value": 1830000000
         },
         {
           "function": "internal/poll.ignoringEINTRIO",
-          "value": 1780000000
+          "value": 1800000000
         },
         {
           "function": "syscall.Read",
-          "value": 1780000000
+          "value": 1800000000
         },
         {
           "function": "syscall.read",
-          "value": 1780000000
+          "value": 1800000000
         },
         {
           "function": "syscall.Syscall",
-          "value": 1770000000
+          "value": 1790000000
         },
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1740000000
+          "value": 1780000000
         },
         {
           "function": "syscall.RawSyscall6",
-          "value": 1740000000
+          "value": 1780000000
         },
         {
           "function": "internal/poll.(*FD).readLock",
@@ -211,15 +211,15 @@
           "value": 20000000
         },
         {
-          "function": "internal/runtime/atomic.(*Uint32).CompareAndSwap",
+          "function": "os.Open",
           "value": 20000000
         },
         {
-          "function": "os.(*File).Close",
+          "function": "os.OpenFile",
           "value": 20000000
         },
         {
-          "function": "os.(*file).close",
+          "function": "os.ignoringEINTR",
           "value": 20000000
         }
       ],
@@ -246,104 +246,72 @@
         }
       ],
       "totals": {
-        "alloc_objects": 11996,
-        "alloc_space": 20631407,
-        "inuse_objects": 11985,
-        "inuse_space": 2625433
+        "alloc_objects": 4048,
+        "alloc_space": 19582604,
+        "inuse_objects": 768,
+        "inuse_space": 1575936
       },
-      "samples": 7,
-      "stacks": 7,
+      "samples": 6,
+      "stacks": 6,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1575937
-        },
-        {
-          "function": "vendor/golang.org/x/net/http2/hpack.init",
-          "value": 525184
-        },
-        {
-          "function": "sync.OnceFunc",
-          "value": 524312
+          "value": 1575936
         }
       ],
       "top_cum": [
         {
           "function": "runtime.allocm",
-          "value": 1575937
+          "value": 1575936
         },
         {
           "function": "runtime.mallocgc",
-          "value": 1575937
+          "value": 1575936
         },
         {
           "function": "runtime.newm",
-          "value": 1575937
+          "value": 1575936
         },
         {
           "function": "runtime.newobject",
-          "value": 1575937
+          "value": 1575936
         },
         {
           "function": "runtime.schedule",
-          "value": 1575937
+          "value": 1575936
         },
         {
           "function": "runtime.startm",
-          "value": 1575937
+          "value": 1575936
         },
         {
           "function": "runtime.wakep",
-          "value": 1575937
-        },
-        {
-          "function": "runtime.mstart",
-          "value": 1050625
-        },
-        {
-          "function": "runtime.mstart0",
-          "value": 1050625
-        },
-        {
-          "function": "runtime.mstart1",
-          "value": 1050625
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 1050625
-        },
-        {
-          "function": "runtime.doInit",
-          "value": 1049496
-        },
-        {
-          "function": "runtime.doInit1",
-          "value": 1049496
-        },
-        {
-          "function": "runtime.main",
-          "value": 1049496
+          "value": 1575936
         },
         {
           "function": "runtime.mcall",
-          "value": 525312
+          "value": 1050624
         },
         {
           "function": "runtime.park_m",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.mstart",
           "value": 525312
         },
         {
-          "function": "vendor/golang.org/x/net/http2/hpack.init",
-          "value": 525184
+          "function": "runtime.mstart0",
+          "value": 525312
         },
         {
-          "function": "crypto/internal/fips140/ed25519.init",
-          "value": 524312
-        },
-        {
-          "function": "sync.OnceFunc",
-          "value": 524312
+          "function": "runtime.mstart1",
+          "value": 525312
         }
       ],
       "is_delta": false

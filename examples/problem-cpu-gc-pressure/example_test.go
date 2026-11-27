@@ -20,8 +20,8 @@ func TestProblemFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := exampletest.Decode(t, data)
-	// Gap (registered in the delivery of BE-F1-017): the rule gives cpu.gc_pressure with an empty location and the largest allocator in
-	// its evidence, so the check of the function and the file (RFC-0016 §5 R4 b) cannot hold yet. The code and the allocator are checked.
+	// The finding is process-wide, with no location (RFC-0004 §5 R4 and §10.1): the check is the code, and the function and file of
+	// RFC-0016 §5 R4 b do not apply.
 	if exampletest.CountCode(got, "cpu.gc_pressure") == 0 {
 		t.Fatalf("cpu.gc_pressure not found; findings = %d", len(got.Findings))
 	}

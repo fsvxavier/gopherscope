@@ -18,17 +18,18 @@ The symptom is one core at 100% in a function that never blocks. The planted cod
 ./problem-cpu-busy-loop -fixed
 ```
 
-With `-fixed` the corrected version runs, and the report has no `cpu.busy_loop` in this file.
+With `-fixed` the command prints nothing.
 
 ## Expected output
 
-The defect prints one finding: `cpu.busy_loop`, the function `main.Spin` and the line in `main.go` that the defect marks. The
-report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
+The defect prints one finding: `cpu.busy_loop`, the function `main.Spin` and the line of the loop in `main.go`.
+
+The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
 [output/commands.txt](output/commands.txt).
 
 The correction is the diff from a loop with no wait to a ticker: the same arithmetic runs in bounded bursts, and the goroutine waits between them.
 
-The report of the corrected version, without this code, is in [output-fixed/report.json](output-fixed/report.json).
+The report of the corrected version is in [output-fixed/report.json](output-fixed/report.json).
 
 ## Regenerate
 

@@ -41,85 +41,93 @@
         }
       ],
       "totals": {
-        "cpu": 180000000,
-        "samples": 18
+        "cpu": 230000000,
+        "samples": 23
       },
       "samples": 10,
-      "stacks": 8,
-      "user_attributed_ratio": 0.6667,
+      "stacks": 7,
+      "user_attributed_ratio": 0.6522,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 100000000
+          "value": 130000000
         },
         {
           "function": "runtime.futex",
-          "value": 30000000
+          "value": 50000000
         },
         {
-          "function": "runtime.(*mLockProfile).store",
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 20000000
+        },
+        {
+          "function": "runtime.(*gcControllerState).releaseNextGCMarkWorker",
           "value": 10000000
         },
         {
-          "function": "runtime.runqget",
+          "function": "runtime.selectgo",
           "value": 10000000
         },
         {
-          "function": "runtime.stealWork",
-          "value": 10000000
-        },
-        {
-          "function": "runtime.unlock2",
-          "value": 10000000
-        },
-        {
-          "function": "runtime.write1",
+          "function": "runtime.sellock",
           "value": 10000000
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 120000000
+          "value": 150000000
         },
         {
           "function": "runtime.mcall",
-          "value": 60000000
+          "value": 80000000
         },
         {
           "function": "runtime.park_m",
-          "value": 50000000
+          "value": 80000000
         },
         {
           "function": "runtime.schedule",
+          "value": 80000000
+        },
+        {
+          "function": "runtime.futex",
           "value": 50000000
+        },
+        {
+          "function": "runtime.futexwakeup",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.startm",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 40000000
         },
         {
           "function": "runtime.findRunnable",
           "value": 30000000
         },
         {
-          "function": "runtime.futex",
-          "value": 30000000
+          "function": "internal/runtime/syscall/linux.EpollWait",
+          "value": 20000000
         },
         {
-          "function": "runtime.futexwakeup",
-          "value": 30000000
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 20000000
         },
         {
-          "function": "runtime.notewakeup",
-          "value": 30000000
-        },
-        {
-          "function": "runtime.startm",
-          "value": 30000000
-        },
-        {
-          "function": "runtime.wakep",
-          "value": 30000000
-        },
-        {
-          "function": "runtime.resetspinning",
+          "function": "runtime.netpoll",
           "value": 20000000
         },
         {
@@ -127,35 +135,23 @@
           "value": 20000000
         },
         {
-          "function": "runtime.unlock",
-          "value": 20000000
-        },
-        {
-          "function": "runtime.unlock2",
-          "value": 20000000
-        },
-        {
-          "function": "runtime.unlockWithRank",
-          "value": 20000000
-        },
-        {
-          "function": "runtime.(*mLockProfile).store",
+          "function": "runtime.(*gcControllerState).releaseNextGCMarkWorker",
           "value": 10000000
         },
         {
-          "function": "runtime.(*timer).maybeAdd",
+          "function": "runtime.futexsleep",
           "value": 10000000
         },
         {
-          "function": "runtime.(*timer).unlock",
+          "function": "runtime.mPark",
           "value": 10000000
         },
         {
-          "function": "runtime.asyncPreempt2.func1",
+          "function": "runtime.notesleep",
           "value": 10000000
         },
         {
-          "function": "runtime.blockTimerChan",
+          "function": "runtime.sellock",
           "value": 10000000
         }
       ],
@@ -185,27 +181,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 180ms below 1s"
+      "reason": "idle: cpu total 230ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 180ms below 1s"
+      "reason": "idle: cpu total 230ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 180ms below 1s"
+      "reason": "idle: cpu total 230ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 180ms below 1s"
+      "reason": "idle: cpu total 230ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 180ms below 1s"
+      "reason": "idle: cpu total 230ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 180ms below 1s"
+      "reason": "idle: cpu total 230ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",

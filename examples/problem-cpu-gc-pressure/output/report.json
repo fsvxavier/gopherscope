@@ -44,14 +44,14 @@
       "evidence": [
         {
           "metric": "gc_share",
-          "value": 0.5,
+          "value": 0.4976,
           "unit": "ratio",
           "threshold": 0.25,
           "window_ns": 2000000000
         },
         {
           "metric": "malloc_share",
-          "value": 0.408,
+          "value": 0.4005,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -59,27 +59,27 @@
         },
         {
           "metric": "allocator",
-          "value": 0.408,
+          "value": 0.4005,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
-          "note": "main.defect main.go:41"
+          "note": "main.defect main.go:40"
         },
         {
           "metric": "alloc_space_top",
-          "value": 6744514309,
+          "value": 6600299907,
           "unit": "bytes",
           "threshold": 0,
           "window_ns": 2000000000,
-          "note": "main.defect main.go:41"
+          "note": "main.defect main.go:40"
         },
         {
           "metric": "alloc_space_top",
-          "value": 17826880,
+          "value": 16778264,
           "unit": "bytes",
           "threshold": 0,
           "window_ns": 2000000000,
-          "note": "main.build main.go:30"
+          "note": "main.build main.go:29"
         },
         {
           "metric": "alloc_space_top",
@@ -87,7 +87,7 @@
           "unit": "bytes",
           "threshold": 0,
           "window_ns": 2000000000,
-          "note": "main.build main.go:28"
+          "note": "main.build main.go:27"
         }
       ],
       "stack": null,
@@ -112,84 +112,80 @@
         }
       ],
       "totals": {
-        "cpu": 4240000000,
-        "samples": 424
+        "cpu": 4120000000,
+        "samples": 412
       },
-      "samples": 266,
-      "stacks": 134,
-      "user_attributed_ratio": 0.4788,
+      "samples": 261,
+      "stacks": 121,
+      "user_attributed_ratio": 0.4733,
       "top_flat": [
         {
           "function": "runtime.tryDeferToSpanScan",
-          "value": 800000000
-        },
-        {
-          "function": "runtime.memclrNoHeapPointers",
-          "value": 290000000
-        },
-        {
-          "function": "runtime.typePointers.next",
-          "value": 250000000
-        },
-        {
-          "function": "runtime.(*mspan).moveInlineMarks",
-          "value": 210000000
+          "value": 790000000
         },
         {
           "function": "runtime.scanObject",
-          "value": 210000000
+          "value": 370000000
         },
         {
           "function": "runtime.mallocgcSmallNoscan",
-          "value": 190000000
+          "value": 230000000
         },
         {
-          "function": "runtime.futex",
+          "function": "runtime.(*mspan).moveInlineMarks",
+          "value": 220000000
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
           "value": 180000000
         },
         {
-          "function": "runtime.(*sweepLocked).sweep",
+          "function": "runtime.nextFreeFast",
+          "value": 140000000
+        },
+        {
+          "function": "runtime.futex",
           "value": 130000000
         },
         {
-          "function": "runtime.mallocgc",
+          "function": "runtime.gcmarknewobject",
+          "value": 130000000
+        },
+        {
+          "function": "runtime.typePointers.next",
+          "value": 130000000
+        },
+        {
+          "function": "runtime.(*sweepLocked).sweep",
           "value": 120000000
         },
         {
-          "function": "main.defect",
-          "value": 100000000
+          "function": "runtime.spanClass.sizeclass",
+          "value": 110000000
         },
         {
           "function": "internal/runtime/atomic.(*Uint32).Add",
-          "value": 90000000
+          "value": 70000000
         },
         {
-          "function": "runtime.gcmarknewobject",
-          "value": 90000000
+          "function": "main.defect",
+          "value": 70000000
         },
         {
-          "function": "runtime.spanClass.sizeclass",
-          "value": 90000000
+          "function": "runtime.(*fixalloc).alloc",
+          "value": 70000000
+        },
+        {
+          "function": "runtime.(*mspan).base",
+          "value": 70000000
         },
         {
           "function": "runtime.(*gcBitsArena).tryAlloc",
-          "value": 80000000
-        },
-        {
-          "function": "internal/runtime/atomic.(*Uint32).CompareAndSwap",
-          "value": 70000000
-        },
-        {
-          "function": "runtime.nextFreeFast",
-          "value": 70000000
-        },
-        {
-          "function": "internal/runtime/atomic.(*Uint64).CompareAndSwap",
           "value": 60000000
         },
         {
-          "function": "runtime.(*spanSet).push",
-          "value": 50000000
+          "function": "runtime.mallocgc",
+          "value": 60000000
         },
         {
           "function": "runtime.(*sweepLocker).tryAcquire",
@@ -198,24 +194,28 @@
         {
           "function": "runtime.makeslice",
           "value": 50000000
+        },
+        {
+          "function": "internal/runtime/atomic.(*Uint32).CompareAndSwap",
+          "value": 40000000
         }
       ],
       "top_cum": [
         {
           "function": "runtime.systemstack",
-          "value": 2070000000
+          "value": 1980000000
         },
         {
           "function": "main.defect",
-          "value": 2030000000
+          "value": 1950000000
         },
         {
           "function": "runtime.makeslice",
-          "value": 1780000000
+          "value": 1700000000
         },
         {
           "function": "runtime.mallocgc",
-          "value": 1730000000
+          "value": 1650000000
         },
         {
           "function": "runtime.mallocgcSmallNoscan",
@@ -223,47 +223,47 @@
         },
         {
           "function": "runtime.gcBgMarkWorker",
-          "value": 1410000000
+          "value": 1430000000
         },
         {
           "function": "runtime.gcBgMarkWorker.func2",
-          "value": 1390000000
+          "value": 1410000000
         },
         {
           "function": "runtime.gcDrain",
-          "value": 1390000000
+          "value": 1410000000
         },
         {
           "function": "runtime.scanObject",
-          "value": 1350000000
+          "value": 1390000000
         },
         {
           "function": "runtime.gcDrainMarkWorkerDedicated",
-          "value": 1100000000
+          "value": 1130000000
         },
         {
           "function": "runtime.tryDeferToSpanScan",
           "value": 980000000
         },
         {
-          "function": "runtime.bgsweep",
-          "value": 630000000
-        },
-        {
-          "function": "runtime.sweepone",
-          "value": 630000000
-        },
-        {
           "function": "runtime.(*mcache).nextFree",
-          "value": 600000000
-        },
-        {
-          "function": "runtime.(*mcache).refill",
-          "value": 600000000
+          "value": 580000000
         },
         {
           "function": "runtime.(*sweepLocked).sweep",
-          "value": 600000000
+          "value": 580000000
+        },
+        {
+          "function": "runtime.(*mcache).refill",
+          "value": 560000000
+        },
+        {
+          "function": "runtime.bgsweep",
+          "value": 560000000
+        },
+        {
+          "function": "runtime.sweepone",
+          "value": 550000000
         },
         {
           "function": "runtime.(*mcentral).cacheSpan",
@@ -271,15 +271,15 @@
         },
         {
           "function": "runtime.gcDrainMarkWorkerIdle",
-          "value": 290000000
-        },
-        {
-          "function": "runtime.memclrNoHeapPointers",
-          "value": 290000000
-        },
-        {
-          "function": "runtime.typePointers.next",
           "value": 280000000
+        },
+        {
+          "function": "runtime.(*mspan).moveInlineMarks",
+          "value": 220000000
+        },
+        {
+          "function": "runtime.gcmarknewobject",
+          "value": 220000000
         }
       ],
       "is_delta": false
@@ -305,22 +305,22 @@
         }
       ],
       "totals": {
-        "alloc_objects": 26630791,
-        "alloc_space": 6767103053,
-        "inuse_objects": 309614,
-        "inuse_space": 28881736
+        "alloc_objects": 26052237,
+        "alloc_space": 6622364379,
+        "inuse_objects": 293814,
+        "inuse_space": 28881952
       },
-      "samples": 8,
-      "stacks": 6,
+      "samples": 13,
+      "stacks": 10,
       "user_attributed_ratio": 0.9091,
       "top_flat": [
         {
           "function": "main.build",
-          "value": 19963159
+          "value": 18914543
         },
         {
           "function": "main.defect",
-          "value": 6292992
+          "value": 7341824
         },
         {
           "function": "runtime.mallocgc",
@@ -330,11 +330,11 @@
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 26256151
+          "value": 26256367
         },
         {
           "function": "main.build",
-          "value": 19963159
+          "value": 18914543
         },
         {
           "function": "runtime.mallocgc",

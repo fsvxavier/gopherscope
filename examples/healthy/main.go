@@ -10,7 +10,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
@@ -44,9 +43,8 @@ func serve(ctx context.Context) {
 	}
 }
 
-// scenario runs one session of two seconds on the service and returns its report. The test of the example calls it too. The recipe has
-// no heap profile: with one heap snapshot, mem.leak lists the largest retainers as an info finding (RFC-0005 §6), so a heap snapshot
-// would give this healthy service a finding it does not have. The lacuna is registered in the delivery.
+// scenario runs one session of two seconds on the service and returns its report. The test of the example calls it too. The heap
+// profile is taken twice, 1 s apart, so mem.leak compares two portraits and does not list retainers (RFC-0005 §6).
 func scenario(lang string) (*report.Report, error) {
 	s, err := gopherscope.New(gopherscope.WithLang(lang))
 	if err != nil {
@@ -56,9 +54,11 @@ func scenario(lang string) (*report.Report, error) {
 	defer cancel()
 	go serve(ctx)
 	return s.Run(context.Background(), collector.Recipe{
-		Name:   "healthy",
-		Window: 2 * time.Second,
-		Kinds:  []report.Kind{report.KindCPU, report.KindAllocs, report.KindGoroutine, report.KindBlock, report.KindMutex},
+		Name:    "healthy",
+		Window:  2 * time.Second,
+		Kinds:   []report.Kind{report.KindCPU, report.KindHeap, report.KindAllocs, report.KindGoroutine, report.KindBlock, report.KindMutex},
+		Pair:    []report.Kind{report.KindHeap},
+		PairGap: time.Second,
 	})
 }
 
@@ -82,6 +82,6 @@ func main() {
 		fmt.Println("no findings")
 	}
 	for _, f := range r.Findings {
-		fmt.Printf("%s %s %s:%d\n", f.Code, f.Location.Function, filepath.Base(f.Location.File), f.Location.Line)
+		fmt.Printf("%s %s\n", f.Code, exampletest.Where(f))
 	}
 }

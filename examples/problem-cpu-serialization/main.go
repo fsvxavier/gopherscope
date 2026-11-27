@@ -10,7 +10,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sort"
 	"time"
@@ -101,6 +100,6 @@ func main() {
 		return
 	}
 	for _, f := range r.Findings {
-		fmt.Printf("%s %s %s:%d\n", f.Code, f.Location.Function, filepath.Base(f.Location.File), f.Location.Line)
+		fmt.Printf("%s %s\n", f.Code, exampletest.Where(f))
 	}
 }

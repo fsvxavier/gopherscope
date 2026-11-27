@@ -20,9 +20,7 @@ func TestProblemFound(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := exampletest.Decode(t, data)
-	// Gap (registered in the delivery of BE-F1-017): mem.read_all and mem.alloc_churn claim the same os.ReadFile line, and the one that
-	// wins depends on the moment of the snapshots. Either code on the defect line proves the defect until the owner decides the order.
-	if !exampletest.HasFinding(got, "mem.read_all", "defect", "main.go") && !exampletest.HasFinding(got, "mem.alloc_churn", "defect", "main.go") {
+	if !exampletest.HasFinding(got, "mem.read_all", "defect", "main.go") {
 		t.Fatalf("mem.read_all in defect not found; findings = %d", len(got.Findings))
 	}
 }

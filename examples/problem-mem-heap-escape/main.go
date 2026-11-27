@@ -9,7 +9,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
@@ -50,11 +49,12 @@ func newValue(id int) item {
 	return item{ID: id}
 }
 
-// corrected calls newValue on each round, with no allocation.
+// corrected calls newValue in a bounded loop, with no allocation, and then waits for the window to end, so the loop is not a hot path.
 func corrected(ctx context.Context) {
-	for i := 0; ctx.Err() == nil; i++ {
+	for i := 0; i < 1<<20; i++ {
 		SinkV = newValue(i)
 	}
+	<-ctx.Done()
 }
 
 // scenario runs one session of two seconds, with the defect or the corrected version, and returns its report. The test of the example
@@ -92,6 +92,6 @@ func main() {
 		return
 	}
 	for _, f := range r.Findings {
-		fmt.Printf("%s %s %s:%d\n", f.Code, f.Location.Function, filepath.Base(f.Location.File), f.Location.Line)
+		fmt.Printf("%s %s\n", f.Code, exampletest.Where(f))
 	}
 }

@@ -41,57 +41,53 @@
         }
       ],
       "totals": {
-        "cpu": 120000000,
-        "samples": 12
+        "cpu": 100000000,
+        "samples": 10
       },
-      "samples": 6,
-      "stacks": 5,
-      "user_attributed_ratio": 0.0833,
+      "samples": 7,
+      "stacks": 7,
+      "user_attributed_ratio": 0.2,
       "top_flat": [
         {
           "function": "runtime.futex",
-          "value": 60000000
+          "value": 50000000
+        },
+        {
+          "function": "runtime.findfunc",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.lock2",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.pidleput",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.startm",
+          "value": 10000000
         },
         {
           "function": "runtime.write1",
-          "value": 30000000
-        },
-        {
-          "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 20000000
-        },
-        {
-          "function": "runtime.pcvalue",
           "value": 10000000
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mcall",
-          "value": 110000000
+          "value": 80000000
         },
         {
           "function": "runtime.park_m",
-          "value": 110000000
+          "value": 80000000
         },
         {
           "function": "runtime.schedule",
-          "value": 110000000
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 60000000
+          "value": 80000000
         },
         {
           "function": "runtime.futex",
-          "value": 60000000
-        },
-        {
-          "function": "runtime.futexwakeup",
-          "value": 50000000
-        },
-        {
-          "function": "runtime.notewakeup",
           "value": 50000000
         },
         {
@@ -107,44 +103,139 @@
           "value": 50000000
         },
         {
-          "function": "runtime.netpollBreak",
+          "function": "runtime.futexwakeup",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.findRunnable",
           "value": 30000000
-        },
-        {
-          "function": "runtime.write",
-          "value": 30000000
-        },
-        {
-          "function": "runtime.write1",
-          "value": 30000000
-        },
-        {
-          "function": "internal/runtime/syscall/linux.EpollWait",
-          "value": 20000000
-        },
-        {
-          "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 20000000
-        },
-        {
-          "function": "runtime.netpoll",
-          "value": 20000000
         },
         {
           "function": "main.serve",
-          "value": 10000000
+          "value": 20000000
         },
         {
-          "function": "runtime.(*inlineUnwinder).resolveInternal",
-          "value": 10000000
+          "function": "runtime.selectgo",
+          "value": 20000000
         },
         {
           "function": "runtime.blockevent",
           "value": 10000000
         },
         {
+          "function": "runtime.findfunc",
+          "value": 10000000
+        },
+        {
           "function": "runtime.fpTracebackPartialExpand",
           "value": 10000000
+        },
+        {
+          "function": "runtime.futexsleep",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.lock",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.lock2",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.lockWithRank",
+          "value": 10000000
+        },
+        {
+          "function": "runtime.mPark",
+          "value": 10000000
+        }
+      ],
+      "is_delta": false
+    },
+    {
+      "kind": "heap",
+      "sample_types": [
+        {
+          "name": "alloc_objects",
+          "unit": "count"
+        },
+        {
+          "name": "alloc_space",
+          "unit": "bytes"
+        },
+        {
+          "name": "inuse_objects",
+          "unit": "count"
+        },
+        {
+          "name": "inuse_space",
+          "unit": "bytes"
+        }
+      ],
+      "totals": {
+        "alloc_objects": 38781,
+        "alloc_space": 2623873,
+        "inuse_objects": 513,
+        "inuse_space": 1050625
+      },
+      "samples": 4,
+      "stacks": 4,
+      "user_attributed_ratio": 0,
+      "top_flat": [
+        {
+          "function": "runtime.mallocgc",
+          "value": 1050625
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "runtime.allocm",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.mstart",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.newm",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.newobject",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.startm",
+          "value": 1050625
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 1050625
         }
       ],
       "is_delta": false
@@ -170,72 +261,64 @@
         }
       ],
       "totals": {
-        "alloc_objects": 33024,
-        "alloc_space": 1049608,
-        "inuse_objects": 33024,
-        "inuse_space": 1049608
+        "alloc_objects": 38781,
+        "alloc_space": 2623873,
+        "inuse_objects": 513,
+        "inuse_space": 1050625
       },
-      "samples": 2,
-      "stacks": 2,
-      "user_attributed_ratio": 0.4995,
+      "samples": 4,
+      "stacks": 4,
+      "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 525312
-        },
-        {
-          "function": "main.serve",
-          "value": 524296
+          "value": 1050625
         }
       ],
       "top_cum": [
         {
           "function": "runtime.allocm",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.mallocgc",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.mstart",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.mstart0",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.mstart1",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.newm",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.newobject",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.resetspinning",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.schedule",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.startm",
-          "value": 525312
+          "value": 1050625
         },
         {
           "function": "runtime.wakep",
-          "value": 525312
-        },
-        {
-          "function": "main.serve",
-          "value": 524296
+          "value": 1050625
         }
       ],
       "is_delta": false
@@ -289,8 +372,8 @@
         }
       ],
       "totals": {
-        "contentions": 1746,
-        "delay": 1957962546
+        "contentions": 1728,
+        "delay": 1957918180
       },
       "samples": 1,
       "stacks": 1,
@@ -298,21 +381,21 @@
       "top_flat": [
         {
           "function": "runtime.selectgo",
-          "value": 1957962546
+          "value": 1957918180
         }
       ],
       "top_cum": [
         {
           "function": "main.scenario.gowrap1",
-          "value": 1957962546
+          "value": 1957918180
         },
         {
           "function": "main.serve",
-          "value": 1957962546
+          "value": 1957918180
         },
         {
           "function": "runtime.selectgo",
-          "value": 1957962546
+          "value": 1957918180
         }
       ],
       "is_delta": false
@@ -330,48 +413,14 @@
         }
       ],
       "totals": {
-        "contentions": 100,
-        "delay": 1541899
+        "contentions": 0,
+        "delay": 0
       },
-      "samples": 1,
-      "stacks": 1,
+      "samples": 0,
+      "stacks": 0,
       "user_attributed_ratio": 0,
-      "top_flat": [
-        {
-          "function": "runtime.unlock",
-          "value": 1541899
-        }
-      ],
-      "top_cum": [
-        {
-          "function": "runtime.forEachP",
-          "value": 1541899
-        },
-        {
-          "function": "runtime.forEachP.func1",
-          "value": 1541899
-        },
-        {
-          "function": "runtime.forEachPInternal",
-          "value": 1541899
-        },
-        {
-          "function": "runtime.gcBgMarkWorker",
-          "value": 1541899
-        },
-        {
-          "function": "runtime.gcMarkDone",
-          "value": 1541899
-        },
-        {
-          "function": "runtime.systemstack",
-          "value": 1541899
-        },
-        {
-          "function": "runtime.unlock",
-          "value": 1541899
-        }
-      ],
+      "top_flat": [],
+      "top_cum": [],
       "is_delta": false
     }
   ],
@@ -382,47 +431,31 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 120ms below 1s"
+      "reason": "idle: cpu total 100ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 120ms below 1s"
+      "reason": "idle: cpu total 100ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 120ms below 1s"
+      "reason": "idle: cpu total 100ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 120ms below 1s"
+      "reason": "idle: cpu total 100ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 120ms below 1s"
+      "reason": "idle: cpu total 100ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 120ms below 1s"
+      "reason": "idle: cpu total 100ms below 1s"
     },
     {
       "code": "mem.alloc_churn",
-      "reason": "profile heap not collected"
-    },
-    {
-      "code": "mem.heap_escape",
-      "reason": "profile heap not collected"
-    },
-    {
-      "code": "mem.leak",
-      "reason": "profile heap not collected"
-    },
-    {
-      "code": "mem.read_all",
-      "reason": "profile heap not collected"
-    },
-    {
-      "code": "mem.string_concat",
-      "reason": "profile heap not collected"
+      "reason": "alloc volume 525313 bytes below mem.churn_min_bytes 1.6777216e+07"
     }
   ],
   "warnings": null,

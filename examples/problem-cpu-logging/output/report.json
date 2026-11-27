@@ -37,22 +37,22 @@
         "function": "main.defect",
         "package": "main",
         "file": "main.go",
-        "line": 36
+        "line": 35
       },
       "attribution": "user",
       "profile": "cpu",
       "evidence": [
         {
           "metric": "share",
-          "value": 0.9397,
+          "value": 0.959,
           "unit": "ratio",
           "threshold": 0.1,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Logging on a critical path uses 94% of the CPU",
-      "why": "Probably this point in the code spends 94% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.",
+      "title": "Logging on a critical path uses 96% of the CPU",
+      "why": "Probably this point in the code spends 96% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.",
       "fix": "Take logging out of loops, use structured fields instead of fmt.Sprintf and guard expensive messages with a level check.",
       "runbook": "cpu-logging"
     }
@@ -72,19 +72,27 @@
         }
       ],
       "totals": {
-        "cpu": 1990000000,
-        "samples": 199
+        "cpu": 1950000000,
+        "samples": 195
       },
-      "samples": 168,
-      "stacks": 87,
-      "user_attributed_ratio": 0.9899,
+      "samples": 169,
+      "stacks": 94,
+      "user_attributed_ratio": 0.9795,
       "top_flat": [
+        {
+          "function": "runtime.pcvalue",
+          "value": 150000000
+        },
+        {
+          "function": "runtime.findfunc",
+          "value": 110000000
+        },
         {
           "function": "log/slog.needsQuoting",
           "value": 100000000
         },
         {
-          "function": "runtime.pcvalue",
+          "function": "runtime.tracebackPCs",
           "value": 100000000
         },
         {
@@ -92,78 +100,70 @@
           "value": 100000000
         },
         {
-          "function": "time.Time.appendFormatRFC3339",
-          "value": 90000000
-        },
-        {
-          "function": "log/slog.(*commonHandler).handle",
+          "function": "runtime.(*unwinder).resolveInternal",
           "value": 80000000
         },
         {
-          "function": "time.appendInt",
-          "value": 80000000
-        },
-        {
-          "function": "log/slog.(*Logger).log",
-          "value": 70000000
+          "function": "log/slog.Value.Kind",
+          "value": 60000000
         },
         {
           "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-          "value": 70000000
-        },
-        {
-          "function": "runtime.(*unwinder).resolveInternal",
-          "value": 70000000
-        },
-        {
-          "function": "log/slog.(*Record).Add",
           "value": 60000000
         },
         {
-          "function": "runtime.mallocgcTinySC2",
+          "function": "runtime.memmove",
           "value": 60000000
         },
         {
-          "function": "runtime.findfunc",
-          "value": 50000000
-        },
-        {
-          "function": "runtime.tracebackPCs",
-          "value": 50000000
-        },
-        {
-          "function": "log/slog.(*TextHandler).Handle",
-          "value": 40000000
-        },
-        {
-          "function": "log/slog.argsToAttr",
-          "value": 40000000
-        },
-        {
-          "function": "time.Time.Add",
-          "value": 40000000
-        },
-        {
-          "function": "time.appendNano",
-          "value": 40000000
-        },
-        {
-          "function": "log/slog.(*handleState).appendAttr",
-          "value": 30000000
+          "function": "time.appendInt",
+          "value": 60000000
         },
         {
           "function": "log/slog.(*handleState).appendKey",
+          "value": 50000000
+        },
+        {
+          "function": "time.Time.appendFormatRFC3339",
+          "value": 50000000
+        },
+        {
+          "function": "log/slog.(*Record).Add",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.systemstack",
+          "value": 40000000
+        },
+        {
+          "function": "sync.(*Mutex).Lock",
+          "value": 40000000
+        },
+        {
+          "function": "log/slog.(*handleState).appendNonBuiltIns",
           "value": 30000000
         },
         {
-          "function": "log/slog.(*handleState).appendValue",
+          "function": "log/slog.(*handleState).appendString",
+          "value": 30000000
+        },
+        {
+          "function": "runtime.(*inlineUnwinder).srcFunc",
+          "value": 30000000
+        },
+        {
+          "function": "runtime.callers",
+          "value": 30000000
+        },
+        {
+          "function": "runtime.callers.func1",
           "value": 30000000
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 1970000000
+          "value": 1910000000
         },
         {
           "function": "log/slog.(*Logger).Info",
@@ -175,71 +175,71 @@
         },
         {
           "function": "log/slog.(*TextHandler).Handle",
-          "value": 1160000000
+          "value": 930000000
         },
         {
           "function": "log/slog.(*commonHandler).handle",
-          "value": 1120000000
+          "value": 920000000
         },
         {
           "function": "runtime.Callers",
-          "value": 410000000
+          "value": 700000000
         },
         {
           "function": "runtime.callers",
-          "value": 410000000
+          "value": 700000000
         },
         {
           "function": "runtime.systemstack",
-          "value": 410000000
-        },
-        {
-          "function": "log/slog.(*handleState).appendTime",
-          "value": 400000000
+          "value": 690000000
         },
         {
           "function": "runtime.callers.func1",
-          "value": 390000000
-        },
-        {
-          "function": "log/slog.appendRFC3339Millis",
-          "value": 380000000
+          "value": 650000000
         },
         {
           "function": "runtime.tracebackPCs",
-          "value": 330000000
-        },
-        {
-          "function": "time.Time.AppendFormat",
-          "value": 280000000
-        },
-        {
-          "function": "time.Time.appendFormatRFC3339",
-          "value": 280000000
+          "value": 540000000
         },
         {
           "function": "log/slog.(*handleState).appendNonBuiltIns",
           "value": 250000000
         },
         {
-          "function": "log/slog.Record.Attrs",
-          "value": 200000000
-        },
-        {
-          "function": "log/slog.(*handleState).appendAttr",
-          "value": 190000000
-        },
-        {
           "function": "log/slog.(*handleState).appendKey",
-          "value": 190000000
+          "value": 230000000
         },
         {
-          "function": "log/slog.(*handleState).appendNonBuiltIns.func1",
-          "value": 190000000
+          "function": "runtime.(*unwinder).next",
+          "value": 230000000
+        },
+        {
+          "function": "log/slog.(*handleState).appendTime",
+          "value": 220000000
+        },
+        {
+          "function": "log/slog.appendRFC3339Millis",
+          "value": 210000000
         },
         {
           "function": "log/slog.(*handleState).appendString",
-          "value": 170000000
+          "value": 190000000
+        },
+        {
+          "function": "log/slog.Record.Attrs",
+          "value": 190000000
+        },
+        {
+          "function": "time.Time.AppendFormat",
+          "value": 190000000
+        },
+        {
+          "function": "log/slog.(*handleState).appendAttr",
+          "value": 180000000
+        },
+        {
+          "function": "log/slog.(*handleState).appendNonBuiltIns.func1",
+          "value": 180000000
         }
       ],
       "is_delta": false

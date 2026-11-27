@@ -37,22 +37,22 @@
         "function": "main.corrected",
         "package": "main",
         "file": "main.go",
-        "line": 44
+        "line": 43
       },
       "attribution": "user",
       "profile": "cpu",
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 0.99,
+          "value": 0.995,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 99% of the CPU",
-      "why": "Probably this point in the code spends 99% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 100% of the CPU",
+      "why": "Probably this point in the code spends 100% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -72,42 +72,22 @@
         }
       ],
       "totals": {
-        "cpu": 2000000000,
-        "samples": 200
+        "cpu": 1990000000,
+        "samples": 199
       },
-      "samples": 8,
-      "stacks": 3,
+      "samples": 5,
+      "stacks": 1,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 1980000000
-        },
-        {
-          "function": "runtime.asyncPreempt",
-          "value": 10000000
-        },
-        {
-          "function": "sync/atomic.(*Value).Load",
-          "value": 10000000
+          "value": 1990000000
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2000000000
-        },
-        {
-          "function": "context.(*cancelCtx).Err",
-          "value": 10000000
-        },
-        {
-          "function": "runtime.asyncPreempt",
-          "value": 10000000
-        },
-        {
-          "function": "sync/atomic.(*Value).Load",
-          "value": 10000000
+          "value": 1990000000
         }
       ],
       "is_delta": false
@@ -133,18 +113,26 @@
         }
       ],
       "totals": {
-        "alloc_objects": 5717,
-        "alloc_space": 1049648,
-        "inuse_objects": 5717,
-        "inuse_space": 1049648
+        "alloc_objects": 38489,
+        "alloc_space": 2166495,
+        "inuse_objects": 38489,
+        "inuse_space": 2166495
       },
-      "samples": 5,
-      "stacks": 5,
-      "user_attributed_ratio": 0,
+      "samples": 6,
+      "stacks": 6,
+      "user_attributed_ratio": 0.2735,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
           "value": 1049648
+        },
+        {
+          "function": "main.corrected",
+          "value": 592551
+        },
+        {
+          "function": "unicode/utf8.AppendRune",
+          "value": 524296
         }
       ],
       "top_cum": [
@@ -155,6 +143,10 @@
         {
           "function": "runtime.newobject",
           "value": 1049648
+        },
+        {
+          "function": "main.corrected",
+          "value": 592551
         },
         {
           "function": "runtime.allocm",
@@ -199,6 +191,30 @@
         {
           "function": "runtime.bgscavenge",
           "value": 524336
+        },
+        {
+          "function": "github.com/google/pprof/profile.init",
+          "value": 524296
+        },
+        {
+          "function": "regexp.Compile",
+          "value": 524296
+        },
+        {
+          "function": "regexp.MustCompile",
+          "value": 524296
+        },
+        {
+          "function": "regexp.compile",
+          "value": 524296
+        },
+        {
+          "function": "regexp/syntax.(*Prog).Prefix",
+          "value": 524296
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 524296
         }
       ],
       "is_delta": false
