@@ -56,6 +56,10 @@ type api struct {
 // ServeHTTP routes the request. The mux answers an unknown path and a wrong method in plain text, so ServeHTTP asks it first and
 // answers those two cases itself, in the error shape of §6.
 func (a *api) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	r, ok := a.enter(w, r)
+	if !ok {
+		return
+	}
 	if _, pattern := a.mux.Handler(r); pattern == "" {
 		a.unmatched(w, r)
 		return
@@ -89,7 +93,7 @@ func (a *api) unmatched(w http.ResponseWriter, r *http.Request) {
 // It answers 500 internal when the page cannot be rendered.
 func (a *api) home(w http.ResponseWriter, r *http.Request) {
 	var page bytes.Buffer
-	if err := renderIndex(&page, a.indexData(), html.Options{Lang: a.lang(r), BasePath: a.cfg.BasePath}); err != nil {
+	if err := renderIndex(&page, a.indexData(), html.Options{Lang: a.lang(r), BasePath: a.prefix(r)}); err != nil {
 		writeError(w, http.StatusInternalServerError, codeInternal, "the home page could not be rendered")
 		return
 	}
@@ -149,10 +153,10 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, codeInternal, "the session could not be started")
 	case isForm(r) && wantsHTML(r):
 		// The form of the home page is answered by the page of the session, which waits until it ends (RFC-0010 §5 R2).
-		w.Header().Set("Location", "sessions/"+id+"/report")
+		w.Header().Set("Location", a.location(r, "sessions/"+id+"/report"))
 		w.WriteHeader(http.StatusSeeOther)
 	default:
-		w.Header().Set("Location", "sessions/"+id)
+		w.Header().Set("Location", a.location(r, "sessions/"+id))
 		writeJSON(w, http.StatusAccepted, map[string]string{"id": id})
 	}
 }
@@ -239,7 +243,7 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	if !wantsHTML(r) && !ready(w, e) {
 		return
 	}
-	opts := html.Options{Lang: a.lang(r), BasePath: a.cfg.BasePath, Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
+	opts := html.Options{Lang: a.lang(r), BasePath: a.prefix(r), Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
 	var page bytes.Buffer
 	var err error
 	switch {
