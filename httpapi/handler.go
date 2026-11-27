@@ -9,16 +9,18 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
 const (
 	// maxBodyBytes bounds the body of POST /sessions (RFC-0009 §4.2 and the T1 body rules).
 	maxBodyBytes = 4 << 10
-
-	// contentSecurityPolicy lets a response load only what it carries itself (RFC-0009 §5 R6).
-	contentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
 )
+
+// contentSecurityPolicy lets a response load only what it carries itself (RFC-0009 §5 R6). The page's inline style and script are
+// admitted by their own digests (RFC-0010 §7), so no 'unsafe-inline' is needed.
+var contentSecurityPolicy = "default-src 'none'; style-src " + html.StyleSource() + "; script-src " + html.ScriptSource()
 
 // Config is what the handler needs besides the Service (RFC-0009 §4.1). BasePath is the public prefix (R3); Exporters are the report
 // formats by extension, beyond the JSON that is always served; Logger receives the records of RFC-0012 §8; Busy reports a session
@@ -28,6 +30,8 @@ type Config struct {
 	Exporters map[string]report.Exporter
 	Logger    *slog.Logger
 	Busy      func() bool
+	// Lang is the language of the report page (RFC-0010 R6): "pt-BR" or "en-US"; empty means pt-BR.
+	Lang string
 
 	// Store keeps the sessions. It is required: New panics without it, because a handler with no store is a programming error. The
 	// root package builds it from its Limits, so one Scope has one store.

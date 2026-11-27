@@ -1,0 +1,13 @@
+<section id="gs-summary">
+<h2>{{call .T "summary.title"}}</h2>
+<h3>{{call .T "summary.counts"}}</h3>
+<dl class="counts">{{range .Counts}}<dt>{{.Label}}</dt><dd>{{.N}}</dd>{{end}}</dl>
+<h3>{{call .T "summary.top"}}</h3>
+<ol>{{range .Top}}<li><a href="#gs-f{{.Index}}">{{.Title}}</a> <code>{{.Code}}</code></li>{{else}}<li>{{call $.T "summary.none"}}</li>{{end}}</ol>
+<h3>{{call .T "summary.profiles"}}</h3>
+<p>{{range .Profiles}}<code>{{.}}</code> {{else}}{{call $.T "summary.none"}}{{end}}</p>
+<h3>{{call .T "summary.skipped"}}</h3>
+<ul>{{range .Skipped}}<li><code>{{.Kind}}</code>: {{.Reason}}</li>{{else}}<li>{{call $.T "summary.none"}}</li>{{end}}</ul>
+{{if .Warnings}}<h3>{{call .T "summary.warnings"}}</h3>
+<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{end}}
+</section>

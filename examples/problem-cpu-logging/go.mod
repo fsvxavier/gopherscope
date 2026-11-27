@@ -1,0 +1,9 @@
+module example.com/gopherscope-examples/problem-cpu-logging
+
+go 1.26.0
+
+require github.com/fsvxavier/gopherscope v0.0.0
+
+require github.com/google/pprof v0.0.0-20261118010117-084b33a85f63 // indirect
+
+replace github.com/fsvxavier/gopherscope => ../..

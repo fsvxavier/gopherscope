@@ -78,6 +78,7 @@ func New(opts ...Option) (*Scope, error) {
 	s.api = httpapi.New(scopeService{s}, httpapi.Config{
 		Logger:         cfg.logger,
 		Busy:           s.coll.Busy,
+		Lang:           cfg.lang,
 		Store:          cfg.store,
 		Authorize:      s.authorize,
 		MinInterval:    cfg.limits.MinInterval,
