@@ -41,35 +41,30 @@
         }
       ],
       "totals": {
-        "cpu": 240000000,
-        "samples": 24
+        "cpu": 220000000,
+        "samples": 22
       },
       "samples": 7,
       "stacks": 5,
-      "user_attributed_ratio": 0.7917,
+      "user_attributed_ratio": 0.6818,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 190000000,
+          "value": 140000000,
           "origin": "user"
         },
         {
           "function": "runtime.futex",
-          "value": 20000000,
+          "value": 60000000,
           "origin": "runtime"
         },
         {
-          "function": "internal/runtime/syscall/linux.Syscall6",
+          "function": "runtime.findRunnable",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.netpoll",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.stopm",
+          "function": "runtime.releaseSudog",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -77,22 +72,52 @@
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 190000000,
+          "value": 150000000,
           "origin": "user"
         },
         {
           "function": "runtime.mcall",
-          "value": 50000000,
+          "value": 70000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 50000000,
+          "value": 70000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 50000000,
+          "value": 70000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futexwakeup",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 40000000,
           "origin": "runtime"
         },
         {
@@ -101,52 +126,32 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.futex",
+          "function": "runtime.futexsleep",
           "value": 20000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.futexwakeup",
+          "function": "runtime.mPark",
           "value": 20000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.netpoll",
+          "function": "runtime.notesleep",
           "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.notewakeup",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.startm",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.wakep",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/syscall/linux.EpollWait",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 10000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.stopm",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.releaseSudog",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.selectgo",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -181,27 +186,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 240ms below 1s"
+      "reason": "idle: cpu total 220ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 240ms below 1s"
+      "reason": "idle: cpu total 220ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 240ms below 1s"
+      "reason": "idle: cpu total 220ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 240ms below 1s"
+      "reason": "idle: cpu total 220ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 240ms below 1s"
+      "reason": "idle: cpu total 220ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 240ms below 1s"
+      "reason": "idle: cpu total 220ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",
@@ -258,6 +263,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

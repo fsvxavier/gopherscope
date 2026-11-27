@@ -23,9 +23,41 @@
     }
   },
   "summary": {
-    "counts": {}
+    "counts": {
+      "medium": 1
+    },
+    "max_severity": "medium"
   },
-  "findings": [],
+  "findings": [
+    {
+      "code": "cpu.regex_compile",
+      "subtype": "warmup",
+      "severity": "medium",
+      "confidence": "low",
+      "location": {
+        "function": "main.compileSlug",
+        "package": "main",
+        "file": "main.go",
+        "line": 98
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "share",
+          "value": 0.1759,
+          "unit": "ratio",
+          "threshold": 0.02,
+          "window_ns": 2000000000
+        }
+      ],
+      "stack": null,
+      "title": "Regex compilation during warm-up uses 18% of the CPU",
+      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 18% shows here; check whether the same compilation repeats in steady state before changing anything.",
+      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is.",
+      "runbook": "cpu-regex-compile"
+    }
+  ],
   "suppressed": null,
   "profiles": [
     {
@@ -41,39 +73,214 @@
         }
       ],
       "totals": {
-        "cpu": 10000000,
-        "samples": 1
+        "cpu": 6880000000,
+        "samples": 688
       },
-      "samples": 1,
-      "stacks": 1,
-      "user_attributed_ratio": 0,
+      "samples": 381,
+      "stacks": 332,
+      "user_attributed_ratio": 0.2645,
       "top_flat": [
         {
-          "function": "strings.(*byteReplacer).Replace",
-          "value": 10000000,
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 1990000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 1340000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp.onePassCopy",
+          "value": 70000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.pcvalue",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.osyield",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.usleep",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "sync.(*Pool).Get",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.minInputLen",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findfunc",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memmove",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.nanotime",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.spanClass.sizeclass",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.step",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.typePointers.nextFast",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "github.com/valyala/fasthttp.(*Client).Do",
+          "value": 30000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "regexp.(*Regexp).tryBacktrack",
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).compile",
+          "value": 30000000,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "net/http.(*Request).write",
-          "value": 10000000,
+          "function": "github.com/valyala/fasthttp.(*Server).serveConn",
+          "value": 2590000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "github.com/valyala/fasthttp.(*Server).serveConnCounted",
+          "value": 2590000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "github.com/valyala/fasthttp.(*workerPool).getCh.func1",
+          "value": 2590000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "github.com/valyala/fasthttp.(*workerPool).workerFunc",
+          "value": 2590000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 1990000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "internal/poll.ignoringEINTRIO",
+          "value": 1960000000,
           "origin": "stdlib"
         },
         {
-          "function": "net/http.(*persistConn).writeLoop",
-          "value": 10000000,
+          "function": "syscall.Syscall",
+          "value": 1920000000,
           "origin": "stdlib"
         },
         {
-          "function": "strings.(*Replacer).Replace",
-          "value": 10000000,
+          "function": "syscall.RawSyscall6",
+          "value": 1860000000,
           "origin": "stdlib"
         },
         {
-          "function": "strings.(*byteReplacer).Replace",
-          "value": 10000000,
+          "function": "runtime.schedule",
+          "value": 1850000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 1830000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 1730000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 1690000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "bufio.(*Writer).Flush",
+          "value": 1580000000,
           "origin": "stdlib"
+        },
+        {
+          "function": "net.(*conn).Write",
+          "value": 1570000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net.(*netFD).Write",
+          "value": 1570000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Write",
+          "value": 1560000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Write",
+          "value": 1530000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "github.com/gofiber/fiber/v3/client.(*core).execFunc.func1",
+          "value": 1520000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "syscall.write",
+          "value": 1520000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "github.com/gofiber/fiber/v3/client.(*Client).Do",
+          "value": 1400000000,
+          "origin": "dependency"
         }
       ],
       "is_delta": false
@@ -103,30 +310,6 @@
     {
       "code": "conc.thread_creation",
       "reason": "profile threadcreate not collected"
-    },
-    {
-      "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 10ms below 1s"
-    },
-    {
-      "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 10ms below 1s"
-    },
-    {
-      "code": "cpu.hot_path",
-      "reason": "idle: cpu total 10ms below 1s"
-    },
-    {
-      "code": "cpu.logging",
-      "reason": "idle: cpu total 10ms below 1s"
-    },
-    {
-      "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 10ms below 1s"
-    },
-    {
-      "code": "cpu.serialization",
-      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",
@@ -183,6 +366,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

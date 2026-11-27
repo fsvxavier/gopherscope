@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 6.715,
+          "value": 7.895,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 672% of the CPU",
-      "why": "Probably this point in the code spends 672% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 790% of the CPU",
+      "why": "Probably this point in the code spends 790% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -72,33 +72,33 @@
         }
       ],
       "totals": {
-        "cpu": 13780000000,
-        "samples": 1378
+        "cpu": 15960000000,
+        "samples": 1596
       },
-      "samples": 13,
+      "samples": 12,
       "stacks": 2,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 13430000000,
+          "value": 15790000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 350000000,
+          "value": 170000000,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 13780000000,
+          "value": 15960000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 350000000,
+          "value": 170000000,
           "origin": "runtime"
         }
       ],
@@ -185,6 +185,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

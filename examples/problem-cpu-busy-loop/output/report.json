@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 1.05,
+          "value": 1.06,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 105% of the CPU",
-      "why": "Probably this point in the code spends 105% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 106% of the CPU",
+      "why": "Probably this point in the code spends 106% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -72,8 +72,8 @@
         }
       ],
       "totals": {
-        "cpu": 2100000000,
-        "samples": 210
+        "cpu": 2120000000,
+        "samples": 212
       },
       "samples": 6,
       "stacks": 1,
@@ -81,19 +81,19 @@
       "top_flat": [
         {
           "function": "main.Spin",
-          "value": 2100000000,
+          "value": 2120000000,
           "origin": "user"
         }
       ],
       "top_cum": [
         {
           "function": "main.Spin",
-          "value": 2100000000,
+          "value": 2120000000,
           "origin": "user"
         },
         {
           "function": "main.defect",
-          "value": 2100000000,
+          "value": 2120000000,
           "origin": "user"
         }
       ],
@@ -180,6 +180,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

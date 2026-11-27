@@ -73,6 +73,41 @@ func RenderHTML(r *report.Report) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// CheckRecorded fails t when a recorded folder of dir (output/ and output-fixed/) has a report.json with no report.html, or a report.html
+// that is not the page of its report.json. The page lists the dependencies of the binary that renders it, so the check runs in the test
+// binary of the example, the one that records it (RFC-0016 §5 R5, §10.1).
+func CheckRecorded(t *testing.T, dir string) {
+	t.Helper()
+	for _, name := range []string{"output", "output-fixed"} {
+		folder := filepath.Join(dir, name)
+		raw, err := os.ReadFile(filepath.Join(folder, "report.json"))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, err := os.ReadFile(filepath.Join(folder, "report.html"))
+		if err != nil {
+			t.Errorf("%s: report.html missing: %v", folder, err)
+			continue
+		}
+		r, err := report.Decode(raw)
+		if err != nil {
+			t.Errorf("%s: %v", folder, err)
+			continue
+		}
+		want, err := RenderHTML(r)
+		if err != nil {
+			t.Errorf("%s: %v", folder, err)
+			continue
+		}
+		if !bytes.Equal(page, want) {
+			t.Errorf("%s: report.html differs from the page of report.json; record it again with make examples-record", folder)
+		}
+	}
+}
+
 // Decode reads data as a report and validates it (DER-02, RFC-0016 §9 T3 a). It fails the test when the report is not valid.
 func Decode(t *testing.T, data []byte) *report.Report {
 	t.Helper()

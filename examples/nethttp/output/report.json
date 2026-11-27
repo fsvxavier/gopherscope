@@ -23,9 +23,41 @@
     }
   },
   "summary": {
-    "counts": {}
+    "counts": {
+      "medium": 1
+    },
+    "max_severity": "medium"
   },
-  "findings": [],
+  "findings": [
+    {
+      "code": "cpu.regex_compile",
+      "subtype": "warmup",
+      "severity": "medium",
+      "confidence": "low",
+      "location": {
+        "function": "main.compileSlug",
+        "package": "main",
+        "file": "main.go",
+        "line": 85
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "share",
+          "value": 0.1409,
+          "unit": "ratio",
+          "threshold": 0.02,
+          "window_ns": 2000000000
+        }
+      ],
+      "stack": null,
+      "title": "Regex compilation during warm-up uses 14% of the CPU",
+      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 14% shows here; check whether the same compilation repeats in steady state before changing anything.",
+      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is.",
+      "runbook": "cpu-regex-compile"
+    }
+  ],
   "suppressed": null,
   "profiles": [
     {
@@ -41,14 +73,216 @@
         }
       ],
       "totals": {
-        "cpu": 0,
-        "samples": 0
+        "cpu": 8090000000,
+        "samples": 809
       },
-      "samples": 0,
-      "stacks": 0,
-      "user_attributed_ratio": 0,
-      "top_flat": [],
-      "top_cum": [],
+      "samples": 567,
+      "stacks": 496,
+      "user_attributed_ratio": 0.2608,
+      "top_flat": [
+        {
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 1770000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 920000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.usleep",
+          "value": 200000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 140000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memmove",
+          "value": 130000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.nextFreeFast",
+          "value": 120000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.selectgo",
+          "value": 100000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.spanClass.sizeclass",
+          "value": 100000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "gcWriteBarrier",
+          "value": 70000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.scanObjectsSmall",
+          "value": 70000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp.makeOnePass.func1",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).compile",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.lock2",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.step",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.casgstatus",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanNoHeaderSC5",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.procyieldAsm",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "fmt.(*pp).printArg",
+          "value": 40000000,
+          "origin": "stdlib"
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "net/http.(*conn).serve",
+          "value": 3170000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 1770000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "syscall.Syscall",
+          "value": 1650000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 1640000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "syscall.RawSyscall6",
+          "value": 1630000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.ignoringEINTRIO",
+          "value": 1580000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 1560000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 1530000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 1470000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "bufio.(*Writer).Flush",
+          "value": 1400000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net/http.serverHandler.ServeHTTP",
+          "value": 1340000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net/http.(*ServeMux).ServeHTTP",
+          "value": 1320000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.newService.func2",
+          "value": 1270000000,
+          "origin": "user"
+        },
+        {
+          "function": "net/http.HandlerFunc.ServeHTTP",
+          "value": 1270000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Write",
+          "value": 1210000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net.(*conn).Write",
+          "value": 1210000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net.(*netFD).Write",
+          "value": 1210000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Write",
+          "value": 1210000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.write",
+          "value": 1210000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.checkSlug",
+          "value": 1170000000,
+          "origin": "user"
+        }
+      ],
       "is_delta": false
     }
   ],
@@ -66,36 +300,16 @@
       "reason": "profile goroutine not collected"
     },
     {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
+    },
+    {
       "code": "conc.mutex_contention",
       "reason": "profile mutex not collected"
     },
     {
       "code": "conc.thread_creation",
       "reason": "profile threadcreate not collected"
-    },
-    {
-      "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 0s below 1s"
-    },
-    {
-      "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 0s below 1s"
-    },
-    {
-      "code": "cpu.hot_path",
-      "reason": "idle: cpu total 0s below 1s"
-    },
-    {
-      "code": "cpu.logging",
-      "reason": "idle: cpu total 0s below 1s"
-    },
-    {
-      "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 0s below 1s"
-    },
-    {
-      "code": "cpu.serialization",
-      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "io.conn_pool_starvation",
@@ -124,6 +338,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -134,6 +356,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -142,6 +366,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,
@@ -167,6 +392,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

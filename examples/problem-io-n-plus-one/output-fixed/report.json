@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 0.98,
+          "value": 0.99,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 98% of the CPU",
-      "why": "Probably this point in the code spends 98% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 99% of the CPU",
+      "why": "Probably this point in the code spends 99% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -72,21 +72,21 @@
         }
       ],
       "totals": {
-        "cpu": 2000000000,
-        "samples": 200
+        "cpu": 2090000000,
+        "samples": 209
       },
-      "samples": 11,
-      "stacks": 5,
-      "user_attributed_ratio": 0.995,
+      "samples": 12,
+      "stacks": 6,
+      "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.process",
-          "value": 1960000000,
+          "value": 1980000000,
           "origin": "user"
         },
         {
-          "function": "runtime.(*gcControllerState).releaseNextGCMarkWorker",
-          "value": 10000000,
+          "function": "runtime.nanotime",
+          "value": 70000000,
           "origin": "runtime"
         },
         {
@@ -95,12 +95,17 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.nanotime",
+          "function": "time.Since",
           "value": 10000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         },
         {
-          "function": "time.Since",
+          "function": "time.runtimeNano",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "time.subMono",
           "value": 10000000,
           "origin": "stdlib"
         }
@@ -108,82 +113,87 @@
       "top_cum": [
         {
           "function": "main.scenario.func2",
-          "value": 1990000000,
+          "value": 2090000000,
           "origin": "user"
         },
         {
           "function": "main.process",
-          "value": 1970000000,
+          "value": 1990000000,
           "origin": "user"
         },
         {
           "function": "database/sql.(*DB).QueryContext",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).QueryContext.func1",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).query",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).queryDC",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).queryDC.func1",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).retry",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.ctxDriverQuery",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.withLock",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "dependency"
         },
         {
           "function": "main.loadAll",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "user"
         },
         {
           "function": "time.Since",
-          "value": 20000000,
+          "value": 100000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.(*gcControllerState).releaseNextGCMarkWorker",
-          "value": 10000000,
+          "function": "time.runtimeNano",
+          "value": 80000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.nanotime",
+          "value": 70000000,
           "origin": "runtime"
         },
         {
@@ -192,19 +202,9 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.asyncPreempt2.func1",
+          "function": "time.subMono",
           "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gopreempt_m",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.goschedImpl",
-          "value": 10000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -290,6 +290,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

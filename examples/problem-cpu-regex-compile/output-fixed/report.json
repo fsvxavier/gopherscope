@@ -41,31 +41,36 @@
         }
       ],
       "totals": {
-        "cpu": 2100000000,
-        "samples": 210
+        "cpu": 2110000000,
+        "samples": 211
       },
-      "samples": 146,
-      "stacks": 32,
+      "samples": 138,
+      "stacks": 28,
       "user_attributed_ratio": 0.9905,
       "top_flat": [
         {
           "function": "regexp.(*Regexp).doOnePass",
-          "value": 1000000000,
+          "value": 1030000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.(*inputString).step",
-          "value": 160000000,
+          "value": 120000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp/syntax.(*Inst).MatchRunePos",
-          "value": 110000000,
+          "value": 120000000,
           "origin": "stdlib"
         },
         {
-          "function": "sync.(*Pool).Put",
-          "value": 90000000,
+          "function": "sync.(*Pool).Get",
+          "value": 120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.(*Pool).pin",
+          "value": 110000000,
           "origin": "stdlib"
         },
         {
@@ -74,67 +79,62 @@
           "origin": "stdlib"
         },
         {
-          "function": "sync.(*Pool).pin",
+          "function": "regexp.newLazyFlag",
           "value": 80000000,
           "origin": "stdlib"
         },
         {
-          "function": "sync.(*Pool).Get",
+          "function": "regexp.(*inputString).context",
           "value": 70000000,
           "origin": "stdlib"
         },
         {
-          "function": "regexp.(*inputString).context",
-          "value": 60000000,
-          "origin": "stdlib"
+          "function": "main.corrected",
+          "value": 50000000,
+          "origin": "user"
         },
         {
-          "function": "regexp.onePassNext",
-          "value": 50000000,
+          "function": "unicode/utf8.DecodeLastRuneInString",
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "memeqbody",
-          "value": 40000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.newLazyFlag",
-          "value": 40000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "main.corrected",
-          "value": 30000000,
-          "origin": "user"
-        },
-        {
-          "function": "regexp.(*inputString).hasPrefix",
           "value": 30000000,
           "origin": "stdlib"
         },
         {
-          "function": "regexp.(*inputs).clear",
+          "function": "regexp.(*Regexp).doMatch",
           "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "sync.runtime_procUnpin",
-          "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "context.(*cancelCtx).Err",
-          "value": 20000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.(*inputs).newString",
-          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.lazyFlag.match",
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.runtime_procPin",
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputString).hasPrefix",
+          "value": 20000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputs).clear",
+          "value": 20000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputs).init",
+          "value": 20000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.freeOnePassMachine",
           "value": 20000000,
           "origin": "stdlib"
         },
@@ -144,84 +144,84 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.procPin",
+          "function": "sync.(*Pool).Put",
           "value": 20000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2080000000,
+          "value": 2090000000,
           "origin": "user"
         },
         {
           "function": "regexp.(*Regexp).MatchString",
-          "value": 2030000000,
+          "value": 2040000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.(*Regexp).doMatch",
-          "value": 2030000000,
+          "value": 2040000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.(*Regexp).find",
-          "value": 2030000000,
+          "value": 2010000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.(*Regexp).doOnePass",
-          "value": 1950000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.freeOnePassMachine",
-          "value": 210000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.(*inputString).step",
-          "value": 170000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "sync.(*Pool).Put",
-          "value": 170000000,
+          "value": 1930000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.newOnePassMachine",
-          "value": 140000000,
+          "value": 220000000,
           "origin": "stdlib"
         },
         {
           "function": "sync.(*Pool).Get",
-          "value": 140000000,
+          "value": 220000000,
           "origin": "stdlib"
         },
         {
           "function": "sync.(*Pool).pin",
-          "value": 120000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.onePassNext",
-          "value": 110000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp/syntax.(*Inst).MatchRunePos",
-          "value": 110000000,
+          "value": 150000000,
           "origin": "stdlib"
         },
         {
           "function": "regexp.(*inputString).context",
+          "value": 140000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputString).step",
+          "value": 130000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.freeOnePassMachine",
+          "value": 120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*Inst).MatchRunePos",
+          "value": 120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.newLazyFlag",
           "value": 80000000,
           "origin": "stdlib"
         },
         {
-          "function": "regexp.(*inputString).hasPrefix",
+          "function": "sync.(*Pool).Put",
+          "value": 80000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.onePassNext",
           "value": 70000000,
           "origin": "stdlib"
         },
@@ -231,23 +231,23 @@
           "origin": "stdlib"
         },
         {
+          "function": "regexp.(*inputString).hasPrefix",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.runtime_procPin",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "unicode/utf8.DecodeLastRuneInString",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
           "function": "internal/stringslite.HasPrefix",
-          "value": 40000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "memeqbody",
-          "value": 40000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.newLazyFlag",
-          "value": 40000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "strings.HasPrefix",
-          "value": 40000000,
+          "value": 30000000,
           "origin": "stdlib"
         }
       ],
@@ -274,28 +274,33 @@
         }
       ],
       "totals": {
-        "alloc_objects": 20175,
-        "alloc_space": 3294660,
-        "inuse_objects": 20175,
-        "inuse_space": 3294660
+        "alloc_objects": 27598,
+        "alloc_space": 5461271,
+        "inuse_objects": 27598,
+        "inuse_space": 5461271
       },
-      "samples": 6,
-      "stacks": 6,
-      "user_attributed_ratio": 0.1591,
+      "samples": 9,
+      "stacks": 9,
+      "user_attributed_ratio": 0.096,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1050624,
+          "value": 2624617,
           "origin": "runtime"
         },
         {
-          "function": "compress/flate.NewWriter",
-          "value": 671020,
+          "function": "compress/flate.(*fastGen).addBlock",
+          "value": 705084,
           "origin": "stdlib"
         },
         {
-          "function": "compress/gzip.NewWriterLevel",
-          "value": 524368,
+          "function": "compress/flate.(*compressor).init",
+          "value": 557738,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.map.init.1",
+          "value": 525184,
           "origin": "stdlib"
         },
         {
@@ -304,111 +309,111 @@
           "origin": "stdlib"
         },
         {
-          "function": "regexp/syntax.map.init.0",
+          "function": "mime/multipart.init",
           "value": 524312,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "runtime/pprof.profileWriter",
-          "value": 1195388,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.allocm",
-          "value": 1050624,
-          "origin": "runtime"
-        },
-        {
           "function": "runtime.mallocgc",
-          "value": 1050624,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newm",
-          "value": 1050624,
+          "value": 2624617,
           "origin": "runtime"
         },
         {
           "function": "runtime.newobject",
-          "value": 1050624,
+          "value": 2624617,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.allocm",
+          "value": 1575937,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newm",
+          "value": 1575937,
           "origin": "runtime"
         },
         {
           "function": "runtime.resetspinning",
-          "value": 1050624,
+          "value": 1575937,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 1050624,
+          "value": 1575937,
           "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 1050624,
+          "value": 1575937,
           "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 1050624,
-          "origin": "runtime"
-        },
-        {
-          "function": "compress/flate.NewWriter",
-          "value": 671020,
-          "origin": "stdlib"
-        },
-        {
-          "function": "compress/gzip.(*Writer).Write",
-          "value": 671020,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).appendLocsForStack",
-          "value": 671020,
+          "value": 1575937,
           "origin": "runtime"
         },
         {
           "function": "runtime/pprof.(*profileBuilder).build",
-          "value": 671020,
+          "value": 1262822,
           "origin": "runtime"
         },
         {
-          "function": "runtime/pprof.(*profileBuilder).emitLocation",
-          "value": 671020,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).flush",
-          "value": 671020,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mcall",
-          "value": 525312,
+          "function": "runtime/pprof.profileWriter",
+          "value": 1262822,
           "origin": "runtime"
         },
         {
           "function": "runtime.mstart",
-          "value": 525312,
+          "value": 1050625,
           "origin": "runtime"
         },
         {
           "function": "runtime.mstart0",
-          "value": 525312,
+          "value": 1050625,
           "origin": "runtime"
         },
         {
           "function": "runtime.mstart1",
-          "value": 525312,
+          "value": 1050625,
           "origin": "runtime"
         },
         {
-          "function": "runtime.park_m",
-          "value": 525312,
+          "function": "runtime.doInit",
+          "value": 1049496,
           "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 1049496,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 1049496,
+          "origin": "runtime"
+        },
+        {
+          "function": "compress/flate.(*Writer).Close",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*compressor).close",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*compressor).deflateFast",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*fastEncL1).encode",
+          "value": 705084,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -494,6 +499,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

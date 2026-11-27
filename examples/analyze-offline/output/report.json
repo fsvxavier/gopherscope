@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "flat_share",
-          "value": 1,
+          "value": 0.9906,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Function uses 100% of the CPU",
-      "why": "This point in the code uses 100% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.",
+      "title": "Function uses 99% of the CPU",
+      "why": "This point in the code uses 99% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.",
       "fix": "Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark.",
       "runbook": "cpu-hot-path"
     }
@@ -72,17 +72,27 @@
         }
       ],
       "totals": {
-        "cpu": 2110000000,
-        "samples": 211
+        "cpu": 2120000000,
+        "samples": 212
       },
-      "samples": 4,
-      "stacks": 1,
-      "user_attributed_ratio": 1,
+      "samples": 8,
+      "stacks": 3,
+      "user_attributed_ratio": 0.9953,
       "top_flat": [
         {
           "function": "main.Hot",
-          "value": 2110000000,
+          "value": 2100000000,
           "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.stealWork",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
@@ -109,6 +119,46 @@
         {
           "function": "runtime.main",
           "value": 2110000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gopreempt_m",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.goschedImpl",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.morestack",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newstack",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.stealWork",
+          "value": 10000000,
           "origin": "runtime"
         }
       ],
@@ -195,6 +245,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

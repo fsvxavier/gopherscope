@@ -44,35 +44,35 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 30055264134,
+          "value": 30063024182,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2011491492,
+          "window_ns": 2006475128,
           "note": "line of Unlock; the critical section ends here"
         },
         {
           "metric": "wait_ratio",
-          "value": 14.9418,
+          "value": 14.983,
           "unit": "ratio",
           "threshold": 0.5,
-          "window_ns": 2011491492
+          "window_ns": 2006475128
         },
         {
           "metric": "contentions",
-          "value": 911,
+          "value": 917,
           "unit": "count",
           "threshold": 0
         },
         {
           "metric": "avg_wait",
-          "value": 32991508.379802413,
+          "value": 32784104.887677208,
           "unit": "nanoseconds",
           "threshold": 0
         }
       ],
       "stack": null,
       "title": "Mutex waiting adds up to 30 s in the window",
-      "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,494% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
+      "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,498% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
       "fix": "Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.",
       "runbook": "conc-mutex-contention"
     }
@@ -92,8 +92,8 @@
         }
       ],
       "totals": {
-        "contentions": 911,
-        "delay": 30055264134
+        "contentions": 917,
+        "delay": 30063024182
       },
       "samples": 1,
       "stacks": 1,
@@ -101,24 +101,24 @@
       "top_flat": [
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30055264134,
+          "value": 30063024182,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.critical",
-          "value": 30055264134,
+          "value": 30063024182,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 30055264134,
+          "value": 30063024182,
           "origin": "user"
         },
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30055264134,
+          "value": 30063024182,
           "origin": "stdlib"
         }
       ],
@@ -229,6 +229,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

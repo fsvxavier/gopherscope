@@ -49,35 +49,55 @@
         }
       ],
       "totals": {
-        "alloc_objects": 41262,
-        "alloc_space": 2623648,
-        "inuse_objects": 41262,
-        "inuse_space": 2623648
+        "alloc_objects": 66427,
+        "alloc_space": 4622920,
+        "inuse_objects": 33287,
+        "inuse_space": 3573632
       },
-      "samples": 5,
-      "stacks": 5,
-      "user_attributed_ratio": 0,
+      "samples": 6,
+      "stacks": 6,
+      "user_attributed_ratio": 0.5593,
       "top_flat": [
         {
-          "function": "runtime.mallocgc",
-          "value": 2099256,
-          "origin": "runtime"
+          "function": "main.init.func1",
+          "value": 1998712,
+          "origin": "user"
         },
         {
-          "function": "crypto/x509.map.init.0",
-          "value": 524392,
-          "origin": "stdlib"
+          "function": "runtime.mallocgc",
+          "value": 1574920,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
-          "function": "runtime.mallocgc",
-          "value": 2099256,
+          "function": "main.init",
+          "value": 1998712,
+          "origin": "user"
+        },
+        {
+          "function": "main.init.func1",
+          "value": 1998712,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 1998712,
           "origin": "runtime"
         },
         {
-          "function": "runtime.newobject",
-          "value": 1574960,
+          "function": "runtime.doInit1",
+          "value": 1998712,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 1998712,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1574920,
           "origin": "runtime"
         },
         {
@@ -87,6 +107,11 @@
         },
         {
           "function": "runtime.newm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newobject",
           "value": 1050624,
           "origin": "runtime"
         },
@@ -136,38 +161,13 @@
           "origin": "runtime"
         },
         {
-          "function": "crypto/x509.init",
-          "value": 524392,
-          "origin": "stdlib"
-        },
-        {
-          "function": "crypto/x509.map.init.0",
-          "value": 524392,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.doInit",
-          "value": 524392,
+          "function": "runtime.(*timer).maybeAdd",
+          "value": 524296,
           "origin": "runtime"
         },
         {
-          "function": "runtime.doInit1",
-          "value": 524392,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.main",
-          "value": 524392,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*scavengerState).init",
-          "value": 524336,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.bgscavenge",
-          "value": 524336,
+          "function": "runtime.(*timer).modify",
+          "value": 524296,
           "origin": "runtime"
         }
       ],
@@ -274,6 +274,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

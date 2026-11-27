@@ -72,10 +72,10 @@
         }
       ],
       "totals": {
-        "alloc_objects": 10398,
-        "alloc_space": 1573992,
-        "inuse_objects": 10398,
-        "inuse_space": 1573992
+        "alloc_objects": 19371,
+        "alloc_space": 1573944,
+        "inuse_objects": 19371,
+        "inuse_space": 1573944
       },
       "samples": 7,
       "stacks": 7,
@@ -83,28 +83,43 @@
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648,
+          "value": 525312,
           "origin": "runtime"
         },
         {
-          "function": "regexp/syntax.(*parser).newRegexp",
-          "value": 524344,
+          "function": "regexp.newQueue",
+          "value": 524320,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.map.init.0",
+          "value": 524312,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "runtime.mallocgc",
-          "value": 1049648,
+          "function": "runtime.doInit",
+          "value": 1048632,
           "origin": "runtime"
         },
         {
-          "function": "runtime.newobject",
-          "value": 1049648,
+          "function": "runtime.doInit1",
+          "value": 1048632,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 1048632,
           "origin": "runtime"
         },
         {
           "function": "runtime.allocm",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
           "value": 525312,
           "origin": "runtime"
         },
@@ -125,6 +140,11 @@
         },
         {
           "function": "runtime.newm",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newobject",
           "value": 525312,
           "origin": "runtime"
         },
@@ -150,48 +170,33 @@
         },
         {
           "function": "github.com/google/pprof/profile.init",
-          "value": 524344,
+          "value": 524320,
           "origin": "dependency"
         },
         {
           "function": "regexp.Compile",
-          "value": 524344,
+          "value": 524320,
           "origin": "stdlib"
         },
         {
           "function": "regexp.MustCompile",
-          "value": 524344,
+          "value": 524320,
           "origin": "stdlib"
         },
         {
           "function": "regexp.compile",
-          "value": 524344,
+          "value": 524320,
           "origin": "stdlib"
         },
         {
-          "function": "regexp/syntax.(*parser).literal",
-          "value": 524344,
+          "function": "regexp.compileOnePass",
+          "value": 524320,
           "origin": "stdlib"
         },
         {
-          "function": "regexp/syntax.(*parser).newRegexp",
-          "value": 524344,
+          "function": "regexp.makeOnePass",
+          "value": 524320,
           "origin": "stdlib"
-        },
-        {
-          "function": "regexp/syntax.Parse",
-          "value": 524344,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp/syntax.parse",
-          "value": 524344,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.doInit",
-          "value": 524344,
-          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -285,6 +290,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.9762,
+          "value": 0.9573,
           "unit": "ratio",
           "threshold": 0.1,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Logging on a critical path uses 98% of the CPU",
-      "why": "Probably this point in the code spends 98% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.",
+      "title": "Logging on a critical path uses 96% of the CPU",
+      "why": "Probably this point in the code spends 96% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.",
       "fix": "Take logging out of loops, use structured fields instead of fmt.Sprintf and guard expensive messages with a level check.",
       "runbook": "cpu-logging"
     }
@@ -72,21 +72,21 @@
         }
       ],
       "totals": {
-        "cpu": 2100000000,
-        "samples": 210
+        "cpu": 2110000000,
+        "samples": 211
       },
-      "samples": 182,
-      "stacks": 86,
+      "samples": 187,
+      "stacks": 91,
       "user_attributed_ratio": 0.9905,
       "top_flat": [
         {
-          "function": "runtime.pcvalue",
-          "value": 140000000,
-          "origin": "runtime"
+          "function": "time.runtimeNow",
+          "value": 160000000,
+          "origin": "stdlib"
         },
         {
-          "function": "time.runtimeNow",
-          "value": 140000000,
+          "function": "log/slog.needsQuoting",
+          "value": 120000000,
           "origin": "stdlib"
         },
         {
@@ -95,62 +95,72 @@
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*Logger).log",
-          "value": 100000000,
-          "origin": "stdlib"
+          "function": "runtime.tracebackPCs",
+          "value": 90000000,
+          "origin": "runtime"
         },
         {
-          "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-          "value": 100000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.(*commonHandler).handle",
-          "value": 80000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.memmove",
+          "function": "runtime.(*unwinder).resolveInternal",
           "value": 80000000,
           "origin": "runtime"
         },
         {
-          "function": "log/slog.needsQuoting",
+          "function": "runtime.pcvalue",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "log/slog.(*Logger).log",
           "value": 70000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.(*unwinder).resolveInternal",
-          "value": 60000000,
-          "origin": "runtime"
+          "function": "log/slog.(*commonHandler).handle",
+          "value": 70000000,
+          "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*handleState).appendNonBuiltIns",
+          "function": "log/slog/internal/buffer.(*Buffer).WriteString",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "log/slog.(*commonHandler).newHandleState",
           "value": 50000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.callers.func1",
+          "function": "log/slog.(*handleState).appendKey",
           "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.tracebackPCs",
-          "value": 50000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         },
         {
           "function": "log/slog.(*handleState).appendString",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.argsToAttr",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.(*unwinder).next",
+          "function": "runtime.findfunc",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "time.Time.appendFormatRFC3339",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.(*unwinder).initAt",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memmove",
           "value": 40000000,
           "origin": "runtime"
         },
@@ -165,17 +175,7 @@
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*handleState).appendKey",
-          "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.(*handleState).appendTime",
-          "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.appendRFC3339Millis",
+          "function": "log/slog.(*Logger).Enabled",
           "value": 30000000,
           "origin": "stdlib"
         }
@@ -183,62 +183,62 @@
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 2080000000,
+          "value": 2090000000,
           "origin": "user"
         },
         {
           "function": "log/slog.(*Logger).Info",
-          "value": 2050000000,
+          "value": 2020000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*Logger).log",
-          "value": 2050000000,
+          "value": 2020000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*TextHandler).Handle",
-          "value": 1140000000,
+          "value": 1070000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*commonHandler).handle",
-          "value": 1140000000,
+          "value": 1050000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.Callers",
-          "value": 590000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.callers",
-          "value": 590000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.systemstack",
-          "value": 580000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.callers.func1",
           "value": 560000000,
           "origin": "runtime"
         },
         {
+          "function": "runtime.callers",
+          "value": 560000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.systemstack",
+          "value": 560000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.callers.func1",
+          "value": 550000000,
+          "origin": "runtime"
+        },
+        {
           "function": "runtime.tracebackPCs",
-          "value": 450000000,
+          "value": 470000000,
           "origin": "runtime"
         },
         {
           "function": "log/slog.(*handleState).appendTime",
-          "value": 410000000,
+          "value": 370000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.appendRFC3339Millis",
-          "value": 380000000,
+          "value": 360000000,
           "origin": "stdlib"
         },
         {
@@ -253,33 +253,33 @@
         },
         {
           "function": "log/slog.(*handleState).appendKey",
-          "value": 250000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.(*handleState).appendNonBuiltIns",
-          "value": 180000000,
+          "value": 260000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*handleState).appendString",
-          "value": 180000000,
+          "value": 210000000,
           "origin": "stdlib"
         },
         {
-          "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-          "value": 160000000,
+          "function": "log/slog.(*handleState).appendNonBuiltIns",
+          "value": 200000000,
           "origin": "stdlib"
-        },
-        {
-          "function": "runtime.pcvalue",
-          "value": 160000000,
-          "origin": "runtime"
         },
         {
           "function": "runtime.(*unwinder).next",
-          "value": 150000000,
+          "value": 200000000,
           "origin": "runtime"
+        },
+        {
+          "function": "log/slog.(*handleState).appendNonBuiltIns.func1",
+          "value": 190000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "log/slog.Record.Attrs",
+          "value": 190000000,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -365,6 +365,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,
