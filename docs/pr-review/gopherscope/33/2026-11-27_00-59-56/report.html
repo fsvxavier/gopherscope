@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #33</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #33</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/33</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #33</h1>
+      <span class="meta"
+        >BE-F2-001: runner de sessões, Store e Service em httpapi &nbsp;|&nbsp; merge: feat/BE-F2-001 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">0</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">1</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">7</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">4</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>0</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>1</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>7</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-11-27 00:59:56 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 33, "titulo": "BE-F2-001: runner de sessões, Store e Service em httpapi", "url": "https://github.com/fsvxavier/gopherscope/pull/33", "base": "develop", "head": "feat/BE-F2-001"};
+      const ITEMS = [{"id": "M1", "titulo": "Entrada maior que o limite de bytes some no próprio Put", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/store.go:72-78 · httpapi/store.go:131-139", "descricao": "Depois de inserir ou substituir a entrada, o laço de remoção chama oldestFinished, que considera também a entrada recém-gravada. Se uma única sessão terminada sozinha excede maxBytes (ou maxSessions é 0), ela mesma é removida, depois de remover todas as outras terminadas.", "impacto": "A sessão conclui com sucesso e o resultado desaparece sem aviso: GET /sessions/{id} devolve 404 e o relatório é perdido. Com o padrão de 64 MiB e perfis de heap grandes isso é alcançável; as sessões anteriores também foram expulsas à toa.", "como_reproduzir": "NewMemStore(5, 10); Put(doneEntry(\"a\", 100)); Get(\"a\") devolve false, e List() fica vazio.", "exemplo_correcao": "Decidir a regra e registrar no RFC-0012 §10.1: (a) a entrada recém-gravada nunca é candidata (limite flexível para uma entrada) ou (b) o runner grava failed com 'resultado maior que o limite'. Opção (a): passar o id recém-gravado a oldestFinished e pular.", "testes_regressao": "TestEvictOversizedEntry: uma entrada done maior que maxBytes continua legível (a) ou vira failed com motivo (b).", "validacao": "Lido o código; o caso não é coberto por TestEvictBytes (entradas de 400 KiB com limite de 1 MiB). Decisão de regra pertence ao owner/RFC, por isso não corrigi."}, {"id": "B1", "titulo": "Delete de sessão em andamento é desfeito pelo Put final", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/store.go:61-71 · httpapi/store.go:102-112 · httpapi/runner.go:96", "descricao": "Put de um id ausente faz append. Se alguém chama Store.Delete numa entrada collecting, a goroutine grava a entrada final com Put e a sessão reaparece.", "impacto": "Nenhum hoje: BE-F2-002 (Tarefas/F2/BE-F2-002.md:34) define DELETE como 'em andamento cancela, terminada descarta', então o handler não deve chamar Delete em entrada collecting. Não é defeito desta tarefa; é contrato que a BE-F2-002 precisa respeitar.", "como_reproduzir": "Put(collecting a); Delete(a); Put(done a); Get(a) devolve true.", "exemplo_correcao": "Feito neste PR (commit 3b316f5): godoc de Delete avisa que é para entradas terminadas. Em BE-F2-002: o handler chama runner.Cancel para sessão em andamento e Store.Delete só para terminada; teste de DELETE em andamento confere que, depois de Wait, o estado é canceled e não 404.", "testes_regressao": "BE-F2-002: TestDeleteRunning (Cancel, Wait, Get devolve canceled).", "validacao": "Lido o código; avaliação: a decisão do implementador (não mexer na Store) está correta, o desfecho pertence à BE-F2-002."}, {"id": "B2", "titulo": "Janela entre o Put final e a saída de cancels, e cancelamento tardio", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/runner.go:88 · httpapi/runner.go:96-99", "descricao": "Cancel devolve true depois que a entrada final já foi gravada e antes de delete(r.cancels). O teste da tarefa pede false para sessão terminada. Além disso, um Cancel que chega entre o retorno do Service (sucesso) e a leitura de ctx.Err() grava canceled para uma sessão que terminou bem (o Report fica guardado).", "impacto": "Resposta de DELETE ligeiramente inconsistente numa janela de microssegundos; não há vazamento nem corrida de dados (-race limpo).", "como_reproduzir": "Exige agendamento adverso; não reproduzido.", "exemplo_correcao": "Trocar a ordem: remover de cancels antes do Put final (então Cancel devolve false assim que a entrada é final), aceitando que uma leitura nessa janela ainda veja collecting.", "testes_regressao": "Nenhum determinístico; aceitar como limitação documentada.", "validacao": "Lido o código; sem reprodução."}, {"id": "B3", "titulo": "Texto do pânico vai para Entry.Err sem pilha nem log", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/runner.go:104-110", "descricao": "O valor do pânico é formatado em Err e, nas rotas, aparecerá em error do JSON. A pilha se perde e o valor pode carregar dados internos. Os Raw já coletados antes do pânico também se perdem.", "impacto": "Diagnóstico pobre; risco pequeno de exposição de texto interno pela API (ADR-0011, PRJ-07).", "como_reproduzir": "Service que entra em pânico com um valor que contém caminho ou dados.", "exemplo_correcao": "Guardar só 'panic' no Err exposto e mandar valor e debug.Stack() para o log da biblioteca (opção de log existe? confirmar em RFC-0012).", "testes_regressao": "TestPanicInService já confere o texto atual; ajustar conforme a decisão.", "validacao": "Lido o código; a tarefa pede 'Err \"panic: ...\"', então o comportamento atual cumpre o texto da tarefa."}, {"id": "B4", "titulo": "Entrada collecting não mostra a fase analyzing, e Trigger não é guardado", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/runner.go:48 · httpapi/service.go:19-25 · Arch/DER/DER-02-entidades-do-relatorio.md:30,32", "descricao": "O runner grava collecting e só então o estado final; durante a análise o GET mostra collecting. Entry (definida pela tarefa) não tem Trigger, então uma sessão failed sem Report perde o trigger de DER-02 §2.", "impacto": "Lacuna do acervo: o diagrama 01-sessao prevê pending e analyzing, mas Service.Session é uma chamada só. Não é defeito do PR; o runner nunca grava pending nem analyzing, como pedido.", "como_reproduzir": "GET durante a análise.", "exemplo_correcao": "Registrar o furo no RFC-0009 §10.1 ou numa tarefa de F2 (ex.: callback de fase em Meta). Não alterado aqui.", "testes_regressao": "Teste novo deste PR (TestRunnerWritesOnlyCollectingAndFinal) fixa o comportamento atual.", "validacao": "Comparado com DER-02 §2 e Arch/Diagramas/estados/01-sessao.md."}, {"id": "B5", "titulo": "Testes dependiam de relógio (50 ms, ±1 s)", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/runner_test.go:63 · httpapi/runner_test.go:180-183", "descricao": "TestStartReturnsAtOnce falhava se Start demorasse 50 ms (pausa de GC ou carga com -race). TestDeadline exigia o prazo restante entre 41 s e 42 s, o que quebra se o agendador parar mais de 1 s.", "impacto": "Falha intermitente sob carga no CI.", "como_reproduzir": "-count alto sob carga.", "exemplo_correcao": "Corrigido no commit 3b316f5: o Service bloqueado já prova que Start não espera; o prazo é comparado ao intervalo [antes, depois] de Start somado a 42 s.", "testes_regressao": "Rodado com -race -count=20.", "validacao": "go test -race -count=20 ./httpapi/... verde depois da correção."}, {"id": "B6", "titulo": "TestDetachedContext não distingue contexto destacado de contexto herdado", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/runner_test.go:149-166", "descricao": "Start não recebe contexto (RFC-0009 §10.1), logo a prova negativa da tarefa (trocar Background pelo contexto de quem chamou) não se aplica; o teste só confere que ctx.Err() é nil depois de Start. A garantia vem da assinatura e de context.Background() em runner.go:47.", "impacto": "Nenhum; teste de baixo valor mas honesto no comentário.", "como_reproduzir": "-", "exemplo_correcao": "Nenhuma; manter e registrar a diferença na entrega.", "testes_regressao": "-", "validacao": "Lido o teste."}, {"id": "B7", "titulo": "Checagem de ocupado não é atômica com a criação da sessão", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle", "area": "httpapi/runner.go:39-54", "descricao": "Dois Start concorrentes podem passar por busy() antes de o coletor ocupar o semáforo; o segundo cria uma entrada collecting que termina failed com ErrBusy. A tarefa descreve esse caminho (Passo 8) e TestBusyFromService o cobre.", "impacto": "Uma entrada failed extra no armazenamento; sem corrida.", "como_reproduzir": "Dois POST /sessions simultâneos.", "exemplo_correcao": "Nenhuma nesta tarefa.", "testes_regressao": "TestBusyFromService (existe).", "validacao": "Conforme o Passo 8 da tarefa."}];
+      const DISCARDED = [{"id": "D1", "titulo": "Goroutine da sessão pode vazar", "area": "httpapi/runner.go:53-54,77-101", "motivo": "Refutado: wg.Add antes do go; defer wg.Done; call recupera pânico; ctx tem prazo e Cancel; cancel() chamado no fim. TestGoroutineEnds e -count=20 verdes."}, {"id": "D2", "titulo": "Corrida em Entry entre Put e leitores", "area": "httpapi/store.go:61-79 · httpapi/runner.go:80-96", "motivo": "Refutado: o runner nunca altera um Entry gravado; grava uma cópia nova; só e.bytes é escrito, antes do lock e antes de o ponteiro ser publicado."}, {"id": "D3", "titulo": "Entrada em andamento sai pela regra do limite", "area": "httpapi/store.go:131-139", "motivo": "Refutado: oldestFinished só considera done, failed e canceled. TestEvictSkipsRunning e TestEvictNothingFinished."}, {"id": "D4", "titulo": "randRead variável global é corrida", "area": "httpapi/store.go:19 · httpapi/runner_test.go:136", "motivo": "Refutado: TestStartIDError troca a variável sem goroutine de sessão viva e restaura com defer; testes do pacote não usam t.Parallel."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>
