@@ -1,0 +1,61 @@
+{
+  "pr": {
+    "numero": 50,
+    "titulo": "BE-F2-007: adaptadores de gin e de echo",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/50",
+    "base": "develop",
+    "head": "feat/BE-F2-007"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "go.mod dos 4 módulos novos desatualizados após o merge de develop: go mod tidy muda o arquivo",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "Verificação (go mod tidy)",
+      "area": "adapters/gin/go.mod · adapters/echo/go.mod · examples/gin/go.mod · examples/echo/go.mod",
+      "descricao": "A raiz passou a depender de golang.org/x/exp (BE-F3-007, tracex) e os 4 go.mod não listam golang.org/x/exp como indireto. Sem isso, go vet/go test falham com 'updates to go.mod needed' e o passo 'Módulo sem diferença' do job satellites falha.",
+      "impacto": "O job satellites do CI ficaria vermelho nos 4 módulos; DoD exige go mod tidy limpo.",
+      "como_reproduzir": "cd adapters/gin && go test ./... (antes do commit 64c5217)",
+      "exemplo_correcao": "go mod tidy em cada módulo (aplicado no commit 64c5217)",
+      "testes_regressao": "passo go mod tidy + git diff --exit-code do job satellites",
+      "validacao": "Reproduzido; corrigido e reconferido (tidy sem diferença nos 4)."
+    },
+    {
+      "id": "M1",
+      "titulo": "Exclusão '!**/examples/**' do depguard root também isenta tools/examples (pacote do módulo raiz)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Latente",
+      "origem": "Foco: brecha no módulo raiz",
+      "area": ".golangci.yml:18-21 · tools/examples",
+      "descricao": "O glob casa qualquer caminho com um segmento examples/adapters, inclusive tools/examples (módulo raiz). A exclusão é necessária porque o golangci-lint dos satélites herda o .golangci.yml da raiz. O archtest (r1/r2, httpFrameworks) segue impondo a regra de forma independente e o grep de go list -m all na raiz dá 0, então a brecha é só no lint.",
+      "impacto": "Um import proibido em tools/examples ou em futuro internal/adapters não seria pego pelo depguard (só pelo archtest).",
+      "como_reproduzir": "Adicionar import de github.com/gin-gonic/gin em tools/examples/*.go: make lint não reclama.",
+      "exemplo_correcao": "Dar a cada satélite/exemplo um .golangci.yml próprio e restringir a exclusão da raiz a '!examples/**' e '!adapters/**' se o depguard casar relativo ao módulo; ou registrar a limitação no RFC-0009 §10.1.",
+      "testes_regressao": "Caso do archtest com import de framework em tools/examples.",
+      "validacao": "Leitura do glob e de find por diretórios chamados examples/adapters (achou tools/examples). Não testei a correção."
+    },
+    {
+      "id": "B1",
+      "titulo": "make examples vermelho em develop: analyze-offline, chi, nethttp, healthy, library sem go.sum de x/exp",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Verificação (make examples)",
+      "area": "examples/analyze-offline/go.mod (e demais)",
+      "descricao": "Pré-existente (BE-F3-007 acrescentou x/exp/trace à raiz); não é causado por esta PR. Como make examples para no primeiro erro (ordem alfabética), gin e echo nem chegam a rodar via make; rodei build, vet e test deles à mão (verdes).",
+      "impacto": "A Verificação da tarefa (make examples exit 0) não fecha por causa de outros exemplos.",
+      "como_reproduzir": "make examples",
+      "exemplo_correcao": "go mod tidy nos exemplos afetados, em tarefa/PR própria.",
+      "testes_regressao": "make examples exit 0 no CI.",
+      "validacao": "analyze-offline não foi tocado pela PR; erro 'missing go.sum entry ... golang.org/x/exp/trace'."
+    }
+  ],
+  "discarded": []
+}
