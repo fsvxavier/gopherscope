@@ -12,7 +12,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -34,54 +33,49 @@ type Options struct {
 // Langs returns the languages the page is written in, the default first.
 func Langs() []string { return []string{"pt-BR", "en-US"} }
 
-// T returns the page text of key in lang. An unknown key, or a catalog that cannot be read, returns the key itself.
+// T returns the page text of key in lang. An unknown key returns the key itself.
 func T(lang, key string) string {
-	cat, err := catalogs()
-	if err != nil {
-		return key
-	}
-	if v, ok := cat[resolve(lang)][key]; ok {
+	if v, ok := catalogs[resolve(lang)][key]; ok {
 		return v
 	}
 	return key
 }
 
-// catalogs reads the embedded catalogs once; both languages are kept in the same map.
-var catalogs = sync.OnceValues(func() (map[string]map[string]string, error) {
+// catalogs holds the page texts of both languages, read from the embedded files once at init. A file that does not
+// parse is a defect of the build, so loadCatalogs panics; TestCatalogsEqual parses the same files.
+var catalogs = loadCatalogs()
+
+// loadCatalogs reads the catalog of every language in Langs.
+func loadCatalogs() map[string]map[string]string {
 	out := map[string]map[string]string{}
 	for _, lang := range Langs() {
-		data, err := i18nFS.ReadFile("i18n/" + lang + ".json")
-		if err != nil {
-			return nil, err
-		}
 		m := map[string]string{}
-		if err := json.Unmarshal(data, &m); err != nil {
-			return nil, fmt.Errorf("html: catalog %s: %w", lang, err)
+		data, err := i18nFS.ReadFile("i18n/" + lang + ".json")
+		if err == nil {
+			err = json.Unmarshal(data, &m)
+		}
+		if err != nil {
+			panic(fmt.Errorf("html: catalog %s: %w", lang, err))
 		}
 		out[lang] = m
 	}
-	return out, nil
-})
+	return out
+}
 
-// pageTemplates parses the embedded templates once, with the static functions in place.
-var pageTemplates = sync.OnceValues(func() (*template.Template, error) {
-	return template.New("page").Funcs(staticFuncs()).ParseFS(templatesFS, "templates/*.tmpl")
-})
+// pageTemplates parses the embedded templates at init, with the static functions in place. A template that does not parse
+// is a defect of the build, as for catalogs.
+var pageTemplates = template.Must(template.New("page").Funcs(staticFuncs()).ParseFS(templatesFS, "templates/*.tmpl"))
 
 // Render writes the HTML page of r to w. The Report is not changed: the texts of the problems are filled in a copy,
 // in the language of the page. It returns an error when the page cannot be written.
 func Render(w io.Writer, r *report.Report, opts Options) error {
-	t, err := pageTemplates()
-	if err != nil {
-		return fmt.Errorf("html: templates: %w", err)
-	}
 	lang := resolve(opts.Lang)
 	rc := *r
 	rc.Findings = slices.Clone(r.Findings)
 	rc.Suppressed = slices.Clone(r.Suppressed)
 	rc.Warnings = slices.Clone(r.Warnings)
 	rc.Localize(lang)
-	return t.ExecuteTemplate(w, "layout.tmpl", newPage(lang, &rc, opts))
+	return pageTemplates.ExecuteTemplate(w, "layout.tmpl", newPage(lang, &rc, opts))
 }
 
 // resolve returns lang when the page has it, and pt-BR otherwise.
