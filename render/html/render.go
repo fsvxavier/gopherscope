@@ -37,7 +37,7 @@ func init() {
 
 // Options are the choices of Render.
 type Options struct {
-	// Lang is the language of the page: "pt-BR" (the default) or "en-US". Any other value falls back to pt-BR.
+	// Lang is the language of the page: "pt-BR" (the default), "en-US" or "es-ES". Any other value falls back to pt-BR.
 	Lang string
 	// BasePath is the public prefix the page is served under. The export links do not carry it: they are relative to the
 	// page, and the page sits under the prefix already (RFC-0010 §10.1, BE-F2-004 review A1).
@@ -49,8 +49,8 @@ type Options struct {
 	Compare *report.Report
 }
 
-// Langs returns the languages the page is written in, the default first.
-func Langs() []string { return []string{"pt-BR", "en-US"} }
+// Langs returns the languages the page is written in, the default first. It is report.Langs, the one list (ADR-0025).
+func Langs() []string { return report.Langs() }
 
 // T returns the page text of key in lang. An unknown key returns the key itself.
 func T(lang, key string) string {

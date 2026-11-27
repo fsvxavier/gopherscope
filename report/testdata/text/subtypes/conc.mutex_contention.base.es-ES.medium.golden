@@ -1,0 +1,4 @@
+La espera por mutex suma 8 s en la ventana
+Probablemente este punto del código acumula espera por lock (mutex) del 80% de la ventana, sumando 8 s, en la línea mostrada, que es la del Unlock donde termina la sección crítica. Puede ser un lock de poca duración en pico de tráfico, que la carga normal no siente. Las goroutines hacen cola, y el rendimiento no crece con más núcleos.
+Acorte la sección crítica, divida el lock por clave y use sync/atomic para contador o bandera.
+conc-mutex-contention

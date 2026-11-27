@@ -340,9 +340,9 @@ func TestRuntimeAndSingleSubtypes(t *testing.T) {
 
 // growthWords are the words that say a count grows between portraits. The runtime path and the single-portrait path have one moment
 // only, so their text must not use them (PRJ-04 §6 rule 2).
-var growthWords = []string{"a mais", "more between", "cresc", "grow", "aument", "sobe", "subiu", "increas", "rising", "rose"}
+var growthWords = []string{"a mais", "more between", "cresc", "grow", "aument", "sobe", "subiu", "increas", "rising", "rose", "crec", "de más", "sube", "subió"}
 
-// TestNoGrowthWordsInSubtypes renders the runtime and the single-portrait findings in pt-BR and en-US, and checks that no title, why
+// TestNoGrowthWordsInSubtypes renders the runtime and the single-portrait findings in every language, and checks that no title, why
 // or fix says the count grows.
 func TestNoGrowthWordsInSubtypes(t *testing.T) {
 	paths := map[string]func() []report.Finding{
@@ -350,7 +350,7 @@ func TestNoGrowthWordsInSubtypes(t *testing.T) {
 		"single":  func() []report.Finding { return detect(t, load(t, gor(0, sendTo(1001)))) },
 	}
 	for name, build := range paths {
-		for _, lang := range []string{"pt-BR", "en-US"} {
+		for _, lang := range report.Langs() {
 			r := report.Report{Findings: build()}
 			r.Localize(lang)
 			f := r.Findings[0]

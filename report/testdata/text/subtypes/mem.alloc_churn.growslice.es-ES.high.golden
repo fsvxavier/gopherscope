@@ -1,0 +1,4 @@
+El crecimiento de slice sin reserva previa suma 150 MiB
+Este punto del código asigna 150 MiB en total y retiene poco, en memoria asignada en la ventana de la medición (alloc_space), y la asignación viene del crecimiento de slice (runtime.growslice): cada append que supera la capacidad reasigna y copia el array. Esa memoria pasa por el recolector de basura (GC) y cuesta CPU y latencia de cola.
+Reserve el slice con make([]T, 0, n) cuando n es conocido, antes del bucle; si no lo es, estime la capacidad y reutilice el slice entre llamadas.
+mem-alloc-churn

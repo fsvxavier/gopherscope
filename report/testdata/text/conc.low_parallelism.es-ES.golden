@@ -1,0 +1,4 @@
+El 80% de los procesadores queda ocioso bajo carga
+Hay indicios de que este punto del código deja el 80% de los procesadores ociosos mientras las goroutines esperan en él; revise el código antes de cambiar nada. El servicio no usa los núcleos que tiene; la latencia sube con la máquina ociosa.
+Divida el trabajo en partes independientes con errgroup y un límite de concurrencia, y saque del camino en serie lo que no necesita orden.
+conc-low-parallelism

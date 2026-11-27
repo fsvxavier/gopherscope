@@ -1,0 +1,4 @@
+El envío por channel espera 15 s sumados
+Este envío queda detenido esperando a quien recibe: la suma de espera es 15 s en 10 s de ventana, contando todas las goroutines. Por lo general el consumidor es más lento que el productor, o el channel no tiene buffer para absorber ráfagas.
+Haga todo envío con select y ctx.Done(), dimensione el consumidor según el cuello de botella real y limite la cola con contrapresión.
+conc-channel-block
