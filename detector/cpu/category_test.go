@@ -362,3 +362,18 @@ func TestCatalogEntries(t *testing.T) {
 		})
 	}
 }
+
+// TestCategoryIdleBoundary: a total of exactly cpu.min_cpu_total (1 s) is evaluated, not idle.
+func TestCategoryIdleBoundary(t *testing.T) {
+	run(t, categoryRule{serialization}, hourBundle(t, serialStack(1e9, true)))
+}
+
+// TestCategoryZeroTotal: with cpu.min_cpu_total at 0, a profile whose total is 0 gives no finding and no error.
+func TestCategoryZeroTotal(t *testing.T) {
+	th := detector.DefaultThresholds()
+	th["cpu.min_cpu_total"] = 0
+	fs, err := categoryRule{serialization}.Detect(context.Background(), hourBundle(t, serialStack(0, true)), th)
+	if err != nil || len(fs) != 0 {
+		t.Fatalf("total 0: findings = %+v, err = %v; quer nenhum e sem erro", fs, err)
+	}
+}

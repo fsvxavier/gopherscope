@@ -199,3 +199,75 @@ func TestNPlusNoCallerAbove(t *testing.T) {
 		t.Errorf("findings = %+v, want none", fs)
 	}
 }
+
+// TestNPlusMinShareExact is the boundary of R3's total-share gate: database samples at exactly nplus_min_share (10%) are not above it,
+// so nothing fires even when every one of them passes through the same caller.
+func TestNPlusMinShareExact(t *testing.T) {
+	var s []analysistest.Sample
+	for i := 0; i < 10; i++ {
+		s = append(s, listOrders())
+	}
+	s = append(s, nplusPlain(90)...)
+	if fs := nplusDetect(t, s...); len(fs) != 0 {
+		t.Errorf("findings = %+v, want none at exactly 10%% of the profile", fs)
+	}
+}
+
+// TestNPlusTotalShareEvidence pins sql_total_share: 20 of 100 samples query the database (0.20 over nplus_min_share 0.10), and the
+// finding on svc.ListOrders carries that value, not a product or another ratio of the same counts.
+func TestNPlusTotalShareEvidence(t *testing.T) {
+	var s []analysistest.Sample
+	for i := 0; i < 14; i++ {
+		s = append(s, listOrders())
+	}
+	for i := 0; i < 6; i++ {
+		s = append(s, otherCaller())
+	}
+	s = append(s, nplusPlain(80)...)
+	fs := nplusDetect(t, s...)
+	if len(fs) != 1 {
+		t.Fatalf("findings = %d, want 1: %+v", len(fs), fs)
+	}
+	if e := evidence(t, fs[0], "sql_total_share"); e.Value != 0.2 || e.Threshold != 0.1 {
+		t.Errorf("sql_total_share = %v over %v, want 0.2 over 0.1", e.Value, e.Threshold)
+	}
+}
+
+// TestNPlusCPUValueFirst is the position of the cpu value: a profile whose only value is cpu, at index 0, is still evaluated, because the
+// index is searched by name and never assumed to be 1. 14 of 100 samples query the database, all through svc.ListOrders, so it fires.
+func TestNPlusCPUValueFirst(t *testing.T) {
+	types := []analysistest.ValueType{{Name: "cpu", Unit: "nanoseconds"}}
+	var s []analysistest.Values
+	for i := 0; i < 14; i++ {
+		stack := []analysistest.Frame{sqlFrame, appFrame("repo.GetItem", 20), appFrame("svc.ListOrders", 40)}
+		s = append(s, analysistest.Values{Stack: stack, Values: []int64{1}})
+	}
+	for i := 0; i < 86; i++ {
+		s = append(s, analysistest.Values{Stack: []analysistest.Frame{appFrame("svc.Other", 3)}, Values: []int64{1}})
+	}
+	b := load(t, analysistest.Multi("cpu", report.KindCPU, types, s...))
+	fs, err := nPlus{}.Detect(context.Background(), b, detector.DefaultThresholds())
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	if len(fs) != 1 || fs[0].Location.Function != testModule+"/svc.ListOrders" {
+		t.Errorf("findings = %+v, want one on svc.ListOrders", fs)
+	}
+}
+
+// TestNPlusZeroProfile: a CPU profile whose total is 0 gives no finding, even when a database sample with value 0 passes the other
+// tests (the total guard of R3 returns before any share is divided).
+func TestNPlusZeroProfile(t *testing.T) {
+	var s []analysistest.Sample
+	for i := 0; i < 5; i++ {
+		s = append(s, analysistest.Sample{Stack: []analysistest.Frame{sqlFrame, appFrame("repo.GetItem", 20), appFrame("svc.ListOrders", 40)}, Value: 0})
+	}
+	if fs := nplusDetect(t, s...); len(fs) != 0 {
+		t.Errorf("findings = %+v, quer nenhum com total 0", fs)
+	}
+}
+
+// Mutantes de ioint/nplus.go (ADR-0019 item 7):
+//   - 75:12 (entry < 0 vira entry <= 0) e 79:8 (j < 0 vira j <= 0) são EQUIVALENTES: entryAbove só devolve índice maior que first,
+//     e first é índice de frame de database/sql, que é >= 0 porque Match já filtrou a amostra; então entry e j nunca são 0.
+//   - 91:11 (total <= 0 vira total < 0) é matado por TestNPlusZeroProfile (não é equivalente).

@@ -197,3 +197,7 @@ func TestChanAccumulated(t *testing.T) {
 		t.Errorf("wait_ratio = %+v, want the note and the uptime window", r)
 	}
 }
+
+// Mutante equivalente de conc/chanblock.go (ADR-0019 item 7), registrado aqui com o motivo:
+//   - 135:16 (sev.Rank() > low.Rank() vira >=): com postos iguais, sev e low são o mesmo nível de severidade, então devolver low ou
+//     sev dá o mesmo resultado.

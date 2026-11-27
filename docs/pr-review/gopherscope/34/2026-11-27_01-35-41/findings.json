@@ -1,0 +1,110 @@
+{
+  "pr": {
+    "numero": 34,
+    "titulo": "BE-F1-016: mutation testing diário com gate nos detectores",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/34",
+    "base": "develop",
+    "head": "feat/BE-F1-016"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Gate nao bloqueia detector cujos mutantes ficam todos NOT COVERED ou TIMED OUT",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "tools/mutation/gate.sh:53-54 · tools/mutation/run.sh:71-72",
+      "descricao": "Quando KILLED+LIVED de um pacote de detector/** e 0, mas ha mutantes NOT COVERED ou TIMED OUT, gate.sh imprime 'sem mutantes (nao bloqueia)' e sai 0. O mesmo vale para o JSON vazio que run.sh descarta.",
+      "impacto": "Se a cobertura quebrar (go test falhando no worker, build tag, pacote que passa a nao ter teste), o pacote vira 100% NOT COVERED e o job diario fica verde: o gate perde o sentido justamente quando os testes sumiram. Nao ocorre hoje (todo pacote tem mortos+sobreviventes).",
+      "como_reproduzir": "Montar um JSON com detector/cpu com 5 mutantes NOT COVERED e nenhum KILLED/LIVED; bash tools/mutation/gate.sh <json> 0.80 sai 0.",
+      "exemplo_correcao": "Em gate.sh, quando total == 0 e (nao_cobertos + tempo_esgotado) > 0 em pacote bloqueante, tratar como ABAIXO DO PISO (ou exigir pelo menos um mutante contado). Pacote sem nenhum mutante (detector/rt) continua fora da tabela e nao bloqueia.",
+      "testes_regressao": "Caso novo em gate_test.sh e JSON em testdata/ com so NOT COVERED: espera saida 1.",
+      "validacao": "Leitura do codigo e da logica de contagem; nao executado com JSON sintetico neste review (o comportamento segue direto das linhas 47-54)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Prova negativa nao derruba o gate a 0,80: divergencia aceitavel, mas nao registrada na tarefa nem no ADR",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "Arch/Plano/Backend/Tarefas/F1/BE-F1-016.md (Verificacao, 'Prova negativa') · PR #34 corpo",
+      "descricao": "O roteiro diz que apagar o teste do limiar exato faz o gate de detector/cpu cair. Reproduzido: removidos TestHotIdleBoundary, TestHotSeverityBoundary e TestHotCumBoundary, o pacote cai de 0,97 para 0,96 (mutantes LIVED novos em hotpath.go:201:12 e :210:11) e o gate segue 'ok'. Um piso por pacote de 80% com ~70 mutantes tolera ate ~13 sobreviventes; o mecanismo so aparece com piso proximo da eficacia real.",
+      "impacto": "O criterio do roteiro nao e literalmente verificavel; o texto da tarefa continua prometendo o que o gate nao faz, e a divergencia so esta no corpo do PR.",
+      "como_reproduzir": "Apagar os tres testes em hotpath_test.go e rodar make mutation PKG=./detector/cpu/ (copia em scratchpad; 16 TIMED OUT por cache frio nessa rodada, nao afetam a conta).",
+      "exemplo_correcao": "Registrar a divergencia na linha de Status da tarefa ao concluir (a tarefa manda listar diferencas) e uma frase no ADR-0019 item 4: o piso vale por pacote, o mutante isolado e visto no relatorio JSON, nao pelo gate.",
+      "testes_regressao": "-",
+      "validacao": "Reproduzido neste review. Avaliacao: divergencia aceitavel, pois o piso de 0,80 e do ADR-0019 e a prova com piso 0,97 mostra o mecanismo."
+    },
+    {
+      "id": "B2",
+      "titulo": "Mutantes NOT COVERED e TIMED OUT de detector/** sem registro",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "detector/conc/stuck.go:36 e :152 · detector/ioint/nplus.go:149",
+      "descricao": "A nota de limites do ADR-0019 diz que nenhum sobrevivente ficou sem teste ou registro. Valido para LIVED (27 registrados, conferidos). Mas o JSON traz ainda: stuck.go:36:35 (ARITHMETIC_BASE em const de string, nao compila), stuck.go:152:44 (TIMED OUT, laco que nao termina: morto na pratica) e nplus.go:149:9 (dois NOT COVERED no 'return -1' de firstSQL, ramo que Match impede).",
+      "impacto": "Sem efeito no piso (ficam fora da conta, como no gremlins), mas o leitor nao sabe que sao inofensivos.",
+      "como_reproduzir": "make mutation PKG='./detector/...' e listar status != KILLED no mutantes.json.",
+      "exemplo_correcao": "Uma linha em cada comentario de equivalentes dizendo o motivo (const nao compila; laco infinito = morto; ramo inalcancavel).",
+      "testes_regressao": "-",
+      "validacao": "Lido o codigo dos tres pontos."
+    },
+    {
+      "id": "B3",
+      "titulo": "Comentarios novos em portugues, contra a regra do README de godoc em ingles",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "detector/detector_test.go:635-646 · detector/conc/*_test.go · detector/mem/*_test.go · detector/cpu/busyloop_test.go:136-140 · detector/ioint/nplus_test.go:270-273",
+      "descricao": "README.md (Idioma da documentacao do codigo) fixa comentarios godoc em ingles. Os blocos de mutantes equivalentes e varias mensagens de t.Errorf sao em pt-BR, e varios comentarios de teste misturam as duas lnguas.",
+      "impacto": "Inconsistencia de idioma; sem efeito funcional (make doc-check passa).",
+      "como_reproduzir": "grep -rn 'Mutante.*equivalente' detector --include=*_test.go",
+      "exemplo_correcao": "Traduzir os blocos de equivalentes para ingles.",
+      "testes_regressao": "-",
+      "validacao": "Leitura. Nao corrigido: sao ~11 blocos, melhor feito pelo autor."
+    },
+    {
+      "id": "B4",
+      "titulo": "Arquivos fora de 'Arquivos:' e relatorio de analysis/** nao anexado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "Arch/Plano/Backend/Tarefas/F1/BE-F1-016.md (Arquivos, Aceite) · PR #34",
+      "descricao": "A tarefa diz 'Nenhum outro arquivo', mas o PR cria tools/mutation/run.sh, gate_test.sh e testdata/*.json (necessarios: o Passo 1 pede gate_test.sh e dois JSON, e o gremlins so percorre um diretorio por vez, ADR-0019 nota). O Aceite pede o relatorio de analysis/** anexado a entrega; o corpo do PR traz os numeros de detector/** e so o limite (b) do ADR para analysis.",
+      "impacto": "Documental.",
+      "como_reproduzir": "Comparar git diff --stat com 'Arquivos:'.",
+      "exemplo_correcao": "Citar na entrega a diferenca (run.sh, gate_test.sh, testdata) e anexar a tabela de analysis/** (make mutation PKG=./analysis/...).",
+      "testes_regressao": "-",
+      "validacao": "Nao rodei analysis/** (varios minutos e muitos timeouts, segundo o ADR)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "run.sh: retry por panic temporario mascara falha real",
+      "area": "tools/mutation/run.sh:46-55",
+      "motivo": "Descartado: a segunda falha encerra com exit 1 e o JSON do pacote e zerado antes (linha 44). So uma falha transitoria que passa na segunda tentativa e recuperada; falha real de teste falha duas vezes."
+    },
+    {
+      "id": "D2",
+      "titulo": "mutation.yml: actions fixadas por tag, nao por SHA",
+      "area": ".github/workflows/mutation.yml:37-50",
+      "motivo": "Descartado: mesmas tags (checkout v7.0.1, setup-go v7.1.0, upload-artifact v7.0.2) de ci.yml; permissions contents: read, timeout 90 min e gremlins@v0.6.0 conferidos."
+    },
+    {
+      "id": "D3",
+      "titulo": "Mutantes equivalentes classificados errado",
+      "area": "detector/**",
+      "motivo": "Descartado: 12 dos 27 lidos no codigo mutado (merge.go 34/37/50-62, chanblock 135, conc/leak 268, mem/leak 145/191/241, mem/churn 98, mem/patterns 206, nplus 75/79, threads 84, busyloop 110, stuck 189); todos equivalentes sob invariantes reais (posto injetivo, guardas anteriores, indices >0). Nenhum mutante real escondido. Os que dependem de invariante (threads.go:84 panicaria com Values vazio; locOf com '.x') sao so equivalentes no dominio real."
+    }
+  ]
+}

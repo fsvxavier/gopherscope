@@ -53,3 +53,11 @@ doc-check:
 record:
 	go build -trimpath -o /tmp/gopherscope-record ./tools/record
 	/tmp/gopherscope-record
+
+# Mutation testing (ADR-0019): gremlins fixado fora do go.mod. PKG lista os pacotes (padrão: detector e analysis);
+# OUT recebe o JSON; o gate bloqueante só vale em detector/** (tools/mutation/gate.sh, piso 0.80).
+mutation:
+	bash tools/mutation/run.sh "$(or $(PKG),./detector/... ./analysis/...)" "$(or $(OUT),$(or $(TMPDIR),/tmp)/gopherscope-mutation)"
+
+mutation-test:
+	bash tools/mutation/gate_test.sh

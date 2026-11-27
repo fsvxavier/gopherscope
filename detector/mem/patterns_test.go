@@ -332,3 +332,19 @@ func TestEscapeObjectHelpers(t *testing.T) {
 		})
 	}
 }
+
+// TestEnoughBoundaries: a site with no sample of the kind never has enough, even when the minimum is 0, and the minimum itself is enough.
+func TestEnoughBoundaries(t *testing.T) {
+	if enough(0, 0) {
+		t.Errorf("enough(0, 0) = true, quer false: zero amostras nunca bastam")
+	}
+	if !enough(4, 4) || enough(3, 4) {
+		t.Errorf("enough: 4 de 4 deve bastar e 3 de 4 não")
+	}
+}
+
+// Mutantes equivalentes de mem/patterns.go (ADR-0019 item 7), registrados aqui com o motivo:
+//   - 206:9 (j >= 0 vira j > 0): com j 0, o frame 0 é de runtime race; o laço para nele, mas callee não casa com nenhum catálogo
+//     (race não é growslice, convT, concat, object nem mallocgc), então nenhum tipo é contado; o resultado é o mesmo.
+//   - 375:52 (s.objects <= 0 vira < 0): com objects 0, a cláusula float64(s.objects) <= minObjects já manda continuar, porque
+//     mem.escape_min_objects tem domínio mínimo 0.
