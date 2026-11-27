@@ -4,6 +4,7 @@
 - **Data:** 2026-11-23
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de estrutura do projeto de origem, enviado pelo owner como exemplo em 2026-11-23; conteúdo antes só em PRJ-05 §3
+- **Nota de revisão (2026-11-27, ADR-0025):** os catálogos de texto passam a `{pt-BR,en-US,es-ES}.json` (ADR-0025). O resto não muda.
 - **Referências:** ADR-0001, ADR-0002, ADR-0003, ADR-0007, ADR-0010, ADR-0016 · RFC de fundação do módulo (RFC-0001) · PRJ-05, PRJ-08
 - **Nota de revisão (2026-11-23, wrappers):** por determinação do owner, acrescentado o item 11: driver, cliente ou SDK de infraestrutura só entra por wrapper em `pkg/`. Os demais itens não mudam.
 

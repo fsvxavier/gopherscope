@@ -1,0 +1,53 @@
+{
+  "pr": {
+    "numero": 23,
+    "titulo": "BE-F1-007: detector cpu.gc_pressure",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/23",
+    "base": "develop",
+    "head": "feat/BE-F1-007"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Descrição do PR #23 ficou desatualizada e a lista de arquivos fora de Arquivos (B4) não foi registrada",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Resolução dos achados da rodada 1",
+      "area": "PR #23 (descrição) · Arch/Plano/Backend/Tarefas/F1/BE-F1-007.md:3",
+      "descricao": "A descrição do PR continua dizendo que TestRegexLoopLive ignora cpu.gc_pressure e que a versão corrigida de regexloop tem gc_union de 0,20 a 0,23. A rodada 2 removeu a isenção (b2f815d) e o B4 pedia a lista dos arquivos fora de Arquivos: na descrição; nenhum commit da rodada 2 trata disso, e o status da tarefa não lista os arquivos extras.",
+      "impacto": "Quem lê o PR ou a tarefa vê uma decisão que já não vale e não sabe quais arquivos saíram de Arquivos:. Sem impacto em código.",
+      "como_reproduzir": "gh pr view 23 --json body; grep em BE-F1-007.md pela lista de arquivos.",
+      "exemplo_correcao": "Acrescentar ao status de BE-F1-007.md a lista dos arquivos além de Arquivos: (feito nesta rodada).",
+      "testes_regressao": "Não se aplica (documentação).",
+      "validacao": "Leitura da descrição do PR e de git diff --name-only 6be1a65^1 6be1a65."
+    },
+    {
+      "id": "B2",
+      "titulo": "RFC-0004 §10.1 (c) diz que malloc_share não é parte de gc_share, e (f) diz que as amostras de assist sob mallocgc contam nas duas somas",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Resolução de B1/M3 da rodada 1",
+      "area": "Arch/RFC/RFC-0004-detectores-de-cpu.md:127",
+      "descricao": "A entrada registrada em 526fb6a usa, em (c), uma frase que um leitor entende como disjunção entre as somas, o que (f) e TestMallocOverlapsGC desmentem.",
+      "impacto": "Leitura ambígua do contrato da evidência malloc_share.",
+      "como_reproduzir": "Ler (c) e (f) da entrada de 2026-11-26.",
+      "exemplo_correcao": "Trocar por: é informação, e não entra como parcela de gc_share (a sobreposição está em (f)). Feito nesta rodada.",
+      "testes_regressao": "Não se aplica; check_ids.py e check_tarefas.py continuam verdes.",
+      "validacao": "Leitura de RFC-0004 §10.1 e de detector/cpu/gc.go:95-100."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "go test -count=5 de internal/cpulive/category falham com -timeout 30s",
+      "area": "comando do pedido de revisão",
+      "motivo": "O pacote tem 3 testes de cerca de 4,4 s; com -count=5 somam cerca de 66 s e passam do timeout de 30 s (panic de timeout, não falha de teste). Cinco execuções com -count=1 passam (13,3 s cada), e gc com -count=5 passa em 21,6 s. Não é defeito do PR."
+    }
+  ]
+}

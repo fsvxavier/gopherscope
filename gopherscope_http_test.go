@@ -134,7 +134,7 @@ func TestHandlerWired(t *testing.T) {
 }
 
 // TestHandlerAt: HandlerAt returns the same API as Handler, built once: a Scope has one store and one runner, so the limits of the API are
-// not multiplied by the prefixes (BE-F2-003, achado B2). The prefix itself is not used yet (BE-F2-006, achado B1).
+// not multiplied by the prefixes (BE-F2-003, achado B2). The prefix is stripped by TestHandlerAtPrefix (BE-F2-006, achado B1).
 func TestHandlerAt(t *testing.T) {
 	s, err := New(WithInsecureNoAuth())
 	if err != nil {
@@ -221,4 +221,82 @@ func TestScopeServiceBusy(t *testing.T) {
 		t.Errorf("busy adapter: report %v, err %v; want no report and ErrBusy", res.Report, res.Err)
 	}
 	<-done
+}
+
+// TestHandlerAtPrefix checks that HandlerAt serves the API under its prefix (RFC-0009 §5 R3, T4): the health check and the home page
+// answer under the prefix, and the bare prefix goes to the prefix with a slash.
+func TestHandlerAtPrefix(t *testing.T) {
+	s, err := New(WithInsecureNoAuth())
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/debug/gs/", s.HandlerAt("/debug/gs"))
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for path, want := range map[string]int{"/debug/gs/healthz": http.StatusNoContent, "/debug/gs/": http.StatusOK} {
+		resp, err := client.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("GET %s: status %d, want %d", path, resp.StatusCode, want)
+		}
+	}
+}
+
+// TestTrustProxyOption checks WithTrustProxy: the Location of the form carries the prefix that a proxy sends in X-Forwarded-Prefix,
+// and without the option the header is ignored, because any client can send it (RFC-0009 §5 R3). Each case waits for its session to end,
+// so the next one starts with none running.
+func TestTrustProxyOption(t *testing.T) {
+	for _, trust := range []bool{false, true} {
+		opts := []Option{WithInsecureNoAuth()}
+		if trust {
+			opts = append(opts, WithTrustProxy())
+		}
+		s, err := New(opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewServer(s.Handler())
+		client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+		req, err := http.NewRequest(http.MethodPost, srv.URL+"/sessions", strings.NewReader("recipe=cpu-high&window=1s"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Accept", "text/html")
+		req.Header.Set("X-Forwarded-Prefix", "/svc/gs")
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		loc := resp.Header.Get("Location")
+		if got := strings.HasPrefix(loc, "/svc/gs/sessions/"); got != trust {
+			t.Errorf("trust=%v: Location %q, prefixed=%v", trust, loc, got)
+		}
+		id := strings.TrimSuffix(loc[strings.Index(loc, "sessions/")+len("sessions/"):], "/report")
+		waitReportReady(t, srv, id)
+		srv.Close()
+	}
+}
+
+// waitReportReady polls report.json of session id until it is 200, which is when its session has ended.
+func waitReportReady(t *testing.T, srv *httptest.Server, id string) {
+	t.Helper()
+	for range 250 {
+		resp, err := srv.Client().Get(srv.URL + "/sessions/" + id + "/report.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusOK {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("session %s did not end", id)
 }

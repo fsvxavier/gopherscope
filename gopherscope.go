@@ -84,6 +84,7 @@ func New(opts ...Option) (*Scope, error) {
 		MinInterval:    cfg.limits.MinInterval,
 		MaxCPUWindow:   cfg.limits.MaxCPUWindow,
 		MaxTraceWindow: cfg.limits.MaxTraceWindow,
+		TrustProxy:     cfg.trustProxy,
 	})
 	// The recorder is the last thing New starts: every option has been checked before it (RFC-0008 §5 R6).
 	if cfg.flight != nil {
@@ -196,10 +197,12 @@ func (s *Scope) Handler() http.Handler {
 	return s.api
 }
 
-// HandlerAt returns the web interface for the public prefix basePath. It is the same handler as Handler: the prefix handling of
-// RFC-0009 §5 R3 is BE-F2-006, so basePath is not used yet and the routes answer under the root path. It is closed like Handler.
+// HandlerAt returns the web interface served under the public prefix basePath, for example "/debug/gopherscope" (RFC-0009 §5 R3). The
+// requests carry the prefix in their path, which the handler strips before it routes, and the Location headers carry it. The store and
+// the limits are the Scope's, so every prefix shares one session at a time. It is closed like Handler. A basePath that is not a clean
+// prefix panics, as a programming error.
 func (s *Scope) HandlerAt(basePath string) http.Handler {
-	return s.api
+	return httpapi.Prefixed(s.api, basePath)
 }
 
 // authorize is the Authorize of the API (RFC-0012 §5 R1). With WithInsecureNoAuth it allows the request with no actor. With an

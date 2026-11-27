@@ -33,6 +33,10 @@ type Config struct {
 	// Lang is the language of the report page (RFC-0010 R6): "pt-BR" or "en-US"; empty means pt-BR.
 	Lang string
 
+	// TrustProxy lets basePath read X-Forwarded-Prefix (RFC-0009 §5 R3). It is off by default: without a proxy in front of the API the
+	// header is forged by whoever sends the request.
+	TrustProxy bool
+
 	// Store keeps the sessions. It is required: New panics without it, because a handler with no store is a programming error. The
 	// root package builds it from its Limits, so one Scope has one store.
 	Store Store
@@ -59,6 +63,11 @@ func New(svc Service, cfg Config) http.Handler {
 	if cfg.Store == nil {
 		panic("httpapi: Config.Store is nil")
 	}
+	prefix, err := cleanPrefix(cfg.BasePath)
+	if err != nil {
+		panic("httpapi: Config.BasePath is not a clean prefix")
+	}
+	cfg.BasePath = prefix
 	if cfg.Logger == nil {
 		cfg.Logger = slog.New(slog.DiscardHandler)
 	}
