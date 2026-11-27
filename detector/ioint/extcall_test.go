@@ -18,15 +18,15 @@ import (
 var fetch = netWait + httpClient + userFrame("cl.Fetch", 12)
 
 // TestExtCallFires is R1: 60 goroutines waiting in the poller under an HTTP round trip give one finding on the application call, with
-// confidence medium and the subtype http.
+// the subtype http. A single portrait does not say growth, so the confidence is low (RFC-0007 §5 R1, 2026-11-26).
 func TestExtCallFires(t *testing.T) {
 	fs := run(t, extCall{}, dumpBundle(t, dumpText(blk{n: 60, state: "IO wait", stack: fetch})))
 	if len(fs) != 1 {
 		t.Fatalf("findings = %d, want 1: %+v", len(fs), fs)
 	}
 	f := fs[0]
-	if f.Code != "io.slow_external_call" || f.Subtype != "http" || f.Confidence != report.ConfidenceMedium {
-		t.Errorf("finding = %s/%s/%s, want io.slow_external_call/http/medium", f.Code, f.Subtype, f.Confidence)
+	if f.Code != "io.slow_external_call" || f.Subtype != "http" || f.Confidence != report.ConfidenceLow {
+		t.Errorf("finding = %s/%s/%s, want io.slow_external_call/http/low", f.Code, f.Subtype, f.Confidence)
 	}
 	if f.Location.Function != testModule+"/cl.Fetch" || f.Location.Line != 12 {
 		t.Errorf("location = %s:%d, want cl.Fetch:12", f.Location.Function, f.Location.Line)
@@ -141,5 +141,39 @@ func TestExtCallHandlerCall(t *testing.T) {
 	fs := run(t, extCall{}, dumpBundle(t, dumpText(blk{n: 60, state: "IO wait", stack: stack})))
 	if len(fs) != 1 || fs[0].Location.Function != testModule+"/cl.Fetch" {
 		t.Fatalf("findings = %+v, want one on cl.Fetch", fs)
+	}
+}
+
+// TestExtCallPairNoGrowthNoFire is the count of R1 in a pair of portraits: 60 goroutines in roundTrip in both, with no minutes, is high
+// concurrency in flight, not a slow call. With a pair, a count fires only when the group grew or has waited the minutes (RFC-0007 §5 R1).
+func TestExtCallPairNoGrowthNoFire(t *testing.T) {
+	t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+	first := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count", growthSample(60))
+	first.TakenAt = t0
+	second := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count", growthSample(60))
+	second.TakenAt = t0.Add(2 * time.Second)
+	second.Text = dumpText(blk{n: 60, state: "IO wait", stack: fetch})
+	fs := run(t, extCall{}, load(t, first, second))
+	if len(fs) != 0 {
+		t.Errorf("findings = %+v, want none: a pair with no growth and no minutes", fs)
+	}
+}
+
+// TestExtCallHandlerGrowth is the growth of the handler case: the growth of cl.Fetch, which the pair measures at the same site as the
+// dump (the first user frame), reaches the finding of a handler waiting for an outbound call.
+func TestExtCallHandlerGrowth(t *testing.T) {
+	t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+	first := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count", growthSample(10))
+	first.TakenAt = t0
+	second := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count", growthSample(60))
+	second.TakenAt = t0.Add(2 * time.Second)
+	stack := netWait + httpClient + userFrame("cl.Fetch", 12) + userFrame("app.Handle", 3) + httpServe
+	second.Text = dumpText(blk{n: 60, state: "IO wait", stack: stack})
+	fs := run(t, extCall{}, load(t, first, second))
+	if len(fs) != 1 || fs[0].Location.Function != testModule+"/cl.Fetch" {
+		t.Fatalf("findings = %+v, want one on cl.Fetch", fs)
+	}
+	if e := evidence(t, fs[0], "growth"); e.Value != 50 {
+		t.Errorf("growth = %v, want 50 on the handler's call site", e.Value)
 	}
 }

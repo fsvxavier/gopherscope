@@ -123,3 +123,8 @@ Três casos por regra com dados sintéticos, mais:
   descartava também o handler que espera a resposta de uma chamada de saída: a pilha dele tem `(*conn).serve` na raiz, e o R1 nunca disparava
   para chamada HTTP feita dentro de um servidor. O servidor ocioso (T5) continua sem achado porque a pilha dele não tem quadro de `httpclient`
   nem de `sql`. O catálogo `httpserver` sai do código; `TestExtCallHandlerCall` cobre o handler. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, M2): R1 por contagem depende de par de retratos.** Com retrato único, a contagem sozinha sai
+  com confiança low: 60 goroutines em voo ainda não são lentidão comprovada. Com minutos acima do limiar, a confiança segue medium. Com par
+  de retratos (delta de goroutine com valor), a contagem só dispara se o local cresceu entre os retratos; local ausente no delta conta como
+  crescimento 0. Sem crescimento e sem minutos, não há achado. Testes: `TestExtCallPairNoGrowthNoFire` (par sem crescimento, nenhum achado),
+  `TestExtCallFires` (retrato único, low) e `TestRecordedBothVersions` (slowhttp, retrato único, low). Aguarda aceite do owner.

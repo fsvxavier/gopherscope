@@ -79,7 +79,7 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 	sqlCat := matcher(catSQL, gv)
 	minGor, minMin := t.Get(thExtGoroutines), t.Get(thExtMinutes)
 
-	growth := siteGrowth(b, gv)
+	growth, paired := siteGrowth(b, gv)
 	var out []report.Finding
 	for _, g := range d.Groups() {
 		s := analysis.StackSample{Stack: g.Stack}
@@ -104,23 +104,33 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 		}
 		// The poller and the call are stdlib frames, so the stack always has a site (siteOf is ok).
 		loc, att, _ := siteOf(g.Stack)
+		// With a pair, a count alone fires only when its site grew; a site missing from the delta grew by 0 (RFC-0007 §5 R1).
+		n := growth[loc]
+		if paired && byCount && !byMinutes && n <= 0 {
+			continue
+		}
 		ev := []report.Evidence{}
 		if byCount {
 			ev = append(ev, report.Evidence{Metric: "waiting_goroutines", Value: float64(g.Count), Unit: "count", Threshold: minGor,
 				Note: destinationNote(subtype)})
 		}
-		if n, ok := growth[loc]; ok {
+		if paired {
 			ev = append(ev, growthEvidence(n))
 		}
 		if byMinutes {
 			ev = append(ev, report.Evidence{Metric: "wait_minutes", Value: float64(g.MaxWaitMinutes), Unit: "count", Threshold: minMin,
 				Note: fmt.Sprintf("waiting for %d minutes with no timeout: the call has no deadline", g.MaxWaitMinutes)})
 		}
+		// Low for a count with no pair and no minutes: 60 goroutines in flight are not yet a slow call (RFC-0007 §5 R1).
+		conf := report.ConfidenceLow
+		if paired || byMinutes {
+			conf = report.ConfidenceMedium
+		}
 		out = append(out, report.Finding{
 			Code:        "io.slow_external_call",
 			Subtype:     subtype,
 			Severity:    report.SeverityMedium,
-			Confidence:  report.ConfidenceMedium,
+			Confidence:  conf,
 			Location:    loc,
 			Attribution: att,
 			Profile:     string(report.KindGoroutine),
@@ -132,11 +142,12 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 }
 
 // siteGrowth returns, by location, how many goroutines of the R1 waits the two portraits of the goroutine profile gained: the delta of
-// b, summed over the samples of each site. It returns nil when there is no pair (a single portrait does not say growth, PRJ-04 §6).
-func siteGrowth(b *analysis.Bundle, goVersion string) map[report.Location]int64 {
+// b, summed over the samples of each site. The bool is true only when a pair with a goroutine value measures it; a single portrait does
+// not say growth (PRJ-04 §6), and then the map is nil.
+func siteGrowth(b *analysis.Bundle, goVersion string) (map[report.Location]int64, bool) {
 	v, ok := b.Delta(report.KindGoroutine)
 	if !ok {
-		return nil
+		return nil, false
 	}
 	poller := matcher(catNetWait, goVersion)
 	respWait := matcher(catHTTPResp, goVersion)
@@ -146,13 +157,13 @@ func siteGrowth(b *analysis.Bundle, goVersion string) map[report.Location]int64 
 		return (poller(s) || respWait(s)) && (httpCli(s) || sqlCat(s))
 	}))
 	if err != nil { // the profile has no goroutine value: no growth to say
-		return nil
+		return nil, false
 	}
 	out := make(map[report.Location]int64, len(sites))
 	for _, st := range sites {
 		out[st.Location] += st.Value
 	}
-	return out
+	return out, true
 }
 
 // growthEvidence says how many goroutines the group gained between the portraits. A group that lost goroutines did not grow.

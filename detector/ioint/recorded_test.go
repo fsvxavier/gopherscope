@@ -61,12 +61,13 @@ func marker(t *testing.T, prog string) testprog.Expect {
 }
 
 // TestRecordedBothVersions is T1 and T3 on the recorded dumps: for each Go version, slowhttp gives io.slow_external_call and httppool
-// gives io.conn_pool_starvation on the marked line, with the confidence of their rules.
+// gives io.conn_pool_starvation on the marked line, with the confidence of their rules. slowhttp is recorded as one portrait, which does
+// not say growth, so its count is low confidence (RFC-0007 §5 R1, 2026-11-26).
 func TestRecordedBothVersions(t *testing.T) {
 	for _, ver := range recordedVersions {
 		t.Run(ver, func(t *testing.T) {
 			slow := run(t, extCall{}, recordedBundle(t, "slowhttp", ver))
-			testprog.AssertFinding(t, slow, marker(t, "slowhttp"), testprog.WithConfidence(report.ConfidenceMedium))
+			testprog.AssertFinding(t, slow, marker(t, "slowhttp"), testprog.WithConfidence(report.ConfidenceLow))
 			pool := run(t, connPool{}, recordedBundle(t, "httppool", ver))
 			testprog.AssertFinding(t, pool, marker(t, "httppool"), testprog.WithConfidence(report.ConfidenceHigh))
 		})
