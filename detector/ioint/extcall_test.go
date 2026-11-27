@@ -133,3 +133,13 @@ func TestExtCallGrowthWithoutValue(t *testing.T) {
 		}
 	}
 }
+
+// TestExtCallHandlerCall is the common server case: a request handler (under net/http.(*conn).serve) waiting for the response of an
+// outbound HTTP call is a slow external call at the handler's line, not an idle server (RFC-0007 §5 R1, §9 T5).
+func TestExtCallHandlerCall(t *testing.T) {
+	stack := netWait + httpClient + userFrame("cl.Fetch", 12) + userFrame("app.Handle", 3) + httpServe
+	fs := run(t, extCall{}, dumpBundle(t, dumpText(blk{n: 60, state: "IO wait", stack: stack})))
+	if len(fs) != 1 || fs[0].Location.Function != testModule+"/cl.Fetch" {
+		t.Fatalf("findings = %+v, want one on cl.Fetch", fs)
+	}
+}

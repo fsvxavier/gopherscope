@@ -27,7 +27,6 @@ const (
 	catHTTPPool   = "httppool"
 	catSQLPool    = "sqlpool"
 	catSQL        = "sql"
-	catHTTPServer = "httpserver"
 	catHTTPResp   = "httpresp"
 )
 
@@ -47,7 +46,6 @@ func init() {
 	)
 	detector.DeclareSymbols(catSQLPool, detector.SymbolEntry{Exact: "database/sql.(*DB).conn"})
 	detector.DeclareSymbols(catSQL, detector.SymbolEntry{PkgPrefix: "database/sql"})
-	detector.DeclareSymbols(catHTTPServer, detector.SymbolEntry{Exact: "net/http.(*conn).serve"})
 	detector.DeclareSymbols(catHTTPResp, detector.SymbolEntry{Exact: "net/http.(*persistConn).roundTrip"})
 	detector.Register(extCall{})
 }
@@ -62,7 +60,8 @@ func (extCall) Code() string { return "io.slow_external_call" }
 func (extCall) Needs() []report.Kind { return []report.Kind{report.KindGoroutine} }
 
 // Detect applies R1 to the goroutine dump of b. A group fires when its stack has the poller or the response wait of persistConn.roundTrip,
-// and a frame of httpclient or sql, and it is not a server waiting for a request (httpserver, T5). It fires when more than
+// and a frame of httpclient or sql; a server goroutine that only reads the next request has neither, so it never matches (T5), while a handler
+// waiting for an outbound call does. It fires when more than
 // extcall_min_goroutines goroutines are in the group, or when they have waited at least extcall_min_minutes. The location is the user frame of the call, so the finding points at the
 // line of client.Do or of the query. Confidence is medium: the profile shows the wait, not the latency of the dependency (RFC-0007 §2).
 // Example: 60 goroutines in the poller under net/http.(*persistConn).roundTrip give a finding on the call, with waiting_goroutines 60
@@ -78,7 +77,6 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 	respWait := matcher(catHTTPResp, gv)
 	httpCli := matcher(catHTTPClient, gv)
 	sqlCat := matcher(catSQL, gv)
-	server := matcher(catHTTPServer, gv)
 	minGor, minMin := t.Get(thExtGoroutines), t.Get(thExtMinutes)
 
 	growth := siteGrowth(b, gv)
@@ -87,7 +85,7 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 		s := analysis.StackSample{Stack: g.Stack}
 		// A request on a connection waits for its response in the select of persistConn.roundTrip, while the poller is in the read
 		// loop of the connection, another goroutine (RFC-0007 §10.1, 2026-11-26). Either wait counts.
-		if (!poller(s) && !respWait(s)) || server(s) {
+		if !poller(s) && !respWait(s) {
 			continue
 		}
 		subtype := ""
@@ -144,9 +142,8 @@ func siteGrowth(b *analysis.Bundle, goVersion string) map[report.Location]int64 
 	respWait := matcher(catHTTPResp, goVersion)
 	httpCli := matcher(catHTTPClient, goVersion)
 	sqlCat := matcher(catSQL, goVersion)
-	server := matcher(catHTTPServer, goVersion)
 	sites, err := v.ByUserFrame("goroutine", v.Match(func(s analysis.StackSample) bool {
-		return (poller(s) || respWait(s)) && !server(s) && (httpCli(s) || sqlCat(s))
+		return (poller(s) || respWait(s)) && (httpCli(s) || sqlCat(s))
 	}))
 	if err != nil { // the profile has no goroutine value: no growth to say
 		return nil

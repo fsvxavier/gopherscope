@@ -119,3 +119,7 @@ Três casos por regra com dados sintéticos, mais:
 - **2026-11-26 (BE-F1-014):** lista de drivers do catálogo `sql` (§10) segue aberta: nenhum caminho de importação foi conferido no proxy
   de módulos nesta tarefa, e a lista não entra no código. `database/sql` continua proibido fora de `pkg/` pelo r6 (ADR-0017 §11), o que
   foi resolvido na rodada 2 pelo wrapper `pkg/sqltest` (entrada acima).
+- **2026-11-26 (BE-F1-014, revisão do PR #29): `net/http.(*conn).serve` deixa de excluir em R1.** A exclusão da entrada de 2026-11-26 (T5)
+  descartava também o handler que espera a resposta de uma chamada de saída: a pilha dele tem `(*conn).serve` na raiz, e o R1 nunca disparava
+  para chamada HTTP feita dentro de um servidor. O servidor ocioso (T5) continua sem achado porque a pilha dele não tem quadro de `httpclient`
+  nem de `sql`. O catálogo `httpserver` sai do código; `TestExtCallHandlerCall` cobre o handler. Aguarda aceite do owner.
