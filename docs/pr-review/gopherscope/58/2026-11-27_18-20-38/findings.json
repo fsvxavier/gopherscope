@@ -1,0 +1,74 @@
+{
+  "pr": {
+    "numero": 58,
+    "titulo": "fix: pista de onde olhar em cpu.gc_pressure; conc.thread_creation sem pista",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/58",
+    "base": "develop",
+    "head": "fix/process-findings-hint"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "RFC-0006 §10.1 atribui o handoff de syscall a reentersyscall; o código citado está em entersyscallblock",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Conferência na fonte do Go 1.27.4 (item 4)",
+      "area": "Arch/RFC/RFC-0006-detectores-de-concorrencia.md (§10.1, entrada de 2026-11-27)",
+      "descricao": "A entrada diz que reentersyscall faz systemstack(... handoffp(releasep())) nas linhas ~4865-4869. Em /usr/local/go/src/runtime/proc.go (go1.27.4) essas linhas estão em entersyscallblock (func na linha 4830); reentersyscall (4642) só usa systemstack para runSafePointFn, tracer e entersyscallWakeSysmon. O caminho comum de um syscall bloqueante é retake (6681) chamado pelo sysmon, com handoffp na linha 6766; o sysmon nasce em systemstack(newm(sysmon)) (linha 179). A conclusão (M criado a partir do g0, mcommoninit só chama callers fora do g0, linhas 1011-1016, allocm chama mcommoninit) está correta.",
+      "impacto": "Registro de RFC com função errada: o próximo leitor que conferir na fonte não acha o que a entrada diz.",
+      "como_reproduzir": "sed -n 4830,4870p /usr/local/go/src/runtime/proc.go; awk para achar a função que contém a linha 4865.",
+      "exemplo_correcao": "Trocar 'reentersyscall' por 'entersyscallblock' e acrescentar 'retake (sysmon, linha ~6766)'. Aplicado no commit desta rodada.",
+      "testes_regressao": "Não se aplica (documento); check_ids.py e check_tarefas.py continuam verdes.",
+      "validacao": "Leitura da fonte do runtime do Go 1.27.4. Não foi verificado que todo caminho de criação de M por cgo caia no g0 (cgocall -> entersyscall, handoff por retake); a generalização 'estrutural' para todas as threads fica sem prova exaustiva."
+    },
+    {
+      "id": "M2",
+      "titulo": "Exemplo problem-cpu-regex-compile: achado cpu.gc_pressure instável e arquivos gravados incoerentes",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Item 5 do pedido",
+      "area": "examples/problem-cpu-regex-compile/output/commands.txt:2 · output/report.json · README.md:25",
+      "descricao": "commands.txt (execução 1 do binário) listava cpu.gc_pressure, mas report.json (outra execução) não tinha o achado; o README afirmava que a mesma execução imprime cpu.gc_pressure. Em 4 regravações seguidas: gc_share 0,2584 (com achado), ausente, 0,282 (com achado), ausente; a mediana fica na borda de 0,25 (RFC-0004 §5 R4), então o achado aparece e some por execução, também entre commands.txt e report.json da mesma regravação.",
+      "impacto": "Fixture e documentação se contradizem; o teste verify do README só exige cpu.regex_compile, então o CI não pegaria a diferença, mas o leitor vê uma saída que não reproduz.",
+      "como_reproduzir": "make examples-record EXAMPLE=problem-cpu-regex-compile, repetir 4 vezes e comparar commands.txt e report.json.",
+      "exemplo_correcao": "README: 'Some runs also print cpu.gc_pressure (process) ... near the 25% limit ... comes and goes between runs. The recorded files below are of a run without it.' Regravar até output/commands.txt, output/report.json e output-fixed/report.json ficarem sem o achado. Aplicado.",
+      "testes_regressao": "O verify do README continua exigindo só cpu.regex_compile (estável). Sugestão fora desta PR: um exemplo estável para gc_pressure já existe em problem-cpu-gc-pressure (gc_share 0,51).",
+      "validacao": "Repro empírico (4 regravações, resultados alternados)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Texto do fix diz '100% do alocado' para fração 0,996",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Leitura do report.json de problem-cpu-gc-pressure",
+      "area": "report/catalog/pt-BR.json (cpu.gc_pressure.fix) · examples/problem-cpu-gc-pressure/output/report.json",
+      "descricao": "alloc_space_top_share = 0,996 sai como '100%' pela função pct (arredondamento só na apresentação, RFC-0015 §5 R3). Correto pela regra, mas 100% afirma mais do que a evidência (os outros dois sítios somam 0,35%).",
+      "impacto": "Cosmético; a evidência no JSON está certa (0,996).",
+      "como_reproduzir": "Ler o campo fix do achado cpu.gc_pressure no report.json do exemplo.",
+      "exemplo_correcao": "Nenhuma mudança exigida; se o owner quiser, 'mais de 99%' exige regra de arredondamento nova em RFC-0015 R3.",
+      "testes_regressao": "Não se aplica.",
+      "validacao": "Leitura do exemplo regravado."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Texto não cita função: leitura do implementador errada?",
+      "area": "Arch/RFC/RFC-0015 R2 e §7",
+      "motivo": "Leitura correta. R2 não trata de IA: diz que o local não é escrito no catálogo, 'para o nome da função nunca passar pelo modelo' (modelo = text/template), e §7 diz que nome de função, arquivo e rótulo vêm do perfil como dado não confiável (PRJ-07). A seção do modelo (linha 102) lista os dados 'sem Location'. Citar função e linha no fix exige revisão registrada de RFC-0015 R2/§7 (e decisão de PRJ-07); com o escape do formato (R1) o risco de injeção cai, mas a regra atual proíbe. Alternativa sem revisão: a página e os exportadores já montam o local a partir da evidência (nota 'função arquivo:linha' de alloc_space_top_share)."
+    },
+    {
+      "id": "D2",
+      "titulo": "es-ES no catálogo",
+      "area": "report/catalog",
+      "motivo": "Só existem pt-BR.json, en-US.json e evidence.json; nada a apontar."
+    }
+  ]
+}
