@@ -44,14 +44,14 @@
       "evidence": [
         {
           "metric": "inuse_growth",
-          "value": 7328611,
+          "value": 31313158,
           "unit": "bytes",
           "threshold": 1048576,
-          "window_ns": 1000819432
+          "window_ns": 1000277587
         },
         {
           "metric": "growth_ratio",
-          "value": 11,
+          "value": 47,
           "unit": "ratio",
           "threshold": 0.2
         },
@@ -63,20 +63,20 @@
         },
         {
           "metric": "inuse_second",
-          "value": 7994848,
+          "value": 31979395,
           "unit": "bytes",
           "threshold": 0
         },
         {
           "metric": "bytes_per_minute",
-          "value": 439356637.1121379,
+          "value": 1878268097.1937044,
           "unit": "bytes",
           "threshold": 0
         }
       ],
       "stack": null,
-      "title": "Retained memory grows 7 MiB between snapshots",
-      "why": "There are signs that this point in the code keeps 7 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.",
+      "title": "Retained memory grows 30 MiB between snapshots",
+      "why": "There are signs that this point in the code keeps 30 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.",
       "fix": "Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array.",
       "runbook": "mem-leak"
     }
@@ -104,116 +104,131 @@
         }
       ],
       "totals": {
-        "alloc_objects": 33579,
-        "alloc_space": 10622573,
-        "inuse_objects": 33579,
-        "inuse_space": 10622573
+        "alloc_objects": 6611,
+        "alloc_space": 35937454,
+        "inuse_objects": 6611,
+        "inuse_space": 35937454
       },
-      "samples": 7,
+      "samples": 8,
       "stacks": 6,
-      "user_attributed_ratio": 0.7526,
+      "user_attributed_ratio": 0.9269,
       "top_flat": [
         {
           "function": "main.defect",
-          "value": 7994848
+          "value": 31979395,
+          "origin": "user"
         },
         {
           "function": "runtime.mallocgc",
-          "value": 1050624
+          "value": 2625585,
+          "origin": "runtime"
         },
         {
-          "function": "vendor/golang.org/x/net/http2/hpack.init",
-          "value": 526980
-        },
-        {
-          "function": "regexp/syntax.(*compiler).inst",
-          "value": 525825
-        },
-        {
-          "function": "regexp/syntax.(*Regexp).CapNames",
-          "value": 524296
+          "function": "main.init.func1",
+          "value": 1332474,
+          "origin": "user"
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 7994848
+          "value": 31979395,
+          "origin": "user"
         },
         {
-          "function": "runtime.doInit",
-          "value": 1577101
-        },
-        {
-          "function": "runtime.doInit1",
-          "value": 1577101
-        },
-        {
-          "function": "runtime.main",
-          "value": 1577101
-        },
-        {
-          "function": "runtime.allocm",
-          "value": 1050624
+          "function": "main.scenario.func1",
+          "value": 31979395,
+          "origin": "user"
         },
         {
           "function": "runtime.mallocgc",
-          "value": 1050624
-        },
-        {
-          "function": "runtime.newm",
-          "value": 1050624
+          "value": 2625585,
+          "origin": "runtime"
         },
         {
           "function": "runtime.newobject",
-          "value": 1050624
+          "value": 2625585,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.allocm",
+          "value": 2101249,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newm",
+          "value": 2101249,
+          "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 1050624
+          "value": 2101249,
+          "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 1050624
+          "value": 2101249,
+          "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 1050624
-        },
-        {
-          "function": "github.com/google/pprof/profile.init",
-          "value": 1050121
-        },
-        {
-          "function": "regexp.Compile",
-          "value": 1050121
-        },
-        {
-          "function": "regexp.MustCompile",
-          "value": 1050121
-        },
-        {
-          "function": "regexp.compile",
-          "value": 1050121
-        },
-        {
-          "function": "vendor/golang.org/x/net/http2/hpack.init",
-          "value": 526980
-        },
-        {
-          "function": "github.com/google/pprof/profile.init.func48",
-          "value": 525825
-        },
-        {
-          "function": "regexp/syntax.(*compiler).inst",
-          "value": 525825
-        },
-        {
-          "function": "regexp/syntax.Compile",
-          "value": 525825
+          "value": 2101249,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mcall",
-          "value": 525312
+          "value": 1575937,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 1575937,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 1575937,
+          "origin": "runtime"
+        },
+        {
+          "function": "main.init",
+          "value": 1332474,
+          "origin": "user"
+        },
+        {
+          "function": "main.init.func1",
+          "value": 1332474,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 1332474,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 1332474,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 1332474,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 525312,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -231,6 +246,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -277,16 +296,20 @@
       "reason": "profile goroutine not collected"
     },
     {
-      "code": "mem.alloc_churn",
-      "reason": "alloc volume 7853923 bytes below mem.churn_min_bytes 1.6777216e+07"
-    },
-    {
       "code": "mem.heap_escape",
       "reason": "cpu profile required to tell allocation kind"
     },
     {
       "code": "mem.string_concat",
       "reason": "cpu profile required to tell allocation kind"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -297,6 +320,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -313,6 +338,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -329,6 +355,10 @@
     "mem.leak_min_growth_bytes": 1048576,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }
