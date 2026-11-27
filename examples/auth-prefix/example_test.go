@@ -137,13 +137,17 @@ func TestLinksBehindProxy(t *testing.T) {
 }
 
 // TestWithoutTrustProxy shows what WithTrustProxy changes in the Location of POST /sessions. With it, the Location is an absolute path under
-// the public prefix that the proxy sent. Without it, the Location is relative and carries no prefix: it resolves from the public page URL,
-// and the header alone does not say where the session is (RFC-0009 §5 R3, §10.1).
+// the public prefix that the proxy sent, and a client behind the proxy follows it. Without it, the Location names the internal mount, which
+// the proxy does not publish, so the same client gets 404 (RFC-0009 §5 R3, §10.1).
 func TestWithoutTrustProxy(t *testing.T) {
 	for _, tc := range []struct {
-		trust    bool
-		absolute bool
-	}{{true, true}, {false, false}} {
+		trust  bool
+		prefix string // the start of the Location
+		code   int    // the status of the Location, followed from the public page
+	}{
+		{true, publicPrefix + "/", http.StatusOK},
+		{false, internalPrefix + "/", http.StatusNotFound},
+	} {
 		base := startStack(t, testToken, tc.trust)
 		req, err := http.NewRequest(http.MethodPost, base+"/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"2s"}`))
 		if err != nil {
@@ -160,8 +164,8 @@ func TestWithoutTrustProxy(t *testing.T) {
 		if resp.StatusCode != http.StatusAccepted {
 			t.Fatalf("trust %v: POST sessions: status %d, want 202", tc.trust, resp.StatusCode)
 		}
-		if got := strings.HasPrefix(loc, publicPrefix+"/"); got != tc.absolute || strings.HasPrefix(loc, "/") != tc.absolute {
-			t.Errorf("trust %v: Location %q: absolute under %q is %v, want %v", tc.trust, loc, publicPrefix, got, tc.absolute)
+		if !strings.HasPrefix(loc, tc.prefix) {
+			t.Errorf("trust %v: Location %q, want the prefix %q", tc.trust, loc, tc.prefix)
 		}
 		ref, err := url.Parse(loc)
 		if err != nil {
@@ -172,8 +176,8 @@ func TestWithoutTrustProxy(t *testing.T) {
 			t.Fatal(err)
 		}
 		u := page.ResolveReference(ref).String()
-		if code, _ := get(t, u, "Bearer "+testToken); code != http.StatusOK {
-			t.Errorf("trust %v: GET %s from the public page: status %d, want 200", tc.trust, u, code)
+		if code, _ := get(t, u, "Bearer "+testToken); code != tc.code {
+			t.Errorf("trust %v: GET %s from the public page: status %d, want %d", tc.trust, u, code, tc.code)
 		}
 		// The CPU profile of a session is process-wide: the next iteration waits for this session to end (409 until then).
 		if _, err := waitReport(client{base: base, token: testToken}, "/sessions/"+path.Base(loc)+"/report.json"); err != nil {

@@ -104,8 +104,8 @@ func retainersFinding(conf Confidence) Finding {
 	}
 }
 
-// growthWords are the words that would say that memory grows from one portrait to the next, in either language.
-var growthWords = []string{"cresc", "grow", "a mais", "more between"}
+// growthWords are the words that would say that memory grows from one portrait to the next, in any language.
+var growthWords = []string{"cresc", "grow", "a mais", "more between", "crec", "de más"}
 
 // TestRetainersTitles checks the title of the retainers subtype in both languages, and that the text of a single portrait
 // never says that memory grows (PRJ-04 §6 rule 2).
@@ -113,6 +113,7 @@ func TestRetainersTitles(t *testing.T) {
 	cases := map[string]string{
 		"pt-BR": "Maior retentor de memória em uso: 50 MiB",
 		"en-US": "Largest memory retainer in use: 50 MiB",
+		"es-ES": "Mayor retenedor de memoria en uso: 50 MiB",
 	}
 	for lang, want := range cases {
 		tx, err := RenderText(retainersFinding(ConfidenceLow), lang)

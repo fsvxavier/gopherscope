@@ -1,0 +1,4 @@
+La memoria retenida crece 50 MiB entre los retratos
+Hay indicios de que este punto del código retiene 50 MiB de más entre los dos retratos, en memoria todavía ocupada (inuse_space); revise el código antes de cambiar nada. Esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas. Con el tiempo, el proceso se queda sin memoria y el recolector trabaja cada vez más.
+Ponga límite y expiración a toda caché, quite las entradas del map cuando su dueño termina, y copie el trozo de slice que retiene un array grande.
+mem-leak

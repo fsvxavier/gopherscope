@@ -1,5 +1,5 @@
-// File mount_test.go tests the four ways of serving the API under a prefix (RFC-0009 §9 T4): at the root, behind http.StripPrefix, with
-// Prefixed, and behind a reverse proxy that sends X-Forwarded-Prefix. Each one must serve the page, the links of the page, the form,
+// File mount_test.go tests the five ways of serving the API under a prefix (RFC-0009 §9 T4): at the root, behind http.StripPrefix, with
+// Prefixed, behind a reverse proxy that sends X-Forwarded-Prefix, and with Prefixed behind such a proxy (the mount and the public prefix differ). Each one must serve the page, the links of the page, the form,
 // the report and its download, with the same answers.
 
 package httpapi
@@ -33,7 +33,7 @@ type mountCase struct {
 	serve  func(t *testing.T) *httptest.Server
 }
 
-// mountCases returns the four mounts of RFC-0009 §9 T4.
+// mountCases returns the mounts of RFC-0009 §9 T4, and the proxy case with a mount of its own.
 func mountCases() []mountCase {
 	return []mountCase{
 		{name: "root", prefix: "", serve: func(t *testing.T) *httptest.Server {
@@ -64,6 +64,25 @@ func mountCases() []mountCase {
 			}}
 			mux := http.NewServeMux()
 			mux.Handle("/svc/gs/", http.StripPrefix("/svc/gs", proxy))
+			return httptest.NewServer(mux)
+		}},
+		{name: "proxy-prefixed", prefix: "/svc/gs", serve: func(t *testing.T) *httptest.Server {
+			cfg := testCfg()
+			cfg.TrustProxy = true
+			backend := httptest.NewServer(Prefixed(New(fakeSvc{}, cfg), "/internal/gs"))
+			t.Cleanup(backend.Close)
+			u, err := url.Parse(backend.URL)
+			if err != nil {
+				t.Fatal(err)
+			}
+			proxy := &httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
+				pr.SetURL(u)
+				pr.Out.URL.Path = "/internal/gs" + strings.TrimPrefix(pr.In.URL.Path, "/svc/gs")
+				pr.Out.URL.RawPath = ""
+				pr.Out.Header.Set("X-Forwarded-Prefix", "/svc/gs")
+			}}
+			mux := http.NewServeMux()
+			mux.Handle("/svc/gs/", proxy)
 			return httptest.NewServer(mux)
 		}},
 	}

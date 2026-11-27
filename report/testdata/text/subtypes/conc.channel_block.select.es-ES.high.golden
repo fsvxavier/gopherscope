@@ -1,0 +1,4 @@
+Select espera 15 s sumados
+Este select queda detenido esperando uno de los casos: la suma de espera es 15 s en 10 s de ventana, contando todas las goroutines. En un bucle de worker, un select suele ser espera ociosa.
+Incluya ctx.Done() en el select para que el worker salga cuando se cancele el contexto. Si la espera forma parte del diseño del worker, no cambie nada.
+conc-channel-block

@@ -7,6 +7,7 @@ import (
 	_ "embed" // the catalog files are embedded below
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -19,6 +20,9 @@ var ptBRCatalog []byte
 //go:embed catalog/en-US.json
 var enUSCatalog []byte
 
+//go:embed catalog/es-ES.json
+var esESCatalog []byte
+
 //go:embed catalog/evidence.json
 var evidenceCatalog []byte
 
@@ -27,6 +31,16 @@ const defaultLang = "pt-BR"
 
 // enUS is the English catalog language, used by the OpenTelemetry log (RFC-0014 §5 R7).
 const enUS = "en-US"
+
+// esES is the Spanish catalog language (ADR-0025).
+const esES = "es-ES"
+
+// catalogLangs is the one list of the languages of the catalog and of the page, the default first (ADR-0025). Options, the
+// page and the tests read it, so a language is added here and nowhere else.
+var catalogLangs = []string{defaultLang, enUS, esES}
+
+// Langs returns the languages of the humanized text and of the report page, the default first.
+func Langs() []string { return slices.Clone(catalogLangs) }
 
 // Text is the human-readable text of a finding in one language. Lookup fills it with the raw templates and
 // RenderText with the rendered text. Runbook is the guide identifier in both (DER-02 §3).
@@ -72,8 +86,9 @@ func catalogs() (*catalogSet, error) {
 // loadCatalogs parses the embedded files of both languages and the evidence list.
 func loadCatalogs() (*catalogSet, error) {
 	set := &catalogSet{langs: map[string]*langCatalog{}}
-	for lang, src := range map[string][]byte{defaultLang: ptBRCatalog, enUS: enUSCatalog} {
-		lc, err := parseCatalog(lang, src)
+	src := map[string][]byte{defaultLang: ptBRCatalog, enUS: enUSCatalog, esES: esESCatalog}
+	for _, lang := range catalogLangs {
+		lc, err := parseCatalog(lang, src[lang])
 		if err != nil {
 			return nil, err
 		}
@@ -136,10 +151,10 @@ func compileText(lang, name, src string) (*template.Template, error) {
 	return template.New(name).Option("missingkey=error").Funcs(newNumberFormat(lang).funcs()).Parse(src)
 }
 
-// resolveLang returns the catalog language for lang: en-US when asked for it, pt-BR otherwise (RFC-0015 §6).
+// resolveLang returns lang when the catalog has it, and pt-BR otherwise (RFC-0015 §6).
 func resolveLang(lang string) string {
-	if lang == enUS {
-		return enUS
+	if slices.Contains(catalogLangs, lang) {
+		return lang
 	}
 	return defaultLang
 }

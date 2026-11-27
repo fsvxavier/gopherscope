@@ -18,8 +18,15 @@ import (
 // update rewrites the golden files of testdata/text from the current output. Review them by hand before committing.
 var update = flag.Bool("update", false, "rewrite the golden files in testdata/text")
 
-// langs lists the two catalog languages.
-var langs = []string{"pt-BR", "en-US"}
+// langs lists the catalog languages: the default first (ADR-0025). TestLangs checks that Langs gives the same list.
+var langs = []string{"pt-BR", "en-US", "es-ES"}
+
+// TestLangs checks that Langs is the one list of languages, with the default first (ADR-0025).
+func TestLangs(t *testing.T) {
+	if got := Langs(); !slices.Equal(got, langs) {
+		t.Errorf("Langs() = %v, want %v", got, langs)
+	}
+}
 
 // prj04Codes lists the 22 codes of PRJ-04 §3, sorted.
 var prj04Codes = []string{
@@ -154,8 +161,8 @@ func TestCatalogGolden(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := 2 * len(Codes()); len(files) != want {
-		t.Errorf("%d golden files in %s, want %d (22 codes x 2 languages)", len(files), dir, want)
+	if want := len(langs) * len(Codes()); len(files) != want {
+		t.Errorf("%d golden files in %s, want %d (22 codes x %d languages)", len(files), dir, want, len(langs))
 	}
 }
 
@@ -208,27 +215,35 @@ var actionRE = regexp.MustCompile(`\{\{[^}]*\}\}`)
 // actions returns the template actions of s, in order.
 func actions(s string) []string { return actionRE.FindAllString(s, -1) }
 
-// TestCatalogsEqual checks that both languages have every code with the same placeholders in title, why and
-// fix (T3, RFC-0015 R9), and that no field is empty.
+// TestCatalogsEqual checks that every language has every code with the same placeholders in title, why and
+// fix as the default language (T3, RFC-0015 R9), and that no field is empty.
 func TestCatalogsEqual(t *testing.T) {
-	ptCodes, enCodes := codesOf("pt-BR"), codesOf("en-US")
-	if !slices.Equal(ptCodes, enCodes) {
-		t.Errorf("the languages list different codes: pt-BR %v, en-US %v", ptCodes, enCodes)
+	def := langs[0]
+	for _, lang := range langs[1:] {
+		if got, want := codesOf(lang), codesOf(def); !slices.Equal(got, want) {
+			t.Errorf("%s lists codes %v, %s lists %v", lang, got, def, want)
+		}
 	}
 	for _, code := range Codes() {
-		pt, ok1 := Lookup("pt-BR", code)
-		en, ok2 := Lookup("en-US", code)
-		if !ok1 || !ok2 {
-			t.Errorf("%s: missing in a language (pt-BR %v, en-US %v)", code, ok1, ok2)
+		base, ok := Lookup(def, code)
+		if !ok {
+			t.Errorf("%s: missing in %s", code, def)
 			continue
 		}
-		fields := map[string][2]string{"title": {pt.Title, en.Title}, "why": {pt.Why, en.Why}, "fix": {pt.Fix, en.Fix}}
-		for name, pair := range fields {
-			if pair[0] == "" || pair[1] == "" {
-				t.Errorf("%s %s: empty in one language", code, name)
+		for _, lang := range langs[1:] {
+			tx, ok := Lookup(lang, code)
+			if !ok {
+				t.Errorf("%s: missing in %s", code, lang)
+				continue
 			}
-			if !slices.Equal(actions(pair[0]), actions(pair[1])) {
-				t.Errorf("%s %s: placeholders differ: pt-BR %v, en-US %v", code, name, actions(pair[0]), actions(pair[1]))
+			fields := map[string][2]string{"title": {base.Title, tx.Title}, "why": {base.Why, tx.Why}, "fix": {base.Fix, tx.Fix}}
+			for name, pair := range fields {
+				if pair[1] == "" {
+					t.Errorf("%s %s: empty in %s", code, name, lang)
+				}
+				if !slices.Equal(actions(pair[0]), actions(pair[1])) {
+					t.Errorf("%s %s: placeholders differ: %s %v, %s %v", code, name, def, actions(pair[0]), lang, actions(pair[1]))
+				}
 			}
 		}
 	}
@@ -297,7 +312,8 @@ func TestEvidenceDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	evRE := regexp.MustCompile(`\.Ev\.([A-Za-z_][A-Za-z0-9_]*)`)
+	// index .Ev "name" is the guarded form of an optional metric (the map returns the zero Evidence when the key is absent).
+	evRE := regexp.MustCompile(`\.Ev\.([A-Za-z_][A-Za-z0-9_]*)|index \.Ev "([A-Za-z_][A-Za-z0-9_]*)"`)
 	for _, code := range Codes() {
 		if _, ok := allowed[code]; !ok {
 			t.Errorf("%s: not listed in evidence.json", code)
@@ -306,11 +322,42 @@ func TestEvidenceDeclared(t *testing.T) {
 			tx, _ := Lookup(lang, code)
 			for _, s := range []string{tx.Title, tx.Why, tx.Fix} {
 				for _, m := range evRE.FindAllStringSubmatch(s, -1) {
-					if !slices.Contains(allowed[code], m[1]) {
-						t.Errorf("%s %s: cites .Ev.%s, which evidence.json does not declare", code, lang, m[1])
+					name := m[1] + m[2]
+					if !slices.Contains(allowed[code], name) {
+						t.Errorf("%s %s: cites .Ev.%s, which evidence.json does not declare", code, lang, name)
 					}
 				}
 			}
+		}
+	}
+}
+
+// TestGCHintBranch checks the fix of cpu.gc_pressure with and without the hint (RFC-0015 R2, RFC-0004 §5 R4). With an
+// alloc_space_top_share the text starts with the biggest allocator and gives its share as a percentage; without it the text is the
+// advice that was there before. The function name never reaches the text: the hint is only the metric.
+func TestGCHintBranch(t *testing.T) {
+	base := syntheticFinding("cpu.gc_pressure")
+	with := base
+	with.Evidence = append(slices.Clone(base.Evidence), Evidence{Metric: "alloc_space_top_share", Value: 0.62, Unit: "ratio"})
+	cases := []struct {
+		lang, start, pct string
+		f                Finding
+	}{
+		{"pt-BR", "Comece pelo maior alocador", "62%", with},
+		{"en-US", "Start with the biggest allocator", "62%", with},
+		{"pt-BR", "Corrija os maiores alocadores", "", base},
+		{"en-US", "Fix the biggest allocators", "", base},
+	}
+	for _, c := range cases {
+		tx, err := RenderText(c.f, c.lang)
+		if err != nil {
+			t.Fatalf("RenderText(%s): %v", c.lang, err)
+		}
+		if !strings.HasPrefix(tx.Fix, c.start) || (c.pct != "" && !strings.Contains(tx.Fix, c.pct)) {
+			t.Errorf("%s fix = %q; quer início %q e %q", c.lang, tx.Fix, c.start, c.pct)
+		}
+		if strings.Contains(tx.Fix, "main.") || strings.Contains(tx.Fix, ".go:") {
+			t.Errorf("%s fix = %q: a função ou o arquivo chegou ao texto (R2)", c.lang, tx.Fix)
 		}
 	}
 }
@@ -364,21 +411,27 @@ func TestMessages(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	es, err := rawMessages("es-ES")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, key := range []string{"warmup", "symbols_missing", "partial_read", "render_failed"} {
-		if pt[key] == "" || en[key] == "" {
+		if pt[key] == "" || en[key] == "" || es[key] == "" {
 			t.Errorf("message %q is empty in one language", key)
 		}
 	}
-	if len(pt) != len(en) {
-		t.Errorf("pt-BR has %d messages, en-US %d", len(pt), len(en))
+	if len(pt) != len(en) || len(pt) != len(es) {
+		t.Errorf("pt-BR has %d messages, en-US %d, es-ES %d", len(pt), len(en), len(es))
 	}
 	for key := range pt {
-		if _, ok := en[key]; !ok {
-			t.Errorf("message %q is missing in en-US", key)
-			continue
-		}
-		if !slices.Equal(actions(pt[key]), actions(en[key])) {
-			t.Errorf("message %q: placeholders differ: pt-BR %v, en-US %v", key, actions(pt[key]), actions(en[key]))
+		for lang, m := range map[string]map[string]string{"en-US": en, "es-ES": es} {
+			if _, ok := m[key]; !ok {
+				t.Errorf("message %q is missing in %s", key, lang)
+				continue
+			}
+			if !slices.Equal(actions(pt[key]), actions(m[key])) {
+				t.Errorf("message %q: placeholders differ: pt-BR %v, %s %v", key, actions(pt[key]), lang, actions(m[key]))
+			}
 		}
 	}
 	msg, err := message("en-US", "render_failed", map[string]string{"Code": "cpu.hot_path", "Lang": "en-US"})
@@ -540,7 +593,7 @@ func codesOf(lang string) []string {
 // TestNearest checks R6 (ADR-0005): the nearest sentence appears only when the attribution is nearest, in both
 // languages, and the why text keeps at most three sentences in both cases.
 func TestNearest(t *testing.T) {
-	markers := map[string]string{"pt-BR": "ponto mais próximo do código do serviço", "en-US": "closest service frame"}
+	markers := map[string]string{"pt-BR": "ponto mais próximo do código do serviço", "en-US": "closest service frame", "es-ES": "punto más cercano al código del servicio"}
 	for _, lang := range langs {
 		for _, code := range Codes() {
 			near := syntheticFinding(code)
@@ -568,6 +621,7 @@ func TestNearest(t *testing.T) {
 var nearestMark = map[string]string{
 	"pt-BR": "código que não é do serviço",
 	"en-US": "code that is not the service's",
+	"es-ES": "código que no es del servicio",
 }
 
 // caveatLow is the warning of R4 that a low finding keeps, as each language writes it, after the semicolon of its
@@ -576,6 +630,7 @@ var nearestMark = map[string]string{
 var caveatLow = map[string]string{
 	"pt-BR": "confira no código antes de mudar",
 	"en-US": "check the code before changing it",
+	"es-ES": "revise el código antes de cambiar nada",
 }
 
 // explanation returns the second sentence of a why, without its final mark: the legitimate explanation that a

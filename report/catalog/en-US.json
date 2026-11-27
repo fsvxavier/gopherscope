@@ -67,7 +67,7 @@
   "cpu.gc_pressure": {
     "title": "Garbage collector (GC) uses {{value .Primary}} of the CPU",
     "why": "{{if eq .Confidence \"high\"}}The process{{else if eq .Confidence \"medium\"}}Probably the process{{else}}There are signs that the process{{end}} spends {{value .Primary}} of CPU time allocating and collecting memory (runtime.mallocgc and similar){{if eq .Confidence \"low\"}}; check the code before changing it{{end}}.{{if eq .Confidence \"medium\"}} It may be the cost of a temporary allocation peak that goes away when the load drops{{if .Nearest}}, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack.{{else}}.{{end}}{{else if .Nearest}} This occurrence is in code that is not the service's; the location shown is the closest service frame in the stack.{{end}} CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
-    "fix": "Fix the biggest allocators, reuse buffers with sync.Pool and preallocate slices and maps with known capacity."
+    "fix": "{{if (index .Ev \"alloc_space_top_share\").Metric}}Start with the biggest allocator listed in the evidence, which accounts for {{value (index .Ev \"alloc_space_top_share\")}} of the allocated memory; reuse buffers with sync.Pool and preallocate slices and maps with known capacity.{{else}}Fix the biggest allocators, reuse buffers with sync.Pool and preallocate slices and maps with known capacity.{{end}}"
   },
   "cpu.hot_path": {
     "title": "Function uses {{value .Primary}} of the CPU",

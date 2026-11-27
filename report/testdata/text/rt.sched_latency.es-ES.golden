@@ -1,0 +1,4 @@
+Las goroutines listas esperan 40 ms por procesador
+Probablemente el proceso tiene goroutines listas que esperan 40 ms por procesador (p99). Puede ser un pico de carga con más goroutines listas que procesadores. Esa espera no aparece en un perfil de bloqueo: la goroutine no está detenida ni corriendo.
+Alinee GOMAXPROCS al límite real de CPU, limite la concurrencia de trabajo pesado y separe ese trabajo en una cola propia.
+rt-sched-latency

@@ -33,6 +33,12 @@ var enLocale = localeFormat{
 	decimal: ".", thousands: ",", coresOne: "core", coresMany: "cores", perSecond: "per second",
 }
 
+// esLocale is the es-ES table (ADR-0025): comma as decimal mark and dot as thousands separator, as pt-BR. Spanish takes
+// the plural after 1, fractions included ("1,7 núcleos"), so the singular is only for exactly 1.
+var esLocale = localeFormat{
+	decimal: ",", thousands: ".", coresOne: "núcleo", coresMany: "núcleos", perSecond: "por segundo",
+}
+
 // durUnits are the duration units, from the largest to the smallest.
 var durUnits = []struct {
 	size float64
@@ -47,11 +53,14 @@ type numberFormat struct {
 	loc localeFormat
 }
 
-// newNumberFormat returns the formatter of lang. Any language other than en-US uses the pt-BR table, as
-// RFC-0015 §6 asks for unsupported languages.
+// newNumberFormat returns the formatter of lang. pt-BR is the default table, used for any language the catalog does not
+// have, as RFC-0015 §6 asks for unsupported languages.
 func newNumberFormat(lang string) numberFormat {
-	if resolveLang(lang) == enUS {
+	switch resolveLang(lang) {
+	case enUS:
 		return numberFormat{loc: enLocale}
+	case esES:
+		return numberFormat{loc: esLocale}
 	}
 	return numberFormat{loc: ptLocale}
 }
