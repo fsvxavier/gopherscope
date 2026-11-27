@@ -81,6 +81,10 @@ func TestTopRows(t *testing.T) {
 	if want := report.FormatPercent("pt-BR", 1); first.Share != want {
 		t.Errorf("share = %q, want %q (the value over the total)", first.Share, want)
 	}
+	// Each row has its own share, so a formula that is right only for the first row fails here.
+	if want := report.FormatPercent("pt-BR", 981.0/1000); flat[19].Share != want {
+		t.Errorf("share of row 19 = %q, want %q", flat[19].Share, want)
+	}
 	if cum[0].Origin != "dependency" {
 		t.Errorf("cum origin = %q, want dependency", cum[0].Origin)
 	}
@@ -117,6 +121,10 @@ func TestTopMatchesPprof(t *testing.T) {
 	for i, w := range want {
 		if flat[i].Function != w.Function || flat[i].Origin != string(w.Origin) {
 			t.Errorf("row %d = %s (%s), want %s (%s)", i, flat[i].Function, flat[i].Origin, w.Function, w.Origin)
+		}
+		// The share is the value over the 2,45 s total, as the flat% column of pprof (5.31% for the first row).
+		if sh := report.FormatPercent("pt-BR", float64(w.Value)/2_450_000_000); flat[i].Share != sh {
+			t.Errorf("row %d share = %q, want %q", i, flat[i].Share, sh)
 		}
 		if v := measured("pt-BR", report.Evidence{Value: float64(w.Value), Unit: "nanoseconds"}); flat[i].Value != v {
 			t.Errorf("row %d value = %q, want %q (pprof gives %d ns)", i, flat[i].Value, v, w.Value)
