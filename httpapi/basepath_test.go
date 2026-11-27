@@ -1,0 +1,88 @@
+// File basepath_test.go tests the public prefix of the API: the order in which basePath finds it (RFC-0009 §5 R3), the trust in
+// X-Forwarded-Prefix (BE-F2-006), and the cleaning of a prefix that comes from the configuration or from a header.
+
+package httpapi
+
+import (
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+// TestCleanPrefix checks that a prefix is cleaned to "/a/b" form, and that anything that could turn into an open redirect or a
+// different path is refused.
+func TestCleanPrefix(t *testing.T) {
+	ok := map[string]string{"": "", "/": "", "/a/": "/a", "a": "/a", "/debug/gs": "/debug/gs", "/a/b": "/a/b"}
+	for in, want := range ok {
+		got, err := cleanPrefix(in)
+		if err != nil || got != want {
+			t.Errorf("cleanPrefix(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/."} {
+		if got, err := cleanPrefix(in); err == nil {
+			t.Errorf("cleanPrefix(%q) = %q, want an error", in, got)
+		}
+	}
+}
+
+// TestBasePathOrder checks the order of RFC-0009 §5 R3: Config.BasePath first, then X-Forwarded-Prefix when the proxy is trusted,
+// then the difference between the public path and the internal one.
+func TestBasePathOrder(t *testing.T) {
+	discard := slog.New(slog.DiscardHandler)
+
+	r := httptest.NewRequest(http.MethodGet, "/debug/gs/sessions/abc", nil)
+	r.Header.Set("X-Forwarded-Prefix", "/svc/gs")
+	if got := basePath(r, Config{BasePath: "/x", TrustProxy: true, Logger: discard}, "/sessions/abc"); got != "/x" {
+		t.Errorf("Config.BasePath: got %q, want /x", got)
+	}
+
+	r = httptest.NewRequest(http.MethodGet, "/sessions/abc", nil)
+	r.Header.Set("X-Forwarded-Prefix", "/svc/gs")
+	if got := basePath(r, Config{TrustProxy: true, Logger: discard}, "/sessions/abc"); got != "/svc/gs" {
+		t.Errorf("X-Forwarded-Prefix with TrustProxy: got %q, want /svc/gs", got)
+	}
+
+	r = httptest.NewRequest(http.MethodGet, "/debug/gs/sessions/abc", nil)
+	if got := basePath(r, Config{Logger: discard}, "/sessions/abc"); got != "/debug/gs" {
+		t.Errorf("difference of paths: got %q, want /debug/gs", got)
+	}
+}
+
+// TestForwardedPrefixNeedsTrust is the negative proof of R3: without TrustProxy, a client that sends X-Forwarded-Prefix does not
+// change the links of the page.
+func TestForwardedPrefixNeedsTrust(t *testing.T) {
+	r := httptest.NewRequest(http.MethodGet, "/sessions/abc", nil)
+	r.Header.Set("X-Forwarded-Prefix", "/forged")
+	if got := basePath(r, Config{Logger: slog.New(slog.DiscardHandler)}, "/sessions/abc"); got != "" {
+		t.Errorf("forged header without TrustProxy: got %q, want the empty prefix", got)
+	}
+}
+
+// TestInvalidForwardedPrefixIgnored checks that a header that is not a clean prefix is ignored and recorded in the log, and that the
+// difference of paths is used in its place.
+func TestInvalidForwardedPrefixIgnored(t *testing.T) {
+	var buf syncBuf
+	cfg := Config{TrustProxy: true, Logger: slog.New(slog.NewJSONHandler(&buf, nil))}
+	r := httptest.NewRequest(http.MethodGet, "/debug/gs/sessions/abc", nil)
+	r.Header.Set("X-Forwarded-Prefix", "//evil.example")
+	if got := basePath(r, cfg, "/sessions/abc"); got != "/debug/gs" {
+		t.Errorf("invalid header: got %q, want /debug/gs", got)
+	}
+	if recs := logRecords(t, buf.String(), "httpapi.prefix.ignored"); len(recs) != 1 {
+		t.Errorf("invalid header: %d log records, want 1", len(recs))
+	}
+}
+
+// TestNewRejectsBadBasePath checks that an invalid Config.BasePath is a programming error: New panics, as it does without a store.
+func TestNewRejectsBadBasePath(t *testing.T) {
+	cfg := testCfg()
+	cfg.BasePath = "//evil.example"
+	defer func() {
+		if recover() == nil {
+			t.Fatal("New with an invalid BasePath did not panic")
+		}
+	}()
+	New(fakeSvc{}, cfg)
+}
