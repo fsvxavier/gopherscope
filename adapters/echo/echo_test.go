@@ -110,7 +110,7 @@ func get(t *testing.T, srv *httptest.Server, method, path string) (int, http.Hea
 }
 
 // TestMountPage: GET <prefix>/ serves the page, and its form posts to a relative action. GET <prefix> with no slash gets 308 to the
-// slash (RFC-0009 §5 R3): only the route for path itself gives it, since the wildcard alone is answered 301 by the router.
+// slash (RFC-0009 §5 R3): only the route for path itself gives it, since the wildcard alone is answered 404 by echo.
 func TestMountPage(t *testing.T) {
 	srv := newServer(t, newScope(t, nil), "/debug/gs")
 	code, h, body := get(t, srv, http.MethodGet, "/debug/gs/")
