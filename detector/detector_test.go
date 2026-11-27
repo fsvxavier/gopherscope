@@ -601,3 +601,18 @@ func TestRunNotEvaluable(t *testing.T) {
 		t.Fatal("NotEvaluable não satisfaz ErrNotEvaluable")
 	}
 }
+
+// TestIsWordBoundaries is the edge of the alphabet of a threshold name: a, z, 0, 9 and underscore are words, and the bytes next to
+// them (the sign of '`', '{', '/', ':', '@', 'A') are not.
+func TestIsWordBoundaries(t *testing.T) {
+	for _, s := range []string{"a", "z", "0", "9", "_", "a_0z9"} {
+		if !isWord(s) {
+			t.Errorf("isWord(%q) = false, want true", s)
+		}
+	}
+	for _, s := range []string{"`", "{", "/", ":", "@", "A", "a-b"} {
+		if isWord(s) {
+			t.Errorf("isWord(%q) = true, want false", s)
+		}
+	}
+}

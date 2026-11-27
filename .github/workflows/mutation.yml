@@ -1,0 +1,53 @@
+# Mutation testing diário (ADR-0019 itens 3, 4 e 6; BE-F1-016). Um job por pacote, em paralelo, com
+# orçamento de 90 minutos. Não roda por PR. O gremlins tem versão fixada: "latest" não é usada.
+# Os JSON viram artefato; o gate bloqueante (detector/**, piso 0.80) falha o job do pacote.
+name: mutation
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: conc
+            pacote: ./detector/conc/...
+          - nome: cpu
+            pacote: ./detector/cpu/...
+          - nome: ioint
+            pacote: ./detector/ioint/...
+          - nome: mem
+            pacote: ./detector/mem/...
+          - nome: rt
+            pacote: ./detector/rt/...
+          - nome: raiz
+            pacote: ./detector
+          - nome: analysis
+            pacote: ./analysis/...
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.26'
+      - name: Instalar gremlins (versão fixada)
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0
+      - name: Mutation testing do pacote
+        env:
+          PKG: ${{ matrix.pacote }}
+          OUT: ${{ runner.temp }}/mutation
+        run: make mutation
+      - name: Publicar JSON dos mutantes
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: mutation-${{ matrix.nome }}
+          path: ${{ runner.temp }}/mutation/

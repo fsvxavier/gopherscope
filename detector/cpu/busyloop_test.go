@@ -108,3 +108,29 @@ func TestBusyConsumesHotPath(t *testing.T) {
 		t.Fatalf("códigos = %v (achados %d); quer só cpu.busy_loop", codes, len(fs))
 	}
 }
+
+// TestBusyIdleBoundary is the boundary of the idle test: a total of exactly cpu.min_cpu_total (1 s) is evaluated and gives no
+// not-evaluable error, because idle means "below" that value. The window is 10 s, so 1 s of CPU is 0.1 of a core: nothing fires.
+func TestBusyIdleBoundary(t *testing.T) {
+	run(t, busyLoop{}, bundle(t, spinOn(1e9)))
+}
+
+// TestBusyDepthExact is the boundary of the depth: four frames under the loop (cpu.busy_max_depth) are still shallow; TestBusyNotFires
+// covers five.
+func TestBusyDepthExact(t *testing.T) {
+	s := smp(9.5e9, fr("main.spin", 10), fr("main.a", 1), fr("main.b", 2), fr("main.c", 3), fr("main.d", 4))
+	if fs := run(t, busyLoop{}, bundle(t, s)); len(fs) != 1 {
+		t.Fatalf("profundidade 4: findings = %+v; quer 1", fs)
+	}
+}
+
+// TestBusyStacksExact is the boundary of the distinct stacks: exactly cpu.busy_max_stacks (3) is still constant.
+func TestBusyStacksExact(t *testing.T) {
+	var varied []analysistest.Sample
+	for _, caller := range []string{"main.a", "main.b", "main.c"} {
+		varied = append(varied, smp(3.2e9, fr("main.spin", 10), fr(caller, 1)))
+	}
+	if fs := run(t, busyLoop{}, bundle(t, varied...)); len(fs) != 1 {
+		t.Fatalf("3 pilhas distintas: findings = %+v; quer 1", fs)
+	}
+}

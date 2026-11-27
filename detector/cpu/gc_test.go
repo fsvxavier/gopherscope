@@ -274,3 +274,20 @@ func TestMallocOverlapsGC(t *testing.T) {
 		t.Fatalf("gc_share = %v, malloc_share = %v; quer 0.29 e 0.20 (a amostra sobreposta conta nas duas)", evidenceOf(fs[0], "gc_share"), evidenceOf(fs[0], "malloc_share"))
 	}
 }
+
+// TestGCIdleBoundary: a total of exactly cpu.min_cpu_total (1 s) is evaluated, not idle.
+func TestGCIdleBoundary(t *testing.T) {
+	run(t, gcPressure{}, hourBundle(t, smp(1e9, fr("runtime.gcBgMarkWorker", 1))))
+}
+
+// TestAllocatorShare pins the allocator evidence: each user site's value is its share of T, here F1 with 1.0 s of 10.0 s.
+func TestAllocatorShare(t *testing.T) {
+	fs := run(t, gcPressure{}, hourBundle(t, gcSamples()...))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v; quer 1", fs)
+	}
+	got := evidenceOf(fs[0], "allocator")
+	if len(got) == 0 || !near(got[0].Value, 0.1) {
+		t.Fatalf("allocator = %+v; quer o primeiro com valor 0.1", got)
+	}
+}

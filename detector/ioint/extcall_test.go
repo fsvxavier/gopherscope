@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/analysis/analysistest"
 	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/report"
@@ -175,5 +176,60 @@ func TestExtCallHandlerGrowth(t *testing.T) {
 	}
 	if e := evidence(t, fs[0], "growth"); e.Value != 50 {
 		t.Errorf("growth = %v, want 50 on the handler's call site", e.Value)
+	}
+}
+
+// TestExtCallMinutesExact is the boundary of R1's time trigger: a wait of exactly extcall_min_minutes (1) is enough, because the
+// comparison is >=. The group has no timeout, so the note says so.
+func TestExtCallMinutesExact(t *testing.T) {
+	fs := run(t, extCall{}, dumpBundle(t, dumpText(blk{n: 3, state: "IO wait", minutes: 1, stack: fetch})))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %d, want 1 at exactly 1 minute: %+v", len(fs), fs)
+	}
+}
+
+// TestExtCallZeroMinutesThreshold is the time trigger with extcall_min_minutes set to 0: a group that waited no minute does not
+// trigger by time, because the wait must be above zero.
+func TestExtCallZeroMinutesThreshold(t *testing.T) {
+	b := dumpBundle(t, dumpText(blk{n: 3, state: "IO wait", stack: fetch}))
+	th := detector.DefaultThresholds()
+	th[thExtMinutes] = 0
+	fs, err := extCall{}.Detect(context.Background(), b, th)
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	if len(fs) != 0 {
+		t.Errorf("findings = %+v, want none for a zero wait under a zero threshold", fs)
+	}
+}
+
+// TestGrowthEvidenceNoGrowth is the boundary of the growth note: zero goroutines gained is not growth (the rule is n > 0).
+func TestGrowthEvidenceNoGrowth(t *testing.T) {
+	if e := growthEvidence(0); !strings.Contains(e.Note, "did not grow") {
+		t.Errorf("note = %q for 0 gained, want it to say the group did not grow", e.Note)
+	}
+	if e := growthEvidence(2); !strings.Contains(e.Note, "grew between") {
+		t.Errorf("note = %q for 2 gained, want it to say the group grew", e.Note)
+	}
+}
+
+// TestDestinationNote names the destination of the wait: HTTP for the http subtype, database for any other.
+func TestDestinationNote(t *testing.T) {
+	if got := destinationNote("http"); !strings.Contains(got, "HTTP") {
+		t.Errorf("destinationNote(http) = %q, want HTTP", got)
+	}
+	if got := destinationNote("database"); !strings.Contains(got, "database") {
+		t.Errorf("destinationNote(database) = %q, want database", got)
+	}
+}
+
+// TestSiteOfAllRuntime is the state without an application frame: a stack of runtime frames only has no site to open.
+func TestSiteOfAllRuntime(t *testing.T) {
+	stack := []analysis.Frame{
+		{Function: "runtime.gopark", Origin: report.OriginRuntime},
+		{Function: "runtime.chanrecv", Origin: report.OriginRuntime},
+	}
+	if _, _, ok := siteOf(stack); ok {
+		t.Errorf("siteOf(runtime-only stack): ok = true, want false")
 	}
 }

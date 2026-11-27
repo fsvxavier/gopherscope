@@ -252,3 +252,95 @@ func TestStuckNoDump(t *testing.T) {
 		t.Fatalf("err = %v, want one wrapping ErrNotEvaluable", err)
 	}
 }
+
+// TestStuckCriticalExact is the boundary of the critical severity: a share of exactly 0.90 is high, because critical is "above" 0.90.
+func TestStuckCriticalExact(t *testing.T) {
+	fs := stuckDetect(t, dumpText(
+		blk{90, "sync.Mutex.Lock", 2, appAt("lock", 12)},
+		blk{10, "running", 0, appAt("work", 30)},
+	))
+	if len(fs) != 1 || fs[0].Severity != report.SeverityHigh {
+		t.Fatalf("share 0.90 exact: got %+v, want one high finding", fs)
+	}
+}
+
+// TestStuckZeroMinutes is the note of a listed group when stuck_min_minutes is 0: a group with no wait minute gets no "waiting" text.
+func TestStuckZeroMinutes(t *testing.T) {
+	b := dumpBundle(t, dumpText(
+		blk{95, "sync.Mutex.Lock", 0, appAt("lock", 12)},
+		blk{5, "running", 0, appAt("work", 30)},
+	))
+	th := detector.DefaultThresholds()
+	th[thStuckMinutes] = 0
+	fs, err := stuckRule{}.Detect(context.Background(), b, th)
+	if err != nil || len(fs) != 1 {
+		t.Fatalf("findings = %+v, err = %v; quer 1", fs, err)
+	}
+	for _, e := range fs[0].Evidence {
+		if e.Metric == "stuck_goroutines" && strings.Contains(e.Note, "waiting") {
+			t.Errorf("note = %q, want no waiting text for 0 minutes", e.Note)
+		}
+	}
+}
+
+// TestStuckFirstListedLongest: the first listed group, the one that waits longest, is the only one with the "waiting longest" prefix.
+func TestStuckFirstListedLongest(t *testing.T) {
+	fs := stuckDetect(t, dumpText(
+		blk{50, "sync.Mutex.Lock", 2, appAt("a", 12)},
+		blk{10, "sync.Mutex.Lock", 9, appAt("b", 20)},
+	))
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, want 1: %+v", len(fs), fs)
+	}
+	var listed []report.Evidence
+	for _, e := range fs[0].Evidence {
+		if e.Metric == "stuck_goroutines" {
+			listed = append(listed, e)
+		}
+	}
+	if len(listed) != 2 || !strings.HasPrefix(listed[0].Note, "waiting longest") || strings.HasPrefix(listed[1].Note, "waiting longest") {
+		t.Errorf("listed notes = %+v, want the first with the waiting-longest prefix only", listed)
+	}
+}
+
+// TestSiteOfFrames is the choice of the place of a stack: the first user frame, else the first frame that is not runtime, else the
+// first frame, and an empty stack has an empty location.
+func TestSiteOfFrames(t *testing.T) {
+	rt := analysis.Frame{Function: "runtime.gopark", Origin: report.OriginRuntime}
+	std := analysis.Frame{Function: "strings.Index", Origin: report.OriginStdlib}
+	user := analysis.Frame{Function: testModule + "/q.a", Origin: report.OriginUser, Line: 3}
+	cases := []struct {
+		name  string
+		stack []analysis.Frame
+		fn    string
+		att   report.Attribution
+	}{
+		{"user after runtime", []analysis.Frame{rt, user}, testModule + "/q.a", report.AttributionUser},
+		{"stdlib over runtime", []analysis.Frame{rt, std}, "strings.Index", report.AttributionNearest},
+		{"runtime only", []analysis.Frame{rt}, "runtime.gopark", report.AttributionNearest},
+		{"empty", nil, "", report.AttributionNearest},
+	}
+	for _, c := range cases {
+		loc, att := siteOf(c.stack)
+		if loc.Function != c.fn || att != c.att {
+			t.Errorf("%s: siteOf = (%q, %s), want (%q, %s)", c.name, loc.Function, att, c.fn, c.att)
+		}
+	}
+}
+
+// TestLocOfPackage is the package of a location: the path up to the first dot after the last slash, so a dot inside the path does
+// not cut it.
+func TestLocOfPackage(t *testing.T) {
+	cases := map[string]string{
+		"main.F":                     "main",
+		"example.com/app/pkg.F":      "example.com/app/pkg",
+		"example.com/app/pkg.F.in":   "example.com/app/pkg",
+		"main":                       "main",
+		"example.com/app/pkg.(*T).M": "example.com/app/pkg",
+	}
+	for fn, want := range cases {
+		if got := locOf(analysis.Frame{Function: fn}).Package; got != want {
+			t.Errorf("locOf(%q).Package = %q, want %q", fn, got, want)
+		}
+	}
+}

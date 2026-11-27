@@ -346,3 +346,25 @@ func TestWaitersNotDuplicated(t *testing.T) {
 		t.Errorf("waiter evidence per line = %v, want one on line 42 only", with)
 	}
 }
+
+// TestAttachWaitersTie is the tie of the largest delay: two findings of the same function with equal values keep the first one, so the
+// waiters are attached once, to that finding.
+func TestAttachWaitersTie(t *testing.T) {
+	mk := func() []report.Finding {
+		return []report.Finding{
+			{Location: report.Location{Function: "f"}, Evidence: []report.Evidence{{Value: 5}}},
+			{Location: report.Location{Function: "f"}, Evidence: []report.Evidence{{Value: 5}}},
+		}
+	}
+	out := attachWaiters(mk(), map[string][]report.Evidence{"f": {{Metric: "waiter"}}})
+	if len(out[0].Evidence) != 2 || len(out[1].Evidence) != 1 {
+		t.Errorf("evidence counts = %d and %d, want the first finding to take the waiter", len(out[0].Evidence), len(out[1].Evidence))
+	}
+}
+
+// TestLeafNamedEmptyStack: a sample with no frame is never a match, and the matcher does not index an empty stack.
+func TestLeafNamedEmptyStack(t *testing.T) {
+	if leafNamed(catLocks, "go1.27")(analysis.StackSample{}) {
+		t.Errorf("empty stack matched the catalog %s", catLocks)
+	}
+}

@@ -5,6 +5,7 @@
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** ADR de mesmo tema do projeto de origem (mutation testing com gate nos pacotes críticos), adaptado: lá o pacote crítico é o que calcula dinheiro; aqui é o que decide se um problema existe
 - **Referências:** ADR-0004, ADR-0005, ADR-0013, ADR-0017 · PRJ-08 §2, §3 · RFC-0003 · RFC-0004 a RFC-0008 · `AGENTS.md` §2, §3
+- **Nota de revisão (2026-11-27, BE-F1-016, versão e chaves do item 1 e 5):** versão conferida na fonte: `go list -m -versions github.com/go-gremlins/gremlins` lista até `v0.6.0`, instalada com `go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.6.0`. Documentação lida em `docs/docs/usage/` do módulo `v0.6.0`: chaves `unleash.exclude-files` (regexp sobre o caminho relativo ao pacote) e `mutants.<tipo>.enabled`; mutadores `arithmetic-base`, `conditionals-boundary`, `conditionals-negation`, `increment-decrement`, `invert-negatives` (os cinco do item 5); saída `--output` em JSON com `files[].mutations[].status`. `gremlins unleash <caminho>` percorre só esse diretório e nomeia os arquivos a partir dele, por isso o runner roda por pacote (`tools/mutation/run.sh`). A eficácia do gremlins é `KILLED/(KILLED+LIVED)`; o gate usa a mesma conta. Não se usa `unleash.threshold.efficacy`: o gremlins reprova com `<=`, e o gate `tools/mutation/gate.sh` é o único bloqueio (piso ≥ 0.80). Itens 1 a 7 do texto acima: sem alteração.
 
 ## Contexto
 
