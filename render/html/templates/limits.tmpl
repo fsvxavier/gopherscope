@@ -1,0 +1,12 @@
+<section id="gs-limits">
+<h2>{{call .T "limits.title"}}</h2>
+<ol>
+<li>{{call .T "limits.1"}}</li>
+<li>{{call .T "limits.2"}}</li>
+<li>{{call .T "limits.3"}}</li>
+<li>{{call .T "limits.4"}}</li>
+</ol>
+{{if .Warmup}}<p class="warn">{{call .T "limits.warmup"}}</p>{{end}}
+<h3>{{call .T "limits.warnings"}}</h3>
+<ul>{{range .Warnings}}<li>{{.}}</li>{{else}}<li>{{call $.T "limits.none"}}</li>{{end}}</ul>
+</section>

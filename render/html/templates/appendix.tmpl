@@ -1,0 +1,15 @@
+<section id="gs-appendix">
+<h2>{{call .T "appendix.title"}}</h2>
+<h3>{{call .T "appendix.thresholds"}}</h3>
+<table class="top">
+<thead><tr><th scope="col">{{call .T "appendix.threshold"}}</th><th scope="col">{{call .T "appendix.value"}}</th><th scope="col">{{call .T "appendix.default"}}</th><th scope="col">{{call .T "appendix.unit"}}</th><th scope="col">{{call .T "appendix.domain"}}</th></tr></thead>
+<tbody>{{range .Thresholds}}<tr><td><code>{{.Name}}</code></td><td>{{.Value}} <span class="tag">{{if .Changed}}{{call $.T "appendix.changed"}}{{else}}{{call $.T "appendix.same"}}{{end}}</span></td><td>{{.Default}}</td><td>{{.Unit}}</td><td>{{.Domain}}</td></tr>{{end}}</tbody>
+</table>
+<h3>{{call .T "appendix.suppressed"}}</h3>
+<ul>{{range .Suppressed}}<li><code>{{.}}</code></li>{{else}}<li>{{call $.T "appendix.suppressed_none"}}</li>{{end}}</ul>
+<h3>{{call .T "appendix.deps"}}</h3>
+{{if .Deps}}<table class="top">
+<thead><tr><th scope="col">{{call .T "appendix.module"}}</th><th scope="col">{{call .T "appendix.version"}}</th></tr></thead>
+<tbody>{{range .Deps}}<tr><td><code>{{.Module}}</code></td><td><code>{{.Version}}</code></td></tr>{{end}}</tbody>
+</table>{{else}}<p>{{call .T "appendix.deps_none"}}</p>{{end}}
+</section>
