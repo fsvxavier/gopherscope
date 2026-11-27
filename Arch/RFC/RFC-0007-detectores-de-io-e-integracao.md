@@ -99,7 +99,23 @@ Três casos por regra com dados sintéticos, mais:
   que passam por mais de `io.nplus_share` das amostras de `sql` são acusados, com confiança low. Aguarda aceite do owner.
 - **2026-11-26 (BE-F1-014):** severidade de R2 não está fixada no RFC; a implementação usa `medium` (a confiança é `high`, por R2). Aguarda
   aceite do owner.
+- **2026-11-26 (BE-F1-014, rodada 2): driver de teste em `pkg/sqltest`.** O Plano (BE-F1-014, "Arquivos") põe o driver em
+  `internal/testprog/sqltest`. Não vai para lá: `database/sql` fora de `pkg/` é proibido pelo r6 (ADR-0017 §11; PRJ-05 §3 regra 6), e o
+  archtest não foi alterado. O driver é o wrapper `pkg/sqltest`: `Open(Options) (*sql.DB, error)`, driver falso em memória, com latência
+  (espera sem CPU, interrompida pelo contexto) e trabalho (CPU) configuráveis por consulta, sem rede. As cobaias `sqlpool` e `nplus` usam
+  só o valor retornado, nomeado por `sqltest.DB` (alias de `sql.DB`), sem importar `database/sql`. `tools/checktree.sh` ignora `pkg/` na lista
+  de sobras, então aceita o pacote.
+- **2026-11-26 (BE-F1-014, rodada 2): crescimento de R1 implementado.** §5 R1 pede que a evidência diga, com par de retratos, se o grupo
+  cresceu. A evidência `growth` vem do delta do perfil de goroutine (`Delta(goroutine)`, por local de chamada). Com um retrato só, não há
+  evidência `growth` (PRJ-04 §6, regra 2).
+- **2026-11-26 (BE-F1-014, rodada 2): quadros acima do ponto de entrada em R3.** R3 manda considerar todo quadro do usuário que não é o
+  ponto de entrada (§5 R3). Na prática, quadros de chamadores acima do ponto de entrada também recebem a fração das amostras de `sql`: na
+  cobaia `nplus`, o `run` do programa e o `harness` (código do repositório) aparecem na lista. A prova negativa do corrigido é, por isso,
+  feita por função (`InFunc("nplus.fixed")`), e a do defeituoso pelo local marcado. Lacuna aberta: o perfil de CPU não separa um laço de
+  uma chamada única acima do ponto de entrada; o texto de baixa confiança é o que o RFC prevê.
+- **2026-11-26 (BE-F1-014, rodada 2): T2 e T4 ao vivo e T5 ao vivo.** Medidos com `internal/iolive`. O goroutine de consulta da cobaia
+  `sqlpool` usa `context.Background()`, porque o `Collect` tira o retrato depois de cancelar a janela. A checagem por arquivo (`InFile`)
+  separa as amostras que rodam no mesmo processo de teste.
 - **2026-11-26 (BE-F1-014):** lista de drivers do catálogo `sql` (§10) segue aberta: nenhum caminho de importação foi conferido no proxy
   de módulos nesta tarefa, e a lista não entra no código. `database/sql` continua proibido fora de `pkg/` pelo r6 (ADR-0017 §11), o que
-  bloqueia o driver de teste e as cobaias `sqlpool` e `nplus` (ver a entrega de BE-F1-014). Proposta ao owner: liberar `database/sql` em
-  `internal/testprog/sqltest` ou aceitar um wrapper em `pkg/`.
+  foi resolvido na rodada 2 pelo wrapper `pkg/sqltest` (entrada acima).

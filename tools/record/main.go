@@ -34,9 +34,11 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/slowhttp"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/sqlpool"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -122,6 +124,18 @@ var plan = []recording{
 		// read (RFC-0007 §9 T1, T3). The dump goes beside the profile, as the other samples do.
 		prog:    "slowhttp",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+	},
+	{
+		// sqlpool runs for the window of the live test (internal/iolive): the goroutine dump, which R2 reads (RFC-0007 §9 T2).
+		prog:    "sqlpool",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+	},
+	{
+		// nplus runs for the window of the live test: the CPU profile, which R3 reads (RFC-0007 §9 T4).
+		prog:    "nplus",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
 		dir:     "detector/ioint/testdata",
 	},
 	{
