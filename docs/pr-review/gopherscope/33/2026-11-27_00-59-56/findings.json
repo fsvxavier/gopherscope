@@ -1,0 +1,161 @@
+{
+  "pr": {
+    "numero": 33,
+    "titulo": "BE-F2-001: runner de sessões, Store e Service em httpapi",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/33",
+    "base": "develop",
+    "head": "feat/BE-F2-001"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Entrada maior que o limite de bytes some no próprio Put",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/store.go:72-78 · httpapi/store.go:131-139",
+      "descricao": "Depois de inserir ou substituir a entrada, o laço de remoção chama oldestFinished, que considera também a entrada recém-gravada. Se uma única sessão terminada sozinha excede maxBytes (ou maxSessions é 0), ela mesma é removida, depois de remover todas as outras terminadas.",
+      "impacto": "A sessão conclui com sucesso e o resultado desaparece sem aviso: GET /sessions/{id} devolve 404 e o relatório é perdido. Com o padrão de 64 MiB e perfis de heap grandes isso é alcançável; as sessões anteriores também foram expulsas à toa.",
+      "como_reproduzir": "NewMemStore(5, 10); Put(doneEntry(\"a\", 100)); Get(\"a\") devolve false, e List() fica vazio.",
+      "exemplo_correcao": "Decidir a regra e registrar no RFC-0012 §10.1: (a) a entrada recém-gravada nunca é candidata (limite flexível para uma entrada) ou (b) o runner grava failed com 'resultado maior que o limite'. Opção (a): passar o id recém-gravado a oldestFinished e pular.",
+      "testes_regressao": "TestEvictOversizedEntry: uma entrada done maior que maxBytes continua legível (a) ou vira failed com motivo (b).",
+      "validacao": "Lido o código; o caso não é coberto por TestEvictBytes (entradas de 400 KiB com limite de 1 MiB). Decisão de regra pertence ao owner/RFC, por isso não corrigi."
+    },
+    {
+      "id": "B1",
+      "titulo": "Delete de sessão em andamento é desfeito pelo Put final",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/store.go:61-71 · httpapi/store.go:102-112 · httpapi/runner.go:96",
+      "descricao": "Put de um id ausente faz append. Se alguém chama Store.Delete numa entrada collecting, a goroutine grava a entrada final com Put e a sessão reaparece.",
+      "impacto": "Nenhum hoje: BE-F2-002 (Tarefas/F2/BE-F2-002.md:34) define DELETE como 'em andamento cancela, terminada descarta', então o handler não deve chamar Delete em entrada collecting. Não é defeito desta tarefa; é contrato que a BE-F2-002 precisa respeitar.",
+      "como_reproduzir": "Put(collecting a); Delete(a); Put(done a); Get(a) devolve true.",
+      "exemplo_correcao": "Feito neste PR (commit 3b316f5): godoc de Delete avisa que é para entradas terminadas. Em BE-F2-002: o handler chama runner.Cancel para sessão em andamento e Store.Delete só para terminada; teste de DELETE em andamento confere que, depois de Wait, o estado é canceled e não 404.",
+      "testes_regressao": "BE-F2-002: TestDeleteRunning (Cancel, Wait, Get devolve canceled).",
+      "validacao": "Lido o código; avaliação: a decisão do implementador (não mexer na Store) está correta, o desfecho pertence à BE-F2-002."
+    },
+    {
+      "id": "B2",
+      "titulo": "Janela entre o Put final e a saída de cancels, e cancelamento tardio",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/runner.go:88 · httpapi/runner.go:96-99",
+      "descricao": "Cancel devolve true depois que a entrada final já foi gravada e antes de delete(r.cancels). O teste da tarefa pede false para sessão terminada. Além disso, um Cancel que chega entre o retorno do Service (sucesso) e a leitura de ctx.Err() grava canceled para uma sessão que terminou bem (o Report fica guardado).",
+      "impacto": "Resposta de DELETE ligeiramente inconsistente numa janela de microssegundos; não há vazamento nem corrida de dados (-race limpo).",
+      "como_reproduzir": "Exige agendamento adverso; não reproduzido.",
+      "exemplo_correcao": "Trocar a ordem: remover de cancels antes do Put final (então Cancel devolve false assim que a entrada é final), aceitando que uma leitura nessa janela ainda veja collecting.",
+      "testes_regressao": "Nenhum determinístico; aceitar como limitação documentada.",
+      "validacao": "Lido o código; sem reprodução."
+    },
+    {
+      "id": "B3",
+      "titulo": "Texto do pânico vai para Entry.Err sem pilha nem log",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/runner.go:104-110",
+      "descricao": "O valor do pânico é formatado em Err e, nas rotas, aparecerá em error do JSON. A pilha se perde e o valor pode carregar dados internos. Os Raw já coletados antes do pânico também se perdem.",
+      "impacto": "Diagnóstico pobre; risco pequeno de exposição de texto interno pela API (ADR-0011, PRJ-07).",
+      "como_reproduzir": "Service que entra em pânico com um valor que contém caminho ou dados.",
+      "exemplo_correcao": "Guardar só 'panic' no Err exposto e mandar valor e debug.Stack() para o log da biblioteca (opção de log existe? confirmar em RFC-0012).",
+      "testes_regressao": "TestPanicInService já confere o texto atual; ajustar conforme a decisão.",
+      "validacao": "Lido o código; a tarefa pede 'Err \"panic: ...\"', então o comportamento atual cumpre o texto da tarefa."
+    },
+    {
+      "id": "B4",
+      "titulo": "Entrada collecting não mostra a fase analyzing, e Trigger não é guardado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/runner.go:48 · httpapi/service.go:19-25 · Arch/DER/DER-02-entidades-do-relatorio.md:30,32",
+      "descricao": "O runner grava collecting e só então o estado final; durante a análise o GET mostra collecting. Entry (definida pela tarefa) não tem Trigger, então uma sessão failed sem Report perde o trigger de DER-02 §2.",
+      "impacto": "Lacuna do acervo: o diagrama 01-sessao prevê pending e analyzing, mas Service.Session é uma chamada só. Não é defeito do PR; o runner nunca grava pending nem analyzing, como pedido.",
+      "como_reproduzir": "GET durante a análise.",
+      "exemplo_correcao": "Registrar o furo no RFC-0009 §10.1 ou numa tarefa de F2 (ex.: callback de fase em Meta). Não alterado aqui.",
+      "testes_regressao": "Teste novo deste PR (TestRunnerWritesOnlyCollectingAndFinal) fixa o comportamento atual.",
+      "validacao": "Comparado com DER-02 §2 e Arch/Diagramas/estados/01-sessao.md."
+    },
+    {
+      "id": "B5",
+      "titulo": "Testes dependiam de relógio (50 ms, ±1 s)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/runner_test.go:63 · httpapi/runner_test.go:180-183",
+      "descricao": "TestStartReturnsAtOnce falhava se Start demorasse 50 ms (pausa de GC ou carga com -race). TestDeadline exigia o prazo restante entre 41 s e 42 s, o que quebra se o agendador parar mais de 1 s.",
+      "impacto": "Falha intermitente sob carga no CI.",
+      "como_reproduzir": "-count alto sob carga.",
+      "exemplo_correcao": "Corrigido no commit 3b316f5: o Service bloqueado já prova que Start não espera; o prazo é comparado ao intervalo [antes, depois] de Start somado a 42 s.",
+      "testes_regressao": "Rodado com -race -count=20.",
+      "validacao": "go test -race -count=20 ./httpapi/... verde depois da correção."
+    },
+    {
+      "id": "B6",
+      "titulo": "TestDetachedContext não distingue contexto destacado de contexto herdado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/runner_test.go:149-166",
+      "descricao": "Start não recebe contexto (RFC-0009 §10.1), logo a prova negativa da tarefa (trocar Background pelo contexto de quem chamou) não se aplica; o teste só confere que ctx.Err() é nil depois de Start. A garantia vem da assinatura e de context.Background() em runner.go:47.",
+      "impacto": "Nenhum; teste de baixo valor mas honesto no comentário.",
+      "como_reproduzir": "-",
+      "exemplo_correcao": "Nenhuma; manter e registrar a diferença na entrega.",
+      "testes_regressao": "-",
+      "validacao": "Lido o teste."
+    },
+    {
+      "id": "B7",
+      "titulo": "Checagem de ocupado não é atômica com a criação da sessão",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review (Sonnet 5.5) com go-concurrency-safety e go-context-lifecycle",
+      "area": "httpapi/runner.go:39-54",
+      "descricao": "Dois Start concorrentes podem passar por busy() antes de o coletor ocupar o semáforo; o segundo cria uma entrada collecting que termina failed com ErrBusy. A tarefa descreve esse caminho (Passo 8) e TestBusyFromService o cobre.",
+      "impacto": "Uma entrada failed extra no armazenamento; sem corrida.",
+      "como_reproduzir": "Dois POST /sessions simultâneos.",
+      "exemplo_correcao": "Nenhuma nesta tarefa.",
+      "testes_regressao": "TestBusyFromService (existe).",
+      "validacao": "Conforme o Passo 8 da tarefa."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Goroutine da sessão pode vazar",
+      "area": "httpapi/runner.go:53-54,77-101",
+      "motivo": "Refutado: wg.Add antes do go; defer wg.Done; call recupera pânico; ctx tem prazo e Cancel; cancel() chamado no fim. TestGoroutineEnds e -count=20 verdes."
+    },
+    {
+      "id": "D2",
+      "titulo": "Corrida em Entry entre Put e leitores",
+      "area": "httpapi/store.go:61-79 · httpapi/runner.go:80-96",
+      "motivo": "Refutado: o runner nunca altera um Entry gravado; grava uma cópia nova; só e.bytes é escrito, antes do lock e antes de o ponteiro ser publicado."
+    },
+    {
+      "id": "D3",
+      "titulo": "Entrada em andamento sai pela regra do limite",
+      "area": "httpapi/store.go:131-139",
+      "motivo": "Refutado: oldestFinished só considera done, failed e canceled. TestEvictSkipsRunning e TestEvictNothingFinished."
+    },
+    {
+      "id": "D4",
+      "titulo": "randRead variável global é corrida",
+      "area": "httpapi/store.go:19 · httpapi/runner_test.go:136",
+      "motivo": "Refutado: TestStartIDError troca a variável sem goroutine de sessão viva e restaura com defer; testes do pacote não usam t.Parallel."
+    }
+  ]
+}

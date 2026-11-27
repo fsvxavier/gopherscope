@@ -21,6 +21,8 @@ type Options struct {
 	MainPackage  string
 	UserPackages []string
 	Warmup       time.Duration
+	// Exclude takes out of the analysis the samples for which it is true (RFC-0003 §5 R7); nil keeps every sample.
+	Exclude Matcher
 }
 
 // MainModuleFromBuildInfo returns the module path of the running binary, read from debug.ReadBuildInfo().Main.Path, or "" when the

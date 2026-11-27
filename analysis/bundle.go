@@ -88,6 +88,7 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && (b.dump == nil || x.TakenAt.After(b.dumpAt)) {
 			d := parseGoroutineDump(x.Text)
 			d.attribute(opts)
+			d.exclude(opts.Exclude)
 			b.dump, b.dumpAt = d, x.TakenAt
 		}
 		v, err := parse(x)
@@ -97,6 +98,7 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 			continue
 		}
 		v.attribute(opts)
+		v.exclude(opts.Exclude)
 		portraits[v.Kind()] = append(portraits[v.Kind()], portrait{view: v, data: x.Data, takenAt: x.TakenAt})
 	}
 	if len(portraits) == 0 && len(errs) > 0 {
@@ -140,6 +142,7 @@ func deltaView(k report.Kind, a, c portrait, opts Options) (*ProfileView, error)
 	v := newView(k, d)
 	v.delta = true
 	v.attribute(opts)
+	v.exclude(opts.Exclude)
 	return v, nil
 }
 
