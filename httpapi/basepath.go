@@ -36,11 +36,13 @@ func cleanPrefix(p string) (string, error) {
 	return p, nil
 }
 
-// basePath returns the public prefix of r, which Location carries (RFC-0009 §5 R3). The order is Config.BasePath; then
-// X-Forwarded-Prefix, only when cfg.TrustProxy is set, because a client can forge the header otherwise; then the part of r.URL.Path
-// that comes before internal, the path the routes match. It returns "" when none of them gives a prefix. A header that is not a clean
-// prefix is ignored and logged as httpapi.prefix.ignored.
-func basePath(r *http.Request, cfg Config, internal string) string {
+// basePath returns the public prefix of r, which the links and the Location headers carry (RFC-0009 §5 R3). The order is
+// Config.BasePath; then X-Forwarded-Prefix, only when cfg.TrustProxy is set, because a client can forge the header otherwise; then
+// mount, the prefix that Prefixed or Config.BasePath cut from the path. The mount cuts the path the routes match, and it is not the
+// public prefix: a proxy in front of HandlerAt sets the header to the public path. Last, the part of r.URL.Path that comes before
+// internal. It returns "" when none of them gives a prefix. A header that is not a clean prefix is ignored and logged as
+// httpapi.prefix.ignored.
+func basePath(r *http.Request, cfg Config, mount, internal string) string {
 	if cfg.BasePath != "" {
 		return cfg.BasePath
 	}
@@ -51,6 +53,9 @@ func basePath(r *http.Request, cfg Config, internal string) string {
 			}
 			cfg.Logger.Warn("httpapi.prefix.ignored", "reason", "X-Forwarded-Prefix is not a clean prefix")
 		}
+	}
+	if mount != "" {
+		return mount
 	}
 	rest, ok := strings.CutSuffix(r.URL.Path, internal)
 	if !ok || rest == "" {
@@ -87,7 +92,8 @@ func Prefixed(h http.Handler, basePath string) http.Handler {
 
 // enter strips the mount of the request, if it has one, and records the public prefix of it for the links and the Location headers.
 // The bare mount gets 308 to the mount with a slash, which the relative links of the page need. It reports false when it has answered.
-// The mount is the one Prefixed gave, or Config.BasePath.
+// The mount is the one Prefixed gave, or Config.BasePath. It is passed to basePath apart from Config.BasePath: copying it there would
+// make the mount the public prefix, and X-Forwarded-Prefix would never be read under HandlerAt (finding M1 of PR #54).
 func (a *api) enter(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
 	mount, _ := r.Context().Value(mountKey{}).(string)
 	if mount == "" {
@@ -112,9 +118,7 @@ func (a *api) enter(w http.ResponseWriter, r *http.Request) (*http.Request, bool
 			}
 		}
 	}
-	cfg := a.cfg
-	cfg.BasePath = mount
-	prefix := basePath(r, cfg, r.URL.Path)
+	prefix := basePath(r, a.cfg, mount, r.URL.Path)
 	return r.WithContext(context.WithValue(r.Context(), prefixKey{}, prefix)), true
 }
 
