@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -126,10 +127,18 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		}
 		rc.Window = d
 	}
-	id, err := a.run.Start(rc, Meta{Trigger: string(report.TriggerManual)})
+	if err := a.checkWindow(rc); err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidWindow, err.Error())
+		return
+	}
+	id, err := a.run.Start(rc, Meta{Actor: actorFrom(r.Context()), Trigger: string(report.TriggerManual)})
+	var limited *rateLimitedError
 	switch {
 	case errors.Is(err, collector.ErrBusy):
-		writeError(w, http.StatusConflict, codeBusy, "a session is already running")
+		a.denied(w, r, codeBusy, http.StatusConflict, "a session is already running")
+	case errors.As(err, &limited):
+		w.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(limited.retryAfter)))
+		a.denied(w, r, codeRateLimited, http.StatusTooManyRequests, "a session started too soon; wait for Retry-After seconds")
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, codeInternal, "the session could not be started")
 	default:
