@@ -26,7 +26,7 @@ func main() {
 func handle(w http.ResponseWriter, r *http.Request) {
 	d, err := time.ParseDuration(r.URL.Query().Get("delay"))
 	if err != nil || d < 0 || d > maxDelay {
-		http.Error(w, "delay: duração entre 0 e 10s", http.StatusBadRequest)
+		http.Error(w, "delay: want a duration from 0 to 10s", http.StatusBadRequest)
 		return
 	}
 	select {

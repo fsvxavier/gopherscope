@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration lint archtest coverage-check acervo-check doc-check record
+.PHONY: build test integration live lint archtest coverage-check acervo-check doc-check record
 
 build:
 	go build ./...
@@ -12,6 +12,18 @@ test:
 # que os outros pacotes põem nos núcleos (BE-F1-007, review M2 of PR #23).
 integration:
 	go test -tags=integration -race -timeout 30s -p 1 ./...
+
+# Testes ao vivo (ADR-0022): Postgres e servidor HTTP lento em container, no módulo satélite tests/live. Antes do go test, o alvo faz o
+# pull das imagens fixadas e o build do servidor, para que esses passos fiquem fora das janelas de coleta (ADR-0022 item 7). Sem Docker,
+# o alvo avisa e os testes pulam com o motivo; com LIVE_REQUIRED=1 eles falham (ADR-0022 item 8).
+LIVE_IMAGES = postgres:18.7-alpine golang:1.27.4-alpine alpine:3.24 testcontainers/ryuk:0.14.0
+
+live:
+	@if docker info >/dev/null 2>&1; then \
+		for i in $(LIVE_IMAGES); do docker pull -q $$i >/dev/null || exit 1; done; \
+		docker build -q -t gopherscope-slowsrv:live tests/live/slowsrv >/dev/null || exit 1; \
+	else echo "live: Docker indisponível; os testes ao vivo pulam (com LIVE_REQUIRED=1 falham)"; fi
+	cd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 ./...
 
 lint:
 	go vet ./...
