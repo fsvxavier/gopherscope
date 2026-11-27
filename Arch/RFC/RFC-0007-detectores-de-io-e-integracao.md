@@ -122,7 +122,7 @@ Três casos por regra com dados sintéticos, mais:
 - **2026-11-26 (BE-F1-014, revisão do PR #29): `net/http.(*conn).serve` deixa de excluir em R1.** A exclusão da entrada de 2026-11-26 (T5)
   descartava também o handler que espera a resposta de uma chamada de saída: a pilha dele tem `(*conn).serve` na raiz, e o R1 nunca disparava
   para chamada HTTP feita dentro de um servidor. O servidor ocioso (T5) continua sem achado porque a pilha dele não tem quadro de `httpclient`
-  nem de `sql`. O catálogo `httpserver` sai do código; `TestExtCallHandlerCall` cobre o handler. Aguarda aceite do owner.
+  nem de `sql`. O catálogo `httpserver` sai do código; `TestExtCallHandlerCall` cobre o handler. Aceita pelo owner em 2026-11-26.
 - **2026-11-26 (BE-F1-014, revisão do PR #29, M2): R1 por contagem depende de par de retratos.** Com retrato único, a contagem sozinha sai
   com confiança low: 60 goroutines em voo ainda não são lentidão comprovada. Com minutos acima do limiar, a confiança segue medium. Com par
   de retratos (delta de goroutine com valor), a contagem só dispara se o local cresceu entre os retratos; local ausente no delta conta como
@@ -145,10 +145,4 @@ Três casos por regra com dados sintéticos, mais:
   `sql`; os de mais acima não. Medido no perfil gravado de `nplus` (Go 1.26 e 1.27): um achado, `nplus.listOrders:42`, confiança low.
   Testes: `TestNPlusOnlyCallerAboveEntry` (pilha repo.GetItem ← svc.ListOrders ← svc.Run ← svc.Handler: um achado, em ListOrders),
   `TestNPlusNoCallerAbove` (quadro do usuário abaixo do `sql`, sem entrada acima: nenhum achado), e `TestRecordedNPlus` com exatamente um
-  achado por versão. **Conflito aberto, aguarda decisão do owner:** a prova negativa pedida (nenhum `io.n_plus_one` em nenhum local da versão
-  corrigida) não fecha com esta regra. Na versão corrigida, o ponto de entrada é `nplus.fixed`, e o primeiro quadro do usuário acima dele é
-  `internal/testprog.Collect.func5:154` (o harness), com fração 1,0 e confiança low; medido ao vivo (`internal/iolive`, Go 1.27.4). Em perfil de
-  caminho único, todo quadro acima da consulta tem a mesma fração, e a CPU não separa o laço de uma chamada única. A prova negativa continua
-  feita por função (`InFunc("nplus.fixed")`). Não se inventou discriminador de quadro (proibido por AGENTS.md §3). Opções para o owner:
-  (a) aceitar o achado no harness como limite conhecido; (b) excluir da regra quadros de pacote de cobaia (exige decisão de desenho);
-  (c) rebaixar o caso de caminho único para não-achado. Aguarda aceite do owner.
+  achado por versão. **Decisão do orquestrador (2026-11-26), substitui as opções (a) a (c) desta entrada.** O defeito estava na cobaia, não na regra: a versão corrigida de `nplus` só fazia a consulta, então 100% da CPU dela ficava em `database/sql`, e qualquer quadro acima dela disparava. Agora `nplus.fixed` faz uma consulta por rodada e processa as linhas em código do usuário (soma de quadrados sobre uma tabela de 4096 valores, repetida `passes` = 10000 vezes), como nas cobaias corrigidas da BE-F1-006. Fração de CPU em `database/sql` medida: versão corrigida gravada 0,0326 (Go 1.26.5) e 0,0465 (Go 1.27.4), ao vivo 0,0367 (sem race, código final); versão defeituosa gravada 0,8778 e 0,8584. Ambas as cifras abaixo de `io.nplus_min_share` (0,10) na corrigida. A prova negativa afirma que nenhum `io.n_plus_one` sai em nenhum local: ao vivo (`TestNPlusLive`, sob `-race`, zero achados) e no gravado (`TestRecordedNPlusFixed`, um perfil `nplus.fixed` por versão). Limitação mantida: R3 é heurística de CPU. Um caminho único dominado por `database/sql` dispara em qualquer quadro acima dele, e o perfil de CPU não separa um laço de uma chamada única; o texto de confiança baixa é o que o RFC prevê. Aceite do owner: pendente.

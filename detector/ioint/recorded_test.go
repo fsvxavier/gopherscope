@@ -116,3 +116,14 @@ func TestRecordedNPlus(t *testing.T) {
 		})
 	}
 }
+
+// TestRecordedNPlusFixed is the negative proof on the recorded CPU profile (RFC-0007 §10.1, 2026-11-26, M1): the corrected nplus, one
+// query per round and its work in its own code, gives no io.n_plus_one finding anywhere, for each Go version.
+func TestRecordedNPlusFixed(t *testing.T) {
+	for _, ver := range recordedVersions {
+		t.Run(ver, func(t *testing.T) {
+			fs := run(t, nPlus{}, recordedCPU(t, "nplus.fixed", ver))
+			testprog.AssertNoFinding(t, fs, "io.n_plus_one")
+		})
+	}
+}

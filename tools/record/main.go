@@ -52,6 +52,8 @@ type recording struct {
 	// ownDump keeps in the goroutine dump only the goroutines of this sample (ownDump, dump.go), so that the other samples of the same
 	// run do not reach the recording (M3 of the review of PR #29).
 	ownDump bool
+	// fixed records the corrected version of the sample, under the name <prog>.fixed (the negative proof of RFC-0007 §10.1, M1).
+	fixed bool
 }
 
 // allocCapture is the capture of the allocation samples: a CPU profile and a heap pair of 1,5 s, the same as detector/mem/samples_test.go.
@@ -142,6 +144,13 @@ var plan = []recording{
 		prog:    "nplus",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
 		dir:     "detector/ioint/testdata",
+	},
+	{
+		// nplus, corrected: the CPU profile of the corrected version, which gives no io.n_plus_one (RFC-0007 §10.1, M1).
+		prog:    "nplus",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+		fixed:   true,
 	},
 	{
 		prog:    "httppool",
@@ -272,7 +281,7 @@ func main() {
 			log.Fatalf("cobaia %s não registrado", r.prog)
 		}
 		// One run per sample: with Pair, each instant kind comes twice (first portraits, then last ones), and cpu once.
-		in := testprog.Collect(tb, p, false, r.capture)
+		in := testprog.Collect(tb, p, r.fixed, r.capture)
 		want := map[report.Kind]int{}
 		for _, k := range r.capture.Kinds {
 			want[k] = 1
@@ -295,10 +304,14 @@ func main() {
 			}
 		}
 		seen := map[report.Kind]int{}
+		stem := r.prog
+		if r.fixed {
+			stem += ".fixed"
+		}
 		for _, x := range in {
-			name := r.prog + "." + string(x.Kind) + "." + ver + ".pprof"
+			name := stem + "." + string(x.Kind) + "." + ver + ".pprof"
 			if want[x.Kind] == 2 && seen[x.Kind] == 0 {
-				name = r.prog + "." + string(x.Kind) + ".first." + ver + ".pprof"
+				name = stem + "." + string(x.Kind) + ".first." + ver + ".pprof"
 			}
 			seen[x.Kind]++
 			path := filepath.Join(r.dir, name)

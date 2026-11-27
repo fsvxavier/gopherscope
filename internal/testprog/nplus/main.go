@@ -1,6 +1,7 @@
 // File main.go holds the n-plus-one sample. The defective version lists the items with one query per item, made by a loop in listOrders
-// through the data-access function getItem; the corrected version makes one query for all the rows. Each query spends its work on the
-// CPU in the driver, so the CPU profile concentrates the database samples in the caller.
+// through the data-access function getItem. The corrected version makes one query per round and then works on the rows in its own code,
+// so the CPU of the database is a small share of the profile. Each query spends its work on the CPU in the driver, so the CPU profile
+// concentrates the database samples in the caller of the defective version.
 
 package nplus
 
@@ -54,14 +55,54 @@ func run(ctx context.Context) {
 	}
 }
 
-// fixed is the corrected version: the same list, in one query per round, made by fixed itself, which is the entry point of the query.
+// passes is how many times the service works over the rows of a round: enough CPU in its own code for the driver's share to stay small.
+const passes = 10000
+
+// table is the data the service works on in each round: the rows of the one query are read into it, and it is summed passes times.
+var table = func() []int64 {
+	out := make([]int64, 4096)
+	for i := range out {
+		out[i] = int64(i)
+	}
+	return out
+}()
+
+// sink is the result of the service's work: each round starts from it, so the compiler cannot drop the work.
+var sink int64
+
+// fixed is the corrected version: one query per round, made by fixed itself, then the service works on the rows in its own code.
 func fixed(ctx context.Context) {
 	db := open()
 	for ctx.Err() == nil {
-		if rows, err := db.QueryContext(ctx, "SELECT value FROM items"); err == nil {
-			_ = rows.Close()
+		_ = loadValues(ctx, db)
+		sink = process(sink)
+	}
+}
+
+// loadValues makes the one query of a round and reads its rows; the rows are the one value that the driver returns.
+func loadValues(ctx context.Context, db *sqltest.DB) int64 {
+	rows, err := db.QueryContext(ctx, "SELECT value FROM items")
+	if err != nil {
+		return 0
+	}
+	defer func() { _ = rows.Close() }()
+	var v int64
+	for rows.Next() {
+		_ = rows.Scan(&v)
+	}
+	return v
+}
+
+// process is the service's own work on the table: a sum of squares, repeated passes times, which is CPU in the user code. It starts from
+// seed, the result of the round before.
+func process(seed int64) int64 {
+	sum := seed
+	for pass := 0; pass < passes; pass++ {
+		for _, v := range table {
+			sum += v*v + int64(pass)
 		}
 	}
+	return sum
 }
 
 func init() {

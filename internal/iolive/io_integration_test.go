@@ -47,11 +47,10 @@ func TestSQLPoolLive(t *testing.T) {
 }
 
 // TestNPlusLive is T4: the query of each item in the loop of listOrders gives io.n_plus_one on the call line, with confidence low; the
-// corrected version, one query per round in fixed, gives no io.n_plus_one finding in fixed. The rule accuses the first caller above the
-// entry point (RFC-0007 §10.1, M1), and the harness is that caller for fixed, so the check of the corrected version is by function, as
-// InFunc does; the open question is recorded in RFC-0007 §10.1.
+// corrected version makes one query per round and does its work in its own code, so no frame above a query carries a large share of the
+// database samples, and it gives no io.n_plus_one finding anywhere (RFC-0007 §10.1, 2026-11-26, M1).
 func TestNPlusLive(t *testing.T) {
 	fs := RunWith(t, "nplus", false, cpuCapture)
 	testprog.AssertFinding(t, fs, Mark(t, "nplus", "io.n_plus_one"), testprog.WithConfidence(report.ConfidenceLow))
-	testprog.AssertNoFinding(t, InFunc(RunWith(t, "nplus", true, cpuCapture), "nplus.fixed"), "io.n_plus_one")
+	testprog.AssertNoFinding(t, RunWith(t, "nplus", true, cpuCapture), "io.n_plus_one")
 }
