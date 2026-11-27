@@ -19,6 +19,8 @@ var ErrRecipe = errors.New("gopherscope: invalid recipe")
 const (
 	recipeWindow = 30 * time.Second
 	recipeGap    = 60 * time.Second
+	// traceWindow is the trace window of gc-latency and full (RFC-0008 §5 R6, default 5 s, ADR-0013).
+	traceWindow = 5 * time.Second
 	// marginDuration is added to MaxDuration for the snapshots and the cleanup after the last timed step.
 	marginDuration = 5 * time.Second
 )
@@ -31,13 +33,13 @@ func builtin() []Recipe {
 		{Name: "memory-growth", Window: recipeWindow, Kinds: []Kind{report.KindHeap, report.KindAllocs},
 			Pair: []Kind{report.KindHeap}, PairGap: recipeGap, ForceGC: true},
 		{Name: "latency-low-cpu", Window: recipeWindow, Kinds: []Kind{report.KindBlock, report.KindMutex, report.KindGoroutine}},
-		{Name: "gc-latency", Window: recipeWindow, Kinds: []Kind{report.KindAllocs, report.KindTrace}},
+		{Name: "gc-latency", Window: recipeWindow, Kinds: []Kind{report.KindAllocs, report.KindTrace}, TraceWindow: traceWindow},
 		{Name: "goroutine-growth", Window: recipeWindow, Kinds: []Kind{report.KindGoroutineLeak, report.KindGoroutine},
 			Pair: []Kind{report.KindGoroutine}, PairGap: recipeGap},
 		{Name: "stuck", Window: recipeWindow, Kinds: []Kind{report.KindGoroutine}},
 		{Name: "full", Window: recipeWindow, Kinds: []Kind{report.KindCPU, report.KindHeap, report.KindAllocs, report.KindBlock,
 			report.KindMutex, report.KindGoroutine, report.KindGoroutineLeak, report.KindThreadCreate, report.KindTrace},
-			Pair: []Kind{report.KindHeap, report.KindGoroutine}, PairGap: recipeGap},
+			Pair: []Kind{report.KindHeap, report.KindGoroutine}, PairGap: recipeGap, TraceWindow: traceWindow},
 	}
 }
 
@@ -72,6 +74,10 @@ func (r Recipe) Validate() error {
 		return fmt.Errorf("%w: block rate %d or mutex fraction %d is negative", ErrRecipe, r.BlockRate, r.MutexFrac)
 	case len(r.Pair) > 0 && r.PairGap <= 0:
 		return fmt.Errorf("%w: a pair needs a positive gap", ErrRecipe)
+	case r.TraceWindow < 0:
+		return fmt.Errorf("%w: trace window %v is negative", ErrRecipe, r.TraceWindow)
+	case hasKind(r.Kinds, report.KindTrace) && !r.RecentTrace && r.TraceWindow == 0:
+		return fmt.Errorf("%w: a trace needs a window or RecentTrace", ErrRecipe)
 	}
 	for _, k := range r.Kinds {
 		if !knownKind(k) {
@@ -161,6 +167,8 @@ func (r *Runner) plan(rc Recipe) []step {
 		case isWindow(k) || hasKind(rc.Pair, k):
 		case k == report.KindGoroutineLeak:
 			leak = true
+		case k == report.KindTrace:
+			out = append(out, traceStep(rc))
 		default:
 			out = append(out, oneStep(k, rc.ForceGC))
 		}
@@ -171,14 +179,8 @@ func (r *Runner) plan(rc Recipe) []step {
 	return out
 }
 
-// oneStep is the step of a kind outside the pair and the window: a snapshot, or Skipped with its reason for trace, which has no
-// collection yet (F3, RFC-0008).
+// oneStep is the step of a kind outside the pair and the window: a snapshot. The trace has its own step (traceStep).
 func oneStep(k Kind, forceGC bool) step {
-	if k == report.KindTrace {
-		return step{kinds: []Kind{k}, run: func(context.Context) []Raw {
-			return []Raw{{Kind: k, TakenAt: time.Now(), Skipped: "trace collection not available yet"}}
-		}}
-	}
 	return step{kinds: []Kind{k}, run: func(context.Context) []Raw { return []Raw{snapshot(k, forceGC)} }}
 }
 

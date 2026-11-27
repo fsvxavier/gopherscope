@@ -445,7 +445,8 @@ func (a *api) export(w http.ResponseWriter, r *http.Request) {
 }
 
 // profile handles GET /sessions/{id}/profiles/{kind} (RFC-0009 §4.2): the raw pprof profile of kind as application/octet-stream, the
-// input of go tool pprof. 404 not_found for an unknown session, a kind the session did not take, or a profile that was skipped.
+// input of go tool pprof. 404 not_found for an unknown session, a kind the session did not take, or a profile that was skipped. The trace
+// is not served (RFC-0009 §10.1, RFC-0012 §10.1): it reaches the report by its summary only, so this route answers 404 for it.
 func (a *api) profile(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
@@ -453,7 +454,7 @@ func (a *api) profile(w http.ResponseWriter, r *http.Request) {
 	}
 	kind := r.PathValue("kind")
 	for _, raw := range e.Raw {
-		if string(raw.Kind) == kind && raw.Skipped == "" {
+		if string(raw.Kind) == kind && raw.Skipped == "" && raw.Kind != report.KindTrace {
 			w.Header().Set("Content-Type", "application/octet-stream")
 			_, _ = w.Write(raw.Data)
 			return

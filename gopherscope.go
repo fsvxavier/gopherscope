@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"runtime/pprof"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
@@ -37,10 +38,14 @@ const selfModule = "github.com/fsvxavier/gopherscope"
 var startedAt = time.Now()
 
 // Scope is a configured GopherScope. It starts no goroutine and changes no sampling rate until Run is called (RFC-0001 §5 R2).
+// Its flight recorder, when WithFlightRecorder gives one, runs from New until Close.
 type Scope struct {
-	cfg  config
-	coll *collector.Runner
-	api  http.Handler // the HTTP API, built once by New: one store and one runner for the whole Scope
+	cfg    config
+	coll   *collector.Runner
+	api    http.Handler      // the HTTP API, built once by New: one store and one runner for the whole Scope
+	flight *collector.Flight // the flight recorder of WithFlightRecorder, nil without it (RFC-0008 §5 R6)
+	closed chan struct{}     // closed by Close: it cancels the session in progress
+	once   sync.Once
 }
 
 // New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1). It fails
@@ -66,7 +71,7 @@ func New(opts ...Option) (*Scope, error) {
 	if cfg.store == nil {
 		cfg.store = httpapi.NewMemStore(cfg.limits.MaxSessions, cfg.limits.MaxStoreBytes)
 	}
-	s := &Scope{cfg: cfg, coll: collector.New()}
+	s := &Scope{cfg: cfg, coll: collector.New(), closed: make(chan struct{})}
 	if cfg.insecure {
 		cfg.logger.Warn("gopherscope.insecure", "reason", "WithInsecureNoAuth: every request of the API is allowed")
 	}
@@ -80,7 +85,25 @@ func New(opts ...Option) (*Scope, error) {
 		MaxCPUWindow:   cfg.limits.MaxCPUWindow,
 		MaxTraceWindow: cfg.limits.MaxTraceWindow,
 	})
+	// The recorder is the last thing New starts: every option has been checked before it (RFC-0008 §5 R6).
+	if cfg.flight != nil {
+		f, err := collector.NewFlight(*cfg.flight)
+		if err != nil {
+			return nil, fmt.Errorf("gopherscope: option WithFlightRecorder: %w", err)
+		}
+		s.flight = f
+	}
 	return s, nil
+}
+
+// Close stops the flight recorder of the Scope and cancels the session in progress, which then ends with the cancellation (ADR-0006).
+// It does not wait for that session to return. It can be called again.
+func (s *Scope) Close() error {
+	s.once.Do(func() { close(s.closed) })
+	if s.flight == nil {
+		return nil
+	}
+	return s.flight.Close()
 }
 
 // Run collects the profiles of the recipe in one session, analyzes them and returns the report. The session is the only one that
@@ -95,6 +118,16 @@ func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, e
 // becomes the error of the session (RFC-0012 §5 R7). The raw profiles are masked before they are kept (R5).
 func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report.Trigger) (rep *report.Report, raws []collector.Raw, err error) {
 	defer recoverPanic(&err)
+	// Close cancels the session: the goroutine below ends with the session, so it is not a permanent one (ADR-0006).
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() {
+		select {
+		case <-s.closed:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
 	started := time.Now()
 	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it.
 	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(ctx context.Context) {
@@ -108,6 +141,11 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 	}
 	in := make([]analysis.Input, 0, len(raws))
 	for _, r := range raws {
+		// The trace is not a pprof profile: the analysis would refuse its bytes, so they stay out (BE-F3-007 reads them through tracex).
+		// A skipped trace goes in without bytes, so its reason still reaches the detectors that need it.
+		if r.Kind == report.KindTrace && r.Skipped == "" {
+			continue
+		}
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
 	rep, err = s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, trigger), rc.Window)

@@ -106,6 +106,13 @@ func TestWindowAboveMax(t *testing.T) {
 		t.Errorf("default window above MaxCPUWindow: status %d, want 400", rec.Code)
 	}
 
+	// The trace of gc-latency lasts its own 5 s TraceWindow, whatever "window" says: a lower MaxTraceWindow refuses it (BE-F3-006 review).
+	short := testCfg()
+	short.MaxTraceWindow = 2 * time.Second
+	if rec := post(New(fakeSvc{}, short), `{"recipe":"gc-latency","window":"1s"}`); rec.Code != http.StatusBadRequest {
+		t.Errorf("TraceWindow above MaxTraceWindow: status %d, want 400", rec.Code)
+	}
+
 	for _, body := range []string{`{"recipe":"cpu-high","window":"120s"}`, `{"recipe":"gc-latency","window":"30s"}`} {
 		rec := post(h, body)
 		if rec.Code != http.StatusAccepted {

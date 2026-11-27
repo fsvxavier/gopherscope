@@ -45,6 +45,10 @@ type Recipe struct {
 	BlockRate int
 	// MutexFrac is the mutex profile fraction enabled only during the window (ADR-0006).
 	MutexFrac int
+	// TraceWindow is how long the execution trace is recorded when Kinds has trace and RecentTrace is false (RFC-0008 §5 R6).
+	TraceWindow time.Duration
+	// RecentTrace takes the trace from the flight recorder's window instead of opening a new window (RFC-0008 §5 R6).
+	RecentTrace bool
 }
 
 // Collector collects the profiles of a recipe. It returns the raw profiles and the error that stopped the collection, if any.
