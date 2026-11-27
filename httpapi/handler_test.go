@@ -152,9 +152,14 @@ func TestReportReadiness(t *testing.T) {
 		return Result{Err: errStub, Report: doneReport(rc, meta)}
 	}}, testCfg())
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
-	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	// A page gets the waiting page, which asks again (RFC-0009 §5 R4); a JSON client keeps the 409 of §4.2.
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", map[string]string{"Accept": "text/html"})
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<meta http-equiv="refresh" content="2">`) {
+		t.Fatalf("report page while running: status %d, want 200 with the waiting page", rec.Code)
+	}
+	rec = do(h, http.MethodGet, "/sessions/"+id+"/report", "", map[string]string{"Accept": "application/json"})
 	if rec.Code != http.StatusConflict {
-		t.Fatalf("report while running: status %d, want 409", rec.Code)
+		t.Fatalf("report JSON while running: status %d, want 409", rec.Code)
 	}
 	checkErrCode(t, rec, "not_ready")
 	close(release)
@@ -171,8 +176,9 @@ func TestReportReadiness(t *testing.T) {
 	}}, testCfg())
 	id2 := startSession(t, noReport, `{"recipe":"cpu-high"}`)
 	waitState(t, noReport, id2, "failed")
-	if rec := do(noReport, http.MethodGet, "/sessions/"+id2+"/report", "", nil); rec.Code != http.StatusNotFound {
-		t.Errorf("report of a failed session without a report: status %d, want 404", rec.Code)
+	// A failed session without a report shows its error in the page (RFC-0010 §6).
+	if rec := do(noReport, http.MethodGet, "/sessions/"+id2+"/report", "", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "stub failure") {
+		t.Errorf("report page of a failed session without a report: status %d, want 200 with the error", rec.Code)
 	}
 	if rec := do(noReport, http.MethodGet, "/sessions/"+id2+"/report.json", "", nil); rec.Code != http.StatusNotFound {
 		t.Errorf("report.json of a failed session without a report: status %d, want 404", rec.Code)

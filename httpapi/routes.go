@@ -23,8 +23,12 @@ import (
 // exportFormats are the extensions of GET /sessions/{id}/report.{ext} (RFC-0009 §4.2). json is always served.
 var exportFormats = []string{"json", "csv", "docx", "pdf"}
 
-// homePage is the page of GET / until BE-F2-005 writes the home page (RFC-0009 §4.2: receitas e sessões recentes).
-const homePage = `<!doctype html><title>GopherScope</title>`
+// renderIndex writes the home page and renderWaiting the page of a session that has not ended. Both are variables only so that a
+// test can make the render fail, as renderReport is (RFC-0009 §10.1).
+var (
+	renderIndex   = html.RenderIndex
+	renderWaiting = html.RenderWaiting
+)
 
 // routes builds the mux of the routes of §4.2. The method and the pattern are the ones the standard library matches.
 func (a *api) routes() *http.ServeMux {
@@ -81,9 +85,15 @@ func (a *api) unmatched(w http.ResponseWriter, r *http.Request) {
 	writeError(w, http.StatusNotFound, codeNotFound, "no such route")
 }
 
-// home handles GET / (RFC-0009 §4.2): 200 with the home page. It is the placeholder homePage until BE-F2-005.
-func (a *api) home(w http.ResponseWriter, _ *http.Request) {
-	writeHTML(w, []byte(homePage))
+// home handles GET / (RFC-0009 §4.2): 200 with the home page, the recipes to choose from and the recent sessions (RFC-0010 §9).
+// It answers 500 internal when the page cannot be rendered.
+func (a *api) home(w http.ResponseWriter, r *http.Request) {
+	var page bytes.Buffer
+	if err := renderIndex(&page, a.indexData(), html.Options{Lang: a.lang(r), BasePath: a.cfg.BasePath}); err != nil {
+		writeError(w, http.StatusInternalServerError, codeInternal, "the home page could not be rendered")
+		return
+	}
+	writeHTML(w, page.Bytes())
 }
 
 // healthz handles GET /healthz (RFC-0009 §4.2): 204 with no body. It reveals nothing about the library.
@@ -106,16 +116,8 @@ func writeHTML(w http.ResponseWriter, body []byte) {
 // never comes from here; 409 busy while another session runs; 429 rate_limited, with
 // Retry-After in whole seconds, while MinInterval has not passed since the last session ended (RFC-0012 §5 R2).
 func (a *api) create(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Recipe string `json:"recipe"`
-		Window string `json:"window"`
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
-	// A second JSON value after the first is as invalid as a malformed one.
-	if err := dec.Decode(&in); err != nil || dec.More() {
-		writeError(w, http.StatusBadRequest, codeInvalidRecipe, "body must be JSON with recipe and window")
+	in, ok := readCreate(w, r)
+	if !ok {
 		return
 	}
 	rc, ok := collector.Named(in.Recipe)
@@ -145,6 +147,10 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		a.denied(w, r, codeRateLimited, http.StatusTooManyRequests, "a session started too soon; wait for Retry-After seconds")
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, codeInternal, "the session could not be started")
+	case isForm(r) && wantsHTML(r):
+		// The form of the home page is answered by the page of the session, which waits until it ends (RFC-0010 §5 R2).
+		w.Header().Set("Location", "sessions/"+id+"/report")
+		w.WriteHeader(http.StatusSeeOther)
 	default:
 		w.Header().Set("Location", "sessions/"+id)
 		writeJSON(w, http.StatusAccepted, map[string]string{"id": id})
@@ -224,26 +230,167 @@ var renderReport = html.Render
 // while it runs; 404 not_found when it ended without a report, as a canceled session or a failed one that has none.
 func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
-	if !ok || !ready(w, e) {
+	if !ok {
 		return
 	}
-	if e.Report == nil {
+	// A client that asks for JSON keeps the 409 of §4.2 while the session runs; a page asks again, so it gets the waiting page (R4).
+	if wantsJSON(r) && !ready(w, e) {
+		return
+	}
+	opts := html.Options{Lang: a.lang(r), BasePath: a.cfg.BasePath, Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
+	var page bytes.Buffer
+	var err error
+	switch {
+	case !ended(e.State):
+		err = renderWaiting(&page, e.ID, e.State, opts)
+	case e.Report == nil && e.State == report.StateFailed:
+		err = renderReport(&page, failedReport(e), opts)
+	case e.Report == nil:
 		writeError(w, http.StatusNotFound, codeNotFound, "the session has no report")
 		return
+	default:
+		err = renderReport(&page, e.Report, opts)
 	}
 	// The page is built before the status line is written, so a failed render is still a 500 in the error shape of §6.
-	// The language is ?lang= when it is one of the page's, else the Scope's (M1); Accept-Language is not read.
-	lang := r.URL.Query().Get("lang")
-	if !slices.Contains(html.Langs(), lang) {
-		lang = a.cfg.Lang
-	}
-	var page bytes.Buffer
-	opts := html.Options{Lang: lang, BasePath: a.cfg.BasePath, Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
-	if err := renderReport(&page, e.Report, opts); err != nil {
+	if err != nil {
 		writeError(w, http.StatusInternalServerError, codeInternal, "the report page could not be rendered")
 		return
 	}
 	writeHTML(w, page.Bytes())
+}
+
+// lang returns the language of a page: ?lang= when it is one of the page's, else the Scope's (BE-F2-004 review M1). Accept-Language
+// is not read: RFC-0010 §10.1 records that as the owner's decision.
+func (a *api) lang(r *http.Request) string {
+	if l := r.URL.Query().Get("lang"); slices.Contains(html.Langs(), l) {
+		return l
+	}
+	return a.cfg.Lang
+}
+
+// ended reports whether a session has reached a final state (RFC-0002 §6).
+func ended(s report.State) bool {
+	switch s {
+	case report.StateDone, report.StateFailed, report.StateCanceled:
+		return true
+	}
+	return false
+}
+
+// failedReport is the report a failed session shows: the session with its error, and the profiles collected before the failure,
+// without tables (RFC-0010 §6).
+func failedReport(e *Entry) *report.Report {
+	rep := &report.Report{SchemaVersion: report.SchemaVersion, Session: sessionView(e)}
+	for _, raw := range e.Raw {
+		if raw.Skipped == "" {
+			rep.Profiles = append(rep.Profiles, report.ProfileSummary{Kind: raw.Kind})
+		}
+	}
+	return rep
+}
+
+// indexData builds the home page: the recipes in the order of collector.Names, with the cost warning of those that collect block,
+// mutex, trace or goroutineleak (PRJ-09 §2); the sessions the store keeps; the limits; and whether a session runs.
+func (a *api) indexData() html.IndexData {
+	d := html.IndexData{
+		Busy:   a.busy(),
+		Limits: html.LimitsInfo{MinInterval: a.cfg.MinInterval, MaxCPUWindow: a.cfg.MaxCPUWindow, MaxTraceWindow: a.cfg.MaxTraceWindow},
+	}
+	for _, name := range collector.Names() {
+		rc, _ := collector.Named(name)
+		d.Recipes = append(d.Recipes, html.RecipeInfo{Name: name, Kinds: kindNames(rc), Window: rc.Window, CostWarning: costly(rc)})
+	}
+	now := a.cfg.Now()
+	for _, e := range a.store.List() {
+		d.Sessions = append(d.Sessions, sessionRow(e, now))
+	}
+	return d
+}
+
+// busy reports whether a session runs in this handler or in the process, as Start checks it (RFC-0009 §5 R2).
+func (a *api) busy() bool {
+	a.run.mu.Lock()
+	defer a.run.mu.Unlock()
+	return len(a.run.cancels) > 0 || (a.run.busy != nil && a.run.busy())
+}
+
+// sessionRow is one session of the home page. A session that runs has run until now.
+func sessionRow(e *Entry, now time.Time) html.SessionRow {
+	end := e.FinishedAt
+	if end.IsZero() {
+		end = now
+	}
+	row := html.SessionRow{ID: e.ID, State: string(e.State), Recipe: e.Recipe, Started: e.StartedAt, Duration: end.Sub(e.StartedAt)}
+	if e.Report != nil {
+		row.Problems = len(e.Report.Findings)
+		row.MaxSeverity = string(e.Report.Summary.MaxSeverity)
+	}
+	return row
+}
+
+// kindNames returns the profiles of rc by name.
+func kindNames(rc collector.Recipe) []string {
+	out := make([]string, 0, len(rc.Kinds))
+	for _, k := range rc.Kinds {
+		out = append(out, string(k))
+	}
+	return out
+}
+
+// costly reports whether rc collects a profile that weighs on the application while it runs (PRJ-09 §2): block, mutex, trace or
+// goroutineleak.
+func costly(rc collector.Recipe) bool {
+	for _, k := range rc.Kinds {
+		switch k {
+		case report.KindBlock, report.KindMutex, report.KindTrace, report.KindGoroutineLeak:
+			return true
+		}
+	}
+	return false
+}
+
+// createInput is the body of POST /sessions: a recipe and an optional window.
+type createInput struct {
+	Recipe string `json:"recipe"`
+	Window string `json:"window"`
+}
+
+// readCreate reads the body of POST /sessions as a form (application/x-www-form-urlencoded, with the fields recipe and window, which
+// the home page sends) or as the JSON of §4.2. A body it cannot read is 400 invalid_recipe, and readCreate reports false.
+func readCreate(w http.ResponseWriter, r *http.Request) (createInput, bool) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+	if isForm(r) {
+		if err := r.ParseForm(); err != nil {
+			writeError(w, http.StatusBadRequest, codeInvalidRecipe, "body must be a form with recipe and window")
+			return createInput{}, false
+		}
+		return createInput{Recipe: r.PostForm.Get("recipe"), Window: r.PostForm.Get("window")}, true
+	}
+	var in createInput
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	// A second JSON value after the first is as invalid as a malformed one.
+	if err := dec.Decode(&in); err != nil || dec.More() {
+		writeError(w, http.StatusBadRequest, codeInvalidRecipe, "body must be JSON with recipe and window")
+		return createInput{}, false
+	}
+	return in, true
+}
+
+// isForm reports whether the body of r is a form, as the home page sends it.
+func isForm(r *http.Request) bool {
+	return strings.HasPrefix(r.Header.Get("Content-Type"), "application/x-www-form-urlencoded")
+}
+
+// wantsHTML reports whether the client accepts HTML.
+func wantsHTML(r *http.Request) bool {
+	return strings.Contains(r.Header.Get("Accept"), "text/html")
+}
+
+// wantsJSON reports whether the client asks for JSON and not for HTML.
+func wantsJSON(r *http.Request) bool {
+	accept := r.Header.Get("Accept")
+	return strings.Contains(accept, "application/json") && !strings.Contains(accept, "text/html")
 }
 
 // export handles GET /sessions/{id}/{file} for file report.{json,csv,docx,pdf} (RFC-0009 §4.2). The body is the report in that format,
