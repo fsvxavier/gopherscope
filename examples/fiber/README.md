@@ -84,6 +84,17 @@ output of each command is in `output/commands.txt`. Without `-record` the server
 until it is stopped; `timeout` stops it after 2 seconds, and the second command accepts that as exit status 124. The API block prints
 `session <id> done` and `report page: 200`.
 
+## Next to the pprof middleware
+
+fiber has a middleware, `github.com/gofiber/fiber/v3/middleware/pprof`, that serves the raw Go profiles over HTTP under
+`/debug/pprof`. GopherScope does not need it: it reads the profiles inside the process and serves the analysis, with the location and the
+evidence of each finding, under `/debug/gopherscope`. The two can run side by side. The pprof middleware gives the raw data to whoever
+reads it with `go tool pprof`; GopherScope gives the reading. This example does not mount the pprof middleware.
+
+The adapter `adapters/fiber` hands the requests to the handler of the Scope through `adaptor.HTTPHandler`, because the core is a
+`net/http` handler (ADR-0002). `net/http` stays inside the adapter and in the type of the authorizer. The client that this example uses to
+call its own API is the fiber client.
+
 ## Regenerate
 
 ```sh
