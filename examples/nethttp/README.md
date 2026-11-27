@@ -13,7 +13,7 @@ example shows the mount, so its report has no finding.
 
 <!-- verify expect="listening on 127\.0\.0\.1:[0-9]+" -->
 ```sh
-./nethttp -record output
+./nethttp -record "$(mktemp -d)"
 ```
 
 <!-- verify expect="listening on 127\.0\.0\.1:[0-9]+" -->
@@ -23,8 +23,9 @@ timeout 2 ./nethttp -addr 127.0.0.1:0 || [ $? -eq 124 ]
 
 ## Expected output
 
-`-record` prints `listening on 127.0.0.1:<port>`, runs one session over HTTP and writes `output/report.json` and `output/report.html`.
-The output of each command of this README is in `output/commands.txt`. Without `-record` the server prints the same first line and serves
+`-record` prints `listening on 127.0.0.1:<port>`, runs one session over HTTP and writes `report.json` and `report.html` into the
+directory given; the commands of this README write into a temporary directory, so `output/` changes only by `make examples-record`. The
+output of each command is in `output/commands.txt`. Without `-record` the server prints the same first line and serves
 until it is stopped; `timeout` stops it after 2 seconds, and the second command accepts that as exit status 124.
 
 ## Regenerate
