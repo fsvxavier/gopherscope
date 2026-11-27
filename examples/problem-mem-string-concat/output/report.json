@@ -1,0 +1,490 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "example",
+    "state": "done",
+    "recipe": "problem-mem-string-concat",
+    "trigger": "manual",
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:00Z",
+    "service": "",
+    "instance": "example",
+    "go_version": "go1.27.4",
+    "main_module": "",
+    "gomaxprocs": 8,
+    "num_cpu": 8,
+    "uptime_ns": 0,
+    "warmup": false,
+    "steps": null,
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 0
+    }
+  },
+  "summary": {
+    "counts": {
+      "medium": 2
+    },
+    "max_severity": "medium"
+  },
+  "findings": [
+    {
+      "code": "mem.string_concat",
+      "severity": "medium",
+      "confidence": "high",
+      "location": {
+        "function": "main.defect",
+        "package": "main",
+        "file": "main.go",
+        "line": 37
+      },
+      "attribution": "user",
+      "profile": "heap",
+      "evidence": [
+        {
+          "metric": "alloc_objects",
+          "value": 242620,
+          "unit": "count",
+          "threshold": 10000,
+          "window_ns": 2019941006
+        }
+      ],
+      "stack": null,
+      "title": "String concatenation in a loop makes 242,620 allocations",
+      "why": "This point in the code makes 242,620 string allocations inside a loop (runtime.concatstrings). Each += creates a new string and copies the previous one, so the cost grows with the square of the final size.",
+      "fix": "Use strings.Builder, with Grow when the size is predictable, or strings.Join to join a list.",
+      "runbook": "mem-string-concat"
+    },
+    {
+      "code": "cpu.gc_pressure",
+      "severity": "medium",
+      "confidence": "high",
+      "location": {
+        "function": "",
+        "package": "",
+        "file": "",
+        "line": 0
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "gc_share",
+          "value": 0.3305,
+          "unit": "ratio",
+          "threshold": 0.25,
+          "window_ns": 2000000000
+        },
+        {
+          "metric": "malloc_share",
+          "value": 0.1961,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "cost of allocating; includes collector assists under mallocgc, which also count in gc_share"
+        },
+        {
+          "metric": "allocator",
+          "value": 0.1933,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "main.defect main.go:37"
+        }
+      ],
+      "stack": null,
+      "title": "Garbage collector (GC) uses 33% of the CPU",
+      "why": "The process spends 33% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
+      "fix": "Fix the biggest allocators, reuse buffers with sync.Pool and preallocate slices and maps with known capacity.",
+      "runbook": "cpu-gc-pressure"
+    }
+  ],
+  "suppressed": null,
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [
+        {
+          "name": "samples",
+          "unit": "count"
+        },
+        {
+          "name": "cpu",
+          "unit": "nanoseconds"
+        }
+      ],
+      "totals": {
+        "cpu": 3570000000,
+        "samples": 357
+      },
+      "samples": 204,
+      "stacks": 155,
+      "user_attributed_ratio": 0.4034,
+      "top_flat": [
+        {
+          "function": "runtime.futex",
+          "value": 920000000
+        },
+        {
+          "function": "runtime.memmove",
+          "value": 730000000
+        },
+        {
+          "function": "runtime.madvise",
+          "value": 220000000
+        },
+        {
+          "function": "runtime.scanObject",
+          "value": 120000000
+        },
+        {
+          "function": "runtime.scanblock",
+          "value": 100000000
+        },
+        {
+          "function": "runtime.typePointers.next",
+          "value": 100000000
+        },
+        {
+          "function": "runtime.scanObjectsSmall",
+          "value": 60000000
+        },
+        {
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 60000000
+        },
+        {
+          "function": "runtime.(*spanSet).reset",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.(*sweepLocked).sweep",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.(*unwinder).resolveInternal",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.gcDrain",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.nanotime",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.step",
+          "value": 40000000
+        },
+        {
+          "function": "runtime.typePointers.nextFast",
+          "value": 40000000
+        },
+        {
+          "function": "internal/runtime/atomic.(*Uint32).Add",
+          "value": 30000000
+        },
+        {
+          "function": "runtime.osyield",
+          "value": 30000000
+        },
+        {
+          "function": "runtime.tgkill",
+          "value": 30000000
+        },
+        {
+          "function": "runtime.usleep",
+          "value": 30000000
+        },
+        {
+          "function": "internal/runtime/atomic.(*UnsafePointer).Load",
+          "value": 20000000
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "runtime.systemstack",
+          "value": 1690000000
+        },
+        {
+          "function": "main.defect",
+          "value": 1440000000
+        },
+        {
+          "function": "runtime.concatstring2",
+          "value": 1440000000
+        },
+        {
+          "function": "runtime.concatstrings",
+          "value": 1440000000
+        },
+        {
+          "function": "runtime.futex",
+          "value": 920000000
+        },
+        {
+          "function": "runtime.gcBgMarkWorker",
+          "value": 890000000
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 780000000
+        },
+        {
+          "function": "runtime.futexwakeup",
+          "value": 750000000
+        },
+        {
+          "function": "runtime.memmove",
+          "value": 730000000
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 700000000
+        },
+        {
+          "function": "runtime.rawstring",
+          "value": 700000000
+        },
+        {
+          "function": "runtime.rawstringtmp",
+          "value": 700000000
+        },
+        {
+          "function": "runtime.gcBgMarkWorker.func2",
+          "value": 670000000
+        },
+        {
+          "function": "runtime.gcDrain",
+          "value": 660000000
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 610000000
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 610000000
+        },
+        {
+          "function": "runtime.gcDrainMarkWorkerDedicated",
+          "value": 580000000
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 490000000
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 480000000
+        },
+        {
+          "function": "runtime.mallocgcLarge",
+          "value": 400000000
+        }
+      ],
+      "is_delta": false
+    },
+    {
+      "kind": "heap",
+      "sample_types": [
+        {
+          "name": "alloc_objects",
+          "unit": "count"
+        },
+        {
+          "name": "alloc_space",
+          "unit": "bytes"
+        },
+        {
+          "name": "inuse_objects",
+          "unit": "count"
+        },
+        {
+          "name": "inuse_space",
+          "unit": "bytes"
+        }
+      ],
+      "totals": {
+        "alloc_objects": 260030,
+        "alloc_space": 8720900279,
+        "inuse_objects": 10961,
+        "inuse_space": 3712809
+      },
+      "samples": 50,
+      "stacks": 9,
+      "user_attributed_ratio": 0.1502,
+      "top_flat": [
+        {
+          "function": "runtime.mallocgc",
+          "value": 2624616
+        },
+        {
+          "function": "main.defect",
+          "value": 557738
+        },
+        {
+          "function": "runtime/pprof.(*protobuf).string",
+          "value": 530455
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "runtime.mallocgc",
+          "value": 2624616
+        },
+        {
+          "function": "runtime.newobject",
+          "value": 2624616
+        },
+        {
+          "function": "runtime.allocm",
+          "value": 1575936
+        },
+        {
+          "function": "runtime.newm",
+          "value": 1575936
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 1575936
+        },
+        {
+          "function": "runtime.startm",
+          "value": 1575936
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 1575936
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 1050624
+        },
+        {
+          "function": "main.defect",
+          "value": 557738
+        },
+        {
+          "function": "runtime/pprof.(*profileBuilder).build",
+          "value": 530455
+        },
+        {
+          "function": "runtime/pprof.(*protobuf).string",
+          "value": 530455
+        },
+        {
+          "function": "runtime/pprof.(*protobuf).strings",
+          "value": 530455
+        },
+        {
+          "function": "runtime/pprof.profileWriter",
+          "value": 530455
+        },
+        {
+          "function": "runtime.mstart",
+          "value": 525312
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 525312
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 525312
+        },
+        {
+          "function": "runtime.acquireSudog",
+          "value": 524344
+        },
+        {
+          "function": "runtime.gcBgMarkWorker",
+          "value": 524344
+        }
+      ],
+      "is_delta": false
+    }
+  ],
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    }
+  ],
+  "warnings": null,
+  "thresholds": {
+    "conc.chan_wait_ratio": 1,
+    "conc.leak_high_count": 100,
+    "conc.leak_min_count": 100,
+    "conc.leak_min_growth": 50,
+    "conc.leak_single_count": 1000,
+    "conc.mutex_wait_ratio": 0.5,
+    "conc.stuck_fraction": 0.5,
+    "conc.stuck_group_count": 100,
+    "conc.stuck_min_minutes": 1,
+    "conc.threads_factor": 10,
+    "conc.threads_min": 100,
+    "cpu.busy_core_fraction": 0.9,
+    "cpu.busy_max_depth": 4,
+    "cpu.busy_max_stacks": 3,
+    "cpu.gc_share": 0.25,
+    "cpu.hot_cum_share": 0.3,
+    "cpu.hot_flat_share": 0.15,
+    "cpu.hot_high_share": 0.4,
+    "cpu.logging_share": 0.1,
+    "cpu.min_cpu_total": 1000000000,
+    "cpu.regex_share": 0.02,
+    "cpu.serialization_share": 0.15,
+    "io.extcall_min_goroutines": 50,
+    "io.extcall_min_minutes": 1,
+    "io.nplus_min_share": 0.1,
+    "io.nplus_share": 0.6,
+    "io.pool_min_waiters": 10,
+    "mem.churn_min_bytes": 16777216,
+    "mem.churn_retained_ratio": 0.05,
+    "mem.churn_share": 0.1,
+    "mem.concat_min_objects": 10000,
+    "mem.escape_max_object_bytes": 128,
+    "mem.escape_min_objects": 1000000,
+    "mem.kind_min_cpu_samples": 4,
+    "mem.leak_critical_bytes_per_hour": 1073741824,
+    "mem.leak_min_growth_bytes": 8388608,
+    "mem.leak_min_growth_ratio": 0.2,
+    "mem.readall_avg_object_bytes": 1048576,
+    "mem.readall_min_bytes": 33554432
+  }
+}
