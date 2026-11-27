@@ -39,6 +39,16 @@ type config struct {
 	maxProfileBytes int64
 	maskedKeys      []string
 	flight          *trace.FlightRecorderConfig // nil when WithFlightRecorder is not given (RFC-0008 §5 R6)
+	trustProxy      bool                        // set by WithTrustProxy: the API reads X-Forwarded-Prefix (RFC-0009 §5 R3)
+}
+
+// WithTrustProxy lets the API read the X-Forwarded-Prefix header that a proxy in front of it sends, so that the links of its responses
+// carry the public prefix (RFC-0009 §5 R3). Use it only behind a proxy that sets the header itself: without one, any client can send it.
+func WithTrustProxy() Option {
+	return func(c *config) error {
+		c.trustProxy = true
+		return nil
+	}
 }
 
 // Option configures a Scope. It returns an error when the value it was given is not valid, and New returns that error.
