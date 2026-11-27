@@ -28,9 +28,16 @@ func open() *sqltest.DB {
 	return db
 }
 
+// Queries are the statements of the sample. ByID is the query of one item, with its id as the one argument. All is the one query of the
+// corrected version. In process the driver ignores the text; against Postgres they are the statements of the live tests.
+type Queries struct {
+	ByID string
+	All  string
+}
+
 // getItem is the data-access entry point: one query for one item.
-func getItem(ctx context.Context, db *sqltest.DB, id int) error {
-	rows, err := db.QueryContext(ctx, "SELECT value FROM items WHERE id = ?", id)
+func getItem(ctx context.Context, db *sqltest.DB, q Queries, id int) error {
+	rows, err := db.QueryContext(ctx, q.ByID, id)
 	if err != nil {
 		return err
 	}
@@ -38,20 +45,25 @@ func getItem(ctx context.Context, db *sqltest.DB, id int) error {
 }
 
 // listOrders is the defective caller: it calls getItem once for each item, in a loop.
-func listOrders(ctx context.Context, db *sqltest.DB) error {
+func listOrders(ctx context.Context, db *sqltest.DB, q Queries) error {
 	for id := 0; id < items; id++ {
-		if err := getItem(ctx, db, id); err != nil { // gopherscope:expect io.n_plus_one
+		if err := getItem(ctx, db, q, id); err != nil { // gopherscope:expect io.n_plus_one
 			return err
 		}
 	}
 	return nil
 }
 
-// run is the defective version: it lists the orders again and again until ctx ends.
+// run is the defective version in process: it lists the orders again and again until ctx ends.
 func run(ctx context.Context) {
-	db := open()
+	RunDB(ctx, open(), Queries{ByID: "SELECT value FROM items WHERE id = ?", All: "SELECT value FROM items"})
+}
+
+// RunDB is the defective version over db: it lists the orders again and again until ctx ends, one query per item. The live tests give
+// it a real Postgres (ADR-0022 item 10).
+func RunDB(ctx context.Context, db *sqltest.DB, q Queries) {
 	for ctx.Err() == nil {
-		_ = listOrders(ctx, db)
+		_ = listOrders(ctx, db, q)
 	}
 }
 
@@ -70,18 +82,23 @@ var table = func() []int64 {
 // sink is the result of the service's work: each round starts from it, so the compiler cannot drop the work.
 var sink int64
 
-// fixed is the corrected version: one query per round, made by fixed itself, then the service works on the rows in its own code.
+// fixed is the corrected version in process: one query per round, then the service works on the rows in its own code.
 func fixed(ctx context.Context) {
-	db := open()
+	FixedDB(ctx, open(), Queries{ByID: "SELECT value FROM items WHERE id = ?", All: "SELECT value FROM items"})
+}
+
+// FixedDB is the corrected version over db: one query per round, made by FixedDB itself, then the service works on the rows in its own
+// code. It returns when ctx ends.
+func FixedDB(ctx context.Context, db *sqltest.DB, q Queries) {
 	for ctx.Err() == nil {
-		_ = loadValues(ctx, db)
+		_ = loadValues(ctx, db, q)
 		sink = process(sink)
 	}
 }
 
 // loadValues makes the one query of a round and reads its rows; the rows are the one value that the driver returns.
-func loadValues(ctx context.Context, db *sqltest.DB) int64 {
-	rows, err := db.QueryContext(ctx, "SELECT value FROM items")
+func loadValues(ctx context.Context, db *sqltest.DB, q Queries) int64 {
+	rows, err := db.QueryContext(ctx, q.All)
 	if err != nil {
 		return 0
 	}

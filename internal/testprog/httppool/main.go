@@ -28,19 +28,27 @@ func server() *httptest.Server {
 	}))
 }
 
-// run is the defective version: the transport keeps at most one connection to the host, and each goroutine waits for it. The
-// client is srv.Client() with its transport replaced, so no http.Client literal is needed (see goleakhttp, r6).
+// run is the defective version in process: it calls its own server through a transport with one connection per host.
 func run(ctx context.Context) {
-	srv := server()
-	client := srv.Client()
-	client.Transport = &http.Transport{MaxConnsPerHost: 1}
+	RunURL(ctx, server().URL)
+}
+
+// fixed is the corrected version in process: it calls its own server through a transport with one connection per goroutine.
+func fixed(ctx context.Context) {
+	FixedURL(ctx, server().URL)
+}
+
+// RunURL is the defective version against url: the transport keeps at most one connection to the host, and each goroutine waits for
+// it. It returns when ctx ends. The requests go through the transport's RoundTrip, for the reason of slowhttp.RunURL.
+func RunURL(ctx context.Context, url string) {
+	tr := &http.Transport{MaxConnsPerHost: 1}
 	for i := 0; i < goroutines; i++ {
 		go func() {
-			req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL, nil)
+			req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
 			if err != nil {
 				return
 			}
-			resp, err := client.Do(req) // gopherscope:expect io.conn_pool_starvation
+			resp, err := tr.RoundTrip(req) // gopherscope:expect io.conn_pool_starvation
 			if err == nil {
 				_ = resp.Body.Close()
 			}
@@ -49,18 +57,17 @@ func run(ctx context.Context) {
 	<-ctx.Done()
 }
 
-// fixed is the corrected version: the limit is raised to one connection per goroutine, so no goroutine waits for a connection.
-func fixed(ctx context.Context) {
-	srv := server()
-	client := srv.Client()
-	client.Transport = &http.Transport{MaxConnsPerHost: goroutines}
+// FixedURL is the corrected version against url: the limit is raised to one connection per goroutine, so no goroutine waits for a
+// connection. It returns when ctx ends.
+func FixedURL(ctx context.Context, url string) {
+	tr := &http.Transport{MaxConnsPerHost: goroutines}
 	for i := 0; i < goroutines; i++ {
 		go func() {
-			req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, srv.URL, nil)
+			req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
 			if err != nil {
 				return
 			}
-			if resp, err := client.Do(req); err == nil {
+			if resp, err := tr.RoundTrip(req); err == nil {
 				_ = resp.Body.Close()
 			}
 		}()

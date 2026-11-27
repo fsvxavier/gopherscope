@@ -43,6 +43,7 @@ func TestFixturesViolate(t *testing.T) {
 		{"r6_sql", "r6"},
 		{"r6_vendor", "r6"},
 		{"r6_httpclient", "r6"},
+		{"r6_live", "r6"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -486,4 +487,16 @@ func anyUnder(path string, prefixes []string) bool {
 		}
 	}
 	return false
+}
+
+// TestSatelliteSwept proves that r6 reaches the satellite modules under the root, such as tests/live: the fixture r6_live puts the
+// Postgres driver in a package of the satellite outside its pkg/ wrapper, and the violation must name that satellite path.
+func TestSatelliteSwept(t *testing.T) {
+	t.Parallel()
+	for _, line := range checkRules(t, filepath.Join("testdata", "r6_live")) {
+		if strings.HasPrefix(line, "r6: tests/live/leak") {
+			return
+		}
+	}
+	t.Errorf("r6 não alcançou o satélite tests/live")
 }

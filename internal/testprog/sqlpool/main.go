@@ -26,28 +26,43 @@ func open() *sqltest.DB {
 	return db
 }
 
-// run is the defective version: the pool keeps one connection, and each goroutine queries through it.
+// Queries are the statements of the sample. Hold is the statement that keeps a connection busy: in process the driver answers it after its
+// latency, and against Postgres it is pg_sleep(5), the same delay.
+type Queries struct {
+	Hold string
+}
+
+// run is the defective version in process: the pool keeps one connection, and each goroutine queries through it.
 func run(ctx context.Context) {
-	db := open()
+	RunDB(ctx, open(), Queries{Hold: "SELECT 1"})
+}
+
+// fixed is the corrected version in process: the pool has one connection per goroutine, so no goroutine waits for one.
+func fixed(ctx context.Context) {
+	FixedDB(ctx, open(), Queries{Hold: "SELECT 1"})
+}
+
+// RunDB is the defective version over db: the pool keeps one connection, and each goroutine queries through it. It returns when ctx ends.
+// The live tests of tests/live give it a real Postgres (ADR-0022 item 10).
+func RunDB(ctx context.Context, db *sqltest.DB, q Queries) {
 	db.SetMaxOpenConns(1)
-	query(db)
+	query(db, q.Hold)
 	<-ctx.Done()
 }
 
-// fixed is the corrected version: the pool has one connection per goroutine, so no goroutine waits for one.
-func fixed(ctx context.Context) {
-	db := open()
+// FixedDB is the corrected version over db: the pool has one connection per goroutine. It returns when ctx ends.
+func FixedDB(ctx context.Context, db *sqltest.DB, q Queries) {
 	db.SetMaxOpenConns(goroutines)
-	query(db)
+	query(db, q.Hold)
 	<-ctx.Done()
 }
 
 // query starts the goroutines that query the database. They use no context of the window: the dump is taken after the window ends, and
 // a query tied to the window would have ended by then (the requests of slowhttp and httppool for the same reason).
-func query(db *sqltest.DB) {
+func query(db *sqltest.DB, hold string) {
 	for i := 0; i < goroutines; i++ {
 		go func() {
-			rows, err := db.QueryContext(context.Background(), "SELECT 1") // gopherscope:expect io.conn_pool_starvation
+			rows, err := db.QueryContext(context.Background(), hold) // gopherscope:expect io.conn_pool_starvation
 			if err == nil {
 				_ = rows.Close()
 			}
