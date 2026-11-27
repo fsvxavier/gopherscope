@@ -67,7 +67,7 @@
   "cpu.gc_pressure": {
     "title": "La recolección de basura (GC) consume el {{value .Primary}} de la CPU",
     "why": "{{if eq .Confidence \"high\"}}El proceso{{else if eq .Confidence \"medium\"}}Probablemente el proceso{{else}}Hay indicios de que el proceso{{end}} gasta el {{value .Primary}} del tiempo de CPU asignando y recolectando memoria (runtime.mallocgc y similares){{if eq .Confidence \"low\"}}; revise el código antes de cambiar nada{{end}}.{{if eq .Confidence \"medium\"}} Puede ser el costo de un pico temporal de asignaciones, que desaparece cuando baja la carga{{if .Nearest}}, y esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas.{{else}}.{{end}}{{else if .Nearest}} Esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas.{{end}} La CPU va al recolector en lugar de trabajo útil, y la latencia de cola sube cuando las goroutines ayudan al recolector.",
-    "fix": "Corrija los mayores asignadores, reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps."
+    "fix": "{{if (index .Ev \"alloc_space_top_share\").Metric}}Empiece por el mayor asignador listado en la evidencia, que concentra el {{value (index .Ev \"alloc_space_top_share\")}} de la memoria asignada; reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps.{{else}}Corrija los mayores asignadores, reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps.{{end}}"
   },
   "cpu.hot_path": {
     "title": "La función consume {{value .Primary}} de la CPU",
