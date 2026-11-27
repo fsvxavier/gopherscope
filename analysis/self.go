@@ -10,9 +10,10 @@ import "strings"
 const SelfLabel = "gopherscope"
 
 // SelfMatcher returns the Matcher of the samples that belong to the session: those labelled SelfLabel=1, and those with a frame of
-// the module module, root package or subpackage, unless the frame is in one of the exempt prefixes. A prefix ends with "/" and
-// matches a directory; the exemption keeps the cobaias of internal/testprog, which are the subject of the analysis and not the
-// collector. Shortcut: the frame rule is needed because heap and allocs samples carry no pprof label (checked on go1.27.4).
+// the module module, root package or subpackage, unless the frame is in one of the exempt packages. An exempt entry is an import
+// path; it covers the package and its subpackages, such as module+"/internal/testprog", and it does not cover a longer name that
+// starts with the same letters. The exemption keeps the cobaias of internal/testprog, which are the subject of the analysis and not
+// the collector. Shortcut: the frame rule is needed because heap and allocs samples carry no pprof label (checked on go1.27.4).
 func SelfMatcher(module string, exempt ...string) Matcher {
 	return func(s StackSample) bool {
 		if v := s.Labels[SelfLabel]; len(v) > 0 && v[0] == "1" {
@@ -28,17 +29,22 @@ func SelfMatcher(module string, exempt ...string) Matcher {
 }
 
 // isSelfFrame reports whether fn is a function of module: the root package is "module.", a subpackage is "module/". A longer module
-// name that starts with the same letters is another module and does not match.
+// name that starts with the same letters is another module and does not match. A function of an exempt package is not a self frame.
 func isSelfFrame(fn, module string, exempt []string) bool {
-	if !strings.HasPrefix(fn, module+".") && !strings.HasPrefix(fn, module+"/") {
+	if !inPackage(fn, module) {
 		return false
 	}
 	for _, e := range exempt {
-		if strings.HasPrefix(fn, e) {
+		if inPackage(fn, e) {
 			return false
 		}
 	}
 	return true
+}
+
+// inPackage reports whether the function fn belongs to the package path pkg or to one of its subpackages: "pkg." or "pkg/" starts it.
+func inPackage(fn, pkg string) bool {
+	return strings.HasPrefix(fn, pkg+".") || strings.HasPrefix(fn, pkg+"/")
 }
 
 // exclude drops the samples of v for which m is true. A nil m keeps every sample.

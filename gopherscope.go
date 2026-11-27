@@ -18,6 +18,12 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/detector"
+	// The detector areas register their rules in init (ADR-0017): without these imports Default would be empty.
+	_ "github.com/fsvxavier/gopherscope/detector/conc"
+	_ "github.com/fsvxavier/gopherscope/detector/cpu"
+	_ "github.com/fsvxavier/gopherscope/detector/ioint"
+	_ "github.com/fsvxavier/gopherscope/detector/mem"
+	_ "github.com/fsvxavier/gopherscope/detector/rt"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -75,7 +81,12 @@ func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Repor
 	if len(in) == 0 {
 		return nil, ErrNoProfiles
 	}
-	return s.analyze(ctx, in, sessionOf(time.Now(), "", 0, report.TriggerManual), 0)
+	// The window of an offline analysis is the longest input duration: the cpu rules need it (RFC-0004 §5 R6).
+	var window time.Duration
+	for _, x := range in {
+		window = max(window, x.Duration)
+	}
+	return s.analyze(ctx, in, sessionOf(time.Now(), "", 0, report.TriggerManual), window)
 }
 
 // Handler returns the web interface. Until the HTTP stage it refuses every route with 403, so no endpoint is open by default
@@ -104,7 +115,7 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 		MainModule:   analysis.MainModuleFromBuildInfo(),
 		MainPackage:  analysis.MainPackageFromBuildInfo(),
 		UserPackages: s.cfg.userPackages,
-		Exclude:      analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog/"),
+		Exclude:      analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog"),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("gopherscope: analyze: %w", err)
@@ -134,11 +145,11 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	return r, nil
 }
 
-// summarize counts the findings by code and keeps the highest severity.
+// summarize counts the findings by severity and keeps the highest one (DER-02 §1).
 func summarize(fs []report.Finding) report.Summary {
 	sum := report.Summary{Counts: make(map[string]int64)}
 	for _, f := range fs {
-		sum.Counts[f.Code]++
+		sum.Counts[string(f.Severity)]++
 		if sum.MaxSeverity == "" || f.Severity.Rank() > sum.MaxSeverity.Rank() {
 			sum.MaxSeverity = f.Severity
 		}

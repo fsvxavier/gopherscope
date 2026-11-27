@@ -23,7 +23,7 @@ func selfFrames(fns ...string) []analysistest.Frame {
 
 // TestSelfMatcher proves the rule of R7 on each kind of sample: the label, the frames of the module, and the exemption.
 func TestSelfMatcher(t *testing.T) {
-	m := analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog/")
+	m := analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog")
 	cases := []struct {
 		name string
 		s    analysis.StackSample
@@ -33,6 +33,8 @@ func TestSelfMatcher(t *testing.T) {
 		{"root package frame", analysis.StackSample{Stack: []analysis.Frame{{Function: selfModule + ".(*Scope).Run"}}}, true},
 		{"subpackage frame", analysis.StackSample{Stack: []analysis.Frame{{Function: selfModule + "/collector.(*Runner).Collect"}}}, true},
 		{"cobaia is exempt", analysis.StackSample{Stack: []analysis.Frame{{Function: selfModule + "/internal/testprog/busyloop.run"}}}, false},
+		{"cobaia package function is exempt", analysis.StackSample{Stack: []analysis.Frame{{Function: selfModule + "/internal/testprog.Collect.func5"}}}, false},
+		{"other package with the exempt prefix", analysis.StackSample{Stack: []analysis.Frame{{Function: selfModule + "/internal/testprogx.Run"}}}, true},
 		{"other module with the same prefix", analysis.StackSample{Stack: []analysis.Frame{{Function: "github.com/fsvxavier/gopherscopefake.Run"}}}, false},
 		{"user frame", analysis.StackSample{Stack: []analysis.Frame{{Function: "example.com/app.main"}}}, false},
 		{"label with other value", analysis.StackSample{Labels: map[string][]string{analysis.SelfLabel: {"0"}}}, false},
@@ -68,7 +70,7 @@ func TestLoadDropsSelfSamples(t *testing.T) {
 	if n := all(plain); n != 2 {
 		t.Fatalf("without Exclude: %d samples, want 2", n)
 	}
-	self, err := analysis.Load([]analysis.Input{in}, analysis.Meta{}, analysis.Options{Exclude: analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog/")})
+	self, err := analysis.Load([]analysis.Input{in}, analysis.Meta{}, analysis.Options{Exclude: analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +86,7 @@ func TestLoadDropsSelfGoroutines(t *testing.T) {
 		analysistest.Sample{Stack: selfFrames("main.wait"), Value: 1})
 	in.Text = []byte("goroutine 1 [chan receive]:\nmain.wait()\n\t/src/main.go:10 +0x1\n\n" +
 		"goroutine 2 [chan receive]:\ngithub.com/fsvxavier/gopherscope/collector.(*Runner).Collect()\n\t/src/collector.go:20 +0x1\n\n")
-	b, err := analysis.Load([]analysis.Input{in}, analysis.Meta{}, analysis.Options{Exclude: analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog/")})
+	b, err := analysis.Load([]analysis.Input{in}, analysis.Meta{}, analysis.Options{Exclude: analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog")})
 	if err != nil {
 		t.Fatal(err)
 	}
