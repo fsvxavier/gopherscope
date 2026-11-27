@@ -103,9 +103,9 @@ func TestWindowPct(t *testing.T) {
 		wantErr bool
 	}{
 		{"2.5 s in a 30 s window", Evidence{Unit: "nanoseconds", Value: 2.5e9, WindowNS: 30e9},
-			map[string]string{"pt-BR": "8,3%", "en-US": "8.3%"}, false},
+			map[string]string{"pt-BR": "8,3%", "en-US": "8.3%", "es-ES": "8,3%"}, false},
 		{"more waiting than window", Evidence{Unit: "nanoseconds", Value: 4.5e10, WindowNS: 3e10},
-			map[string]string{"pt-BR": "150%", "en-US": "150%"}, false},
+			map[string]string{"pt-BR": "150%", "en-US": "150%", "es-ES": "150%"}, false},
 		{"no window", Evidence{Unit: "nanoseconds", Value: 2.5e9}, nil, true},
 		{"not a time", Evidence{Unit: "bytes", Value: 2.5e9, WindowNS: 30e9}, nil, true},
 	}
@@ -158,5 +158,35 @@ func TestExportedFormats(t *testing.T) {
 	}
 	if _, err := FormatValue("pt-BR", Evidence{Unit: "ratio", Value: math.NaN()}); err == nil {
 		t.Error("a NaN value must fail")
+	}
+}
+
+// TestFormatSpanish checks the es-ES table of RFC-0015 R3 and ADR-0025: the decimal mark is the comma and the thousands
+// separator the dot, as in pt-BR, and cores take the plural from 1.7 up, as Spanish does.
+func TestFormatSpanish(t *testing.T) {
+	es := newNumberFormat("es-ES")
+	cases := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{"bytes GiB", es.bytes(1288490188), "1,2 GiB"},
+		{"dur min", es.dur(90000000000), "1,5 min"},
+		{"pct one decimal", es.pct(0.035), "3,5%"},
+		{"pct under 0.1", es.pct(0.0004), "< 0,1%"},
+		{"count", es.count(12345), "12.345"},
+		{"count negative", es.count(-12345), "-12.345"},
+		{"cores fraction plural", es.cores(1.73), "1,7 núcleos"},
+		{"cores one", es.cores(1), "1 núcleo"},
+		{"cores zero", es.cores(0), "0 núcleos"},
+		{"rate", es.rate(840), "840 por segundo"},
+	}
+	for _, tc := range cases {
+		if tc.got != tc.want {
+			t.Errorf("%s es-ES = %q, want %q", tc.name, tc.got, tc.want)
+		}
+	}
+	if got, _ := FormatValue("es-ES", Evidence{Unit: "ratio", Value: 0.035}); got != "3,5%" {
+		t.Errorf("FormatValue es-ES ratio = %q, want 3,5%%", got)
 	}
 }

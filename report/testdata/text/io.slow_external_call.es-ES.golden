@@ -1,0 +1,4 @@
+180 goroutines esperan una llamada externa lenta
+Probablemente este punto del código tiene 180 goroutines detenidas esperando respuesta de red (HTTP o base de datos). Puede ser una dependencia externa lenta durante un tiempo, sin defecto en su código. La lentitud de la dependencia se convierte en lentitud del servicio; sin plazo, se convierte en fuga de goroutines.
+Ponga context.WithTimeout en toda llamada externa y configure Timeout en http.Client; use QueryContext en las consultas.
+io-slow-external-call

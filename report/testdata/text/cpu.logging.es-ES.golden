@@ -1,0 +1,4 @@
+El log en camino crítico consume el 12% de la CPU
+Probablemente este punto del código gasta el 12% del tiempo de CPU formateando y escribiendo logs (fmt, log, log/slog). Puede ser un log de auditoría que el negocio exige y que debe permanecer. El servicio gasta CPU y memoria para producir texto que casi nadie lee; en un pico, el log se convierte en el cuello de botella.
+Saque el log de dentro de los bucles, use campos estructurados en lugar de fmt.Sprintf y proteja los mensajes costosos con una comprobación de nivel.
+cpu-logging
