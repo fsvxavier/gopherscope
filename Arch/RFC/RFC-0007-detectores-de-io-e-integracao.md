@@ -87,4 +87,4 @@ Três casos por regra com dados sintéticos, mais:
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-26 (testes ao vivo, ADR-0022):** T1 a T4 de §9 têm também versão ao vivo no módulo satélite `tests/live`, contra Postgres real (T2 e T4) e contra servidor HTTP lento em container Docker (T1 e T3). T5 tem as duas versões. Os testes em processo de §9 continuam como estão. Nenhuma regra de §5 muda.

@@ -13,6 +13,7 @@ Evidência antes de afirmação. Um detector só existe quando há um programa q
 | Testes unitários | `go test -race -timeout 30s -coverprofile=coverage.out ./...` | todos passam |
 | Cobertura | `go tool cover -func=coverage.out` | 98% no módulo raiz |
 | Integração | `go test -tags=integration -race -timeout 30s ./...` | todos passam |
+| Ao vivo com Docker (ADR-0022) | `make live`, módulo `tests/live` com `-tags=live` | todos passam; sem Docker, pulo com motivo; com `LIVE_REQUIRED=1`, reprova |
 | Lint | `go vet ./...`, `gofmt -l .`, `golangci-lint run ./...` | sem achado |
 | Módulos | `go mod tidy && go mod verify` em cada módulo | sem diferença |
 | Arquitetura | teste que confere as regras de PRJ-05 §3 | sem violação |

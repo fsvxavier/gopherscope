@@ -6,7 +6,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: em construção.** Os 19 ADRs estão aceitos pelo owner (2026-11-25) e o código começa
+> **Estado: em construção.** Os 22 ADRs estão aceitos pelo owner (ADR-0001 a ADR-0019 em 2026-11-25; ADR-0020 a ADR-0022 em 2026-11-26) e o código começa
 > na fase F0 (`Arch/Plano/Backend/`). Hoje o repositório tem o acervo em `Arch/`, a árvore de
 > pacotes vazia e o `Makefile`; a biblioteca ainda não lê perfis nem encontra problemas.
 
