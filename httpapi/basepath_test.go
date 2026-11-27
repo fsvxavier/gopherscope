@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -20,7 +21,7 @@ func TestCleanPrefix(t *testing.T) {
 			t.Errorf("cleanPrefix(%q) = %q, %v; want %q", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/."} {
+	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/.", ".", "/\t/evil.example", "/\n/evil.example", "/a b", "/a\x00", "/a\x7f"} {
 		if got, err := cleanPrefix(in); err == nil {
 			t.Errorf("cleanPrefix(%q) = %q, want an error", in, got)
 		}
@@ -85,4 +86,33 @@ func TestNewRejectsBadBasePath(t *testing.T) {
 		}
 	}()
 	New(fakeSvc{}, cfg)
+}
+
+// TestForwardedPrefixInLocation checks, end to end, that X-Forwarded-Prefix reaches Location only when the proxy is trusted and the
+// value is a clean prefix: a forged value must never turn the Location into an open redirect (RFC-0009 §5 R3).
+func TestForwardedPrefixInLocation(t *testing.T) {
+	post := func(trust bool, prefix string) string {
+		cfg := testCfg()
+		cfg.TrustProxy = trust
+		rec := do(New(fakeSvc{}, cfg), http.MethodPost, "/sessions", `{"recipe":"cpu-high","window":"1s"}`,
+			map[string]string{"X-Forwarded-Prefix": prefix})
+		if rec.Code != http.StatusAccepted {
+			t.Fatalf("POST: status %d, want 202", rec.Code)
+		}
+		return rec.Header().Get("Location")
+	}
+	if got := post(true, "/svc/gs"); !strings.HasPrefix(got, "/svc/gs/sessions/") {
+		t.Errorf("trusted header: Location = %q, want /svc/gs/sessions/...", got)
+	}
+	for _, bad := range []string{"/svc/gs", "//evil.example", "/../x", "http://evil.example", "/\t/evil.example", "/a\\b"} {
+		for _, trust := range []bool{false, true} {
+			got := post(trust, bad)
+			if trust && bad == "/svc/gs" {
+				continue
+			}
+			if got != "" && !strings.HasPrefix(got, "sessions/") {
+				t.Errorf("trust=%v header %q: Location = %q, want the relative sessions/{id}", trust, bad, got)
+			}
+		}
+	}
 }

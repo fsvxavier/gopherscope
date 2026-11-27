@@ -14,14 +14,15 @@ import (
 var errBadPrefix = errors.New("httpapi: base path is not a clean absolute path")
 
 // cleanPrefix returns p as "/a/b", with no trailing slash, and "" for the root. It refuses what could take a link out of the prefix: a
-// scheme or a host (the colon and the "//" start), an empty, "." or ".." segment, a query, a fragment and a backslash. Refusing the
-// colon also refuses a prefix that contains one, which no mount path in use has.
+// scheme or a host (the colon and the "//" start), an empty, "." or ".." segment, a query, a fragment, a backslash, and any space or
+// control character: a browser drops a tab or a newline from a URL, so "/\t/evil.example" would turn into "//evil.example". Refusing
+// the colon also refuses a prefix that contains one, which no mount path in use has.
 func cleanPrefix(p string) (string, error) {
 	p = strings.TrimSuffix(p, "/")
 	if p == "" {
 		return "", nil
 	}
-	if strings.ContainsAny(p, "?#\\:") {
+	if strings.ContainsAny(p, "?#\\:") || strings.IndexFunc(p, func(r rune) bool { return r <= ' ' || r == 0x7f }) >= 0 {
 		return "", errBadPrefix
 	}
 	if !strings.HasPrefix(p, "/") {

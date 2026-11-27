@@ -49,7 +49,7 @@ func authorizer(token string) gopherscope.Authorizer {
 }
 
 // newService returns the handler of the example and its Scope: the application route, and the GopherScope under mount. The mux
-// forwards the prefix with its slash, and HandlerAt answers the bare prefix with a redirect to the slash (RFC-0009 §5 R3).
+// forwards the prefix with its slash, and the ServeMux itself redirects the bare prefix to the slash (307, RFC-0009 §10.1).
 func newService(token string) (http.Handler, *gopherscope.Scope, error) {
 	// Step 1: create the Scope, which keeps the sessions; the authorizer decides who may call the API.
 	s, err := gopherscope.New(
