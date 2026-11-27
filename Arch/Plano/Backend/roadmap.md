@@ -23,11 +23,11 @@ declarados na tabela de §5.
 |---|---|---|---:|---|
 | F0 Fundação | repositório, CI, modelo do relatório, leitor de perfis, atribuição ao quadro do usuário, contrato de detector, banco de ensaio, catálogo de textos humanizados | BE-F0-001 … BE-F0-009 | 14,5 | base testável |
 | F1 Coleta e detectores | coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo, mutation testing, exemplos de biblioteca, de sucesso e um por problema, testes ao vivo com Docker | BE-F1-001 … BE-F1-019 | 37 | **v0.1.0** |
-| F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em dois idiomas, adaptadores de gin, echo, fiber e fasthttp, exemplos de servidor | BE-F2-001 … BE-F2-012 | 22 | **v0.2.0** |
+| F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em três idiomas, adaptadores de gin, echo, fiber e fasthttp, exemplos de servidor | BE-F2-001 … BE-F2-013 | 24 | **v0.2.0** |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise, integração com OpenTelemetry | BE-F3-001 … BE-F3-011 | 21,5 | **v0.3.0** |
 | F4 Maturidade e v1.0 | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões | BE-F4-001 … BE-F4-008 | 13 | **v1.0.0** |
 
-Total: 59 tarefas, 108 pessoas-dia. As estimativas não têm histórico de execução por trás.
+Total: 60 tarefas, 110 pessoas-dia. As estimativas não têm histórico de execução por trás.
 
 ## 3. Épicos por fase
 
