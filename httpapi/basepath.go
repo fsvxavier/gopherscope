@@ -4,6 +4,7 @@
 package httpapi
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -59,4 +60,77 @@ func basePath(r *http.Request, cfg Config, internal string) string {
 		return ""
 	}
 	return p
+}
+
+// mountKey is the context key of the prefix that Prefixed gave the request.
+type mountKey struct{}
+
+// prefixKey is the context key of the public prefix of the request, which enter computes.
+type prefixKey struct{}
+
+// Prefixed returns h served under basePath: the request paths carry the prefix, and the handler strips it before it routes. It is how
+// Scope.HandlerAt mounts the API (RFC-0009 §5 R3). A basePath that is not a clean prefix is a programming error, so Prefixed panics. ""
+// and "/" return h unchanged.
+func Prefixed(h http.Handler, basePath string) http.Handler {
+	p, err := cleanPrefix(basePath)
+	if err != nil {
+		panic("httpapi: Prefixed: base path is not a clean prefix")
+	}
+	if p == "" {
+		return h
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), mountKey{}, p)))
+	})
+}
+
+// enter strips the mount of the request, if it has one, and records the public prefix of it for the links and the Location headers.
+// The bare mount gets 308 to the mount with a slash, which the relative links of the page need. It reports false when it has answered.
+// The mount is the one Prefixed gave, or Config.BasePath.
+func (a *api) enter(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
+	mount, _ := r.Context().Value(mountKey{}).(string)
+	if mount == "" {
+		mount = a.cfg.BasePath
+	}
+	if mount != "" {
+		if r.URL.Path == mount {
+			target := mount + "/"
+			if r.URL.RawQuery != "" {
+				target += "?" + r.URL.RawQuery
+			}
+			http.Redirect(w, r, target, http.StatusPermanentRedirect)
+			return nil, false
+		}
+		if rest, ok := strings.CutPrefix(r.URL.Path, mount+"/"); ok {
+			r = r.Clone(r.Context())
+			r.URL.Path = "/" + rest
+			if raw, ok := strings.CutPrefix(r.URL.RawPath, mount+"/"); ok {
+				r.URL.RawPath = "/" + raw
+			} else {
+				r.URL.RawPath = ""
+			}
+		}
+	}
+	cfg := a.cfg
+	cfg.BasePath = mount
+	prefix := basePath(r, cfg, r.URL.Path)
+	return r.WithContext(context.WithValue(r.Context(), prefixKey{}, prefix)), true
+}
+
+// prefix returns the public prefix that enter computed for r, or Config.BasePath when r did not go through enter.
+func (a *api) prefix(r *http.Request) string {
+	if p, ok := r.Context().Value(prefixKey{}).(string); ok {
+		return p
+	}
+	return a.cfg.BasePath
+}
+
+// location returns the Location of a response to r that points at rel, a path relative to the API root. With a known prefix it is the
+// absolute path under the prefix, which resolves from any page; without one it stays relative, which resolves from the page that sent
+// the request.
+func (a *api) location(r *http.Request, rel string) string {
+	if p := a.prefix(r); p != "" {
+		return p + "/" + rel
+	}
+	return rel
 }

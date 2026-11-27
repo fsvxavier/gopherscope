@@ -208,7 +208,7 @@ func TestFormRedirectUnderPrefix(t *testing.T) {
 	rec := do(h, http.MethodPost, "/sessions", "recipe=cpu-high&window=1s", formHeaders)
 	loc, _ := url.Parse(rec.Header().Get("Location"))
 	from, _ := url.Parse("http://host" + prefix + "/sessions")
-	id := strings.TrimSuffix(strings.TrimPrefix(loc.Path, "sessions/"), "/report")
+	id := strings.TrimSuffix(strings.TrimPrefix(loc.Path, prefix+"/sessions/"), "/report")
 	if got, want := from.ResolveReference(loc).Path, prefix+"/sessions/"+id+"/report"; got != want {
 		t.Errorf("Location resolves to %s, want %s", got, want)
 	}
