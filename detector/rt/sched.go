@@ -43,7 +43,7 @@ func (schedLatency) Detect(_ context.Context, b *analysis.Bundle, t detector.Thr
 func schedFindings(s *tracex.Summary, user func(string) bool, t detector.Thresholds) ([]report.Finding, error) {
 	h := s.RunnableWait
 	if minN := int64(t.Get("rt.sched_min_samples")); h.N < minN {
-		return nil, detector.NotEvaluable(fmt.Sprintf("rt.sched_latency: %d esperas, abaixo de rt.sched_min_samples (%d)", h.N, minN))
+		return nil, detector.NotEvaluable(fmt.Sprintf("rt.sched_latency: %d waits, below rt.sched_min_samples (%d)", h.N, minN))
 	}
 	p99 := h.Quantile(0.99)
 	thr := t.Get("rt.sched_p99")

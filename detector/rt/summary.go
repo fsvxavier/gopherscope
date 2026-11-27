@@ -17,7 +17,7 @@ func partialNote(s *tracex.Summary) string {
 	if !s.Partial {
 		return ""
 	}
-	return fmt.Sprintf("trace lido em parte: %s", s.Warning)
+	return fmt.Sprintf("trace read in part: %s", s.Warning)
 }
 
 // userFrame returns the first frame of stack whose function is user code under user, and false when there is none. The stack is

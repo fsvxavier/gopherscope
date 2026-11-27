@@ -84,7 +84,7 @@ func gcFindings(s *tracex.Summary, alloc *analysis.ProfileView, t detector.Thres
 	if site, ok := topAllocSite(alloc); ok {
 		f.Location, f.Confidence = site, report.ConfidenceMedium
 	} else {
-		ev[0].Note = "colete allocs na mesma sessão para apontar o alocador"
+		ev[0].Note = "collect allocs in the same session to point at the allocator"
 	}
 	if n := partialNote(s); n != "" {
 		ev[0].Note = strings.TrimSpace(ev[0].Note + " " + n)
