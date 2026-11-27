@@ -13,6 +13,7 @@ import (
 	"os"
 	"runtime"
 	"runtime/pprof"
+	"sync"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
@@ -24,6 +25,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/detector/ioint"
 	_ "github.com/fsvxavier/gopherscope/detector/mem"
 	_ "github.com/fsvxavier/gopherscope/detector/rt"
+	"github.com/fsvxavier/gopherscope/httpapi"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -37,6 +39,9 @@ var startedAt = time.Now()
 type Scope struct {
 	cfg  config
 	coll *collector.Runner
+
+	mu   sync.Mutex
+	apis map[string]http.Handler // the HTTP API of each public prefix, built once (api)
 }
 
 // New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1).
@@ -58,6 +63,13 @@ func New(opts ...Option) (*Scope, error) {
 // Run collects the profiles of the recipe in one session, analyzes them and returns the report. The session is the only one that
 // runs in the process: a second call during it returns ErrBusy. Its own samples are excluded by the pprof label set here.
 func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, error) {
+	rep, _, err := s.session(ctx, rc, report.TriggerManual)
+	return rep, err
+}
+
+// session collects the recipe, analyzes it and returns the report with the raw profiles it was made of. The raw profiles come back
+// even when the collection or the analysis fails, so the HTTP API keeps them for a failed session (BE-F2-002).
+func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report.Trigger) (*report.Report, []collector.Raw, error) {
 	var raws []collector.Raw
 	var err error
 	started := time.Now()
@@ -66,13 +78,14 @@ func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, e
 		raws, err = s.coll.Collect(ctx, rc)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("gopherscope: run: %w", err)
+		return nil, raws, fmt.Errorf("gopherscope: run: %w", err)
 	}
 	in := make([]analysis.Input, 0, len(raws))
 	for _, r := range raws {
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
-	return s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, report.TriggerManual), rc.Window)
+	rep, err := s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, trigger), rc.Window)
+	return rep, raws, err
 }
 
 // Analyze analyzes profiles already taken, from files or bytes, and returns the report. It fails with ErrNoProfiles when in is
@@ -89,12 +102,49 @@ func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Repor
 	return s.analyze(ctx, in, sessionOf(time.Now(), s.cfg.service, "", 0, report.TriggerManual), window)
 }
 
-// Handler returns the web interface. Until the HTTP stage it refuses every route with 403, so no endpoint is open by default
-// (RFC-0012; the routes are RFC-0009).
+// Handler returns the web interface. It is closed: until an authorizer is configured (BE-F2-003, ADR-0011) every request gets 403, so
+// no endpoint is open by default. The routes it will serve are RFC-0009 §4.2.
 func (s *Scope) Handler() http.Handler {
+	return s.HandlerAt("")
+}
+
+// HandlerAt returns the web interface for the public prefix basePath (RFC-0009 §5 R3). It is closed, like Handler.
+func (s *Scope) HandlerAt(basePath string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 	})
+}
+
+// api returns the HTTP API of the Scope under basePath, built once per prefix over the Scope's own sessions (RFC-0009 §4.1). Handler
+// and HandlerAt do not serve it yet: they stay closed until BE-F2-003 adds the authorizer.
+func (s *Scope) api(basePath string) http.Handler {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if h, ok := s.apis[basePath]; ok {
+		return h
+	}
+	if s.apis == nil {
+		s.apis = make(map[string]http.Handler)
+	}
+	h := httpapi.New(scopeService{s}, httpapi.Config{BasePath: basePath, Logger: s.cfg.logger, Busy: s.coll.Busy})
+	s.apis[basePath] = h
+	return h
+}
+
+// scopeService is the httpapi.Service of a Scope. It runs a session as Run does, under the id and the actor of the request, and returns
+// the raw profiles with the report (RFC-0009 §10.1).
+type scopeService struct {
+	s *Scope
+}
+
+// Session implements httpapi.Service. The report carries the id and the actor that the HTTP layer gave the session.
+func (ss scopeService) Session(ctx context.Context, rc collector.Recipe, meta httpapi.Meta) httpapi.Result {
+	rep, raws, err := ss.s.session(ctx, rc, report.Trigger(meta.Trigger))
+	if rep != nil {
+		rep.Session.ID = meta.ID
+		rep.Session.Actor = meta.Actor
+	}
+	return httpapi.Result{Report: rep, Raw: raws, Err: err}
 }
 
 // analyze runs the stages after the collection: the normalization, the detectors, the fusion, and the localized text.
