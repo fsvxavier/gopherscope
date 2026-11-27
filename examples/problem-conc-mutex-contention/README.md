@@ -24,7 +24,7 @@ With `-fixed` the command prints nothing: the sleep is outside the lock, and the
 
 The defect prints one finding: `conc.mutex_contention`, the function `main.critical` and the line of its `Unlock` in `main.go`. The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in [output/commands.txt](output/commands.txt).
 
-The example turns the mutex profile on, at every contention, before its workers start. The library turns it on at the start of its window, after the workers are already contending, and then records almost none of their waits; whether it records any depends on the scheduler, so the example sets the fraction itself, and the library keeps a fraction the application has set (ADR-0006 §3).
+The example turns the mutex profile on, at every contention, before its workers start, and puts it back to 0 when the scenario ends. The reason is an ordering in the library. The window of a mutex profile turns the fraction on when it starts, after the workers are already contending (`collector/contention.go:84-90`, `110-113`), and a wait that was already queued before the fraction was on is not sampled (RFC-0006 §10.1, 2026-11-27, BE-F1-018). Whether the window records any wait then depends on the scheduler, so the example sets the fraction itself. The library keeps a fraction that the application has set (ADR-0006 §3), so the library itself does not change.
 
 The correction is the diff from `mu.Lock(); time.Sleep(hold); mu.Unlock()` to `time.Sleep(hold); mu.Lock(); n.Add(1); mu.Unlock()`: the wait stays outside the critical section, and the section is only the update.
 
