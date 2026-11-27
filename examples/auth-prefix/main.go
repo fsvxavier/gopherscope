@@ -75,9 +75,11 @@ func newBackend(token string, trustProxy bool) (http.Handler, *gopherscope.Scope
 	if err != nil {
 		return nil, nil, err
 	}
-	// HandlerAt cuts the internal prefix off the path; the links take their prefix from X-Forwarded-Prefix when it is trusted, and from
-	// the mount otherwise (RFC-0009 §5 R3).
-	return s.HandlerAt(internalPrefix), s, nil
+	// The mux serves only the internal prefix, as before: HandlerAt passes a path outside the mount through unchanged. HandlerAt cuts the
+	// mount off, and the links take their prefix from X-Forwarded-Prefix when it is trusted, and from the mount otherwise (RFC-0009 §5 R3).
+	mux := http.NewServeMux()
+	mux.Handle(internalPrefix+"/", s.HandlerAt(internalPrefix))
+	return mux, s, nil
 }
 
 // newProxy returns the public handler: it sends publicPrefix to target under internalPrefix, and sets X-Forwarded-Prefix to publicPrefix.
