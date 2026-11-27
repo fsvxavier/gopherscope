@@ -18,26 +18,24 @@ const topN = 20
 func profileSummaries(b *analysis.Bundle) []report.ProfileSummary {
 	var out []report.ProfileSummary
 	for _, k := range b.Kinds() {
-		v, ok := b.View(k)
-		if !ok {
-			continue
-		}
+		// Kinds lists only the kinds that have a view, so View finds each one.
+		v, _ := b.View(k)
 		values := v.Values()
 		p := report.ProfileSummary{Kind: k, Totals: make(map[string]int64)}
+		// The names below come from the view itself, so the errors of Total, UserAttributedRatio, TopFlat and TopCum cannot happen
+		// for them; the results are taken without the check.
 		for _, vt := range values {
 			p.SampleTypes = append(p.SampleTypes, report.SampleType{Name: vt.Name, Unit: vt.Unit})
-			if total, err := v.Total(vt.Name); err == nil {
-				p.Totals[vt.Name] = total
-			}
+			total, _ := v.Total(vt.Name)
+			p.Totals[vt.Name] = total
 		}
 		samples := v.Match(func(analysis.StackSample) bool { return true })
 		p.Samples = int64(len(samples))
 		p.Stacks = distinctStacks(samples)
 		if len(values) > 0 {
 			def := values[len(values)-1].Name
-			if ratio, err := v.UserAttributedRatio(def); err == nil {
-				p.UserAttributedRatio = report.Ratio(ratio)
-			}
+			ratio, _ := v.UserAttributedRatio(def)
+			p.UserAttributedRatio = report.Ratio(ratio)
 			p.TopFlat, _ = v.TopFlat(def, topN)
 			p.TopCum, _ = v.TopCum(def, topN)
 		}

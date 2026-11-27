@@ -6,6 +6,7 @@ package gopherscope
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -111,5 +112,37 @@ func TestOptionsRejectInvalid(t *testing.T) {
 	}
 	if _, err := New(WithThresholds(detector.Thresholds{"no.such_threshold": 1})); err == nil {
 		t.Fatal("WithThresholds accepted an undeclared threshold")
+	}
+}
+
+// cancelling is a detector whose Detect reports the cancellation of its context; Run stops and returns it (RFC-0004 §5 R7).
+type cancelling struct{ failing }
+
+func (cancelling) Code() string { return "cpu.test_cancel" }
+
+func (cancelling) Detect(context.Context, *analysis.Bundle, detector.Thresholds) ([]report.Finding, error) {
+	return nil, context.Canceled
+}
+
+// TestAnalyzeDetectorCancelled proves that a detector that reports the cancellation stops the analysis with the error, not a report.
+func TestAnalyzeDetectorCancelled(t *testing.T) {
+	s, err := New(WithDetectors(cancelling{}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Analyze(context.Background(), []analysis.Input{cpuInput()}); !errors.Is(err, context.Canceled) {
+		t.Fatalf("Analyze with a cancelled detector = %v, want context.Canceled", err)
+	}
+}
+
+// TestOptionsAcceptValid proves that the valid values of the options are kept in the configuration.
+func TestOptionsAcceptValid(t *testing.T) {
+	th := detector.DefaultThresholds()
+	s, err := New(WithLang("en-US"), WithService("svc"), WithUserPackages("example.com/app"), WithThresholds(th), WithLogger(slog.Default()), WithDetectors())
+	if err != nil {
+		t.Fatalf("valid options refused: %v", err)
+	}
+	if s.cfg.lang != "en-US" || s.cfg.service != "svc" || len(s.cfg.userPackages) != 1 || s.cfg.logger == nil || len(s.cfg.detectors) != 0 {
+		t.Fatalf("config = %+v", s.cfg)
 	}
 }
