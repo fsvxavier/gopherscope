@@ -157,7 +157,7 @@ func TestChanNoDelta(t *testing.T) {
 func TestRenderChan(t *testing.T) {
 	fs, _ := runChannel(t, blockWindow(t, 10*time.Second, chanSample(chanSendLeaf, "Produce", 12, 15e9)))
 	f := subtypeOf(t, fs, "send")
-	for _, lang := range []string{"pt-BR", "en-US"} {
+	for _, lang := range report.Langs() {
 		if _, err := report.RenderText(f, lang); err != nil {
 			t.Errorf("RenderText(%s): %v", lang, err)
 		}

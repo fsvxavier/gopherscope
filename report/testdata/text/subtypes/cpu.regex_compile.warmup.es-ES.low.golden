@@ -1,0 +1,4 @@
+Compilar regex en el calentamiento consume el 3% de la CPU
+Este perfil se tomó durante el calentamiento del proceso, en el que compilar expresiones en la inicialización es lo esperado. El costo de 3% aparece aquí; revise si la misma compilación se repite en régimen antes de cambiar nada.
+Si la compilación se ejecuta en cada solicitud en régimen, muévala a una variable de paquete. En la inicialización, déjela como está.
+cpu-regex-compile

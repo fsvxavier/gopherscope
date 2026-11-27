@@ -1,0 +1,4 @@
+30 goroutines bloqueadas que ningún código alcanza
+Probablemente el proceso tiene 30 goroutines bloqueadas en las mismas líneas, esperando algo que ningún código vivo puede liberar (perfil goroutineleak del runtime). El runtime prueba el bloqueo sin decir cuánto tiempo dura: un solo perfil no muestra si el número cambia. La memoria y los descriptores quedan retenidos mientras existan las goroutines.
+Dé a las goroutines una salida: context cancelable en todo select, y quien envía cierra el channel.
+conc-goroutine-leak

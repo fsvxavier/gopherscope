@@ -16,7 +16,7 @@ import (
 // TestRuntimeEmptyNote proves that an empty goroutineleak profile adds the catalog note in the language of the Scope, and that a
 // profile with samples adds nothing.
 func TestRuntimeEmptyNote(t *testing.T) {
-	for _, lang := range []string{"pt-BR", "en-US"} {
+	for _, lang := range report.Langs() {
 		t.Run(lang, func(t *testing.T) {
 			s, err := New(WithLang(lang))
 			if err != nil {

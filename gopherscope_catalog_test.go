@@ -21,7 +21,7 @@ func TestEveryEmittedCodeHasText(t *testing.T) {
 	units := []string{"ratio", "nanoseconds", "bytes", "count"}
 	for _, d := range ds {
 		code := d.Code()
-		for _, lang := range []string{"pt-BR", "en-US"} {
+		for _, lang := range report.Langs() {
 			if _, ok := report.Lookup(lang, code); !ok {
 				t.Errorf("%s: no text in %s", code, lang)
 			}

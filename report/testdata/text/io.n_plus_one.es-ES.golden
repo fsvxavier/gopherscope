@@ -1,0 +1,4 @@
+Una línea concentra el 85% de la CPU en consultas
+Hay indicios de que este punto del código concentra el 85% de las llamadas a la base de datos (database/sql); revise el código antes de cambiar nada. Una solicitud puede hacer decenas o cientos de consultas, y la latencia crece con el tamaño de la lista.
+Busque todo de una vez con WHERE id = ANY($1) o JOIN, y cargue por lotes.
+io-n-plus-one

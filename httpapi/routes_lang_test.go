@@ -46,11 +46,15 @@ func TestReportLang(t *testing.T) {
 	if err != nil {
 		t.Fatalf("RenderText en-US: %v", err)
 	}
+	es, err := report.RenderText(f, "es-ES")
+	if err != nil {
+		t.Fatalf("RenderText es-ES: %v", err)
+	}
 	pt, err := report.RenderText(f, "pt-BR")
 	if err != nil {
 		t.Fatalf("RenderText pt-BR: %v", err)
 	}
-	if en.Title == pt.Title {
+	if en.Title == pt.Title || es.Title == pt.Title || es.Title == en.Title {
 		t.Fatalf("the two titles are equal (%q): the test cannot tell the languages apart", en.Title)
 	}
 	h := New(svc, Config{Authorize: allowAll, Store: NewMemStore(5, 64<<20), Lang: "pt-BR"})
@@ -61,6 +65,7 @@ func TestReportLang(t *testing.T) {
 		name, target, wantLang, wantTitle string
 	}{
 		{"en-US query gives English texts", "?lang=en-US", "en-US", en.Title},
+		{"es-ES query gives Spanish texts", "?lang=es-ES", "es-ES", es.Title},
 		{"unknown query falls to the Scope", "?lang=xx", "pt-BR", pt.Title},
 		{"no query gives the Scope's language", "", "pt-BR", pt.Title},
 	}
