@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GopherScope report · exemplo-api</title>
+<style>/* style.css: neutral palette with AA contrast. The colors are variables on :root, so the owner can change the
+   visual identity (RFC-0010 §10) without touching the templates. */
+:root {
+  --fg: #1b1b1b;
+  --muted: #4b5563;
+  --bg: #ffffff;
+  --line: #d1d5db;
+  --card: #f9fafb;
+  --sev-critical: #7f1d1d;
+  --sev-high: #9a3412;
+  --sev-medium: #854d0e;
+  --sev-low: #1e40af;
+  --sev-info: #374151;
+}
+body { margin: 0 auto; max-width: 60rem; padding: 1rem; color: var(--fg); background: var(--bg); font: 1rem/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.6rem; margin: 0.5rem 0; }
+h2 { font-size: 1.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
+h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; margin: 0; }
+.meta dt, .counts dt, .label { color: var(--muted); }
+.meta dd, .counts dd { margin: 0; font-weight: 600; }
+.counts { display: grid; grid-template-columns: max-content max-content; gap: 0.1rem 1rem; }
+nav { margin-top: 0.75rem; }
+nav a { margin-right: 0.5rem; }
+code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+select { font: inherit; padding: 0.2rem 0.4rem; }
+.card { border: 1px solid var(--line); border-radius: 0.4rem; background: var(--card); padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.card-head h3 { margin: 0; font-size: 1.1rem; flex-basis: 100%; }
+.sev { color: #ffffff; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 0.25rem; }
+.sev-critical { background: var(--sev-critical); }
+.sev-high { background: var(--sev-high); }
+.sev-medium { background: var(--sev-medium); }
+.sev-low { background: var(--sev-low); }
+.sev-info { background: var(--sev-info); }
+.tag { border: 1px solid var(--muted); border-radius: 0.25rem; padding: 0 0.35rem; font-size: 0.85rem; }
+.tag-nearest { border-style: dashed; }
+.frame-user { font-weight: 600; }
+.stack, .exemplars { padding-left: 1.25rem; }
+details { margin-top: 0.4rem; }
+summary { cursor: pointer; color: var(--muted); }
+p { margin: 0.4rem 0; }
+</style>
+</head>
+<body>
+<header id="gs-header">
+<h1>GopherScope report</h1>
+<dl class="meta">
+<dt>Service</dt><dd>exemplo-api</dd>
+<dt>Instance</dt><dd>exemplo-api-1</dd>
+<dt>Go version</dt><dd>go1.26.0</dd>
+<dt>Session date</dt><dd><time>2026-11-27T10:00:00Z</time></dd>
+<dt>Recipe</dt><dd>cpu-30s</dd>
+<dt>Duration</dt><dd>42 s</dd>
+</dl>
+<nav aria-label="Export">
+<span>Export:</span>
+<a href="report.json">JSON</a> <a href="report.csv">CSV</a> <a href="report.docx">DOCX</a> <a href="report.pdf">PDF</a> 
+</nav>
+</header>
+
+<section id="gs-summary">
+<h2>Summary</h2>
+<h3>Problems by severity</h3>
+<dl class="counts"><dt>Critical</dt><dd>1</dd><dt>High</dt><dd>2</dd><dt>Medium</dt><dd>2</dd><dt>Low</dt><dd>1</dd><dt>Info</dt><dd>1</dd></dl>
+<h3>The three most severe</h3>
+<ol><li><a href="#gs-f0">Function uses 42% of the CPU</a> <code>cpu.hot_path</code></li><li><a href="#gs-f1">Retained memory grows 1.2 GiB between snapshots</a> <code>mem.leak</code></li><li><a href="#gs-f2">Mutex waiting adds up to 2.5 s in the window</a> <code>conc.mutex_contention</code></li></ol>
+<h3>Collected profiles</h3>
+<p><code>cpu</code> <code>heap</code> </p>
+<h3>Skipped profiles</h3>
+<ul><li><code>block</code>: perfil de bloqueio desligado na configuração</li><li><code>mutex</code>: perfil de mutex desligado na configuração</li></ul>
+<h3>Warnings</h3>
+<ul><li>perfil de heap coletado com amostragem de 512 KiB; alocações pequenas podem não aparecer</li></ul>
+</section>
+
+<section id="gs-findings">
+<h2>Problems</h2>
+<div class="controls">
+<label for="gs-filter">Show</label>
+<select id="gs-filter">
+<option value="all">All severities</option>
+<option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option>
+</select>
+<label for="gs-sort">Order</label>
+<select id="gs-sort">
+<option value="report">Report order</option>
+<option value="severity">Most severe first</option>
+</select>
+</div>
+<div id="gs-list">
+<article class="card" id="gs-f0" data-severity="critical" data-rank="5" data-index="0">
+<header class="card-head">
+<h3>Function uses 42% of the CPU</h3>
+<span class="sev sev-critical" aria-label="Critical"><span aria-hidden="true">‼</span> Critical</span>
+<span class="conf">high confidence</span>
+
+<code class="code">cpu.hot_path</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code><br><span class="label">File:line</span> <code>pedidos/servico.go:88</code></p>
+<p class="evidence"><span class="label">flat_share</span>: <span class="label">measured</span> <strong>42%</strong>; <span class="label">threshold</span> 20%</p>
+<p class="why"><span class="label">Why it matters</span> This point in the code uses 42% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.</p>
+<p class="fix"><span class="label">How to fix</span> Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark.</p>
+<p class="guide"><span class="label">Guide</span> <code>cpu-hot-path</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame"><code>runtime.mapaccess2</code> <span class="where">runtime/map.go:120</span></li><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:88</span></li><li class="frame"><code>net/http.HandlerFunc.ServeHTTP</code> <span class="where">net/http/server.go:2100</span></li></ol>
+</details>
+<details open><summary>Exemplars</summary>
+<ul class="exemplars"><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>4bf92f3577b34da6a3ce929d0e0e4736</code>; <span class="label">Share of samples</span> 12%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>00f067aa0ba902b7aaaaaaaaaaaaaaaa</code>; <span class="label">Share of samples</span> 8.0%</li></ul>
+</details>
+</article>
+<article class="card" id="gs-f1" data-severity="high" data-rank="4" data-index="1">
+<header class="card-head">
+<h3>Retained memory grows 1.2 GiB between snapshots</h3>
+<span class="sev sev-high" aria-label="High"><span aria-hidden="true">▲</span> High</span>
+<span class="conf">medium confidence</span>
+
+<code class="code">mem.leak</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code><br><span class="label">File:line</span> <code>pedidos/cache.go:41</code></p>
+<p class="evidence"><span class="label">inuse_growth</span>: <span class="label">measured</span> <strong>1.2 GiB</strong>; <span class="label">threshold</span> 10 MiB</p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code keeps 1.2 GiB more between the two snapshots, in memory still held (inuse_space). It may be a cache still warming up, which grows to its limit and then stops. Over time the process runs out of memory, and the collector works harder each time.</p>
+<p class="fix"><span class="label">How to fix</span> Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array.</p>
+<p class="guide"><span class="label">Guide</span> <code>mem-leak</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code> <span class="where">pedidos/cache.go:41</span></li><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:77</span></li></ol>
+</details>
+<details open><summary>Exemplars</summary>
+<ul class="exemplars"><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>1a2b3c4d5e6f708192a3b4c5d6e7f801</code>; <span class="label">Share of samples</span> 31%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>2b3c4d5e6f708192a3b4c5d6e7f80112</code>; <span class="label">Share of samples</span> 22%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>3c4d5e6f708192a3b4c5d6e7f8011223</code>; <span class="label">Share of samples</span> 15%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>4d5e6f708192a3b4c5d6e7f801122334</code>; <span class="label">Share of samples</span> 10%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>5e6f708192a3b4c5d6e7f80112233445</code>; <span class="label">Share of samples</span> 5.0%</li></ul>
+</details>
+</article>
+<article class="card" id="gs-f2" data-severity="medium" data-rank="3" data-index="2">
+<header class="card-head">
+<h3>Mutex waiting adds up to 2.5 s in the window</h3>
+<span class="sev sev-medium" aria-label="Medium"><span aria-hidden="true">■</span> Medium</span>
+<span class="conf">medium confidence</span>
+<span class="tag tag-nearest">nearest point in the service code</span>
+<code class="code">conc.mutex_contention</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/fila.(*Fila).Pop</code><br><span class="label">File:line</span> <code>fila/fila.go:23</code></p>
+<p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>2.5 s</strong>; <span class="label">threshold</span> 1.5 s</p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code accumulates waiting for a lock (mutex) equal to 8.3% of the window, 2.5 s in total, on the line shown, which is the Unlock where the critical section ends. It may be a short lock during a traffic peak that normal load does not feel, and this occurrence is in code that is not the service&#39;s; the location shown is the closest service frame in the stack. Goroutines queue up, and throughput does not grow with more cores.</p>
+<p class="fix"><span class="label">How to fix</span> Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.</p>
+<p class="guide"><span class="label">Guide</span> <code>conc-mutex-contention</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame"><code>sync.(*Mutex).Lock</code> <span class="where">sync/mutex.go:81</span></li><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/fila.(*Fila).Pop</code> <span class="where">fila/fila.go:23</span></li></ol>
+</details>
+
+</article>
+<article class="card" id="gs-f3" data-severity="low" data-rank="2" data-index="3">
+<header class="card-head">
+<h3>One line accounts for 7% of the CPU samples in database calls</h3>
+<span class="sev sev-low" aria-label="Low"><span aria-hidden="true">▼</span> Low</span>
+<span class="conf">low confidence</span>
+
+<code class="code">io.n_plus_one</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code><br><span class="label">File:line</span> <code>pedidos/repo.go:57</code></p>
+<p class="evidence"><span class="label">db_call_share</span>: <span class="label">measured</span> <strong>7.0%</strong>; <span class="label">threshold</span> 20%</p>
+<p class="why"><span class="label">Why it matters</span> There are signs that this point in the code accounts for 7% of the database/sql calls; check the code before changing it. One request can make dozens or hundreds of queries, and latency grows with the size of the list.</p>
+<p class="fix"><span class="label">How to fix</span> Fetch everything at once with WHERE id = ANY($1) or a JOIN, and load in batches.</p>
+<p class="guide"><span class="label">Guide</span> <code>io-n-plus-one</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code> <span class="where">pedidos/repo.go:57</span></li></ol>
+</details>
+
+</article>
+<article class="card" id="gs-f4" data-severity="info" data-rank="1" data-index="4">
+<header class="card-head">
+<h3>Garbage collector (GC) uses 3.1% of the CPU</h3>
+<span class="sev sev-info" aria-label="Info"><span aria-hidden="true">●</span> Info</span>
+<span class="conf">high confidence</span>
+
+<code class="code">cpu.gc_pressure</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/relatorio.Gera</code><br><span class="label">File:line</span> <code>relatorio/gera.go:12</code></p>
+<p class="evidence"><span class="label">gc_cpu_share</span>: <span class="label">measured</span> <strong>3.1%</strong>; <span class="label">threshold</span> 2.0%</p>
+<p class="why"><span class="label">Why it matters</span> The process spends 3.1% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.</p>
+<p class="fix"><span class="label">How to fix</span> Fix the biggest allocators, reuse buffers with sync.Pool and preallocate slices and maps with known capacity.</p>
+<p class="guide"><span class="label">Guide</span> <code>cpu-gc-pressure</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame"><code>runtime.mallocgc</code> <span class="where">runtime/malloc.go:1020</span></li><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/relatorio.Gera</code> <span class="where">relatorio/gera.go:12</span></li></ol>
+</details>
+
+</article>
+<article class="card" id="gs-f5" data-severity="high" data-rank="4" data-index="5">
+<header class="card-head">
+<h3>String concatenation in a loop makes 48,213 allocations</h3>
+<span class="sev sev-high" aria-label="High"><span aria-hidden="true">▲</span> High</span>
+<span class="conf">high confidence</span>
+
+<code class="code">mem.string_concat</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/relatorio.Monta</code><br><span class="label">File:line</span> <code>relatorio/monta.go:14</code></p>
+<p class="evidence"><span class="label">string_allocs</span>: <span class="label">measured</span> <strong>48,213</strong>; <span class="label">threshold</span> 1,000</p>
+<p class="why"><span class="label">Why it matters</span> This point in the code makes 48,213 string allocations inside a loop (runtime.concatstrings). Each &#43;= creates a new string and copies the previous one, so the cost grows with the square of the final size.</p>
+<p class="fix"><span class="label">How to fix</span> Use strings.Builder, with Grow when the size is predictable, or strings.Join to join a list.</p>
+<p class="guide"><span class="label">Guide</span> <code>mem-string-concat</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame"><code>runtime.concatstrings</code> <span class="where">runtime/string.go:60</span></li><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/relatorio.Monta</code> <span class="where">relatorio/monta.go:14</span></li></ol>
+</details>
+
+</article>
+<article class="card" id="gs-f6" data-severity="medium" data-rank="3" data-index="6">
+<header class="card-head">
+<h3>Goroutines pile up: 14 more between snapshots</h3>
+<span class="sev sev-medium" aria-label="Medium"><span aria-hidden="true">■</span> Medium</span>
+<span class="conf">medium confidence</span>
+
+<code class="code">conc.goroutine_leak</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>example.com/exemplo/fila.(*Fila).Assina</code><br><span class="label">File:line</span> <code>fila/assina.go:30</code></p>
+<p class="evidence"><span class="label">goroutine_growth</span>: <span class="label">measured</span> <strong>14</strong>; <span class="label">threshold</span> 5</p>
+<p class="why"><span class="label">Why it matters</span> Probably the process has 14 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.</p>
+<p class="fix"><span class="label">How to fix</span> Give every goroutine a way out: a cancellable context in each select, and the sender closes the channel.</p>
+<p class="guide"><span class="label">Guide</span> <code>conc-goroutine-leak</code></p>
+<details open><summary>Stack, from the leaf to the user code</summary>
+<ol class="stack"><li class="frame"><code>runtime.gopark</code> <span class="where">runtime/proc.go:435</span></li><li class="frame frame-user"><span class="tag">user code</span> <code>example.com/exemplo/fila.(*Fila).Assina</code> <span class="where">fila/assina.go:30</span></li></ol>
+</details>
+
+</article>
+</div>
+</section>
+
+<script>// app.js filters the findings by severity and orders them. The page is complete without it (RFC-0010 R2).
+(function () {
+  var list = document.getElementById("gs-list");
+  var filter = document.getElementById("gs-filter");
+  var order = document.getElementById("gs-sort");
+  if (!list || !filter || !order) { return; }
+  var cards = Array.prototype.slice.call(list.querySelectorAll("article[data-severity]"));
+  filter.addEventListener("change", function () {
+    cards.forEach(function (c) {
+      c.hidden = filter.value !== "all" && c.getAttribute("data-severity") !== filter.value;
+    });
+  });
+  order.addEventListener("change", function () {
+    var bySeverity = order.value === "severity";
+    cards.slice().sort(function (a, b) {
+      return bySeverity
+        ? Number(b.getAttribute("data-rank")) - Number(a.getAttribute("data-rank"))
+        : Number(a.getAttribute("data-index")) - Number(b.getAttribute("data-index"));
+    }).forEach(function (c) { list.appendChild(c); });
+  });
+})();
+</script>
+</body>
+</html>
