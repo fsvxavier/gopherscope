@@ -98,26 +98,29 @@ func TestTopRowsEmpty(t *testing.T) {
 	}
 }
 
-// TestTopMatchesPprof is R5 against go tool pprof: for the recorded CPU profile of busyloop, the first function by its own value
-// is the same, with the same value in nanoseconds, as `go tool pprof -top -unit=ns` prints (Go 1.27.4). The binary does not run
-// here: the values are fixed. Sorting the table by name would put another function first and fail this test.
+// TestTopMatchesPprof is R5 against go tool pprof: for the recorded CPU profile of regexloop, the first five functions by their own
+// value are the same, with the same value in nanoseconds, as `go tool pprof -top -unit=ns` prints (Go 1.27.4). The binary does not
+// run here: the values are fixed. The five values differ, so a table sorted by name would put the regexp rows first and fail.
 func TestTopMatchesPprof(t *testing.T) {
-	ps := recordedSummary(t, "../../detector/cpu/testdata/busyloop.cpu.go1.27.pprof")
-	flat, cum := topRows("pt-BR", ps)
-	want := report.FuncStat{Function: "github.com/fsvxavier/gopherscope/internal/testprog/busyloop.Spin", Value: 2150000000}
-	if len(flat) == 0 || flat[0].Function != want.Function {
-		t.Fatalf("first flat row = %+v, want %s", flat, want.Function)
+	ps := recordedSummary(t, "../../detector/cpu/testdata/regexloop.cpu.go1.27.pprof")
+	flat, _ := topRows("pt-BR", ps)
+	want := []report.FuncStat{
+		{Function: "runtime.growslice", Value: 130_000_000, Origin: report.OriginRuntime},
+		{Function: "regexp.makeOnePass.func1", Value: 120_000_000, Origin: report.OriginStdlib},
+		{Function: "runtime.tryDeferToSpanScan", Value: 110_000_000, Origin: report.OriginRuntime},
+		{Function: "regexp/syntax.(*parser).checkSize", Value: 100_000_000, Origin: report.OriginStdlib},
+		{Function: "runtime.mallocgcTinySC2", Value: 80_000_000, Origin: report.OriginRuntime},
 	}
-	if flat[0].Value != measured("pt-BR", report.Evidence{Value: float64(want.Value), Unit: "nanoseconds"}) {
-		t.Errorf("flat value = %q; pprof gives %d ns", flat[0].Value, want.Value)
+	if len(flat) < len(want) {
+		t.Fatalf("flat rows = %d, want at least %d", len(flat), len(want))
 	}
-	if flat[0].Origin != "user" {
-		t.Errorf("origin = %q, want user (the module of the test profile)", flat[0].Origin)
-	}
-	// go tool pprof -top -cum gives Collect.func5, busyloop.run and busyloop.Spin the same 2160000000 ns, so the three rows
-	// tie and the order is the name's; each shows 2,2 s in pt-BR with two significant digits.
-	if len(cum) < 3 || cum[0].Value != "2,2 s" || cum[1].Value != "2,2 s" || cum[2].Value != "2,2 s" {
-		t.Errorf("cum rows = %+v; want three rows at 2,2 s", cum)
+	for i, w := range want {
+		if flat[i].Function != w.Function || flat[i].Origin != string(w.Origin) {
+			t.Errorf("row %d = %s (%s), want %s (%s)", i, flat[i].Function, flat[i].Origin, w.Function, w.Origin)
+		}
+		if v := measured("pt-BR", report.Evidence{Value: float64(w.Value), Unit: "nanoseconds"}); flat[i].Value != v {
+			t.Errorf("row %d value = %q, want %q (pprof gives %d ns)", i, flat[i].Value, v, w.Value)
+		}
 	}
 }
 
