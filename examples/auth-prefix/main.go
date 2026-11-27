@@ -41,7 +41,8 @@ const internalPrefix = "/internal/gs"
 const publicPrefix = "/svc/gs"
 
 // authorizer lets a request through with the bearer token when one is set. Without a token it serves only the loopback address 127.0.0.1
-// (RFC-0016 §5 R3, ADR-0011), so no endpoint is open to the network by default.
+// (RFC-0016 §5 R3, ADR-0011). Behind the proxy of this example every request comes from 127.0.0.1, so the loopback rule alone does not
+// close the public port: serve refuses to listen on a non-loopback address without -token, and that guard keeps the endpoint closed.
 func authorizer(token string) gopherscope.Authorizer {
 	return func(r *http.Request) error {
 		if token != "" {
