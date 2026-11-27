@@ -36,8 +36,15 @@ func defect(ctx context.Context) {
 	}
 }
 
-// bounded is the state of the corrected version: four keys, overwritten in turn, so the map stops growing after the first four steps.
-var bounded = map[int][256 << 10]byte{}
+// bounded is the state of the corrected version: four keys filled at start, overwritten in turn. Filling them here, before any session,
+// keeps the first inserts (1 MiB, the growth threshold) out of the window.
+var bounded = func() map[int][256 << 10]byte {
+	m := map[int][256 << 10]byte{}
+	for k := range 4 {
+		m[k] = block
+	}
+	return m
+}()
 
 // corrected writes to four keys only, so the map does not grow.
 func corrected(ctx context.Context) {
@@ -55,13 +62,21 @@ func scenario(fixed bool, lang string) (*report.Report, error) {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	work := defect
 	if fixed {
 		work = corrected
 	}
-	go work(ctx)
-	return s.Run(context.Background(), collector.Recipe{Name: "problem-mem-leak", Window: 2 * time.Second, Kinds: []report.Kind{report.KindHeap}, Pair: []report.Kind{report.KindHeap}, PairGap: time.Second})
+	// done closes when the worker returns: a worker left running would write into the map of the next session (data race in the test).
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		work(ctx)
+	}()
+	// ForceGC: the heap profile is current as of the last GC, so without it the work of an earlier session shows as growth here (RFC-0002 §5 R2).
+	r, err := s.Run(context.Background(), collector.Recipe{Name: "problem-mem-leak", Window: 2 * time.Second, Kinds: []report.Kind{report.KindHeap}, Pair: []report.Kind{report.KindHeap}, PairGap: time.Second, ForceGC: true})
+	cancel()
+	<-done
+	return r, err
 }
 
 func main() {
