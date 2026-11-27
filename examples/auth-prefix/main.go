@@ -24,7 +24,6 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -290,7 +289,7 @@ func recordSession(dir, token string, out io.Writer) error {
 		st.close()
 		return err
 	}
-	raw, page, _, err := runSession(client{base: "http://" + st.public.Addr().String() + publicPrefix, token: token})
+	raw, _, _, err := runSession(client{base: "http://" + st.public.Addr().String() + publicPrefix, token: token})
 	if err != nil {
 		return err
 	}
@@ -298,10 +297,8 @@ func recordSession(dir, token string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := exampletest.Record(dir, r); err != nil {
-		return err
-	}
-	return os.WriteFile(filepath.Join(dir, "report.html"), page, 0o644)
+	// exampletest.Record writes report.html from the normalized report, so the page never carries the machine name (RFC-0016 §10.1).
+	return exampletest.Record(dir, r)
 }
 
 func main() {
