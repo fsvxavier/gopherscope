@@ -87,4 +87,63 @@ Três casos por regra com dados sintéticos, mais:
 
 ### 10.1 Revisões registradas
 
+- **2026-11-26 (BE-F1-014, cobaia `slowhttp` medida no Go 1.26.5 e 1.27.4):** a espera pela resposta de um `http.Client` não fica na mesma
+  goroutine que tem o quadro de `httpclient` com `internal/poll.runtime_pollWait`. A goroutine da chamada espera em `select` dentro de
+  `net/http.(*persistConn).roundTrip`; a leitura que tem o `netwait` roda na goroutine `net/http.(*persistConn).readLoop`, que não tem
+  quadro de `httpclient`. Pela regra de R1 como escrita, o caso HTTP real não dispara. Decisão: R1 também aceita a espera de resposta,
+  quando a pilha tem `net/http.(*persistConn).roundTrip` (catálogo `httpresp`), além de `netwait`. A pilha continua exigindo um quadro de
+  `httpclient` ou de `sql`, e `net/http.(*conn).serve` continua excluído (T5). A espera de conexão (`getConn`, `queueForIdleConn`) não entra
+  em R1: é de R2. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014):** ponto de entrada do pacote de acesso a dados, lacuna de R3 (linha "Lacuna" do roteiro): é o quadro do
+  usuário imediatamente acima do primeiro quadro do catálogo `sql` da pilha (do folha para a raiz). Ele não é acusado; quadros acima dele
+  que passam por mais de `io.nplus_share` das amostras de `sql` são acusados, com confiança low. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014):** severidade de R2 não está fixada no RFC; a implementação usa `medium` (a confiança é `high`, por R2). Aguarda
+  aceite do owner.
+- **2026-11-26 (BE-F1-014, rodada 2): driver de teste em `pkg/sqltest`.** O Plano (BE-F1-014, "Arquivos") põe o driver em
+  `internal/testprog/sqltest`. Não vai para lá: `database/sql` fora de `pkg/` é proibido pelo r6 (ADR-0017 §11; PRJ-05 §3 regra 6), e o
+  archtest não foi alterado. O driver é o wrapper `pkg/sqltest`: `Open(Options) (*sql.DB, error)`, driver falso em memória, com latência
+  (espera sem CPU, interrompida pelo contexto) e trabalho (CPU) configuráveis por consulta, sem rede. As cobaias `sqlpool` e `nplus` usam
+  só o valor retornado, nomeado por `sqltest.DB` (alias de `sql.DB`), sem importar `database/sql`. `tools/checktree.sh` ignora `pkg/` na lista
+  de sobras, então aceita o pacote.
+- **2026-11-26 (BE-F1-014, rodada 2): crescimento de R1 implementado.** §5 R1 pede que a evidência diga, com par de retratos, se o grupo
+  cresceu. A evidência `growth` vem do delta do perfil de goroutine (`Delta(goroutine)`, por local de chamada). Com um retrato só, não há
+  evidência `growth` (PRJ-04 §6, regra 2).
+- **2026-11-26 (BE-F1-014, rodada 2): quadros acima do ponto de entrada em R3.** R3 manda considerar todo quadro do usuário que não é o
+  ponto de entrada (§5 R3). Na prática, quadros de chamadores acima do ponto de entrada também recebem a fração das amostras de `sql`: na
+  cobaia `nplus`, o `run` do programa e o `harness` (código do repositório) aparecem na lista. A prova negativa do corrigido é, por isso,
+  feita por função (`InFunc("nplus.fixed")`), e a do defeituoso pelo local marcado. Lacuna aberta: o perfil de CPU não separa um laço de
+  uma chamada única acima do ponto de entrada; o texto de baixa confiança é o que o RFC prevê.
+- **2026-11-26 (BE-F1-014, rodada 2): T2 e T4 ao vivo e T5 ao vivo.** Medidos com `internal/iolive`. O goroutine de consulta da cobaia
+  `sqlpool` usa `context.Background()`, porque o `Collect` tira o retrato depois de cancelar a janela. A checagem por arquivo (`InFile`)
+  separa as amostras que rodam no mesmo processo de teste.
+- **2026-11-26 (BE-F1-014):** lista de drivers do catálogo `sql` (§10) segue aberta: nenhum caminho de importação foi conferido no proxy
+  de módulos nesta tarefa, e a lista não entra no código. `database/sql` continua proibido fora de `pkg/` pelo r6 (ADR-0017 §11), o que
+  foi resolvido na rodada 2 pelo wrapper `pkg/sqltest` (entrada acima).
+- **2026-11-26 (BE-F1-014, revisão do PR #29): `net/http.(*conn).serve` deixa de excluir em R1.** A exclusão da entrada de 2026-11-26 (T5)
+  descartava também o handler que espera a resposta de uma chamada de saída: a pilha dele tem `(*conn).serve` na raiz, e o R1 nunca disparava
+  para chamada HTTP feita dentro de um servidor. O servidor ocioso (T5) continua sem achado porque a pilha dele não tem quadro de `httpclient`
+  nem de `sql`. O catálogo `httpserver` sai do código; `TestExtCallHandlerCall` cobre o handler. Aceita pelo owner em 2026-11-26.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, M2): R1 por contagem depende de par de retratos.** Com retrato único, a contagem sozinha sai
+  com confiança low: 60 goroutines em voo ainda não são lentidão comprovada. Com minutos acima do limiar, a confiança segue medium. Com par
+  de retratos (delta de goroutine com valor), a contagem só dispara se o local cresceu entre os retratos; local ausente no delta conta como
+  crescimento 0. Sem crescimento e sem minutos, não há achado. Testes: `TestExtCallPairNoGrowthNoFire` (par sem crescimento, nenhum achado),
+  `TestExtCallFires` (retrato único, low) e `TestRecordedBothVersions` (slowhttp, retrato único, low). Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, B3): R3 lê só CPU.** §5 R3 fala de perfil de CPU ou de allocs; a implementação lê só o valor
+  `cpu` (`Needs` = `KindCPU`). Allocs fica de fora desta rodada: a fração de `sql` em allocs mede outra coisa (memória alocada, não tempo),
+  e o RFC não define o limiar para ela. A fração medida é a de amostras de CPU nas chamadas ao banco, e não a de consultas. O título do
+  catálogo (pt-BR e en-US) passou a dizer "amostras de CPU" no lugar de "consultas". Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, M3): dumps das cobaias de I/O só com as próprias goroutines.** `make record` roda todas as
+  cobaias no mesmo processo, e o dump de `slowhttp`, `httppool` e `sqlpool` trazia 1263 a 1633 goroutines de outras cobaias. O gravador
+  (`tools/record/dump.go`, `ownDump`) passa a gravar, para essas três, só os grupos cuja pilha tem um quadro do pacote da própria cobaia
+  (`internal/testprog/<cobaia>.`, com o ponto final). O filtro é do gravador; nenhum dump foi editado à mão. Medido: os seis dumps somavam
+  6,27 MB (6.268.625 bytes); depois da regravação somam 0,39 MB (387.309 bytes), com 160 goroutines em `slowhttp`, 31 em `httppool` e 30
+  em `sqlpool`. A regravação de `nplus` (perfil de CPU) entra no mesmo lote, sem alteração de filtro. Os testes de R1 e R2 gravados seguem
+  verdes. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, M1): R3 acusa só o primeiro quadro do usuário acima do ponto de entrada.** Esta entrada
+  substitui, na parte de quadros acima do ponto de entrada, a entrada de 2026-11-26 (rodada 2, "quadros acima do ponto de entrada"), que
+  acusava todos os quadros acima dele. Agora só o primeiro quadro do usuário acima do ponto de entrada recebe a fração das amostras de
+  `sql`; os de mais acima não. Medido no perfil gravado de `nplus` (Go 1.26 e 1.27): um achado, `nplus.listOrders:42`, confiança low.
+  Testes: `TestNPlusOnlyCallerAboveEntry` (pilha repo.GetItem ← svc.ListOrders ← svc.Run ← svc.Handler: um achado, em ListOrders),
+  `TestNPlusNoCallerAbove` (quadro do usuário abaixo do `sql`, sem entrada acima: nenhum achado), e `TestRecordedNPlus` com exatamente um
+  achado por versão. **Decisão do orquestrador (2026-11-26), substitui as opções (a) a (c) desta entrada.** O defeito estava na cobaia, não na regra: a versão corrigida de `nplus` só fazia a consulta, então 100% da CPU dela ficava em `database/sql`, e qualquer quadro acima dela disparava. Agora `nplus.fixed` faz uma consulta por rodada e processa as linhas em código do usuário (soma de quadrados sobre uma tabela de 4096 valores, repetida `passes` = 10000 vezes), como nas cobaias corrigidas da BE-F1-006. Fração de CPU em `database/sql` medida: versão corrigida gravada 0,0326 (Go 1.26.5) e 0,0465 (Go 1.27.4), ao vivo 0,0367 (sem race, código final); versão defeituosa gravada 0,8778 e 0,8584. Ambas as cifras abaixo de `io.nplus_min_share` (0,10) na corrigida. A prova negativa afirma que nenhum `io.n_plus_one` sai em nenhum local: ao vivo (`TestNPlusLive`, sob `-race`, zero achados) e no gravado (`TestRecordedNPlusFixed`, um perfil `nplus.fixed` por versão). Limitação mantida: R3 é heurística de CPU. Um caminho único dominado por `database/sql` dispara em qualquer quadro acima dele, e o perfil de CPU não separa um laço de uma chamada única; o texto de confiança baixa é o que o RFC prevê. Aceite do owner: pendente.
 - **2026-11-26 (testes ao vivo, ADR-0022):** T1 a T4 de §9 têm também versão ao vivo no módulo satélite `tests/live`, contra Postgres real (T2 e T4) e contra servidor HTTP lento em container Docker (T1 e T3). T5 tem as duas versões. Os testes em processo de §9 continuam como estão. Nenhuma regra de §5 muda.

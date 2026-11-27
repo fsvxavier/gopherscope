@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 expected=$(cat <<'EOF'
 .
 analysis
+analysis/analysistest
 collector
 detector
 detector/conc
