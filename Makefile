@@ -61,7 +61,7 @@ doc-check:
 	bash tools/doccheck/check.sh
 
 # Guias de diagnóstico (BE-F2-008, RFC-0015 §4.1): cada código do catálogo tem o seu guia e cada guia tem código; os blocos go
-# com package compilam e os trechos passam pelo go/format. Convenção em Arch/Runbooks/README.md §9.
+# com package compilam e os trechos passam pelo go/format. Convenção em Arch/Runbooks/README.md §9.1.
 rbcheck:
 	go run ./tools/rbcheck -catalog report/catalog -runbooks Arch/Runbooks/Backend
 
