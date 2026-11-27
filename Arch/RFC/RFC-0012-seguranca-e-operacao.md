@@ -82,7 +82,7 @@ Registros `slog`:
 |---|---|---|
 | `gopherscope.session.start` | Info | `session_id`, `recipe`, `actor`, `trigger` (`manual` ou `auto`) |
 | `gopherscope.session.end` | Info | `session_id`, `state`, `duration`, `findings`, `max_severity` |
-| `gopherscope.denied` | Warn | `reason` (`unauthorized`, `rate_limited`, `busy`), `remote` |
+| `gopherscope.denied` | Warn | `reason` (`unauthorized`, `cross_origin`, `rate_limited`, `busy`), `remote` |
 | `gopherscope.insecure` | Warn | emitido em `New` com `WithInsecureNoAuth` |
 
 Gancho opcional `WithObserver(func(Event))` para o serviço alimentar suas métricas.
@@ -103,6 +103,8 @@ Gancho opcional `WithObserver(func(Event))` para o serviço alimentar suas métr
 - Nome exato das métricas de `runtime/metrics` usadas nas condições prontas: dono construtor, na tarefa do disparo (PRJ-12 §2 V13).
 
 ### 10.1 Revisões registradas
+
+- **2026-11-27 — recusa por origem é registrada (decisão do owner; fix-origin-healthy, PR #53, furo M1).** A recusa de origem cruzada (403 de RFC-0009 §5 R7) registra `gopherscope.denied` em Warn, com `reason` = `cross_origin` e `remote` = `r.RemoteAddr`, pelo mesmo logger do autorizador. O motivo `cross_origin` é só do registro: a resposta continua com o código `unauthorized` de §6, sem código novo. Nenhum cabeçalho, token ou query entra no registro. Se o autorizador recusar a mesma requisição, o registro é o dele (`unauthorized`), uma única vez, porque o autorizador roda antes da verificação de origem. Código: `httpapi/handler.go` (`checkOrigin`), teste `TestCrossOriginLogged` e `TestCrossOriginAfterAuthorizer`. Motivo: a tarefa BE-F2-009 pedia o registro com `remote`, e o acervo não o definia.
 
 - **2026-11-27 — tamanho e traço no caminho de sessão (BE-F2-003, PR #38).** Um perfil bruto acima de `max_profile_bytes` é descartado antes de ser lido ou mascarado, com o mesmo motivo de `Load` (`profile larger than max_profile_bytes`), e não fica disponível para download (R9). O execution trace não é perfil pprof e não passa pela máscara de rótulos: a BE-F3-006, que coloca o trace na sessão, decide entre mascarar os eventos de `trace.Log`, task e region ou não servir o trace por download; até lá a sessão não coleta trace. Pânico de detector é recuperado por regra em `detector.Run` e vira `not_evaluated`, e as outras regras rodam; pânico na análise ou no relatório vira erro da sessão (leitura de R7 decidida pelo orquestrador). Motivo: achados M1 e M2 da revisão.
 

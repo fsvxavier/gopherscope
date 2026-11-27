@@ -80,7 +80,7 @@ func New(svc Service, cfg Config) http.Handler {
 	run.lim.minInterval = cfg.MinInterval
 	a := &api{cfg: cfg, store: cfg.Store, run: run}
 	a.mux = a.routes()
-	return securityHeaders(authorize(cfg, checkOrigin(a)))
+	return securityHeaders(authorize(cfg, checkOrigin(cfg.Logger, a)))
 }
 
 // securityHeaders sets the headers of RFC-0009 §5 R6 on every response before the handler writes it.
@@ -95,10 +95,13 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// checkOrigin refuses, with 403 unauthorized, a state-changing request that sameOrigin does not accept (RFC-0009 §5 R7).
-func checkOrigin(next http.Handler) http.Handler {
+// checkOrigin refuses, with 403 unauthorized, a state-changing request that sameOrigin does not accept (RFC-0009 §5 R7). The refusal is
+// logged as gopherscope.denied with reason cross_origin and the remote address, as the authorizer's refusal is (RFC-0012 §8); no header,
+// token or query goes to the log.
+func checkOrigin(logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !sameOrigin(r) {
+			logger.Warn("gopherscope.denied", "reason", "cross_origin", "remote", r.RemoteAddr)
 			writeError(w, http.StatusForbidden, codeUnauthorized, "cross-origin request refused")
 			return
 		}

@@ -1,5 +1,5 @@
 // File main.go holds the healthy example (ADR-0021 item 1, RFC-0016 §3): a service without a planted defect, under a steady synthetic
-// load, whose report must have no finding. The load is paced by a ticker, so the CPU is idle between the requests.
+// load, whose report must have no finding. The load is paced by a sleep, so the CPU is idle between the requests.
 
 // Command healthy runs one session of the GopherScope library on a service with no defect and prints the findings. The expected output
 // is no finding at all. With -record it writes report.json into the directory given (RFC-0016 §5 R5).
@@ -28,18 +28,13 @@ func request(buf []uint64) uint64 {
 	return sum
 }
 
-// serve runs the requests of the service until ctx ends, one per millisecond, and waits in between.
+// serve runs the requests of the service until ctx ends, about one per millisecond, and sleeps in between. It sleeps rather than selecting on a
+// ticker: a goroutine parked in a select is charged to the block profile as conc.channel_block (RFC-0006 §5 R5), and a sleep is not.
 func serve(ctx context.Context) {
 	buf := make([]uint64, 1<<10)
-	tick := time.NewTicker(time.Millisecond)
-	defer tick.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tick.C:
-			_ = request(buf)
-		}
+	for ctx.Err() == nil {
+		_ = request(buf)
+		time.Sleep(time.Millisecond)
 	}
 }
 

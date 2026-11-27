@@ -15,7 +15,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"os"
@@ -25,6 +24,7 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/client"
 
 	"github.com/fsvxavier/gopherscope"
 	gsfiber "github.com/fsvxavier/gopherscope/adapters/fiber"
@@ -81,39 +81,42 @@ func listen(app *fiber.App, ln net.Listener) <-chan error {
 	return done
 }
 
-// call sends one request and returns its status and body. An empty contentType or accept sends no such header.
+// cl is the HTTP client of the example: the fiber client, so the example calls its API with the framework it serves (ADR-0002).
+var cl = client.New()
+
+// call sends one request and returns its status and a copy of its body. An empty contentType or accept sends no such header. The copy
+// is needed because the fiber client returns the response to a pool when it is closed.
 func call(method, url, contentType, accept string, body []byte) (int, []byte, error) {
-	req, err := http.NewRequest(method, url, bytes.NewReader(body))
-	if err != nil {
-		return 0, nil, err
+	cfg := client.Config{Header: map[string]string{}}
+	if body != nil {
+		cfg.Body = body
 	}
 	if contentType != "" {
-		req.Header.Set("Content-Type", contentType)
+		cfg.Header["Content-Type"] = contentType
 	}
 	if accept != "" {
-		req.Header.Set("Accept", accept)
+		cfg.Header["Accept"] = accept
 	}
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := cl.Custom(url, method, cfg)
 	if err != nil {
 		return 0, nil, err
 	}
-	defer func() { _ = resp.Body.Close() }()
-	data, err := io.ReadAll(resp.Body)
-	return resp.StatusCode, data, err
+	defer resp.Close()
+	return resp.StatusCode(), bytes.Clone(resp.Body()), nil
 }
 
 // waitReport asks url for the report until the session has ended. The API answers 409 not_ready before that (RFC-0009 §4.2), and the
 // client asks again, as the page does with its refresh (R4).
 func waitReport(url string) ([]byte, error) {
 	for range 200 {
-		code, data, err := call(http.MethodGet, url, "", "application/json", nil)
+		code, data, err := call(fiber.MethodGet, url, "", "application/json", nil)
 		if err != nil {
 			return nil, err
 		}
 		switch code {
-		case http.StatusOK:
+		case fiber.StatusOK:
 			return data, nil
-		case http.StatusConflict:
+		case fiber.StatusConflict:
 			time.Sleep(100 * time.Millisecond)
 		default:
 			return nil, fmt.Errorf("GET %s: status %d", url, code)
@@ -126,11 +129,11 @@ func waitReport(url string) ([]byte, error) {
 // as HTML: the same HTTP calls that a client makes.
 func runSession(base string) (raw, page []byte, err error) {
 	body := []byte(`{"recipe":"cpu-high","window":"2s"}`)
-	code, data, err := call(http.MethodPost, base+mount+"/sessions", "application/json", "application/json", body)
+	code, data, err := call(fiber.MethodPost, base+mount+"/sessions", "application/json", "application/json", body)
 	if err != nil {
 		return nil, nil, err
 	}
-	if code != http.StatusAccepted {
+	if code != fiber.StatusAccepted {
 		return nil, nil, fmt.Errorf("POST sessions: status %d", code)
 	}
 	var created struct {
@@ -143,11 +146,11 @@ func runSession(base string) (raw, page []byte, err error) {
 	if raw, err = waitReport(session + "/report.json"); err != nil {
 		return nil, nil, err
 	}
-	code, page, err = call(http.MethodGet, session+"/report", "", "text/html", nil)
+	code, page, err = call(fiber.MethodGet, session+"/report", "", "text/html", nil)
 	if err != nil {
 		return nil, nil, err
 	}
-	if code != http.StatusOK {
+	if code != fiber.StatusOK {
 		return nil, nil, fmt.Errorf("GET report: status %d", code)
 	}
 	return raw, page, nil
