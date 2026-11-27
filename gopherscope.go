@@ -125,6 +125,7 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 		Warnings:      warnings,
 		Thresholds:    s.cfg.thresholds.Values(),
 		Summary:       summarize(fs),
+		Profiles:      profileSummaries(b),
 	}
 	r.Localize(s.cfg.lang)
 	return r, nil
