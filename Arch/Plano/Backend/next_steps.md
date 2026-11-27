@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (57 tarefas): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (58 tarefas): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -14,11 +14,11 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 | Fase | Arquivo de detalhe | Tarefas | Soma (pd) | Saída |
 |---|---|---:|---:|---|
 | F0 Fundação | [`next_steps/F0.md`](next_steps/F0.md) | 9 | 14,5 | base testável, sem coleta |
-| F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 18 | 34 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
+| F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 19 | 37 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
 | F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 11 | 19,5 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
 | F4 Maturidade e v1.0 | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | **v1.0.0** |
-| **Total** | | **57** | **102,5** | |
+| **Total** | | **58** | **105,5** | |
 
 Colunas do esqueleto:
 
@@ -63,6 +63,7 @@ Colunas do esqueleto:
 | BE-F1-016 | Ligar o mutation testing diário com gate nos detectores | BE-F1-015 | — | ADR-0019; PRJ-08 §2, §3; RFC-0004 §5; RFC-0005 §5; RFC-0006 §5; RFC-0007 §5 | 1 |
 | BE-F1-017 | Criar a infraestrutura de exemplos e os exemplos de biblioteca, de sucesso e dos problemas de CPU e memória | BE-F1-016 | — | ADR-0020; ADR-0021; RFC-0016 §3, §5 R1, R2, R4, R5, R6, R7, R8, §9 T1, T2, T3, T4, T6, T7; RFC-0001 §4.1; RFC-0004; RFC-0005; PRJ-04 §3.1, §3.2; PRJ-08 §3 | 3 |
 | BE-F1-018 | Criar os exemplos dos problemas de concorrência e de I/O | BE-F1-017 | — | ADR-0021; RFC-0016 §3, §5 R1, R2, R4, R5, R6, §9 T1, T3, T4; RFC-0006; RFC-0007; PRJ-04 §3.3, §3.4; PRJ-08 §3 | 2 |
+| BE-F1-019 | Rodar os testes ao vivo de servidor com Docker e testcontainers-go | BE-F1-018 | — | ADR-0022; RFC-0007 §3, §5 R1, R2, R3, §9 T1, T2, T3, T4, T5, §10.1; ADR-0017 §9, §11; PRJ-08 §2, §3 | 3 |
 
 ## F2 — HTTP e relatório
 

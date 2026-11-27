@@ -6,7 +6,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: em construção.** Os 19 ADRs estão aceitos pelo owner (2026-11-25) e o código começa
+> **Estado: em construção.** Os 22 ADRs estão aceitos pelo owner (ADR-0001 a ADR-0019 em 2026-11-25; ADR-0020 a ADR-0022 em 2026-11-26) e o código começa
 > na fase F0 (`Arch/Plano/Backend/`). Hoje o repositório tem o acervo em `Arch/`, a árvore de
 > pacotes vazia e o `Makefile`; a biblioteca ainda não lê perfis nem encontra problemas.
 
@@ -65,7 +65,7 @@ São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se di
 2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as decisões, todas aceitas pelo owner em 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
 4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 57 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 58 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
 
 Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade (v1.0.0).
 

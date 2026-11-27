@@ -12,7 +12,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
   pastas quando a decisão desenha uma árvore; Alternativas em tabela; Consequências (positivas,
   negativas, neutras e impacto em outros documentos); Reversibilidade e gatilhos.
 
-**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 e os ADR-0020 e ADR-0021 em 2026-11-26; todos estão como
+**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 e os ADR-0020 a ADR-0022 em 2026-11-26; todos estão como
 `✅ Aceito` e são imutáveis: mudança gera um novo ADR que substitui o anterior.
 
 ## 1. Índice
@@ -40,6 +40,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
 | [ADR-0019](backend/ADR-0019-mutation-testing-nos-detectores.md) | Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores | ✅ Aceito |
 | [ADR-0020](backend/ADR-0020-exemplos-de-uso-em-examples.md) | Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados | ✅ Aceito |
 | [ADR-0021](backend/ADR-0021-exemplos-de-sucesso-e-um-por-problema.md) | Exemplos: um de sucesso (`healthy`) e um por problema detectável por pprof, com o relatório do problema e o corrigido | ✅ Aceito |
+| [ADR-0022](backend/ADR-0022-testes-ao-vivo-com-container.md) | Testes ao vivo de servidor externo rodam em Docker com testcontainers-go, num módulo satélite `tests/live` | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
 
@@ -60,6 +61,6 @@ de diagnóstico ficaram de fora, e isso fica registrado para ninguém criá-las 
 | Zero `float64` em valor monetário | Não há valor monetário hoje. Frações e percentuais de perfil são estatística; contagens e bytes são inteiros (DER-01). A parte que vale aqui, a biblioteca decimal única e a proibição de ponto flutuante em dinheiro se ele surgir, está em ADR-0018. |
 | UUID v7 como chave primária | Não há tabela. O identificador de sessão é definido em DER-02 §2. |
 | Stack de serviço (framework HTTP, PostgreSQL, RabbitMQ, Valkey, storage S3) | A biblioteca não tem banco, fila, cache nem storage, e o núcleo não usa framework (ADR-0002, PRJ-05 §3). |
-| Wrappers `pkg/` como único ponto de infraestrutura | A regra vale, mas não há infraestrutura para embrulhar; o único HTTP externo é o do `gopherscope collect`, já previsto em ADR-0017 §11. Não precisa de ADR próprio. |
+| Wrappers `pkg/` como único ponto de infraestrutura | A regra vale; a biblioteca não tem infraestrutura para embrulhar (o driver do satélite de testes fica em `tests/live/pkg`, ADR-0022); o único HTTP externo é o do `gopherscope collect`, já previsto em ADR-0017 §11. Não precisa de ADR próprio. |
 | Observabilidade da própria aplicação com Alloy, Mimir, Tempo, Loki e Grafana; carga com k6 | A biblioteca não escolhe o destino da telemetria: só emite pela API do OpenTelemetry, e o SDK da aplicação decide (ADR-0016). O custo de coleta é medido por benchmark (PRJ-09), não por teste de carga. A stack da Grafana entra só como backend de referência na documentação (ADR-0016 item 14). |
-| Migrações com Atlas e stack local por Docker Compose | Não há banco nem serviço a subir. |
+| Migrações com Atlas e stack local por Docker Compose | A biblioteca não tem banco nem serviço a subir. Os testes ao vivo sobem container Postgres e servidor HTTP só no satélite `tests/live` (ADR-0022); não há stack local nem migração. |
