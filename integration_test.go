@@ -8,6 +8,7 @@ package gopherscope
 
 import (
 	"context"
+	"runtime/pprof"
 	"strings"
 	"testing"
 	"time"
@@ -21,7 +22,7 @@ import (
 	"github.com/fsvxavier/gopherscope/report"
 )
 
-// liveCapture is the capture of the cobaias: the cpu profile over a window of 1 s, which is short and enough for the samples.
+// liveCapture is the capture of the cobaias: the cpu profile over a window of 2 s, which is short and enough for the samples.
 var liveCapture = testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second}
 
 // liveThresholds lowers the minimum CPU time of cpu.* detectors (cpu.min_cpu_total, ADR-0013) to what a 2 s window gives under -race,
@@ -123,4 +124,88 @@ func codesOf(fs []report.Finding) []string {
 	return out
 }
 
-var _ = analysis.SelfLabel
+// sessionRaws collects heap and goroutine profiles the way Run does, inside a session label, while the busyloop cobaia runs.
+func sessionRaws(t *testing.T) []analysis.Input {
+	t.Helper()
+	p, ok := testprog.Get("busyloop")
+	if !ok {
+		t.Fatal("cobaia busyloop not registered")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go p.Run(ctx)
+	var raws []collector.Raw
+	var err error
+	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(ctx context.Context) {
+		raws, err = collector.New().Collect(ctx, collector.Recipe{Name: "self", Kinds: []report.Kind{report.KindHeap, report.KindGoroutine}})
+	})
+	if err != nil {
+		t.Fatalf("Collect: %v", err)
+	}
+	var in []analysis.Input
+	for _, r := range raws {
+		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
+	}
+	return in
+}
+
+// sessionStacks counts the goroutines of the dump and the samples of every view that have a session frame, and the dump goroutines
+// that run the cobaia.
+func sessionStacks(t *testing.T, b *analysis.Bundle) (self, cobaia int) {
+	t.Helper()
+	d, ok := b.Dump()
+	if !ok {
+		t.Fatal("no goroutine dump")
+	}
+	for _, g := range d.Goroutines {
+		for _, f := range g.Stack {
+			if isSession(f.Function) {
+				self++
+				break
+			}
+		}
+		for _, f := range g.Stack {
+			if strings.HasPrefix(f.Function, "github.com/fsvxavier/gopherscope/internal/testprog/busyloop.") {
+				cobaia++
+				break
+			}
+		}
+	}
+	for _, k := range b.Kinds() {
+		v, _ := b.View(k)
+		for _, s := range v.Match(func(analysis.StackSample) bool { return true }) {
+			for _, f := range s.Stack {
+				if isSession(f.Function) {
+					self++
+					break
+				}
+			}
+		}
+	}
+	return self, cobaia
+}
+
+// TestSelfExcludedDiscriminates is the negative proof of R7: the same session portraits, loaded without the exclusion, do hold
+// session frames, so the empty result with it is the work of the exclusion and not of a profile that never saw the session. The
+// goroutine dump carries no label, so this proves the frame rule; removing Options.Exclude or the frame loop of SelfMatcher fails it.
+func TestSelfExcludedDiscriminates(t *testing.T) {
+	in := sessionRaws(t)
+	plain, err := analysis.Load(in, analysis.Meta{}, analysis.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if self, _ := sessionStacks(t, plain); self == 0 {
+		t.Fatal("control: the portraits hold no session frame, the proof would pass for nothing")
+	}
+	b, err := analysis.Load(in, analysis.Meta{}, analysis.Options{Exclude: analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	self, cobaia := sessionStacks(t, b)
+	if self != 0 {
+		t.Fatalf("%d session stacks left after the exclusion", self)
+	}
+	if cobaia == 0 {
+		t.Fatal("the cobaia goroutine was dropped with the session: the testprog exemption leaks the other way")
+	}
+}

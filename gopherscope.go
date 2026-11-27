@@ -72,7 +72,7 @@ func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, e
 	for _, r := range raws {
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
-	return s.analyze(ctx, in, sessionOf(started, rc.Name, rc.Window, report.TriggerManual), rc.Window)
+	return s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, report.TriggerManual), rc.Window)
 }
 
 // Analyze analyzes profiles already taken, from files or bytes, and returns the report. It fails with ErrNoProfiles when in is
@@ -86,7 +86,7 @@ func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Repor
 	for _, x := range in {
 		window = max(window, x.Duration)
 	}
-	return s.analyze(ctx, in, sessionOf(time.Now(), "", 0, report.TriggerManual), window)
+	return s.analyze(ctx, in, sessionOf(time.Now(), s.cfg.service, "", 0, report.TriggerManual), window)
 }
 
 // Handler returns the web interface. Until the HTTP stage it refuses every route with 403, so no endpoint is open by default
@@ -157,15 +157,16 @@ func summarize(fs []report.Finding) report.Summary {
 	return sum
 }
 
-// sessionOf describes a session: its ID, its instants, its recipe and its trigger. The ID is 128 random bits in hexadecimal, as
+// sessionOf describes a session: its ID, its service, its instants, its recipe and its trigger. The ID is 128 random bits in hexadecimal, as
 // DER-01 §1 item 6 requires.
-func sessionOf(started time.Time, recipe string, window time.Duration, trigger report.Trigger) report.Session {
+func sessionOf(started time.Time, service, recipe string, window time.Duration, trigger report.Trigger) report.Session {
 	id := make([]byte, 16)
 	_, _ = rand.Read(id)
 	host, _ := os.Hostname()
 	return report.Session{
 		ID:         hex.EncodeToString(id),
 		State:      report.StateDone,
+		Service:    service,
 		Recipe:     recipe,
 		Trigger:    trigger,
 		StartedAt:  started.UTC(),

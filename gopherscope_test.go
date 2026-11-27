@@ -112,6 +112,23 @@ func TestAnalyzeSyntheticCPU(t *testing.T) {
 	}
 }
 
+// TestSessionCarriesService proves that WithService reaches Report.Session.Service (DER-02 §2, RFC-0001 §10.1), which the CSV column
+// service reads.
+func TestSessionCarriesService(t *testing.T) {
+	s, err := New(WithService("checkout"), WithUserPackages("example.com/app"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := analysistest.CPU("svc", analysistest.Sample{Stack: []analysistest.Frame{{Function: "example.com/app.spin", File: "app.go", Line: 10}}, Value: 2e9})
+	r, err := s.Analyze(context.Background(), []analysis.Input{in})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Session.Service != "checkout" {
+		t.Fatalf("Session.Service = %q, want checkout", r.Session.Service)
+	}
+}
+
 // TestHandlerRefusesEveryRoute proves the handler of this stage: until the HTTP stage (F2) it answers 403 on every route.
 func TestHandlerRefusesEveryRoute(t *testing.T) {
 	s, err := New()
