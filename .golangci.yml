@@ -11,16 +11,26 @@ linters:
   settings:
     depguard:
       rules:
-        # r1 e r2: o módulo raiz só importa a biblioteca padrão, pprof/profile, x/exp/trace e ele mesmo.
+        # r1 e r2: o módulo raiz só importa a biblioteca padrão, pprof/profile, x/exp/trace e ele mesmo. Os satélites de adapters/ têm
+        # .golangci.yml próprio (sem esta regra) e os exemplos (código do usuário, RFC-0016 I5) são outros módulos. A exclusão de
+        # examples/ casa também tools/examples, que é pacote do módulo raiz: a regra root-tools-examples recobre esse caminho.
         root:
           list-mode: strict
           files:
             - "**/*.go"
-          allow:
+            - "!**/examples/**"
+          allow: &root-allow
             - $gostd
             - github.com/fsvxavier/gopherscope
             - github.com/google/pprof/profile
             - golang.org/x/exp/trace
+        # M1 (revisão do PR #50): tools/examples é pacote do módulo raiz e não pode ficar isento pela exclusão de examples/.
+        root-tools-examples:
+          list-mode: strict
+          files:
+            - "**/tools/examples/**"
+            - "**/tools/**/examples/**"
+          allow: *root-allow
         # r3: detector/** não importa collector, httpapi nem render/**.
         detector:
           files:
