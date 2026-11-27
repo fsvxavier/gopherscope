@@ -234,15 +234,6 @@ func TestPlanCPUAlone(t *testing.T) {
 	}
 }
 
-// TestTraceSkipped checks that trace is Skipped with its reason until the trace collection exists (F3, RFC-0008).
-func TestTraceSkipped(t *testing.T) {
-	steps := New().plan(Recipe{Kinds: []Kind{report.KindTrace}})
-	raws := runStep(context.Background(), steps[0])
-	if len(raws) != 1 || raws[0].Kind != report.KindTrace || raws[0].Skipped != "trace collection not available yet" || len(raws[0].Data) != 0 {
-		t.Fatalf("raws = %+v, want trace skipped with the reason", raws)
-	}
-}
-
 // TestPlanEmpty checks that a recipe with no kinds plans no steps (edge case).
 func TestPlanEmpty(t *testing.T) {
 	if steps := New().plan(Recipe{}); len(steps) != 0 {
