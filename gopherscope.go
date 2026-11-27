@@ -24,10 +24,6 @@ import (
 // selfModule is the import path of this module. Its frames are the session itself and leave the analysis (RFC-0003 §5 R7).
 const selfModule = "github.com/fsvxavier/gopherscope"
 
-// emptyLeakNote is the warning of an empty goroutineleak profile (ADR-0008 §7). Shortcut: it is in English and not in the catalog;
-// the key goes into the catalog of RFC-0015 when the owner decides the wording in both languages.
-const emptyLeakNote = "goroutineleak profile is empty: a goroutine blocked on I/O does not appear in the runtime profile, so this is not proof of no leak (ADR-0008 §7)"
-
 // startedAt is the time the package was initialized, taken as the start of the process for the uptime (RFC-0003 §5 R11).
 var startedAt = time.Now()
 
@@ -117,7 +113,9 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	fs := fuse(detector.Merge(found))
 	warnings := b.Warnings()
 	if v, ok := b.View(report.KindGoroutineLeak); ok && len(v.Match(func(analysis.StackSample) bool { return true })) == 0 {
-		warnings = append(warnings, emptyLeakNote)
+		if msg, err := report.Message(s.cfg.lang, "goroutineleak_empty"); err == nil {
+			warnings = append(warnings, msg)
+		}
 	}
 	r := &report.Report{
 		SchemaVersion: report.SchemaVersion,
