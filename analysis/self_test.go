@@ -21,6 +21,34 @@ func selfFrames(fns ...string) []analysistest.Frame {
 	return out
 }
 
+// TestSelfExemptKeepsSqltest proves that the in-memory driver of pkg/sqltest is not a session frame. A stack that runs through it
+// (main, database/sql, sqltest.spin) is the work of the program, as the stack of a database call is; the exemption that keeps the
+// cobaias of internal/testprog keeps this one too (RFC-0003 §10.1, 2026-11-27, BE-F1-018). Before the exemption it was excluded.
+func TestSelfExemptKeepsSqltest(t *testing.T) {
+	m := analysis.SelfMatcher(selfModule, analysis.SelfExempt(selfModule)...)
+	s := analysis.StackSample{Stack: []analysis.Frame{
+		{Function: "main.listOrders"},
+		{Function: "database/sql.(*DB).QueryContext"},
+		{Function: selfModule + "/pkg/sqltest.spin"},
+	}}
+	if m(s) {
+		t.Fatal("a sample through pkg/sqltest was excluded as a session sample")
+	}
+}
+
+// TestSelfExemptDoesNotLeakSessionFrame proves that the exemption of pkg/sqltest does not rescue a stack that also has a session frame:
+// one frame of the session is enough to exclude the sample (RFC-0003 §5 R7).
+func TestSelfExemptDoesNotLeakSessionFrame(t *testing.T) {
+	m := analysis.SelfMatcher(selfModule, analysis.SelfExempt(selfModule)...)
+	s := analysis.StackSample{Stack: []analysis.Frame{
+		{Function: selfModule + "/pkg/sqltest.spin"},
+		{Function: selfModule + "/collector.(*Runner).Collect"},
+	}}
+	if !m(s) {
+		t.Fatal("a sample with a session frame next to a pkg/sqltest frame was kept")
+	}
+}
+
 // TestSelfMatcher proves the rule of R7 on each kind of sample: the label, the frames of the module, and the exemption.
 func TestSelfMatcher(t *testing.T) {
 	m := analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog")

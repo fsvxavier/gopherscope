@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -642,3 +643,44 @@ func TestMergeTiesKeepInputOrder(t *testing.T) {
 //   - thresholds.go 99:59 (Name < vira <=): os nomes são chaves de mapa, portanto únicos; o empate não ocorre.
 //   - symbols.go 106:44 (i >= 0 vira i > 0 em pkgOf): só difere quando o nome depois da última barra começa com ponto, o que um símbolo
 //     Go real não tem (o nome do pacote nunca é vazio).
+
+// TestRunTraceKind checks missing for the trace kind (RFC-0008 §5 R5): a whole trace and a truncated one count as present, and are
+// judged; an unreadable trace or a session without one lists the rule as not evaluated, with the reason of the read or of the skip.
+func TestRunTraceKind(t *testing.T) {
+	isolate(t)
+	ran := func() ([]report.Finding, error) { return []report.Finding{{Code: "rt.gc_latency"}}, nil }
+	ds := []Detector{fake{code: "rt.gc_latency", needs: []report.Kind{report.KindTrace}, run: ran}}
+	read := func(name string) []byte {
+		data, err := os.ReadFile("../tracex/testdata/go1.27/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	cases := []struct {
+		name     string
+		in       []analysis.Input
+		findings int
+		reason   string
+	}{
+		{"whole", []analysis.Input{{Kind: report.KindTrace, Data: read("hotpath.trace")}}, 1, ""},
+		{"truncated", []analysis.Input{{Kind: report.KindTrace, Data: read("truncated.trace")}}, 1, ""},
+		{"unreadable", []analysis.Input{{Kind: report.KindTrace, Data: read("garbage.trace")}}, 0, "trace não lido: "},
+		{"absent", []analysis.Input{{Kind: report.KindCPU, Skipped: "cpu desligada"}}, 0, "profile trace not collected"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			b, err := analysis.Load(c.in, analysis.Meta{}, analysis.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			fs, ne, _ := Run(context.Background(), ds, b, DefaultThresholds())
+			if len(fs) != c.findings {
+				t.Fatalf("findings = %d, want %d (notEvaluated %+v)", len(fs), c.findings, ne)
+			}
+			if c.findings == 0 && (len(ne) != 1 || !strings.Contains(ne[0].Reason, c.reason)) {
+				t.Fatalf("notEvaluated = %+v, want reason containing %q", ne, c.reason)
+			}
+		})
+	}
+}

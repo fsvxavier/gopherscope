@@ -105,6 +105,14 @@ func TestAccumulatorProcs(t *testing.T) {
 	if s.Procs != 3 {
 		t.Errorf("Procs = %d; want 3 seen without the metric", s.Procs)
 	}
+	// A Running -> Running transition closes the run that ends and opens the next one: no time is lost (BE-F3-007).
+	var b accumulator
+	b.seen, b.first, b.last = true, 0, 1000
+	b.proc(1, exptrace.ProcUndetermined, exptrace.ProcRunning, 0)
+	b.proc(1, exptrace.ProcRunning, exptrace.ProcRunning, 400)
+	if got := b.summary().ProcBusy; got != 1000 {
+		t.Errorf("ProcBusy after Running -> Running = %v; want 1000ns (0-400 and 400-1000)", got)
+	}
 	a.procsMetric = 8
 	if got := a.summary().Procs; got != 8 {
 		t.Errorf("Procs = %d; want the metric value 8", got)

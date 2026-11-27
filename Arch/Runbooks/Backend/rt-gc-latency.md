@@ -13,7 +13,7 @@ Latência de cauda: requisições param para ajudar o coletor.
 ## 3. Diagnóstico
 
 1. Veja se o peso está na coleta em si ou na assistência feita pelas goroutines da aplicação.
-2. Abra os problemas `mem.alloc_churn` e `cpu.gc_pressure` da mesma sessão.
+2. Abra os problemas `mem.alloc_churn` e `cpu.gc_pressure` da mesma sessão. Sem o perfil `allocs` na sessão, o achado sai com confiança baixa e sem local: colete `allocs` junto com o trace (RFC-0008 §5 R1).
 3. Confira o tamanho do heap vivo contra o limite de memória.
 
 ## 4. Mitigação imediata
@@ -41,3 +41,5 @@ Se o defeito chegou à produção, acrescente um caso de teste ou de benchmark q
 ## 9. Referências
 
 PRJ-04 §3 (P-RT-01); RFC-0008 §5 R1; PRJ-12 §2.
+
+Cobaia (RFC-0008 §9 T4): `internal/testprog/gcheavy`; a versão corrigida reusa um buffer e não aloca no laço.

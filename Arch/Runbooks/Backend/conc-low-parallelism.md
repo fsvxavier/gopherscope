@@ -42,3 +42,5 @@ Se o defeito chegou à produção, acrescente um caso de teste ou de benchmark q
 ## 9. Referências
 
 PRJ-04 §3 (P-CON-05); RFC-0008 §5 R3; PRJ-12 §2.
+
+Cobaia (RFC-0008 §9 T3): `internal/testprog/serial`; o achado aponta a linha do lock global, e a versão corrigida dá um lock por trabalhador.

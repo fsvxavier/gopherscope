@@ -1,0 +1,50 @@
+{
+  "pr": {
+    "numero": 43,
+    "titulo": "BE-F1-018: oito exemplos problem-* de concorrência e I/O (rodada 2)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/43",
+    "base": "develop",
+    "head": "feat/BE-F1-018"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "N1",
+      "titulo": "M2 (spinner por núcleo em examples/library) não tinha registro em RFC (corrigido na revisão)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Corrigido na revisão",
+      "origem": "Ponto aberto do orquestrador / AGENTS.md §3 (RFC muda por §10.1)",
+      "area": "examples/library/main.go:39-46 · Arch/RFC/RFC-0016-exemplos-de-uso.md:212",
+      "descricao": "O commit 283e986 muda o cenário do exemplo library (BE-F1-017) de um spinner para um por núcleo, para a soma das amostras de spin ficar acima de busy_core_fraction (0,9, RFC-0004 §5 R6). É ajuste do exemplo, sem mudança de regra, limiar ou biblioteca. Mesmo assim o exemplo pertence a RFC-0016, cujas decisões e divergências dos exemplos ficam em §10.1, e o item não constava.",
+      "impacto": "Quem lê RFC-0016 §10.1 não encontra por que library lança N goroutines nem que a sensibilidade de R6 à carga do host ficou sem tarefa. Sem efeito em execução.",
+      "como_reproduzir": "grep -n 'spinner' Arch/RFC/RFC-0016-exemplos-de-uso.md antes do commit da revisão: sem ocorrência.",
+      "exemplo_correcao": "Item 6 acrescentado em RFC-0016 §10.1 (BE-F1-018, rodada 2): motivo, valor 0,9 de R6, nota de que o valor da fração pode passar de 1 e de que o RFC-0004 não muda.",
+      "testes_regressao": "python3 Arch/_tools/check_ids.py Arch e check_tarefas.py verdes depois da edição. Para o comportamento: 5 rodadas isoladas de examples/library, todas ok.",
+      "validacao": "Resposta ao ponto aberto: RFC-0004 não precisa de revisão (nenhuma regra mudou); RFC-0016 §10.1 precisa de uma linha, e ela entrou neste commit de revisão."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "tracex integration estoura 30 s em uma rodada de make integration",
+      "area": "tracex/summary_integration_test.go:139",
+      "motivo": "Fora do diff (tracex não é tocado pela PR). Reexecutado duas vezes isolado: ok em 17,4 s e 19,5 s. Teste perto do limite de 30 s, sensível à carga; registrar como débito, não conta contra a PR."
+    },
+    {
+      "id": "D2",
+      "titulo": "Processo filho do deadlock (os.Args[0] -test.run) frágil",
+      "area": "examples/problem-conc-deadlock/example_test.go:42-60",
+      "motivo": "Padrão usual de teste de re-execução; o filho sai com as goroutines presas ao fim do teste, sem vazamento. Passa com -count=2 -shuffle=on e com -race."
+    },
+    {
+      "id": "D3",
+      "titulo": "M3 (mutex) ainda aberto",
+      "area": "Arch/RFC/RFC-0006-detectores-de-concorrencia.md",
+      "motivo": "A rodada 1 já dizia que a hipótese não foi medida; b4d86c3 a registra em RFC-0006 §10.1 como hipótese para tarefa de biblioteca. Tratado como pediu o Plano: registrado, não corrigido."
+    }
+  ]
+}

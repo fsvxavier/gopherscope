@@ -137,11 +137,25 @@ func codeOf(d Detector) (code, reason string) {
 // it when there is one, and whether there is a missing kind.
 func missing(d Detector, b *analysis.Bundle) (report.Kind, string, bool) {
 	for _, k := range d.Needs() {
-		if _, ok := b.View(k); !ok {
-			return k, b.Skipped()[k], true
+		if !b.HasKind(k) {
+			return k, missingReason(b, k), true
 		}
 	}
 	return "", "", false
+}
+
+// missingReason is the reason a kind is missing: the reason of its skip at capture, or for a trace that could not be read, the read
+// error (RFC-0008 §5 R5, so the report says "não avaliado: <motivo>").
+func missingReason(b *analysis.Bundle, k report.Kind) string {
+	if r := b.Skipped()[k]; r != "" {
+		return r
+	}
+	if k == report.KindTrace && b.Trace() == nil {
+		if err := b.TraceErr(); err != nil {
+			return "trace não lido: " + err.Error()
+		}
+	}
+	return ""
 }
 
 // runOne runs one rule under a recover: its Needs, the check for the missing profiles, and Detect. It returns the
