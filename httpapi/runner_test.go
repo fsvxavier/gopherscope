@@ -187,7 +187,7 @@ func TestDeadline(t *testing.T) {
 
 // TestCancel: Cancel stops a running session, which ends in canceled; a second Cancel on the finished id reports false.
 func TestCancel(t *testing.T) {
-	f := newFake(Result{})
+	f := newFake(Result{Err: context.Canceled}) // a Service that honours the cancel returns the context error
 	r, store := newTestRunner(f, false)
 	id, _ := r.Start(testRecipe, Meta{})
 	<-f.ctxs
@@ -198,6 +198,9 @@ func TestCancel(t *testing.T) {
 	e, _ := store.Get(id)
 	if e.State != report.StateCanceled {
 		t.Fatalf("state = %s after Cancel, want canceled", e.State)
+	}
+	if e.Err != "" {
+		t.Fatalf("Err = %q for a canceled session, want empty: DER-02 §2 sets error only when failed", e.Err)
 	}
 	if r.Cancel(id) {
 		t.Fatal("Cancel of a finished session = true")

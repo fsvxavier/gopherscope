@@ -87,6 +87,7 @@ func (r *runner) run(ctx context.Context, cancel context.CancelFunc, start *Entr
 	switch {
 	case ctx.Err() == context.Canceled:
 		done.State = report.StateCanceled
+		done.Err = "" // DER-02 §2: error is set only when failed
 	case res.Err != nil:
 		done.State = report.StateFailed
 	default:
