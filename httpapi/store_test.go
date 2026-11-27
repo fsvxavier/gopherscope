@@ -68,6 +68,20 @@ func TestEvictSkipsRunning(t *testing.T) {
 	}
 }
 
+// TestEvictKeepsNewest: a finished entry that alone exceeds the byte limit evicts the older finished ones but stays, so the
+// session that just ended can still be read (RFC-0012 §10.1, 2026-11-27).
+func TestEvictKeepsNewest(t *testing.T) {
+	s := NewMemStore(100, 1<<20)
+	s.Put(doneEntry("old", 10))
+	s.Put(doneEntry("big", 2<<20))
+	if _, ok := s.Get("big"); !ok {
+		t.Fatal("the entry just stored was evicted by its own Put, want it kept")
+	}
+	if _, ok := s.Get("old"); ok {
+		t.Fatal("the older finished entry was kept, want it evicted")
+	}
+}
+
 // TestEvictNothingFinished: when every entry runs, nothing is evicted, even over the limit.
 func TestEvictNothingFinished(t *testing.T) {
 	s := NewMemStore(1, 64<<20)

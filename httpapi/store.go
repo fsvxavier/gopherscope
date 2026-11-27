@@ -58,6 +58,8 @@ func NewMemStore(maxSessions int, maxBytes int64) Store {
 
 // Put stores e, replacing an entry with the same ID in place, then evicts the oldest finished entries while a limit is
 // exceeded. Evicting a running entry would leave its session goroutine writing to a result nobody can read, so it is skipped.
+// The entry just stored is never evicted by its own Put: a result that alone exceeds the byte limit stays readable until the
+// next Put (RFC-0012 §10.1, 2026-11-27).
 func (s *memStore) Put(e *Entry) {
 	e.bytes = entryBytes(e)
 	s.mu.Lock()
@@ -70,7 +72,7 @@ func (s *memStore) Put(e *Entry) {
 	}
 	s.total += e.bytes
 	for s.over() {
-		i := s.oldestFinished()
+		i := s.oldestFinished(e.ID)
 		if i < 0 {
 			break
 		}
@@ -127,10 +129,13 @@ func (s *memStore) indexOf(id string) int {
 	return -1
 }
 
-// oldestFinished returns the position of the oldest entry in a final state, or -1 when every entry still runs. The caller
-// holds the mutex.
-func (s *memStore) oldestFinished() int {
+// oldestFinished returns the position of the oldest entry in a final state other than keep, or -1 when there is none. The
+// caller holds the mutex.
+func (s *memStore) oldestFinished(keep string) int {
 	for i, e := range s.entries {
+		if e.ID == keep {
+			continue
+		}
 		switch e.State {
 		case report.StateDone, report.StateFailed, report.StateCanceled:
 			return i
