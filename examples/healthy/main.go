@@ -28,7 +28,7 @@ func request(buf []uint64) uint64 {
 	return sum
 }
 
-// serve runs the requests of the service until ctx ends, one per millisecond, and sleeps in between. It sleeps rather than selecting on a
+// serve runs the requests of the service until ctx ends, about one per millisecond, and sleeps in between. It sleeps rather than selecting on a
 // ticker: a goroutine parked in a select is charged to the block profile as conc.channel_block (RFC-0006 §5 R5), and a sleep is not.
 func serve(ctx context.Context) {
 	buf := make([]uint64, 1<<10)
