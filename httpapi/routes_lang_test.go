@@ -69,6 +69,9 @@ func TestReportLang(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("%s: status %d, want 200", c.name, rec.Code)
 		}
+		if got := rec.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
+			t.Errorf("%s: Content-Type %q, want text/html; charset=utf-8", c.name, got)
+		}
 		page := rec.Body.String()
 		if want := `<html lang="` + c.wantLang + `">`; !strings.Contains(page, want) {
 			t.Errorf("%s: page does not have %s", c.name, want)
