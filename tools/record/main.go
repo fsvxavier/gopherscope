@@ -49,6 +49,9 @@ type recording struct {
 	prog    string
 	capture testprog.Capture
 	dir     string
+	// ownDump keeps in the goroutine dump only the goroutines of this sample (ownDump, dump.go), so that the other samples of the same
+	// run do not reach the recording (M3 of the review of PR #29).
+	ownDump bool
 }
 
 // allocCapture is the capture of the allocation samples: a CPU profile and a heap pair of 1,5 s, the same as detector/mem/samples_test.go.
@@ -125,12 +128,14 @@ var plan = []recording{
 		prog:    "slowhttp",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
 		dir:     "detector/ioint/testdata",
+		ownDump: true,
 	},
 	{
 		// sqlpool runs for the window of the live test (internal/iolive): the goroutine dump, which R2 reads (RFC-0007 §9 T2).
 		prog:    "sqlpool",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
 		dir:     "detector/ioint/testdata",
+		ownDump: true,
 	},
 	{
 		// nplus runs for the window of the live test: the CPU profile, which R3 reads (RFC-0007 §9 T4).
@@ -142,6 +147,7 @@ var plan = []recording{
 		prog:    "httppool",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
 		dir:     "detector/ioint/testdata",
+		ownDump: true,
 	},
 	{
 		prog:    "workerpool",
@@ -301,9 +307,13 @@ func main() {
 			}
 			log.Printf("gravado %s", path)
 			// The goroutine dump of the same portrait goes beside it, as <name without .pprof>.dump.txt (RFC-0006 §3).
-			if len(x.Text) > 0 {
+			text := x.Text
+			if r.ownDump {
+				text = ownDump(text, r.prog)
+			}
+			if len(text) > 0 {
 				dump := filepath.Join(r.dir, strings.TrimSuffix(name, ".pprof")+".dump.txt")
-				if err := os.WriteFile(dump, x.Text, 0o644); err != nil {
+				if err := os.WriteFile(dump, text, 0o644); err != nil {
 					log.Fatal(err)
 				}
 				log.Printf("gravado %s", dump)

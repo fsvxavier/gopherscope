@@ -132,3 +132,10 @@ Três casos por regra com dados sintéticos, mais:
   `cpu` (`Needs` = `KindCPU`). Allocs fica de fora desta rodada: a fração de `sql` em allocs mede outra coisa (memória alocada, não tempo),
   e o RFC não define o limiar para ela. A fração medida é a de amostras de CPU nas chamadas ao banco, e não a de consultas. O título do
   catálogo (pt-BR e en-US) passou a dizer "amostras de CPU" no lugar de "consultas". Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, M3): dumps das cobaias de I/O só com as próprias goroutines.** `make record` roda todas as
+  cobaias no mesmo processo, e o dump de `slowhttp`, `httppool` e `sqlpool` trazia 1263 a 1633 goroutines de outras cobaias. O gravador
+  (`tools/record/dump.go`, `ownDump`) passa a gravar, para essas três, só os grupos cuja pilha tem um quadro do pacote da própria cobaia
+  (`internal/testprog/<cobaia>.`, com o ponto final). O filtro é do gravador; nenhum dump foi editado à mão. Medido: os seis dumps somavam
+  6,27 MB (6.268.625 bytes); depois da regravação somam 0,39 MB (387.309 bytes), com 160 goroutines em `slowhttp`, 31 em `httppool` e 30
+  em `sqlpool`. A regravação de `nplus` (perfil de CPU) entra no mesmo lote, sem alteração de filtro. Os testes de R1 e R2 gravados seguem
+  verdes. Aguarda aceite do owner.
