@@ -1,8 +1,8 @@
-// File main.go holds the problem-conc-thread-creation example (ADR-0021 item 2, RFC-0016 §3, RFC-0016 §10.1 2026-11-27 item 1): two hundred
+// File main.go holds the problem-conc-thread-creation example (ADR-0021 item 2, RFC-0016 §3, RFC-0016 §10.1 2026-11-27 item 1): readers
 // goroutines that block in raw system calls, so the runtime creates a system thread for each. The corrected version reads through the
 // network poller, and runs with -fixed.
 
-// Command problem-conc-thread-creation starts two hundred goroutines that block in read on a pipe, runs one session of the library on
+// Command problem-conc-thread-creation starts readers goroutines that block in read on a pipe, runs one session of the library on
 // them and prints the findings. With -fixed it runs the corrected version. With -record it writes report.json into the directory given,
 // as RFC-0016 §5 R5 asks.
 package main
@@ -12,6 +12,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 	"runtime/pprof"
 	"sync"
 	"syscall"
@@ -23,8 +24,9 @@ import (
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
 )
 
-// readers is how many goroutines block at once. The library's threads_min is 100, and GOMAXPROCS times threads_factor is 80 on 8 cores.
-const readers = 200
+// readers is how many goroutines block at once. The library reports when the threads created pass GOMAXPROCS times threads_factor (10)
+// and threads_min (100), so the count scales with GOMAXPROCS to keep a margin above the threshold on any machine.
+var readers = max(200, 25*runtime.GOMAXPROCS(0))
 
 // block is the defect: a blocking read on a raw file descriptor. Each call holds its system thread until the pipe is written.
 func block(fd int) {

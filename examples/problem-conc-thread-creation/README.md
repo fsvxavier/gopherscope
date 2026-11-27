@@ -1,6 +1,6 @@
 # problem-conc-thread-creation
 
-Two hundred goroutines block in raw system calls, so the runtime creates a system thread for each one.
+`readers` goroutines block in raw system calls (max of 200 and 25 times `GOMAXPROCS`), so the runtime creates a system thread for each one.
 
 ## What it shows
 
@@ -26,7 +26,7 @@ With `-fixed` the command prints nothing: the readers go through the network pol
 
 The defect prints one finding: `conc.thread_creation` at `(process)`, because the profile has no user frame to name. The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in [output/commands.txt](output/commands.txt).
 
-The example waits until the runtime has created the threads of the readers before the session starts, so the snapshot counts them. The count of the profile is the total since the process started, and the wait stops when the threads of this example are three quarters of `readers` above the count before them, which is 150 threads against the threshold of 100. The readers are released after the session.
+The example waits until the runtime has created the threads of the readers before the session starts, so the snapshot counts them. The count of the profile is the total since the process started, and the wait stops when the threads of this example are three quarters of `readers` above the count before them (150 with 200 readers), which clears both thresholds: threads_min (100) and GOMAXPROCS times threads_factor (10). The readers are released after the session.
 
 The correction is the diff from `syscall.Read(fd, ...)` on a raw descriptor to `f.Read(...)` on an `os.File` made by `os.Pipe`: the file is non-blocking, the network poller parks the goroutine, and no thread waits in the kernel.
 
