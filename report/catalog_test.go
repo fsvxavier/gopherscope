@@ -297,7 +297,8 @@ func TestEvidenceDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	evRE := regexp.MustCompile(`\.Ev\.([A-Za-z_][A-Za-z0-9_]*)`)
+	// index .Ev "name" is the guarded form of an optional metric (the map returns the zero Evidence when the key is absent).
+	evRE := regexp.MustCompile(`\.Ev\.([A-Za-z_][A-Za-z0-9_]*)|index \.Ev "([A-Za-z_][A-Za-z0-9_]*)"`)
 	for _, code := range Codes() {
 		if _, ok := allowed[code]; !ok {
 			t.Errorf("%s: not listed in evidence.json", code)
@@ -306,11 +307,42 @@ func TestEvidenceDeclared(t *testing.T) {
 			tx, _ := Lookup(lang, code)
 			for _, s := range []string{tx.Title, tx.Why, tx.Fix} {
 				for _, m := range evRE.FindAllStringSubmatch(s, -1) {
-					if !slices.Contains(allowed[code], m[1]) {
-						t.Errorf("%s %s: cites .Ev.%s, which evidence.json does not declare", code, lang, m[1])
+					name := m[1] + m[2]
+					if !slices.Contains(allowed[code], name) {
+						t.Errorf("%s %s: cites .Ev.%s, which evidence.json does not declare", code, lang, name)
 					}
 				}
 			}
+		}
+	}
+}
+
+// TestGCHintBranch checks the fix of cpu.gc_pressure with and without the hint (RFC-0015 R2, RFC-0004 §5 R4). With an
+// alloc_space_top_share the text starts with the biggest allocator and gives its share as a percentage; without it the text is the
+// advice that was there before. The function name never reaches the text: the hint is only the metric.
+func TestGCHintBranch(t *testing.T) {
+	base := syntheticFinding("cpu.gc_pressure")
+	with := base
+	with.Evidence = append(slices.Clone(base.Evidence), Evidence{Metric: "alloc_space_top_share", Value: 0.62, Unit: "ratio"})
+	cases := []struct {
+		lang, start, pct string
+		f                Finding
+	}{
+		{"pt-BR", "Comece pelo maior alocador", "62%", with},
+		{"en-US", "Start with the biggest allocator", "62%", with},
+		{"pt-BR", "Corrija os maiores alocadores", "", base},
+		{"en-US", "Fix the biggest allocators", "", base},
+	}
+	for _, c := range cases {
+		tx, err := RenderText(c.f, c.lang)
+		if err != nil {
+			t.Fatalf("RenderText(%s): %v", c.lang, err)
+		}
+		if !strings.HasPrefix(tx.Fix, c.start) || (c.pct != "" && !strings.Contains(tx.Fix, c.pct)) {
+			t.Errorf("%s fix = %q; quer início %q e %q", c.lang, tx.Fix, c.start, c.pct)
+		}
+		if strings.Contains(tx.Fix, "main.") || strings.Contains(tx.Fix, ".go:") {
+			t.Errorf("%s fix = %q: a função ou o arquivo chegou ao texto (R2)", c.lang, tx.Fix)
 		}
 	}
 }

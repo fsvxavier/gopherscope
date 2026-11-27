@@ -186,6 +186,80 @@ func TestWithoutAllocs(t *testing.T) {
 	}
 }
 
+// hintAllocs is the alloc_space profile of the hint tests: five sites of 5, 4, 3, 2 and 1 MB, 15 MB in all.
+func hintAllocs(kind report.Kind) analysis.Input {
+	return analysistest.Profile(string(kind), kind, "alloc_space", "bytes",
+		smp(5e6, fr("runtime.mallocgc", 2), fr("app/a.F5", 15)),
+		smp(4e6, fr("runtime.mallocgc", 2), fr("app/a.F1", 11)),
+		smp(3e6, fr("runtime.mallocgc", 2), fr("app/a.F2", 12)),
+		smp(2e6, fr("runtime.mallocgc", 2), fr("app/a.F3", 13)),
+		smp(1e6, fr("runtime.mallocgc", 2), fr("app/a.F4", 14)))
+}
+
+// TestHintShare: each site of the hint is a share of the whole alloc_space, not of the cpu total (RFC-0004 §5 R4). The 5 MB site of
+// 15 MB in all is 0.3333, the top of the list, and its note names the function and the line.
+func TestHintShare(t *testing.T) {
+	fs := run(t, gcPressure{}, gcBundle(t, analysistest.CPU("cpu", gcSamples()...), hintAllocs(report.KindAllocs)))
+	got := evidenceOf(fs[0], "alloc_space_top_share")
+	if len(got) != 3 {
+		t.Fatalf("alloc_space_top_share = %d; quer 3 (cpu.gc_pressure_hint_top, padrão 3)", len(got))
+	}
+	if !near(got[0].Value, 1.0/3) || got[0].Unit != "ratio" {
+		t.Fatalf("alloc_space_top_share[0] = %+v; quer 0.3333 ratio", got[0])
+	}
+	if !strings.HasPrefix(got[0].Note, "app/a.F5 ") {
+		t.Fatalf("alloc_space_top_share[0].Note = %q; quer o maior site, app/a.F5", got[0].Note)
+	}
+}
+
+// TestHintTopThreshold: cpu.gc_pressure_hint_top sets how many sites the hint lists; 2 gives two, and the default is 3 (ADR-0013).
+func TestHintTopThreshold(t *testing.T) {
+	b := gcBundle(t, analysistest.CPU("cpu", gcSamples()...), hintAllocs(report.KindAllocs))
+	fs, err := gcPressure{}.Detect(context.Background(), b, detector.Thresholds{"cpu.gc_pressure_hint_top": 2})
+	if err != nil || len(fs) != 1 {
+		t.Fatalf("Detect = %+v, %v; quer 1 achado", fs, err)
+	}
+	if got := evidenceOf(fs[0], "alloc_space_top_share"); len(got) != 2 {
+		t.Fatalf("alloc_space_top_share = %d com hint_top 2; quer 2", len(got))
+	}
+}
+
+// TestHintFromHeap: a session with no allocs but a heap profile that carries alloc_space gives the same hint from the heap (RFC-0004 §5
+// R4), because the two profiles share their sample types.
+func TestHintFromHeap(t *testing.T) {
+	fs := run(t, gcPressure{}, gcBundle(t, analysistest.CPU("cpu", gcSamples()...), hintAllocs(report.KindHeap)))
+	if len(fs) != 1 || len(evidenceOf(fs[0], "alloc_space_top_share")) != 3 {
+		t.Fatalf("findings = %+v; quer 1 achado com 3 alloc_space_top_share do heap", fs)
+	}
+}
+
+// TestNoAllocsNote: with neither allocs nor heap alloc_space there is no hint, and gc_share says that collecting allocs points at the
+// allocator (the same note as rt.gc_latency, RFC-0008 §5 R1).
+func TestNoAllocsNote(t *testing.T) {
+	fs := run(t, gcPressure{}, gcBundle(t, analysistest.CPU("cpu", gcSamples()...)))
+	if len(fs) != 1 || len(evidenceOf(fs[0], "alloc_space_top_share")) != 0 {
+		t.Fatalf("findings = %+v; quer 1 sem alloc_space_top_share", fs)
+	}
+	const want = "collect allocs in the same session to point at the allocator"
+	if got := evidenceOf(fs[0], "gc_share")[0].Note; got != want {
+		t.Fatalf("gc_share.Note = %q; quer %q", got, want)
+	}
+}
+
+// TestZeroAllocsNoHint: an allocs profile whose alloc_space is all zero gives no hint and keeps the note of gc_share, so the
+// session is read as one with no allocator to point at.
+func TestZeroAllocsNoHint(t *testing.T) {
+	zero := analysistest.Profile("allocs", report.KindAllocs, "alloc_space", "bytes",
+		smp(0, fr("runtime.mallocgc", 2), fr("app/a.F1", 11)))
+	fs := run(t, gcPressure{}, gcBundle(t, analysistest.CPU("cpu", gcSamples()...), zero))
+	if len(fs) != 1 || len(evidenceOf(fs[0], "alloc_space_top_share")) != 0 {
+		t.Fatalf("findings = %+v; quer 1 sem pista com alloc_space zero", fs)
+	}
+	if got := evidenceOf(fs[0], "gc_share")[0].Note; !strings.Contains(got, "collect allocs") {
+		t.Fatalf("gc_share.Note = %q; quer a nota de coletar allocs", got)
+	}
+}
+
 // TestGCIdle: a profile below cpu.min_cpu_total is not evaluated, with the idle reason of the other cpu rules.
 func TestGCIdle(t *testing.T) {
 	_, err := gcPressure{}.Detect(context.Background(), hourBundle(t, smp(5e8, fr("runtime.gcBgMarkWorker", 1))), detector.DefaultThresholds())
