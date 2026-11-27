@@ -35,7 +35,7 @@
     "fix": "Acorte la sección crítica, divida el lock por clave y use sync/atomic para contador o bandera."
   },
   "conc.mutex_contention/runtime_lock": {
-    "title": "La contención en lock interno del runtime suma {{value .Primary}}",
+    "title": "La contención en un lock interno del runtime suma {{value .Primary}}",
     "why": "Esta contención está en un lock interno del runtime, no en el lock de su código: la espera suma {{value .Primary}} en {{dur .Window}} de ventana, contando todas las goroutines. Suele subir con muchas goroutines, muchos timers o mucho cambio de contexto{{if .Nearest}}; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas{{end}}.",
     "fix": "Reduzca el número de goroutines y de timers que compiten por el runtime, con pools de tamaño fijo y tickers compartidos. No cambie el lock de su código por causa de este hallazgo."
   },
@@ -170,7 +170,7 @@
     "fix": "Alinee GOMAXPROCS al límite real de CPU, limite la concurrencia de trabajo pesado y separe ese trabajo en una cola propia."
   },
   "messages": {
-    "warmup": "El inicio de la colecta se descartó para calentar el programa; los números de abajo valen solo para el período posterior a él.",
+    "warmup": "El inicio de la recolección se descartó para calentar el programa; los números de abajo valen solo para el período posterior a él.",
     "symbols_missing": "Parte de los símbolos del perfil no se resolvió; esos cuadros aparecen sin nombre de función.",
     "partial_read": "La lectura del perfil se detuvo en el límite de tamaño; el informe cubre solo la parte leída.",
     "render_failed": "No fue posible armar el texto del problema {{.Code}} en {{.Lang}}; el problema aparece solo con el código.",

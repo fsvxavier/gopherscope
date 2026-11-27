@@ -210,7 +210,7 @@ func TestRenderMutex(t *testing.T) {
 	if len(fs) != 1 {
 		t.Fatalf("got %d findings, want 1", len(fs))
 	}
-	for _, lang := range []string{"pt-BR", "en-US"} {
+	for _, lang := range report.Langs() {
 		txt, err := report.RenderText(fs[0], lang)
 		if err != nil {
 			t.Errorf("RenderText(%s): %v", lang, err)
