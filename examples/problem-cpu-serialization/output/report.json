@@ -1,0 +1,348 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "example",
+    "state": "done",
+    "recipe": "problem-cpu-serialization",
+    "trigger": "manual",
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:00Z",
+    "service": "",
+    "instance": "example",
+    "go_version": "go1.27.4",
+    "main_module": "",
+    "gomaxprocs": 8,
+    "num_cpu": 8,
+    "uptime_ns": 0,
+    "warmup": false,
+    "steps": null,
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 0
+    }
+  },
+  "summary": {
+    "counts": {
+      "medium": 1
+    },
+    "max_severity": "medium"
+  },
+  "findings": [
+    {
+      "code": "cpu.serialization",
+      "severity": "medium",
+      "confidence": "high",
+      "location": {
+        "function": "main.defect",
+        "package": "main",
+        "file": "main.go",
+        "line": 51
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "share",
+          "value": 0.9554,
+          "unit": "ratio",
+          "threshold": 0.15,
+          "window_ns": 2000000000
+        },
+        {
+          "metric": "reflect_share",
+          "value": 0.0743,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "share of the site with reflect on the stack; no threshold"
+        }
+      ],
+      "stack": null,
+      "title": "Serialization uses 96% of the CPU",
+      "why": "This point in the code spends 96% of CPU time serializing data (encoding/json, reflect and similar). Each request pays this reflection cost; service throughput is limited by serialization.",
+      "fix": "Serialize once and reuse the bytes, and use a typed struct instead of map[string]any on the hot path.",
+      "runbook": "cpu-serialization"
+    }
+  ],
+  "suppressed": null,
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [
+        {
+          "name": "samples",
+          "unit": "count"
+        },
+        {
+          "name": "cpu",
+          "unit": "nanoseconds"
+        }
+      ],
+      "totals": {
+        "cpu": 2020000000,
+        "samples": 202
+      },
+      "samples": 178,
+      "stacks": 65,
+      "user_attributed_ratio": 0.9554,
+      "top_flat": [
+        {
+          "function": "encoding/json/v2.makeStructArshaler.func2",
+          "value": 360000000
+        },
+        {
+          "function": "encoding/json/v2.makeStringArshaler.func1",
+          "value": 160000000
+        },
+        {
+          "function": "encoding/json/v2.makeSliceArshaler.func2",
+          "value": 140000000
+        },
+        {
+          "function": "internal/strconv.fmtEFG",
+          "value": 110000000
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendQuote",
+          "value": 100000000
+        },
+        {
+          "function": "internal/strconv.ftoa64",
+          "value": 90000000
+        },
+        {
+          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+          "value": 80000000
+        },
+        {
+          "function": "internal/strconv.formatBase10",
+          "value": 80000000
+        },
+        {
+          "function": "runtime.memmove",
+          "value": 70000000
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendFloat",
+          "value": 60000000
+        },
+        {
+          "function": "encoding/json/v2.makeFloatArshaler.func1",
+          "value": 60000000
+        },
+        {
+          "function": "reflect.Value.Index",
+          "value": 60000000
+        },
+        {
+          "function": "internal/strconv.AppendFloat",
+          "value": 50000000
+        },
+        {
+          "function": "internal/strconv.uscale",
+          "value": 50000000
+        },
+        {
+          "function": "encoding/json/internal/jsonflags.Flags.Get",
+          "value": 40000000
+        },
+        {
+          "function": "internal/strconv.setDigits",
+          "value": 40000000
+        },
+        {
+          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
+          "value": 30000000
+        },
+        {
+          "function": "internal/strconv.numDigits",
+          "value": 30000000
+        },
+        {
+          "function": "encoding/json/jsontext.(*objectNameStack).ReplaceLastQuotedOffset",
+          "value": 20000000
+        },
+        {
+          "function": "encoding/json/jsontext.(*stateEntry).Increment",
+          "value": 20000000
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "encoding/json.Marshal",
+          "value": 1930000000
+        },
+        {
+          "function": "encoding/json/v2.Marshal",
+          "value": 1930000000
+        },
+        {
+          "function": "main.defect",
+          "value": 1930000000
+        },
+        {
+          "function": "encoding/json/v2.makeSliceArshaler.func2",
+          "value": 1910000000
+        },
+        {
+          "function": "encoding/json/v2.marshalEncode",
+          "value": 1910000000
+        },
+        {
+          "function": "encoding/json/v2.makeStructArshaler.func2",
+          "value": 1890000000
+        },
+        {
+          "function": "encoding/json/v2.makeFloatArshaler.func1",
+          "value": 670000000
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendFloat",
+          "value": 550000000
+        },
+        {
+          "function": "internal/strconv.AppendFloat",
+          "value": 490000000
+        },
+        {
+          "function": "strconv.AppendFloat",
+          "value": 490000000
+        },
+        {
+          "function": "internal/strconv.ftoa64",
+          "value": 440000000
+        },
+        {
+          "function": "encoding/json/v2.makeStringArshaler.func1",
+          "value": 360000000
+        },
+        {
+          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
+          "value": 150000000
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendQuote",
+          "value": 130000000
+        },
+        {
+          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+          "value": 120000000
+        },
+        {
+          "function": "internal/strconv.fmtEFG",
+          "value": 110000000
+        },
+        {
+          "function": "internal/strconv.setDigits",
+          "value": 110000000
+        },
+        {
+          "function": "internal/strconv.shortFloat[go.shape.float64]",
+          "value": 90000000
+        },
+        {
+          "function": "internal/strconv.formatBase10",
+          "value": 80000000
+        },
+        {
+          "function": "reflect.Value.Index",
+          "value": 80000000
+        }
+      ],
+      "is_delta": false
+    }
+  ],
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "mem.alloc_churn",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.heap_escape",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.leak",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.read_all",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.string_concat",
+      "reason": "profile heap not collected"
+    }
+  ],
+  "warnings": null,
+  "thresholds": {
+    "conc.chan_wait_ratio": 1,
+    "conc.leak_high_count": 100,
+    "conc.leak_min_count": 100,
+    "conc.leak_min_growth": 50,
+    "conc.leak_single_count": 1000,
+    "conc.mutex_wait_ratio": 0.5,
+    "conc.stuck_fraction": 0.5,
+    "conc.stuck_group_count": 100,
+    "conc.stuck_min_minutes": 1,
+    "conc.threads_factor": 10,
+    "conc.threads_min": 100,
+    "cpu.busy_core_fraction": 0.9,
+    "cpu.busy_max_depth": 4,
+    "cpu.busy_max_stacks": 3,
+    "cpu.gc_share": 0.25,
+    "cpu.hot_cum_share": 0.3,
+    "cpu.hot_flat_share": 0.15,
+    "cpu.hot_high_share": 0.4,
+    "cpu.logging_share": 0.1,
+    "cpu.min_cpu_total": 1000000000,
+    "cpu.regex_share": 0.02,
+    "cpu.serialization_share": 0.15,
+    "io.extcall_min_goroutines": 50,
+    "io.extcall_min_minutes": 1,
+    "io.nplus_min_share": 0.1,
+    "io.nplus_share": 0.6,
+    "io.pool_min_waiters": 10,
+    "mem.churn_min_bytes": 16777216,
+    "mem.churn_retained_ratio": 0.05,
+    "mem.churn_share": 0.1,
+    "mem.concat_min_objects": 100000,
+    "mem.escape_max_object_bytes": 128,
+    "mem.escape_min_objects": 1000000,
+    "mem.kind_min_cpu_samples": 4,
+    "mem.leak_critical_bytes_per_hour": 1073741824,
+    "mem.leak_min_growth_bytes": 8388608,
+    "mem.leak_min_growth_ratio": 0.2,
+    "mem.readall_avg_object_bytes": 1048576,
+    "mem.readall_min_bytes": 33554432
+  }
+}
