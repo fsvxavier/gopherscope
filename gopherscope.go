@@ -88,6 +88,9 @@ func (s *Scope) Handler() http.Handler {
 
 // analyze runs the stages after the collection: the normalization, the detectors, the fusion, and the localized text.
 func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Session, window time.Duration) (*report.Report, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("gopherscope: analyze: %w", err)
+	}
 	meta := analysis.Meta{
 		GoVersion:  runtime.Version(),
 		MainModule: analysis.MainModuleFromBuildInfo(),

@@ -71,6 +71,11 @@ func WithThresholds(t detector.Thresholds) Option {
 // WithDetectors replaces the detectors of the default catalog (RFC-0003 §4.1).
 func WithDetectors(ds ...detector.Detector) Option {
 	return func(c *config) error {
+		for _, d := range ds {
+			if d == nil {
+				return fmt.Errorf("gopherscope: option WithDetectors: nil detector")
+			}
+		}
 		c.detectors = ds
 		return nil
 	}
