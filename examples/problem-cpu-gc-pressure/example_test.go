@@ -27,7 +27,7 @@ func TestProblemFound(t *testing.T) {
 	}
 }
 
-// TestFixedClean proves that the corrected version gives no cpu.gc_pressure in this file (PRJ-08 §3).
+// TestFixedClean proves that the corrected version gives no cpu.gc_pressure (PRJ-08 §3).
 func TestFixedClean(t *testing.T) {
 	r, err := scenario(true, "en-US")
 	if err != nil {
@@ -38,8 +38,9 @@ func TestFixedClean(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := exampletest.Decode(t, data)
-	if exampletest.FindingsIn(got, "cpu.gc_pressure", "main.go") != 0 {
-		t.Fatalf("cpu.gc_pressure in main.go with -fixed: %+v", got.Findings)
+	// The finding has no file (RFC-0004 §5 R4), so the check counts the code: FindingsIn by file would always give 0 and prove nothing.
+	if exampletest.CountCode(got, "cpu.gc_pressure") != 0 {
+		t.Fatalf("cpu.gc_pressure with -fixed: %+v", got.Findings)
 	}
 }
 
