@@ -1,23 +1,42 @@
-// File options.go holds the functional options of New and the checks that make New fail early (RFC-0001 §5 R1). An option that
-// is invalid returns an error, and the error names the option.
+// File options.go holds the functional options of New and the checks that make New fail early (RFC-0001 §5 R1), and the security settings
+// of the API: the authorizer, the insecure switch, the limits, the store, the masked labels and the size of a profile (RFC-0012 §3, §4.1,
+// §5). An option that is invalid returns an error, and the error names the option.
 
 package gopherscope
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"slices"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/detector"
+	"github.com/fsvxavier/gopherscope/httpapi"
 )
+
+// defaultMaxProfileBytes is the largest profile the analysis reads (RFC-0012 §5 R9, PRJ-09 §3).
+const defaultMaxProfileBytes = 64 << 20
+
+// errNoAuthorizer is the refusal of an API with neither an authorizer nor WithInsecureNoAuth: the API is closed by default (ADR-0011).
+var errNoAuthorizer = errors.New("gopherscope: no authorizer configured; the API is closed (ADR-0011)")
 
 // config is the configuration of a Scope, set by New from the defaults and the options.
 type config struct {
-	lang         string
-	service      string
-	userPackages []string
-	thresholds   detector.Thresholds
-	detectors    []detector.Detector
-	logger       *slog.Logger
+	lang            string
+	service         string
+	userPackages    []string
+	thresholds      detector.Thresholds
+	detectors       []detector.Detector
+	logger          *slog.Logger
+	authorizer      Authorizer
+	insecure        bool
+	limits          Limits
+	store           httpapi.Store
+	maxProfileBytes int64
+	maskedKeys      []string
 }
 
 // Option configures a Scope. It returns an error when the value it was given is not valid, and New returns that error.
@@ -89,6 +108,140 @@ func WithLogger(l *slog.Logger) Option {
 			return fmt.Errorf("gopherscope: option WithLogger: nil logger")
 		}
 		c.logger = l
+		return nil
+	}
+}
+
+// Authorizer decides whether a request may use the API (RFC-0012 §4.1, ADR-0011). It returns nil to allow the request and an error to
+// refuse it; the error goes to the log and never to the response. To name the actor of the audit log, it calls WithActor on the context
+// of the request it receives: the name is kept whatever the authorizer does with the returned context.
+type Authorizer func(r *http.Request) error
+
+// WithAuthorizer sets the authorizer of the API. Without it, and without WithInsecureNoAuth, every request is refused (ADR-0011). A nil
+// authorizer is an error.
+func WithAuthorizer(a Authorizer) Option {
+	return func(c *config) error {
+		if a == nil {
+			return fmt.Errorf("gopherscope: option WithAuthorizer: nil authorizer")
+		}
+		c.authorizer = a
+		return nil
+	}
+}
+
+// WithInsecureNoAuth lets every request through the API, with no actor. It is for local runs and tests only: New logs a Warn record
+// gopherscope.insecure, and it cannot be combined with WithAuthorizer.
+func WithInsecureNoAuth() Option {
+	return func(c *config) error {
+		c.insecure = true
+		return nil
+	}
+}
+
+// actorSlotKey is the context key of the slot in which WithActor names the actor of a request.
+type actorSlotKey struct{}
+
+// actorSlot is the place where a name given to WithActor waits for the API to read it.
+type actorSlot struct{ name string }
+
+// WithActor names the actor of the request for the audit log (RFC-0012 §8). Inside an Authorizer, the name goes into the slot that the
+// adapter put in the context, so it reaches the API even when the authorizer drops the returned context. Elsewhere, the name is kept in
+// the returned context for ActorFrom.
+func WithActor(ctx context.Context, name string) context.Context {
+	if slot, ok := ctx.Value(actorSlotKey{}).(*actorSlot); ok {
+		slot.name = name
+		return ctx
+	}
+	return context.WithValue(ctx, actorSlotKey{}, &actorSlot{name: name})
+}
+
+// ActorFrom returns the name given to WithActor for ctx, or "" when none was given.
+func ActorFrom(ctx context.Context) string {
+	slot, ok := ctx.Value(actorSlotKey{}).(*actorSlot)
+	if !ok {
+		return ""
+	}
+	return slot.name
+}
+
+// Limits are the limits of the API (RFC-0012 §3, PRJ-09 §3). Each one is applied where its name says; WithLimits fills the zero ones.
+type Limits struct {
+	MinInterval    time.Duration // between the end of a session and the start of the next one (RFC-0012 §5 R2)
+	MaxCPUWindow   time.Duration // the largest window of a recipe (R3)
+	MaxTraceWindow time.Duration // the largest window of a recipe with the execution trace (R3)
+	MaxSessions    int           // the sessions kept in memory (R6)
+	MaxStoreBytes  int64         // the bytes the kept sessions hold (R6)
+}
+
+// DefaultLimits returns the limits of PRJ-09 §3: one minute between sessions, a CPU window of at most two minutes, a trace window of at
+// most thirty seconds, five sessions kept and 64 MiB of them.
+func DefaultLimits() Limits {
+	return Limits{MinInterval: 60 * time.Second, MaxCPUWindow: 120 * time.Second, MaxTraceWindow: 30 * time.Second,
+		MaxSessions: 5, MaxStoreBytes: 64 << 20}
+}
+
+// WithLimits sets the limits of the API. A zero field keeps the default of that field, so WithLimits(Limits{}) is DefaultLimits. A
+// negative field is an error.
+func WithLimits(l Limits) Option {
+	return func(c *config) error {
+		if l.MinInterval < 0 || l.MaxCPUWindow < 0 || l.MaxTraceWindow < 0 || l.MaxSessions < 0 || l.MaxStoreBytes < 0 {
+			return fmt.Errorf("gopherscope: option WithLimits: negative limit")
+		}
+		d := DefaultLimits()
+		if l.MinInterval == 0 {
+			l.MinInterval = d.MinInterval
+		}
+		if l.MaxCPUWindow == 0 {
+			l.MaxCPUWindow = d.MaxCPUWindow
+		}
+		if l.MaxTraceWindow == 0 {
+			l.MaxTraceWindow = d.MaxTraceWindow
+		}
+		if l.MaxSessions == 0 {
+			l.MaxSessions = d.MaxSessions
+		}
+		if l.MaxStoreBytes == 0 {
+			l.MaxStoreBytes = d.MaxStoreBytes
+		}
+		c.limits = l
+		return nil
+	}
+}
+
+// WithStore sets the store of the sessions. It replaces the in-memory store that WithLimits sizes, so a service can keep sessions
+// elsewhere (RFC-0012 §5 R6). A nil store is an error.
+func WithStore(st httpapi.Store) Option {
+	return func(c *config) error {
+		if st == nil {
+			return fmt.Errorf("gopherscope: option WithStore: nil store")
+		}
+		c.store = st
+		return nil
+	}
+}
+
+// WithMaxProfileBytes sets the largest profile the analysis reads (RFC-0012 §5 R9). A larger profile is skipped with a warning, and the
+// other profiles are analysed. A value that is not positive is an error.
+func WithMaxProfileBytes(n int64) Option {
+	return func(c *config) error {
+		if n <= 0 {
+			return fmt.Errorf("gopherscope: option WithMaxProfileBytes: %d is not positive", n)
+		}
+		c.maxProfileBytes = n
+		return nil
+	}
+}
+
+// WithMaskedLabels sets the label keys whose values are masked with *** (RFC-0012 §5 R5), in place of analysis.DefaultMaskedKeys. A key
+// is sensitive when it contains one of these words, compared without case. An empty word is an error.
+func WithMaskedLabels(keys ...string) Option {
+	return func(c *config) error {
+		for _, k := range keys {
+			if k == "" {
+				return fmt.Errorf("gopherscope: option WithMaskedLabels: empty key")
+			}
+		}
+		c.maskedKeys = slices.Clone(keys)
 		return nil
 	}
 }

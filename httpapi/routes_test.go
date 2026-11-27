@@ -134,7 +134,7 @@ func checkErrCode(t *testing.T, rec *httptest.ResponseRecorder, code string) {
 
 // TestRouteTable is T1: one row per route of RFC-0009 §4.2, with its status, Content-Type and error code.
 func TestRouteTable(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
 	waitState(t, h, id, "done")
 	base := "/sessions/" + id
@@ -177,7 +177,7 @@ func TestRouteTable(t *testing.T) {
 // TestCreateSession checks POST /sessions: 202 with the identifier and Location, the default window, and the bad bodies of TestBadBody
 // (RFC-0009 §9 T1, the window and body rules of §4.2 and §6).
 func TestCreateSession(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high","window":"1s"}`, nil)
 	if rec.Code != http.StatusAccepted {
 		t.Fatalf("status %d, want 202; body %s", rec.Code, rec.Body)
@@ -232,7 +232,7 @@ func TestBusyAndDelete(t *testing.T) {
 		case <-ctx.Done():
 			return Result{Err: ctx.Err()}
 		}
-	}}, Config{})
+	}}, testCfg())
 	defer close(release)
 
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
@@ -253,7 +253,7 @@ func TestBusyAndDelete(t *testing.T) {
 	}
 
 	// A finished session is discarded by DELETE.
-	h2 := New(fakeSvc{}, Config{})
+	h2 := New(fakeSvc{}, testCfg())
 	done := startSession(t, h2, `{"recipe":"cpu-high"}`)
 	waitState(t, h2, done, "done")
 	if rec := do(h2, http.MethodDelete, "/sessions/"+done, "", nil); rec.Code != http.StatusNoContent {
@@ -274,7 +274,7 @@ func TestSessionOverHTTP(t *testing.T) {
 		}
 		return Result{Report: doneReport(rc, meta)}
 	}}
-	srv := httptest.NewServer(New(svc, Config{}))
+	srv := httptest.NewServer(New(svc, testCfg()))
 	defer srv.Close()
 
 	start := time.Now()
@@ -327,7 +327,7 @@ func TestSessionOverHTTP(t *testing.T) {
 
 // TestNumericWindow checks a window that is valid JSON but not a string: the body does not decode, so 400 invalid_recipe.
 func TestNumericWindow(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high","window":5}`, nil)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("numeric window: status %d, want 400", rec.Code)
@@ -337,7 +337,7 @@ func TestNumericWindow(t *testing.T) {
 
 // TestUnknownRouteShape checks that an unknown path answers with the error shape and not the mux's plain text.
 func TestUnknownRouteShape(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	rec := do(h, http.MethodGet, "/nope", "", nil)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("status %d, want 404", rec.Code)
@@ -355,7 +355,7 @@ func TestConcurrentPostOneSession(t *testing.T) {
 	h := New(fakeSvc{fn: func(context.Context, collector.Recipe, Meta) Result {
 		<-release
 		return Result{}
-	}}, Config{})
+	}}, testCfg())
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	accepted, busy := 0, 0

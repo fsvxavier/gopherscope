@@ -28,15 +28,27 @@ func ExampleNew_invalidOption() {
 	// Output: true
 }
 
-// ExampleScope_Handler shows that the handler is closed until an authorizer is configured (ADR-0011): a request to a route gets 403.
+// ExampleScope_Handler shows that the handler is closed without an authorizer (ADR-0011): a request to a route gets 403. With
+// WithInsecureNoAuth the same handler answers its health route with 204.
 func ExampleScope_Handler() {
-	s, err := New()
+	closed, err := New()
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", nil))
+	closed.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", nil))
 	fmt.Println(rec.Code)
-	// Output: 403
+
+	open, err := New(WithInsecureNoAuth())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	rec = httptest.NewRecorder()
+	open.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	fmt.Println(rec.Code)
+	// Output:
+	// 403
+	// 204
 }

@@ -39,7 +39,7 @@ func (e fakeExp) Export(_ context.Context, w io.Writer, _ *report.Report, _ repo
 
 // TestHeadersEverywhere is R6: every response, including 200, 204, 403, 404 and 405, carries the four headers.
 func TestHeadersEverywhere(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	want := map[string]string{
 		"Cache-Control":           "no-store",
 		"X-Content-Type-Options":  "nosniff",
@@ -71,7 +71,7 @@ func TestHeadersEverywhere(t *testing.T) {
 // TestCrossOrigin is T5 and R7: POST and DELETE from another site get 403; a same-origin, none or header-less request passes;
 // GET is never refused for its origin.
 func TestCrossOrigin(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	const body = `{"recipe":"cpu-high"}`
 	refused := []struct {
 		name, method string
@@ -135,7 +135,7 @@ func TestNewIDFails(t *testing.T) {
 	randRead = func([]byte) (int, error) { return 0, errStub }
 	defer func() { randRead = saved }()
 
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high"}`, nil)
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("status %d, want 500", rec.Code)
@@ -150,7 +150,7 @@ func TestReportReadiness(t *testing.T) {
 	h := New(fakeSvc{fn: func(ctx context.Context, rc collector.Recipe, meta Meta) Result {
 		<-release
 		return Result{Err: errStub, Report: doneReport(rc, meta)}
-	}}, Config{})
+	}}, testCfg())
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
 	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
 	if rec.Code != http.StatusConflict {
@@ -168,7 +168,7 @@ func TestReportReadiness(t *testing.T) {
 
 	noReport := New(fakeSvc{fn: func(context.Context, collector.Recipe, Meta) Result {
 		return Result{Err: errStub}
-	}}, Config{})
+	}}, testCfg())
 	id2 := startSession(t, noReport, `{"recipe":"cpu-high"}`)
 	waitState(t, noReport, id2, "failed")
 	if rec := do(noReport, http.MethodGet, "/sessions/"+id2+"/report", "", nil); rec.Code != http.StatusNotFound {
@@ -186,7 +186,7 @@ func TestExporters(t *testing.T) {
 	h := New(fakeSvc{fn: func(ctx context.Context, rc collector.Recipe, meta Meta) Result {
 		<-release
 		return Result{Report: doneReport(rc, meta)}
-	}}, Config{Exporters: map[string]report.Exporter{
+	}}, Config{Store: NewMemStore(5, 64<<20), Authorize: allowAll, Exporters: map[string]report.Exporter{
 		"csv": fakeExp{format: "csv"},
 		"pdf": fakeExp{format: "pdf", fail: true},
 	}})
@@ -228,7 +228,7 @@ func TestExporters(t *testing.T) {
 // TestJSONDownload is the download of §4.2: Content-Disposition with the file name, the body is Report.MarshalJSON, and a report that
 // fails validation answers 500 internal.
 func TestJSONDownload(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
 	waitState(t, h, id, "done")
 	rec := do(h, http.MethodGet, "/sessions/"+id+"/report.json", "", nil)
@@ -247,7 +247,7 @@ func TestJSONDownload(t *testing.T) {
 		r := doneReport(rc, meta)
 		r.Session.Trigger = report.Trigger("bogus")
 		return Result{Report: r}
-	}}, Config{})
+	}}, testCfg())
 	badID := startSession(t, bad, `{"recipe":"cpu-high"}`)
 	waitState(t, bad, badID, "done")
 	rec = do(bad, http.MethodGet, "/sessions/"+badID+"/report.json", "", nil)
@@ -259,7 +259,7 @@ func TestJSONDownload(t *testing.T) {
 
 // TestProfiles is the profile route of §4.2: the body is the raw profile, and a missing or skipped kind is 404.
 func TestProfiles(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
 	waitState(t, h, id, "done")
 	rec := do(h, http.MethodGet, "/sessions/"+id+"/profiles/cpu", "", nil)
@@ -280,7 +280,7 @@ func TestProfiles(t *testing.T) {
 // TestUnknownAndMethods covers the fallback of the mux: an unknown path gives 404 not_found, and a known path with another method
 // gives 405 with the methods it accepts in Allow.
 func TestUnknownAndMethods(t *testing.T) {
-	h := New(fakeSvc{}, Config{})
+	h := New(fakeSvc{}, testCfg())
 	if rec := do(h, http.MethodDelete, "/healthz", "", nil); rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Allow") != "GET" {
 		t.Errorf("DELETE /healthz: status %d Allow %q, want 405 GET", rec.Code, rec.Header().Get("Allow"))
 	}
@@ -302,7 +302,7 @@ func TestSessionViewFields(t *testing.T) {
 	h := New(fakeSvc{fn: func(ctx context.Context, rc collector.Recipe, meta Meta) Result {
 		<-release
 		return Result{Report: doneReport(rc, meta)}
-	}}, Config{})
+	}}, testCfg())
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
 	rec := do(h, http.MethodGet, "/sessions/"+id, "", nil)
 	for _, field := range []string{`"id"`, `"state":"collecting"`, `"recipe":"cpu-high"`, `"trigger":"manual"`, `"started_at"`} {

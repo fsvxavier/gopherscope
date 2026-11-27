@@ -1,21 +1,18 @@
-// File handler.go builds the http.Handler of the API from a Service and a Config: the store, the runner, the routes, and the two checks
-// that wrap every response, the security headers and the origin check (RFC-0009 §4.2, §5 R6, R7). The limits are PRJ-09 §3.
+// File handler.go builds the http.Handler of the API from a Service and a Config: the store, the runner, the routes, and the checks that
+// wrap every response: the security headers, the authorizer and the origin check (RFC-0009 §4.2, §5 R6, R7; RFC-0012 §5 R1). The
+// limits come in Config from the root package, where they are set (RFC-0012 §3, PRJ-09 §3).
 
 package httpapi
 
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
 )
 
 const (
-	// defaultMaxSessions and defaultMaxStoreBytes are the store limits of PRJ-09 §3 (RFC-0012 §5 R6).
-	// shortcut: fixed here until BE-F2-003 moves them to Limits with WithLimits, upgrade with that task.
-	defaultMaxSessions   = 5
-	defaultMaxStoreBytes = 64 << 20
-
 	// maxBodyBytes bounds the body of POST /sessions (RFC-0009 §4.2 and the T1 body rules).
 	maxBodyBytes = 4 << 10
 
@@ -24,30 +21,53 @@ const (
 )
 
 // Config is what the handler needs besides the Service (RFC-0009 §4.1). BasePath is the public prefix (R3); Exporters are the report
-// formats by extension, beyond the JSON that is always served; Logger receives the records of §8; Busy reports a session running in the
-// process, and when it is nil the handler answers for its own sessions only.
+// formats by extension, beyond the JSON that is always served; Logger receives the records of RFC-0012 §8; Busy reports a session
+// running in the process, and when it is nil the handler answers for its own sessions only.
 type Config struct {
 	BasePath  string
 	Exporters map[string]report.Exporter
 	Logger    *slog.Logger
 	Busy      func() bool
+
+	// Store keeps the sessions. It is required: New panics without it, because a handler with no store is a programming error. The
+	// root package builds it from its Limits, so one Scope has one store.
+	Store Store
+
+	// Authorize decides each request (RFC-0012 §5 R1). It returns the actor the session is recorded with, or an error that refuses
+	// the request. Nil refuses every request.
+	Authorize func(r *http.Request) (actor string, err error)
+
+	// MinInterval is the time between the end of a session and the start of the next one (RFC-0012 §5 R2). MaxCPUWindow and
+	// MaxTraceWindow are the largest windows of a recipe, and of a recipe that collects the execution trace (R3). Zero disables the
+	// check it names.
+	MinInterval    time.Duration
+	MaxCPUWindow   time.Duration
+	MaxTraceWindow time.Duration
+
+	// Now is the clock of the interval and of the session ends; nil uses time.Now.
+	Now func() time.Time
 }
 
-// crossOrigin is the origin check of the standard library (RFC-0009 §10.1). Its zero value trusts no origin.
-var crossOrigin = http.NewCrossOriginProtection()
-
 // New returns the HTTP handler of the API over svc (RFC-0009 §4.1). It starts no goroutine: a session starts only with POST /sessions.
-// Every response, including the errors, goes through securityHeaders and the origin check. New adds no authorizer: that is BE-F2-003.
+// Every response, the refusals included, goes through securityHeaders. authorize runs before the mux and before any body is read, and it
+// refuses every request when Config.Authorize is nil (RFC-0012 §5 R1, ADR-0011). New panics when Config.Store is nil.
 func New(svc Service, cfg Config) http.Handler {
+	if cfg.Store == nil {
+		panic("httpapi: Config.Store is nil")
+	}
 	if cfg.Logger == nil {
 		cfg.Logger = slog.New(slog.DiscardHandler)
 	}
-	store := NewMemStore(defaultMaxSessions, defaultMaxStoreBytes)
-	run := newRunner(svc, store, nil)
-	run.busy = cfg.Busy
-	a := &api{cfg: cfg, store: store, run: run}
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	run := newRunner(svc, cfg.Store, cfg.Busy)
+	run.log = cfg.Logger
+	run.now = cfg.Now
+	run.lim.minInterval = cfg.MinInterval
+	a := &api{cfg: cfg, store: cfg.Store, run: run}
 	a.mux = a.routes()
-	return securityHeaders(checkOrigin(a))
+	return securityHeaders(authorize(cfg, checkOrigin(a)))
 }
 
 // securityHeaders sets the headers of RFC-0009 §5 R6 on every response before the handler writes it.
@@ -72,6 +92,9 @@ func checkOrigin(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// crossOrigin is the origin check of the standard library (RFC-0009 §10.1). Its zero value trusts no origin.
+var crossOrigin = http.NewCrossOriginProtection()
 
 // sameOrigin reports whether r may change state. GET and HEAD always pass. A POST or DELETE passes when Sec-Fetch-Site is none or
 // same-origin, when Origin names the host of Host, or when the request has neither header (curl and other non-browser clients).

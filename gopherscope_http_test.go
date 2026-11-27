@@ -1,14 +1,16 @@
-// File gopherscope_http_test.go checks the wiring of the Scope to the HTTP API (BE-F2-002): the handlers of Handler and HandlerAt stay
-// closed until BE-F2-003 adds the authorizer (ADR-0011), the API served over the Scope's own sessions returns a valid report with
-// the trigger manual, the raw profile of a session parses, and the Service adapter keeps the id and the actor it is given.
+// File gopherscope_http_test.go checks the wiring of the Scope to the HTTP API (BE-F2-002, BE-F2-003): the handlers of Handler and
+// HandlerAt are closed without an authorizer (ADR-0011) and open with WithInsecureNoAuth, the API served over the Scope's own sessions
+// returns a valid report with the trigger manual, the raw profile of a session parses, and the Service adapter keeps the id and the actor.
 
 package gopherscope
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -64,29 +66,46 @@ func startAndWait(t *testing.T, srv *httptest.Server) string {
 	return out.ID
 }
 
-// TestHandlerClosedByDefault: without an authorizer every route of Handler and HandlerAt answers 403, as before the HTTP stage.
+// TestHandlerClosedByDefault (ADR-0011): without an authorizer every route of Handler and HandlerAt answers 403 and no session starts.
+// With WithInsecureNoAuth the same routes answer, and the warning of the insecure switch is written. Both handlers are the one API.
 func TestHandlerClosedByDefault(t *testing.T) {
-	s, err := New()
+	closed, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, h := range map[string]http.Handler{"Handler": s.Handler(), "HandlerAt": s.HandlerAt("/debug/gs")} {
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high"}`)))
-		if rec.Code != http.StatusForbidden {
-			t.Errorf("%s: POST /sessions status %d, want 403", name, rec.Code)
+	for name, h := range map[string]http.Handler{"Handler": closed.Handler(), "HandlerAt": closed.HandlerAt("/debug/gs")} {
+		for _, row := range []struct{ method, path string }{{http.MethodPost, "/sessions"}, {http.MethodGet, "/healthz"}, {http.MethodGet, "/nope"}} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(row.method, row.path, strings.NewReader(`{"recipe":"cpu-high"}`)))
+			if rec.Code != http.StatusForbidden {
+				t.Errorf("%s: %s %s status %d, want 403", name, row.method, row.path, rec.Code)
+			}
 		}
+	}
+
+	var logs bytes.Buffer
+	open, err := New(WithInsecureNoAuth(), WithLogger(slog.New(slog.NewJSONHandler(&logs, nil))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	open.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusNoContent {
+		t.Errorf("insecure: GET /healthz status %d, want 204", rec.Code)
+	}
+	if !strings.Contains(logs.String(), `"msg":"gopherscope.insecure"`) {
+		t.Errorf("insecure: no gopherscope.insecure record: %q", logs.String())
 	}
 }
 
 // TestHandlerWired serves the API over the Scope's own sessions: a session of 1 s ends done, and its report.json is a valid report
 // that names the session and carries the trigger manual (RFC-0009 §4.2, DER-02 §2).
 func TestHandlerWired(t *testing.T) {
-	s, err := New(WithService("checkout"))
+	s, err := New(WithService("checkout"), WithInsecureNoAuth())
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(s.api(""))
+	srv := httptest.NewServer(s.Handler())
 	defer srv.Close()
 
 	id := startAndWait(t, srv)
@@ -114,31 +133,27 @@ func TestHandlerWired(t *testing.T) {
 	}
 }
 
-// TestHandlerAt: the handler of a prefix is built over the same API, so it answers its routes; the prefix itself is used by the
-// page of BE-F2-004, which is not in this task.
+// TestHandlerAt: HandlerAt returns the same API as Handler, built once: a Scope has one store and one runner, so the limits of the API are
+// not multiplied by the prefixes (BE-F2-003, achado B2). The prefix itself is not used yet (BE-F2-006, achado B1).
 func TestHandlerAt(t *testing.T) {
-	s, err := New()
+	s, err := New(WithInsecureNoAuth())
 	if err != nil {
 		t.Fatal(err)
 	}
 	rec := httptest.NewRecorder()
-	s.api("/debug/gs").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	s.HandlerAt("/debug/gs").ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if rec.Code != http.StatusNoContent {
 		t.Errorf("healthz under the prefix handler: status %d, want 204", rec.Code)
-	}
-	s.api("/debug/gs")
-	if n := len(s.apis); n != 1 {
-		t.Errorf("api is built once per prefix: %d handlers cached for one prefix, want 1", n)
 	}
 }
 
 // TestRawProfileDownload: the raw CPU profile of a finished session is a pprof profile that the library analyzes.
 func TestRawProfileDownload(t *testing.T) {
-	s, err := New()
+	s, err := New(WithInsecureNoAuth())
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(s.api(""))
+	srv := httptest.NewServer(s.Handler())
 	defer srv.Close()
 	id := startAndWait(t, srv)
 
