@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"runtime/trace"
 	"slices"
 	"time"
 
@@ -37,6 +38,7 @@ type config struct {
 	store           httpapi.Store
 	maxProfileBytes int64
 	maskedKeys      []string
+	flight          *trace.FlightRecorderConfig // nil when WithFlightRecorder is not given (RFC-0008 §5 R6)
 }
 
 // Option configures a Scope. It returns an error when the value it was given is not valid, and New returns that error.
@@ -242,6 +244,19 @@ func WithMaskedLabels(keys ...string) Option {
 			}
 		}
 		c.maskedKeys = slices.Clone(keys)
+		return nil
+	}
+}
+
+// WithFlightRecorder keeps a flight recorder for the Scope, from New until Close, so a session can take the recent trace of the process
+// without opening a window (RFC-0008 §5 R6). Only one recorder may exist in the process: New fails with an error that wraps
+// collector.ErrFlightActive when the application or another Scope already has one. A negative MinAge is an error.
+func WithFlightRecorder(cfg trace.FlightRecorderConfig) Option {
+	return func(c *config) error {
+		if cfg.MinAge < 0 {
+			return fmt.Errorf("gopherscope: option WithFlightRecorder: negative MinAge %v", cfg.MinAge)
+		}
+		c.flight = &cfg
 		return nil
 	}
 }
