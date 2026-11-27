@@ -128,3 +128,7 @@ Três casos por regra com dados sintéticos, mais:
   de retratos (delta de goroutine com valor), a contagem só dispara se o local cresceu entre os retratos; local ausente no delta conta como
   crescimento 0. Sem crescimento e sem minutos, não há achado. Testes: `TestExtCallPairNoGrowthNoFire` (par sem crescimento, nenhum achado),
   `TestExtCallFires` (retrato único, low) e `TestRecordedBothVersions` (slowhttp, retrato único, low). Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, B3): R3 lê só CPU.** §5 R3 fala de perfil de CPU ou de allocs; a implementação lê só o valor
+  `cpu` (`Needs` = `KindCPU`). Allocs fica de fora desta rodada: a fração de `sql` em allocs mede outra coisa (memória alocada, não tempo),
+  e o RFC não define o limiar para ela. A fração medida é a de amostras de CPU nas chamadas ao banco, e não a de consultas. O título do
+  catálogo (pt-BR e en-US) passou a dizer "amostras de CPU" no lugar de "consultas". Aguarda aceite do owner.

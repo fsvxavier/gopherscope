@@ -105,7 +105,7 @@
     "fix": "Ajuste SetMaxOpenConns, SetMaxIdleConns e MaxConnsPerHost à concorrência real, e feche rows e resp.Body com defer."
   },
   "io.n_plus_one": {
-    "title": "Uma linha concentra {{value .Primary}} das consultas ao banco",
+    "title": "Uma linha concentra {{value .Primary}} das amostras de CPU nas chamadas ao banco",
     "why": "{{if eq .Confidence \"high\"}}Este ponto do código{{else if eq .Confidence \"medium\"}}Provavelmente este ponto do código{{else}}Há indício de que este ponto do código{{end}} concentra {{value .Primary}} das chamadas ao banco (database/sql){{if eq .Confidence \"low\"}}; confira no código antes de mudar{{end}}.{{if eq .Confidence \"medium\"}} Pode ser uma lista pequena, em que as consultas repetidas custam pouco{{if .Nearest}}, e esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else}}.{{end}}{{else if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{end}} Uma requisição pode fazer dezenas ou centenas de consultas, e a latência cresce com o tamanho da lista.",
     "fix": "Busque tudo de uma vez com WHERE id = ANY($1) ou JOIN, e carregue em lote."
   },
