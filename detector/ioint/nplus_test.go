@@ -171,3 +171,31 @@ func TestNPlusNoEntry(t *testing.T) {
 		t.Errorf("findings = %+v, want none", fs)
 	}
 }
+
+// TestNPlusOnlyCallerAboveEntry is the rule of the first caller (RFC-0007 §10.1, 2026-11-26, M1): the stack is query ← repo.GetItem (the
+// entry point) ← svc.ListOrders (the loop) ← svc.Run ← svc.Handler. Every frame above the query has 100% of its samples, but only
+// svc.ListOrders, the first user frame above the entry point, is accused; Run and Handler are not.
+func TestNPlusOnlyCallerAboveEntry(t *testing.T) {
+	var s []analysistest.Sample
+	for i := 0; i < 20; i++ {
+		s = append(s, querySample(appFrame("repo.GetItem", 20), appFrame("svc.ListOrders", 40), appFrame("svc.Run", 9), appFrame("svc.Handler", 5)))
+	}
+	s = append(s, nplusPlain(80)...)
+	fs := nplusDetect(t, s...)
+	if len(fs) != 1 || fs[0].Location.Function != testModule+"/svc.ListOrders" {
+		t.Fatalf("findings = %+v, want one on svc.ListOrders only", fs)
+	}
+}
+
+// TestNPlusNoCallerAbove is a query whose application frame is below the database/sql frame (the sql frame is above it, toward the root),
+// so there is no entry point above the query and no caller to accuse: the frame below is not accused either.
+func TestNPlusNoCallerAbove(t *testing.T) {
+	var s []analysistest.Sample
+	for i := 0; i < 20; i++ {
+		s = append(s, analysistest.Sample{Stack: []analysistest.Frame{appFrame("repo.Leaf", 9), sqlFrame}, Value: 1})
+	}
+	s = append(s, nplusPlain(80)...)
+	if fs := nplusDetect(t, s...); len(fs) != 0 {
+		t.Errorf("findings = %+v, want none", fs)
+	}
+}

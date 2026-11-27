@@ -139,3 +139,16 @@ Três casos por regra com dados sintéticos, mais:
   6,27 MB (6.268.625 bytes); depois da regravação somam 0,39 MB (387.309 bytes), com 160 goroutines em `slowhttp`, 31 em `httppool` e 30
   em `sqlpool`. A regravação de `nplus` (perfil de CPU) entra no mesmo lote, sem alteração de filtro. Os testes de R1 e R2 gravados seguem
   verdes. Aguarda aceite do owner.
+- **2026-11-26 (BE-F1-014, revisão do PR #29, M1): R3 acusa só o primeiro quadro do usuário acima do ponto de entrada.** Esta entrada
+  substitui, na parte de quadros acima do ponto de entrada, a entrada de 2026-11-26 (rodada 2, "quadros acima do ponto de entrada"), que
+  acusava todos os quadros acima dele. Agora só o primeiro quadro do usuário acima do ponto de entrada recebe a fração das amostras de
+  `sql`; os de mais acima não. Medido no perfil gravado de `nplus` (Go 1.26 e 1.27): um achado, `nplus.listOrders:42`, confiança low.
+  Testes: `TestNPlusOnlyCallerAboveEntry` (pilha repo.GetItem ← svc.ListOrders ← svc.Run ← svc.Handler: um achado, em ListOrders),
+  `TestNPlusNoCallerAbove` (quadro do usuário abaixo do `sql`, sem entrada acima: nenhum achado), e `TestRecordedNPlus` com exatamente um
+  achado por versão. **Conflito aberto, aguarda decisão do owner:** a prova negativa pedida (nenhum `io.n_plus_one` em nenhum local da versão
+  corrigida) não fecha com esta regra. Na versão corrigida, o ponto de entrada é `nplus.fixed`, e o primeiro quadro do usuário acima dele é
+  `internal/testprog.Collect.func5:154` (o harness), com fração 1,0 e confiança low; medido ao vivo (`internal/iolive`, Go 1.27.4). Em perfil de
+  caminho único, todo quadro acima da consulta tem a mesma fração, e a CPU não separa o laço de uma chamada única. A prova negativa continua
+  feita por função (`InFunc("nplus.fixed")`). Não se inventou discriminador de quadro (proibido por AGENTS.md §3). Opções para o owner:
+  (a) aceitar o achado no harness como limite conhecido; (b) excluir da regra quadros de pacote de cobaia (exige decisão de desenho);
+  (c) rebaixar o caso de caminho único para não-achado. Aguarda aceite do owner.

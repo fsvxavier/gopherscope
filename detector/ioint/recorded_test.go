@@ -109,6 +109,10 @@ func TestRecordedNPlus(t *testing.T) {
 		t.Run(ver, func(t *testing.T) {
 			fs := run(t, nPlus{}, recordedCPU(t, "nplus", ver))
 			testprog.AssertFinding(t, fs, marker(t, "nplus"), testprog.WithConfidence(report.ConfidenceLow))
+			// Only the first caller above the entry point is accused: the loop in listOrders, and not run or the harness above it (M1).
+			if len(fs) != 1 {
+				t.Errorf("%s: findings = %d, want exactly one on the loop: %+v", ver, len(fs), fs)
+			}
 		})
 	}
 }

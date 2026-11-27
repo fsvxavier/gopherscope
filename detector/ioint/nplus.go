@@ -38,10 +38,11 @@ func (nPlus) Code() string { return "io.n_plus_one" }
 // Needs lists the CPU profile, whose samples the rule shares by caller.
 func (nPlus) Needs() []report.Kind { return []report.Kind{report.KindCPU} }
 
-// Detect applies R3 to the CPU profile of b. The database/sql samples must be above nplus_min_share of the profile; then, for each user
-// frame above the first sql frame of a sample, the share of the database samples that pass through it is taken. The entry point of
-// the data-access package, which is the user frame right above the query (RFC-0007 §10.1, BE-F1-014), is never accused. A frame whose
-// share is above nplus_share fires, with confidence low, and the note asks to check whether the call is inside a for loop.
+// Detect applies R3 to the CPU profile of b. The database/sql samples must be above nplus_min_share of the profile; then, for the first
+// user frame above the entry point of each sample, the share of the database samples that pass through it is taken. The entry point of
+// the data-access package, which is the user frame right above the query (RFC-0007 §10.1, BE-F1-014), is never accused, and no frame
+// above the first caller is taken (RFC-0007 §10.1, M1). A frame whose share is above nplus_share fires, with confidence low, and the note
+// asks to check whether the call is inside a for loop.
 // Example: 20 of 100 samples query the database (0,20, above 0,10) and 14 of those 20 pass through svc.ListOrders (0,70, above 0,60):
 // the finding is on svc.ListOrders with confidence low; the entry point repo.GetItem, which 20 of 20 pass through, is not accused.
 func (nPlus) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds) ([]report.Finding, error) {
@@ -68,22 +69,24 @@ func (nPlus) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds
 		sqlTotal += s.Values[idx]
 		// Match gives only samples with a database/sql frame, so firstSQL is never -1 here.
 		first := firstSQL(s.Stack, gv)
+		// Only the first user frame above the entry point is accused: the caller of the data-access function, where the loop is.
+		// Frames further up carry the same share in a single path, and they are not the loop (RFC-0007 §10.1, 2026-11-26, M1).
 		entry := entryAbove(s.Stack, first)
-		seen := map[analysis.Frame]bool{}
-		for j := first + 1; j < len(s.Stack); j++ {
-			f := s.Stack[j]
-			if f.Origin != report.OriginUser || j == entry || seen[f] {
-				continue
-			}
-			seen[f] = true
-			p := through[f]
-			if p == nil {
-				loc, att, _ := analysis.StackSample{Stack: s.Stack, UserFrame: j}.Site()
-				p = &passing{loc: loc, att: att}
-				through[f] = p
-			}
-			p.value += s.Values[idx]
+		if entry < 0 {
+			continue
 		}
+		j := entryAbove(s.Stack, entry)
+		if j < 0 {
+			continue
+		}
+		f := s.Stack[j]
+		p := through[f]
+		if p == nil {
+			loc, att, _ := analysis.StackSample{Stack: s.Stack, UserFrame: j}.Site()
+			p = &passing{loc: loc, att: att}
+			through[f] = p
+		}
+		p.value += s.Values[idx]
 	}
 	if total <= 0 || float64(sqlTotal)/float64(total) <= minShare {
 		return nil, nil
