@@ -6,7 +6,9 @@ A service without a defect, under a steady synthetic load, gives a report with n
 
 This is the example of success: the library does not invent a problem where there is none (ADR-0021 item 1, RFC-0016 §5 R4 c). The
 service in [main.go](main.go) handles one request per millisecond. Each request is a short bounded loop over a buffer allocated once, and
-the goroutine waits on a ticker in between, so the CPU is idle most of the time. The session takes the six profiles of the full recipe:
+the goroutine sleeps in between, so the CPU is idle most of the time. It sleeps instead of waiting on a ticker in a `select`: a goroutine
+parked in a channel operation is charged to the block profile, and the rule `conc.channel_block` would fire on a healthy service
+(RFC-0006 §5 R5). The session takes the six profiles of the full recipe:
 `cpu`, `heap`, `allocs`, `goroutine`, `block` and `mutex`. The heap profile is taken twice, 1 s apart, so `mem.leak` compares two
 portraits (RFC-0005 §5 R1). None of the rules of PRJ-04 §3 applies to this program, so the report must be empty.
 
