@@ -11,11 +11,14 @@ linters:
   settings:
     depguard:
       rules:
-        # r1 e r2: o módulo raiz só importa a biblioteca padrão, pprof/profile, x/exp/trace e ele mesmo.
+        # r1 e r2: o módulo raiz só importa a biblioteca padrão, pprof/profile, x/exp/trace e ele mesmo. Os satélites (adapters/, com
+        # os frameworks de ADR-0002) e os exemplos (código do usuário, RFC-0016 I5) são outros módulos e não entram nesta regra.
         root:
           list-mode: strict
           files:
             - "**/*.go"
+            - "!**/adapters/**"
+            - "!**/examples/**"
           allow:
             - $gostd
             - github.com/fsvxavier/gopherscope
