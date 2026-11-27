@@ -100,8 +100,30 @@ Bytes e eventos lidos, e se o resumo foi parcial.
 
 ## 10. Abertos
 
-- Eventos exatos por regra: dono construtor, na primeira tarefa de trace.
+- Eventos exatos por regra: fechado em §10.1 (BE-F3-005, sondagem de 2026-11-27).
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-27 — Eventos usados por regra (BE-F3-005, Passo 1).** Sondagem com `golang.org/x/exp/trace@v0.0.0-20261124000051-d6646c509b6d` (o módulo não tem tag: só pseudo-versão; `go 1.26.0`), em `runtime/trace` gravado por cargas de mutex, alocação e GC, nos toolchains go1.27.4 e go1.26.5. A API conferida com `go doc`: `NewReader`, `(*Reader).ReadEvent`, `Event.Kind/Time/Goroutine/Proc/StateTransition/Range/Metric`, `StateTransition.Goroutine()/Proc()/Stack`, `ResourceID.Goroutine()/Proc()`, `Stack.Frames()`.
+  - **Campo do `Summary` → evento, campo e transição:**
+
+    | Campo | Evento (`EventKind`) | Campo usado | Transição / valor |
+    |---|---|---|---|
+    | `Duration` | todos (inclui `EventSync`) | `Event.Time()` do primeiro e do último evento | `Time.Sub` |
+    | `Procs` | `EventMetric` | `Metric().Name == "/sched/gomaxprocs:threads"`, `Metric().Value.Uint64()` (último valor) | fallback: processadores distintos em `ResourceProc` |
+    | `ProcBusy` | `EventStateTransition` (`ResourceProc`) | `StateTransition().Proc()` (de, para) | soma do tempo entre `→ ProcRunning` e `ProcRunning →` |
+    | `RunnableWait` | `EventStateTransition` (`ResourceGoroutine`) | `Resource.Goroutine()`, `Goroutine()` (de, para) | `→ GoRunnable` até `→ GoRunning`, por goroutine (`Resource.Goroutine()`, não `Event.Goroutine()`, que é o estado anterior) |
+    | `GCRanges` | `EventRangeBegin`, `EventRangeActive`, `EventRangeEnd` | `Range().Name` e `Range().Scope` (par por nome e escopo) | nomes com `GC` observados: `GC concurrent mark phase` (escopo None), `GC incremental sweep` (Proc), `GC mark assist` (Goroutine, só às vezes), `stop-the-world (GC sweep termination)` e `stop-the-world (GC mark termination)` (Goroutine) |
+    | `TopWaits` | `EventStateTransition` (`ResourceGoroutine`) | `StateTransition().Reason` e `StateTransition().Stack` do evento que entra em espera | `→ GoWaiting` (vindo de outro estado) abre a espera; `GoWaiting →` fecha; `Waiting → Waiting` não muda nada |
+    | `EventsRead` | qualquer | contagem de `ReadEvent` que devolve evento | — |
+
+  - **Razões de espera observadas** (`StateTransition().Reason`, nos dois toolchains): `sync` (mutex), `sleep`, `chan receive`, `preempted`, `system goroutine wait`, `GC background sweeper wait`, `GC mark assist wait for work`. Vazio em `NotExist→Runnable`, `Waiting→Runnable` e nas transições de início.
+  - **Alocação de assistência:** o nome `GC mark assist` (intervalo, escopo Goroutine) apareceu em 1.27.4 e **não** apareceu em uma corrida de 1.26.5 com a mesma carga. `Range.Assist` só é `true` quando o intervalo aparece; o detector de GC (R1) não pode depender dele sozinho e usa também a razão `GC mark assist wait for work`.
+  - **`Stack` pina memória:** `trace.Stack` guarda um ponteiro para a tabela de eventos da geração (`table *evTable`). `tracex` copia no máximo 12 quadros (`StackFrame` → `Frame`) no momento do evento e não guarda o `Stack`.
+  - **Erros de entrada** (trace de 1,5 s, 47 KiB, 4 processadores):
+    - 4 KiB aleatórios: `NewReader` falha com `bad file format`; nenhum evento sai → `ErrUnsupported`.
+    - primeiros 60%: `NewReader` passa; o primeiro `ReadEvent` devolve 1 evento e depois `failed to read full batch` (não é `io.EOF`) → resumo parcial com `ErrTruncated`.
+    - `io.LimitedReader` com limite que cobre o trace inteiro: lê até `io.EOF`, sem erro; o limite de `tracex` vem do próprio `Summarize` (R4).
+    - leitor que entra em pânico: o pânico sai de `NewReader` ou de `ReadEvent` (o pacote não o trata) → `recover` em `tracex` → `ErrUnsupported`.
+  - **Procs de referência:** o gravador de fixtures fixa `runtime.GOMAXPROCS(4)` antes de `trace.Start`; o teste confere `Procs == 4` contra a métrica `/sched/gomaxprocs:threads` do próprio trace.
+  - **Divergências com o roteiro:** nenhuma no nome dos eventos. Os `Summary` deste RFC ganharam `BytesRead`, `Partial` e `Warning`, como pedido em §4.1 e R4 (lacuna registrada em BE-F3-005).
