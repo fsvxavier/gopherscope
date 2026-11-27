@@ -8,10 +8,12 @@ import (
 	"bytes"
 	"context"
 	"log"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"runtime"
 	"runtime/pprof"
+	"runtime/trace"
 	"strings"
 	"testing"
 	"time"
@@ -269,11 +271,82 @@ func recordDeadlock(ver string) {
 	}
 }
 
+// traceProcs is the GOMAXPROCS that recordTraces pins before each window, so the fixtures have a known Procs (RFC-0008 §10.1).
+const traceProcs = 4
+
+// traceWindow is how long each trace fixture records: shorter than the 5 s window of RFC-0008 §5, to keep the fixtures small.
+const traceWindow = 2 * time.Second
+
+// traceSamples are the samples recorded as execution traces: hotpath (CPU) and mutex-hot (contention), the ones the tracex tests read.
+var traceSamples = []string{"hotpath", "mutex-hot"}
+
+// recordTrace runs the sample name for traceWindow under runtime/trace, with GOMAXPROCS pinned to traceProcs, and returns the trace.
+// It forces one GC inside the window, so that the trace holds GC ranges (RFC-0008 §10.1).
+func recordTrace(name string) []byte {
+	p, ok := testprog.Get(name)
+	if !ok {
+		log.Fatalf("cobaia %s não registrado", name)
+	}
+	prev := runtime.GOMAXPROCS(traceProcs)
+	defer runtime.GOMAXPROCS(prev)
+	var buf bytes.Buffer
+	if err := trace.Start(&buf); err != nil {
+		log.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), traceWindow)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		p.Run(ctx)
+		close(done)
+	}()
+	runtime.GC()
+	<-done
+	trace.Stop()
+	return buf.Bytes()
+}
+
+// recordTraces writes the trace fixtures of ver under tracex/testdata/<ver>: one trace per traceSamples entry, plus truncated.trace
+// (the first 60% of hotpath, a damaged stream) and garbage.trace (4 KiB from a fixed seed, not a trace). None is edited by hand.
+func recordTraces(ver string) {
+	dir := filepath.Join("tracex", "testdata", ver)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		log.Fatal(err)
+	}
+	write := func(name string, data []byte) {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("gravado %s (%d bytes)", path, len(data))
+	}
+	var hot []byte
+	for _, name := range traceSamples {
+		data := recordTrace(name)
+		if name == "hotpath" {
+			hot = data
+		}
+		write(name+".trace", data)
+	}
+	write("truncated.trace", hot[:len(hot)*60/100])
+	rnd := rand.New(rand.NewPCG(1, 2))
+	garbage := make([]byte, 4096)
+	for i := range garbage {
+		garbage[i] = byte(rnd.UintN(256))
+	}
+	write("garbage.trace", garbage)
+}
+
 // main records every profile of plan, one run per sample, and prints the path of each file it writes. A heap pair is written as
-// <prog>.heap.first.<go>.pprof and <prog>.heap.<go>.pprof; the other kinds as <prog>.<kind>.<go>.pprof.
+// <prog>.heap.first.<go>.pprof and <prog>.heap.<go>.pprof; the other kinds as <prog>.<kind>.<go>.pprof. With the argument "traces" it
+// writes only the trace fixtures of recordTraces, and leaves the pprof fixtures as they are.
 func main() {
 	tb := recorderTB{}
 	ver := goVersion()
+	if len(os.Args) > 1 && os.Args[1] == "traces" {
+		recordTraces(ver)
+		return
+	}
 	recordDeadlock(ver)
 	for _, r := range plan {
 		p, ok := testprog.Get(r.prog)
