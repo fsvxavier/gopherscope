@@ -54,7 +54,7 @@ O que é e para que serve: um problema encontrado; a unidade que a pessoa lê, e
 | `severity` | enum | PRJ-04 §2 |
 | `confidence` | enum | PRJ-04 §2 |
 | `location` | `Location` | onde está o problema (§4) |
-| `attribution` | enum | `user` ou `nearest` (ADR-0005). Exceção: `cpu.gc_pressure` usa `user` com `location` vazio, porque o problema é do processo (RFC-0004 §10.1, 2026-11-26) |
+| `attribution` | enum | `user` ou `nearest` (ADR-0005). Exceção: `cpu.gc_pressure` usa `user` com `location` vazio, porque o problema é do processo (RFC-0004 §10.1, 2026-11-26). Nota de 2026-11-27 (BE-F3-007): `rt.gc_latency` sem `allocs` e `rt.sched_latency` sem quadro de usuário também saem com `user` e `location` vazio; o enum não tem `process` (RFC-0008 §10.1, 2026-11-27) |
 | `profile` | texto | perfil de onde veio a evidência principal |
 | `evidence` | lista de `Evidence` | o que disparou a regra |
 | `stack` | lista de `Frame` | pilha representativa, da folha ao quadro do usuário, no máximo 12 quadros |
