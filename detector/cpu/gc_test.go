@@ -260,6 +260,20 @@ func TestZeroAllocsNoHint(t *testing.T) {
 	}
 }
 
+// TestAllocHintZeroTotal: allocHint gives no site when the alloc_space total is zero, so the share never divides by zero, even though
+// allocProfile already keeps such a profile out of the rule.
+func TestAllocHintZeroTotal(t *testing.T) {
+	zero := analysistest.Profile("allocs", report.KindAllocs, "alloc_space", "bytes",
+		smp(0, fr("runtime.mallocgc", 2), fr("app/a.F1", 11)))
+	v, ok := gcBundle(t, zero).View(report.KindAllocs)
+	if !ok {
+		t.Fatal("View(allocs) = false; quer o perfil")
+	}
+	if got := allocHint(v, 3, 0); len(got) != 0 {
+		t.Fatalf("allocHint = %+v com total zero; quer nenhuma evidência", got)
+	}
+}
+
 // TestGCIdle: a profile below cpu.min_cpu_total is not evaluated, with the idle reason of the other cpu rules.
 func TestGCIdle(t *testing.T) {
 	_, err := gcPressure{}.Detect(context.Background(), hourBundle(t, smp(5e8, fr("runtime.gcBgMarkWorker", 1))), detector.DefaultThresholds())
