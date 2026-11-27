@@ -346,3 +346,65 @@ func TestWaitersNotDuplicated(t *testing.T) {
 		t.Errorf("waiter evidence per line = %v, want one on line 42 only", with)
 	}
 }
+
+// TestAttachWaitersTie is the tie of the largest delay: two findings of the same function with equal values keep the first one, so the
+// waiters are attached once, to that finding.
+func TestAttachWaitersTie(t *testing.T) {
+	mk := func() []report.Finding {
+		return []report.Finding{
+			{Location: report.Location{Function: "f"}, Evidence: []report.Evidence{{Value: 5}}},
+			{Location: report.Location{Function: "f"}, Evidence: []report.Evidence{{Value: 5}}},
+		}
+	}
+	out := attachWaiters(mk(), map[string][]report.Evidence{"f": {{Metric: "waiter"}}})
+	if len(out[0].Evidence) != 2 || len(out[1].Evidence) != 1 {
+		t.Errorf("evidence counts = %d and %d, want the first finding to take the waiter", len(out[0].Evidence), len(out[1].Evidence))
+	}
+}
+
+// TestLeafNamedEmptyStack: a sample with no frame is never a match, and the matcher does not index an empty stack.
+func TestLeafNamedEmptyStack(t *testing.T) {
+	if leafNamed(catLocks, "go1.27")(analysis.StackSample{}) {
+		t.Errorf("empty stack matched the catalog %s", catLocks)
+	}
+}
+
+// TestNoAvgWaitWithoutContentions: a site with no contention count has no average wait to report (its evidence would divide by zero).
+func TestNoAvgWaitWithoutContentions(t *testing.T) {
+	fs, _ := runContention(t, mutexWindow(t, 10*time.Second, nil, unlockAt("Put", 42, 0, 8e9)))
+	fs = contentionOnly(t, fs)
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, quer 1: %+v", len(fs), fs)
+	}
+	if _, ok := metricOf(fs[0], "avg_wait"); ok {
+		t.Errorf("avg_wait presente sem contenções: %+v", fs[0].Evidence)
+	}
+}
+
+// TestZeroSpanFallsBackToUptime: two portraits at the same instant have no span of their own, so the window is the uptime and the
+// finding is the accumulated one, with low confidence and a finite ratio of 0,8 (8 s over 10 s of uptime).
+func TestZeroSpanFallsBackToUptime(t *testing.T) {
+	first := at(analysistest.Multi("mutex", report.KindMutex, contentionTypes), 0)
+	second := at(analysistest.Multi("mutex", report.KindMutex, contentionTypes, unlockAt("Put", 42, 400, 8e9)), 0)
+	fs, _ := runContention(t, loadUptime(t, 10*time.Second, first, second))
+	fs = contentionOnly(t, fs)
+	if len(fs) != 1 {
+		t.Fatalf("got %d findings, quer 1: %+v", len(fs), fs)
+	}
+	if fs[0].Confidence != report.ConfidenceLow {
+		t.Errorf("confidence = %s, quer low (janela acumulada)", fs[0].Confidence)
+	}
+	if e, ok := metricOf(fs[0], "wait_ratio"); !ok || e.Value-0.8 > 1e-9 || 0.8-e.Value > 1e-9 {
+		t.Errorf("wait_ratio = %+v, quer 0,8", e)
+	}
+}
+
+// metricOf returns the evidence of f named metric, and false when f has none.
+func metricOf(f report.Finding, metric string) (report.Evidence, bool) {
+	for _, e := range f.Evidence {
+		if e.Metric == metric {
+			return e, true
+		}
+	}
+	return report.Evidence{}, false
+}

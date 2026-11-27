@@ -402,3 +402,7 @@ func TestRuntimeKeepsSingleElsewhere(t *testing.T) {
 		t.Errorf("got %d findings with subtypes %v; want the runtime and the single one", len(fs), subtypes)
 	}
 }
+
+// Mutante equivalente de conc/leak.go (ADR-0019 item 7), registrado aqui com o motivo:
+//   - 268:37 (s.UserFrame < 0 vira <= 0): com UserFrame 0, Stack[:0] é vazio, e o casador de timer devolve falso para pilha vazia
+//     (Matcher percorre os frames e não casa nada), então o resultado é o mesmo.
