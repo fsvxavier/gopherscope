@@ -7,6 +7,7 @@ package mem
 import (
 	"context"
 	"errors"
+	"math"
 	"testing"
 	"time"
 
@@ -213,3 +214,40 @@ func TestHeapValuesMissing(t *testing.T) {
 		})
 	}
 }
+
+// TestChurnZeroAlloc: a window with no alloc_space at all is not evaluable for that reason, not for the volume.
+func TestChurnZeroAlloc(t *testing.T) {
+	zero := []sample{allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 0, 0, 0)}
+	_, err := churn.Detect(context.Background(), bundleKinds(t, zero, poolCPU(20)), detector.DefaultThresholds())
+	if !errors.Is(err, detector.ErrNotEvaluable) {
+		t.Fatalf("erro %v, quer ErrNotEvaluable", err)
+	}
+	if err != nil && err.Error() != "no alloc_space in the window" {
+		t.Errorf("motivo %q, quer o de volume zero", err.Error())
+	}
+}
+
+// TestChurnMinBytesExact: an allocation volume of exactly mem.churn_min_bytes (16 MiB) is evaluated, because the test is "below".
+func TestChurnMinBytesExact(t *testing.T) {
+	small := []sample{
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(42)}, 10, 8*mib, 0),
+		allocSample([]frame{rtFrame("runtime.mallocgc"), xFrame(77)}, 10, 8*mib, 0),
+	}
+	if _, err := churn.Detect(context.Background(), bundleKinds(t, small, nil), detector.DefaultThresholds()); errors.Is(err, detector.ErrNotEvaluable) {
+		t.Fatalf("erro %v, quer avaliado no volume exato do limite", err)
+	}
+}
+
+// TestChurnThresholdEvidence pins the threshold of the allocation evidence: the share limit times the window total. churnCase adds a
+// second site, so the total is 1 GiB and the threshold is 0.10 of it.
+func TestChurnThresholdEvidence(t *testing.T) {
+	stack := []frame{rtFrame("runtime.mallocgc"), xFrame(42)}
+	f := wantOneAt(t, runOne(t, churn, bundleKinds(t, churnCase(stack, 150*mib, 3*mib), poolCPU(20))), "mem.alloc_churn", 42)
+	e, ok := evidenceOf(f, "alloc_space")
+	if !ok || math.Abs(e.Threshold-0.10*gib) > 1e-6 {
+		t.Fatalf("threshold de alloc_space = %v (presente %v), quer 0,10 de 1 GiB", e.Threshold, ok)
+	}
+}
+
+// Mutante equivalente de mem/churn.go (ADR-0019 item 7), registrado aqui com o motivo:
+//   - 98:14 (s.Value <= 0 vira < 0): com s.Value 0, a parcela é 0, que não passa de mem.churn_share (domínio mínimo 0), então continua.
