@@ -24,7 +24,7 @@ With `-fixed` the command prints nothing: the goroutines leave before the second
 
 The defect prints one finding: `conc.goroutine_leak`, the function `main.send` and the line of the send in `main.go`. The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in [output/commands.txt](output/commands.txt).
 
-The correction is the diff from `make(chan int)` to `make(chan int, 1)`: the channel has room for the one value, so the send completes and the goroutine ends before the next step. Nothing stays blocked, so the second snapshot does not grow.
+The correction is the diff from `make(chan int)` to `make(chan int, 1)`: the channel has room for the one value, so the send completes and the goroutine ends before the next step. Nothing stays blocked, so the second snapshot does not grow. The buffer is right here because there is one send and the value is not needed after it. With several sends, or a receiver that may be gone, a buffer only postpones the block: use a `select` with `ctx.Done()` on the send, or guarantee that a receiver exists.
 
 The report of the corrected version is in [output-fixed/report.json](output-fixed/report.json).
 
