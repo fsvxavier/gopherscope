@@ -116,7 +116,14 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 // maskRaws replaces the bytes of each raw pprof profile with the same profile with its sensitive labels masked (RFC-0012 §5 R5), so a
 // download serves what the report was made of. The execution trace is not a pprof profile and is kept as it is. A profile that cannot
 // be masked is dropped: it would not be analysed either, and its labels must not reach a download.
+// A profile above max_profile_bytes is dropped first, before it is parsed, with the same reason Load gives (RFC-0012 §5 R9).
 func (s *Scope) maskRaws(raws []collector.Raw) {
+	for i := range raws {
+		r := &raws[i]
+		if s.cfg.maxProfileBytes > 0 && int64(len(r.Data)) > s.cfg.maxProfileBytes {
+			r.Data, r.Text, r.Skipped = nil, nil, "profile larger than max_profile_bytes"
+		}
+	}
 	if len(s.cfg.maskedKeys) == 0 {
 		return
 	}

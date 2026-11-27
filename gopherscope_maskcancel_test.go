@@ -97,3 +97,17 @@ func TestActorNotFromRequest(t *testing.T) {
 		t.Errorf("actor = %q after a request with no name, want empty (no state kept between requests)", actor)
 	}
 }
+
+// TestOversizedRawDropped (R9): a raw profile above max_profile_bytes is dropped before it is parsed or stored, so neither the
+// analysis nor a download reads it.
+func TestOversizedRawDropped(t *testing.T) {
+	s, err := New(WithMaxProfileBytes(1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raws := []collector.Raw{{Kind: report.KindHeap, Data: []byte("more than one byte")}}
+	s.maskRaws(raws)
+	if raws[0].Data != nil || raws[0].Skipped != "profile larger than max_profile_bytes" {
+		t.Fatalf("raw = %q, skipped %q; want no data and the size reason", raws[0].Data, raws[0].Skipped)
+	}
+}

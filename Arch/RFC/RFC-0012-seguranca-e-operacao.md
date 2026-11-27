@@ -104,6 +104,8 @@ Gancho opcional `WithObserver(func(Event))` para o serviço alimentar suas métr
 
 ### 10.1 Revisões registradas
 
+- **2026-11-27 — tamanho e traço no caminho de sessão (BE-F2-003, PR #38).** Um perfil bruto acima de `max_profile_bytes` é descartado antes de ser lido ou mascarado, com o mesmo motivo de `Load` (`profile larger than max_profile_bytes`), e não fica disponível para download (R9). O execution trace não é perfil pprof e não passa pela máscara de rótulos: a BE-F3-006, que coloca o trace na sessão, decide entre mascarar os eventos de `trace.Log`, task e region ou não servir o trace por download; até lá a sessão não coleta trace. Pânico de detector é recuperado por regra em `detector.Run` e vira `not_evaluated`, e as outras regras rodam; pânico na análise ou no relatório vira erro da sessão (leitura de R7 decidida pelo orquestrador). Motivo: achados M1 e M2 da revisão.
+
 - **2026-11-27 — entrada maior que o limite de bytes (BE-F2-001, PR #33).** O `Put` da Store nunca remove a entrada que acabou de gravar: uma sessão terminada que sozinha passa de `max_bytes` remove as terminadas mais antigas e fica legível até o próximo `Put`. Motivo: sem isso o resultado sumia no próprio `Put` e o `GET` respondia 404 para uma sessão que acabou de terminar. Decisão do orquestrador; o limite passa a ser flexível para uma entrada.
 
 - **2026-11-23 — tipo `Event` (ADR-0016).** O gancho `WithObserver(func(Event))` de §8 passa a ter o tipo `Event` e a ordem de publicação definidos em RFC-0014 §4.1 e §5 R1 e R2. Os registros `slog` de §8 não mudam. Motivo: o módulo de integração com OpenTelemetry consome esse gancho.
