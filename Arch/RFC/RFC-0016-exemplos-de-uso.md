@@ -45,7 +45,7 @@ Um exemplo é uma pasta com estes arquivos:
 | `README.md` | sim | seções de §5 R2, em inglês (idioma da documentação do código, `README.md` da raiz) |
 | `example_test.go` | sim | invariantes de §5 R4 e comandos de §5 R6 |
 | `output/` | sim | gerado por `make examples-record` (§5 R5) |
-| `output-fixed/` | só `problem-*` | relatório do modo `-fixed` (ADR-0021 item 3) |
+| `output-fixed/` | `problem-*` e os exemplos de servidor (§10.1) | relatório do modo `-fixed` (ADR-0021 item 3) |
 | `input/` | só `analyze-offline` | perfil de entrada em `.pb.gz` (formato gzip do pprof; `.pprof` fica ignorado pelo `.gitignore` da raiz), regravado por `make examples-record` |
 
 Invariantes:
@@ -66,7 +66,7 @@ Exemplos não exportam API. O contrato está na linha de comando:
 // Todo exemplo:
 // -record dir   roda o cenário uma vez, grava os relatórios em dir e sai com 0 (R5)
 // -lang  tag    idioma do texto humanizado: "en-US" (padrão) ou "pt-BR" (RFC-0015)
-// Exemplos problem-*:
+// Exemplos problem-* e de servidor (§10.1):
 // -fixed        roda a versão corrigida do defeito (ADR-0021 item 3)
 // Exemplos que sobem servidor (R3):
 // -addr  string endereço de escuta; padrão "127.0.0.1:0"
@@ -116,7 +116,7 @@ Não se aplica.
   Janela de coleta: 2 s por cenário. O exemplo passa `WithThresholds` só quando o limiar padrão exige mais tempo do que a janela, por exemplo `min_cpu_total` do RFC-0004. A troca fica explicada no README, porque o limiar padrão continua sendo o do RFC (ADR-0013). O teste respeita `-race -timeout 30s` por módulo.
 - **R5 — Regravação.** `make examples-record [EXAMPLE=<nome>]` roda, em cada exemplo, `go run . -record output/` e, nos `problem-*`, também `go run . -fixed -record output-fixed/`. Grava:
   - `report.json`;
-  - `report.html`, a partir da BE-F2-004;
+  - `report.html`, a página de `render/html` em `en-US` renderizada do próprio JSON gravado (§10.1);
   - os formatos de exportação que existirem na versão (RFC-0011);
   - `commands.txt`, com a saída real de cada bloco `<!-- verify -->` (R6).
 
@@ -190,6 +190,14 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
 - Exemplo de gorilla/mux (lacuna da BE-F2-006): fora desta linha de base. Dono: owner.
 
 ### 10.1 Revisões registradas
+
+- **2026-11-27 — correção fora da fila `fix/examples-traceable` (decisões do owner).** Quatro registros, sem mudar regra de R2 a R6 nem limiar (ADR-0013 intacto).
+  - **(1) Rota com defeito nos exemplos de servidor.** Os oito exemplos de servidor (`chi`, `echo`, `echov4`, `fasthttp`, `fiber`, `fiberv2`, `gin`, `nethttp`) ganham uma rota de aplicação `GET /slug?name=` com um defeito plantado: `compileSlug` compila a expressão `regexp.MustCompile` em cada requisição (`cpu.regex_compile`, RFC-0004 §5 R3). Escolha única para todos: o detector é só de CPU, a receita `cpu-high` basta, o limiar `regex_share` (2%) é baixo e estável com a pilha HTTP em volta, e a função fica no pacote `main` do exemplo (I4). O `-fixed` compila a expressão uma vez, no pacote (`matchSlug`). A expressão do exemplo tem alternativas e repetição (`^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}-(?:v[0-9]+|rc[0-9]+|beta|alpha)$`): a versão mais simples dava parcela de 2% a 6% em `echov4`, perto do limiar, e falhava às vezes; com a expressão atual a parcela medida fica entre 14% e 17% nos três exemplos medidos (`nethttp`, `echov4`, `fiberv2`, duas medições cada). A gravação roda quatro clientes que chamam a rota durante toda a janela de 2 s; o teste roda o mesmo caminho (`runSession`).
+  - **(2) Aquecimento.** O processo de exemplo é gravado logo depois de subir, então o relatório sai com `subtype: "warmup"` e `confidence: "low"` (RFC-0003 §5 R11, RFC-0004 §5 R3). É o mesmo estado de `problem-cpu-regex-compile`, medido antes desta correção. O README explica isso no seu `## Read the report` e não esconde o subtipo. O `-fixed` não tem achado em `main.go` para nenhum código (teste `TestFixedClean`).
+  - **(3) HTML de todos os exemplos.** `exampletest.Record` grava `report.json` e `report.html`; o HTML é `render/html.Render` com `Lang: "en-US"`, sem caminho-base, aplicado ao JSON normalizado e decodificado de novo. Os exemplos de servidor deixam de gravar a página HTTP: a página da rota tem `BasePath` e o `Instance` da máquina, e a gravação deixa de carregá-los. `tools/examples/output_test.go` falha se o `report.html` faltar ou não for a página do `report.json`, e se o nome da máquina (`os.Hostname()`) aparecer em qualquer arquivo de `output*/`.
+  - **(4) `-fixed` nos servidores e regravação.** `output-fixed/` passa a existir também nos exemplos de servidor. `tools/examples/record.sh` roda `-fixed` em todo exemplo cuja `main.go` declare a flag `fixed`, em vez de só nos `problem-*`. A premissa "echo v5 não tem pprof de echo-contrib" do pedido não se confirmou (ver PRJ-06, nota de 2026-11-27): `github.com/labstack/echo-contrib/v5/pprof` existe, com `Register(e *echo.Echo, ...)`.
+  - **(5) Nota de pprof nativo.** Cada README de servidor ganha a seção `## Next to the pprof middleware` (o `fiber` já tinha): o middleware nativo do framework, conferido na fonte (`net/http/pprof`; `chi/v5/middleware.Profiler()`; `gin-contrib/pprof` v1.5.8 `Register(r gin.IRouter, ...)`; `echo-contrib/pprof` v0.50.1 `Register(e *echo.Echo, ...)`; `echo-contrib/v5/pprof` v5.0.1 `Register(e *echo.Echo, ...)`; `fiber/v2/middleware/pprof` `New(...)`; `fasthttp/pprofhandler` `PprofHandler(ctx)`). A nota diz que os perfis brutos ficam em `/debug/pprof`, que o GopherScope lê o perfil dentro do processo e entrega a análise, e que os dois convivem. Nenhum módulo de pprof entra em `go.mod`. A tabela de PRJ-06 §5 ganha `echo v5` e `fiber v2`, com nota datada.
+  - **Regravação final:** feita depois do merge de `origin/develop` com o PR #58 (lista de limiares de 47 entradas em todos os `report.json`). `make examples` passa em todos os exemplos; `examples/auth-prefix` passa a gravar o HTML por `exampletest.Record` (revisão do PR #59, rodada 1).
 
 - **2026-11-27 — `examples/healthy`: a espera é por `time.Sleep`, não por `select` com ticker (B3 do PR #53, decisão do owner).** O programa saudável ficava parado num `select` de ticker de 1 ms durante toda a janela de 2 s; a goroutine entrava no perfil de bloqueio de canal e `conc.channel_block` disparava em `main.serve` (`main.go:37`), com wait_ratio pouco acima de 1. A correção troca o `select` por `for ctx.Err() == nil { request; time.Sleep(time.Millisecond) }`: o serviço, a carga e o detector ficam iguais, e o exemplo continua sem achado. Fonte: `runtime/time.go` (`timeSleep`) não chama `blockevent`; os eventos de bloqueio vêm de `chan.go`, `sema.go` e `select.go` (Go 1.27.4). **Medição** (binário de teste, `-test.count=1`, execuções seriais): antes, 19 de 20 passaram e 1 falhou com `conc.channel_block main.serve main.go:37`; depois, 20 de 20 sem `-race` e 20 de 20 com `-race`. Os limiares e o detector não mudam (RFC-0006 §5 R5, ADR-0013). `output/` regravado com `make examples-record EXAMPLE=healthy`, sem caminho de máquina. O `report.json` novo traz também o campo `origin` em `top_flat` e `top_cum`, que o registro anterior não tinha: a mudança é do código já mergeado, não desta correção, e as amostras mudam com o tempo de execução.
 

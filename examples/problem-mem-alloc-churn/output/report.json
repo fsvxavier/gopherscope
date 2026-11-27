@@ -45,10 +45,10 @@
       "evidence": [
         {
           "metric": "alloc_space",
-          "value": 4464319580,
+          "value": 8382439938,
           "unit": "bytes",
-          "threshold": 446551591.20000005,
-          "window_ns": 2015311514
+          "threshold": 838453826.6,
+          "window_ns": 2013236108
         },
         {
           "metric": "alloc_share",
@@ -58,14 +58,14 @@
         },
         {
           "metric": "retained_ratio",
-          "value": 0.0003,
+          "value": 0,
           "unit": "ratio",
           "threshold": 0.05
         }
       ],
       "stack": null,
-      "title": "Slice growth without preallocation adds up to 4.2 GiB",
-      "why": "This point in the code allocates 4.2 GiB in total and keeps little, in memory allocated over the measurement window (alloc_space), and the allocation comes from slice growth (runtime.growslice): each append past the capacity reallocates and copies the array. That memory goes through the garbage collector (GC), costing CPU and tail latency.",
+      "title": "Slice growth without preallocation adds up to 7.8 GiB",
+      "why": "This point in the code allocates 7.8 GiB in total and keeps little, in memory allocated over the measurement window (alloc_space), and the allocation comes from slice growth (runtime.growslice): each append past the capacity reallocates and copies the array. That memory goes through the garbage collector (GC), costing CPU and tail latency.",
       "fix": "Preallocate the slice with make([]T, 0, n) when n is known, before the loop; if not, estimate the capacity and reuse the slice between calls.",
       "runbook": "mem-alloc-churn"
     },
@@ -84,14 +84,14 @@
       "evidence": [
         {
           "metric": "gc_share",
-          "value": 0.4263,
+          "value": 0.3735,
           "unit": "ratio",
           "threshold": 0.25,
           "window_ns": 2000000000
         },
         {
           "metric": "malloc_share",
-          "value": 0.1421,
+          "value": 0.1376,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -99,7 +99,7 @@
         },
         {
           "metric": "allocator",
-          "value": 0.1421,
+          "value": 0.1376,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -107,7 +107,7 @@
         },
         {
           "metric": "alloc_space_top",
-          "value": 4466008740,
+          "value": 8385328473,
           "unit": "bytes",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -115,7 +115,7 @@
         },
         {
           "metric": "alloc_space_top_share",
-          "value": 0.9994,
+          "value": 0.9996,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -123,8 +123,8 @@
         }
       ],
       "stack": null,
-      "title": "Garbage collector (GC) uses 43% of the CPU",
-      "why": "The process spends 43% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
+      "title": "Garbage collector (GC) uses 37% of the CPU",
+      "why": "The process spends 37% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
       "fix": "Start with the biggest allocator listed in the evidence, which accounts for 100% of the allocated memory; reuse buffers with sync.Pool and preallocate slices and maps with known capacity.",
       "runbook": "cpu-gc-pressure"
     }
@@ -144,110 +144,110 @@
         }
       ],
       "totals": {
-        "cpu": 3800000000,
-        "samples": 380
+        "cpu": 4070000000,
+        "samples": 407
       },
-      "samples": 213,
-      "stacks": 143,
-      "user_attributed_ratio": 0.4342,
+      "samples": 221,
+      "stacks": 146,
+      "user_attributed_ratio": 0.4103,
       "top_flat": [
         {
           "function": "runtime.futex",
-          "value": 580000000,
+          "value": 920000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.memmove",
-          "value": 550000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "main.defect",
-          "value": 350000000,
-          "origin": "user"
-        },
-        {
-          "function": "runtime.madvise",
-          "value": 220000000,
+          "value": 580000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.memclrNoHeapPointers",
-          "value": 210000000,
+          "value": 260000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "main.defect",
+          "value": 250000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.scanblock",
+          "value": 170000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.tryDeferToSpanScan",
-          "value": 190000000,
+          "value": 160000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanObjectsSmall",
-          "value": 150000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.scanObject",
+          "function": "runtime.madvise",
           "value": 140000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanblock",
+          "function": "runtime.scanObjectsSmall",
           "value": 120000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanObjectSmall",
+          "function": "runtime.typePointers.next",
+          "value": 120000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObject",
+          "value": 110000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.tgkill",
           "value": 90000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.spanClass.sizeclass",
-          "value": 70000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.tgkill",
-          "value": 70000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.typePointers.next",
-          "value": 70000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.extractHeapBitsSmall",
-          "value": 60000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.lock2",
           "value": 50000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.findObject",
+          "function": "runtime.(*gcBitsArena).tryAlloc",
           "value": 40000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.typePointers.nextFast",
+          "function": "runtime.(*spanSet).reset",
           "value": 40000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*lfstack).pop",
+          "function": "runtime.(*unwinder).resolveInternal",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcDrain",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*stkframe).getStackMap",
           "value": 30000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.headTailIndex.head",
+          "function": "runtime.nanotime",
           "value": 30000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*gcWork).empty",
+          "function": "runtime.notesleep",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "internal/runtime/atomic.(*UnsafePointer).Load",
           "value": 20000000,
           "origin": "runtime"
         }
@@ -255,17 +255,17 @@
       "top_cum": [
         {
           "function": "runtime.systemstack",
-          "value": 1960000000,
+          "value": 1830000000,
           "origin": "runtime"
         },
         {
           "function": "main.defect",
-          "value": 1650000000,
+          "value": 1670000000,
           "origin": "user"
         },
         {
           "function": "runtime.growslice",
-          "value": 1300000000,
+          "value": 1420000000,
           "origin": "runtime"
         },
         {
@@ -275,82 +275,82 @@
         },
         {
           "function": "runtime.gcBgMarkWorker.func2",
-          "value": 1110000000,
+          "value": 1090000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.gcDrain",
-          "value": 1110000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gcDrainMarkWorkerDedicated",
-          "value": 950000000,
+          "value": 1080000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 580000000,
+          "value": 920000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.memmove",
-          "value": 550000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.scanSpan",
-          "value": 550000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mallocgc",
-          "value": 540000000,
+          "function": "runtime.gcDrainMarkWorkerDedicated",
+          "value": 870000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futexwakeup",
-          "value": 480000000,
+          "value": 810000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 460000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mcall",
-          "value": 410000000,
+          "value": 770000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.notewakeup",
-          "value": 400000000,
+          "value": 740000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 640000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 400000000,
+          "value": 620000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanObjectsSmall",
-          "value": 400000000,
+          "function": "runtime.memmove",
+          "value": 580000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanObject",
-          "value": 370000000,
+          "function": "runtime.mallocgc",
+          "value": 560000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 530000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 510000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.findRunnable",
-          "value": 290000000,
+          "value": 430000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.tryDeferToSpanScan",
-          "value": 270000000,
+          "function": "runtime.scanSpan",
+          "value": 320000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.markroot",
+          "value": 310000000,
           "origin": "runtime"
         }
       ],
@@ -377,59 +377,54 @@
         }
       ],
       "totals": {
-        "alloc_objects": 221818,
-        "alloc_space": 4468779032,
-        "inuse_objects": 21603,
-        "inuse_space": 5603770
+        "alloc_objects": 459994,
+        "alloc_space": 8389000701,
+        "inuse_objects": 76975,
+        "inuse_space": 3198563
       },
-      "samples": 24,
-      "stacks": 6,
-      "user_attributed_ratio": 0.5056,
+      "samples": 27,
+      "stacks": 7,
+      "user_attributed_ratio": 0.1798,
       "top_flat": [
         {
-          "function": "main.defect",
-          "value": 2833478,
-          "origin": "user"
-        },
-        {
           "function": "runtime.mallocgc",
-          "value": 1574960,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
-          "function": "compress/flate.NewWriter",
-          "value": 671020,
-          "origin": "stdlib"
+          "function": "runtime/pprof.(*profileBuilder).emitLocation",
+          "value": 1048672,
+          "origin": "runtime"
         },
         {
-          "function": "crypto/tls.init",
-          "value": 524312,
+          "function": "main.defect",
+          "value": 574975,
+          "origin": "user"
+        },
+        {
+          "function": "testing.init",
+          "value": 524292,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
-        {
-          "function": "main.defect",
-          "value": 2833478,
-          "origin": "user"
-        },
-        {
-          "function": "runtime.mallocgc",
-          "value": 1574960,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newobject",
-          "value": 1574960,
-          "origin": "runtime"
-        },
         {
           "function": "runtime.allocm",
           "value": 1050624,
           "origin": "runtime"
         },
         {
+          "function": "runtime.mallocgc",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
           "function": "runtime.newm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newobject",
           "value": 1050624,
           "origin": "runtime"
         },
@@ -454,34 +449,29 @@
           "origin": "runtime"
         },
         {
-          "function": "compress/flate.NewWriter",
-          "value": 671020,
-          "origin": "stdlib"
-        },
-        {
-          "function": "compress/gzip.(*Writer).Write",
-          "value": 671020,
-          "origin": "stdlib"
+          "function": "runtime/pprof.(*profileBuilder).appendLocsForStack",
+          "value": 1048672,
+          "origin": "runtime"
         },
         {
           "function": "runtime/pprof.(*profileBuilder).build",
-          "value": 671020,
+          "value": 1048672,
           "origin": "runtime"
         },
         {
-          "function": "runtime/pprof.(*profileBuilder).flush",
-          "value": 671020,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).pbSample",
-          "value": 671020,
+          "function": "runtime/pprof.(*profileBuilder).emitLocation",
+          "value": 1048672,
           "origin": "runtime"
         },
         {
           "function": "runtime/pprof.profileWriter",
-          "value": 671020,
+          "value": 1048672,
           "origin": "runtime"
+        },
+        {
+          "function": "main.defect",
+          "value": 574975,
+          "origin": "user"
         },
         {
           "function": "runtime.mcall",
@@ -506,6 +496,16 @@
         {
           "function": "runtime.park_m",
           "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 524292,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 524292,
           "origin": "runtime"
         }
       ],

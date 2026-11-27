@@ -29,7 +29,8 @@ for d in "${dirs[@]}"; do
 		(cd "$d" && "$bin" -collect input)
 	fi
 	(cd "$d" && "$bin" -record output)
-	if [[ "$n" == problem-* ]]; then
+	# The examples with a corrected version take -fixed (RFC-0016 §4.1): the problem-* and the servers with a planted route.
+	if grep -q 'flag.Bool("fixed"' "$d/main.go"; then
 		(cd "$d" && "$bin" -fixed -record output-fixed)
 	fi
 	(cd "$d" && GS_EXAMPLE_RECORD=1 go test -count=1 -timeout 30s -run '^TestReadmeCommands$' .)

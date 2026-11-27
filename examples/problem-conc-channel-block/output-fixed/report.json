@@ -41,8 +41,8 @@
         }
       ],
       "totals": {
-        "contentions": 210,
-        "delay": 1145587006
+        "contentions": 188,
+        "delay": 1169010371
       },
       "samples": 1,
       "stacks": 1,
@@ -50,21 +50,25 @@
       "top_flat": [
         {
           "function": "runtime.chanrecv2",
-          "value": 1145587006
+          "value": 1169010371,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.consumeFast",
-          "value": 1145587006
+          "value": 1169010371,
+          "origin": "user"
         },
         {
           "function": "main.scenario.func3",
-          "value": 1145587006
+          "value": 1169010371,
+          "origin": "user"
         },
         {
           "function": "runtime.chanrecv2",
-          "value": 1145587006
+          "value": 1169010371,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -78,6 +82,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -142,6 +150,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -152,6 +168,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -160,6 +178,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,
@@ -168,6 +187,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -184,6 +204,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

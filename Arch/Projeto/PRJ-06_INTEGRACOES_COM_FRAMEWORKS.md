@@ -52,6 +52,10 @@ Não é usado pelo GopherScope, mas o CLI pode coletar por eles (PRJ-03/FR-061).
 | `net/http` | `net/http/pprof` | importação anônima registra `/debug/pprof/` no `DefaultServeMux` |
 | chi | `chi/v5/middleware` | `r.Mount("/debug", middleware.Profiler())` |
 | gin | `github.com/gin-contrib/pprof` v1.5.8 | `pprof.Register(r)` |
-| echo v4 | `github.com/labstack/echo-contrib/pprof` | `pprof.Register(e)` |
-| fiber | `fiber/v3/middleware/pprof` | `app.Use(pprof.New())` |
+| echo v4 | `github.com/labstack/echo-contrib/pprof` v0.50.1 | `pprof.Register(e)` |
+| echo v5 | `github.com/labstack/echo-contrib/v5/pprof` v5.0.1 | `pprof.Register(e)` (nota de 2026-11-27) |
+| fiber v3 | `fiber/v3/middleware/pprof` | `app.Use(pprof.New())` |
+| fiber v2 | `fiber/v2/middleware/pprof` | `app.Use(pprof.New())` (nota de 2026-11-27) |
 | fasthttp | `fasthttp/pprofhandler` | `pprofhandler.PprofHandler` |
+
+> **Nota de 2026-11-27 (conferida na fonte, sem dependência nova).** O echo v5 tem série própria do echo-contrib: `github.com/labstack/echo-contrib/v5` v5.0.0 e v5.0.1 trazem `pprof.Register(e *echo.Echo, ...)` e exigem `github.com/labstack/echo/v5`. Logo, a premissa do orquestrador em 2026-11-27 ("echo v5 não tem pprof de echo-contrib") não se confirmou na fonte; o exemplo `echo` (echo v5) não adiciona o módulo e o README diz que ele existe e não é usado. O fiber v2 expõe `middleware/pprof` com `New(config ...Config) fiber.Handler`, a mesma forma do v3. Conferido com `go doc` nos módulos dos exemplos e com o código do módulo baixado (`echo-contrib` v0.50.1 e `v5` v5.0.0/v5.0.1, `gin-contrib/pprof` v1.5.8).

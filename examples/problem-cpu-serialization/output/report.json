@@ -44,14 +44,14 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.942,
+          "value": 0.9688,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
         },
         {
           "metric": "reflect_share",
-          "value": 0.0676,
+          "value": 0.058,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -59,8 +59,8 @@
         }
       ],
       "stack": null,
-      "title": "Serialization uses 94% of the CPU",
-      "why": "This point in the code spends 94% of CPU time serializing data (encoding/json, reflect and similar). Each request pays this reflection cost; service throughput is limited by serialization.",
+      "title": "Serialization uses 97% of the CPU",
+      "why": "This point in the code spends 97% of CPU time serializing data (encoding/json, reflect and similar). Each request pays this reflection cost; service throughput is limited by serialization.",
       "fix": "Serialize once and reuse the bytes, and use a typed struct instead of map[string]any on the hot path.",
       "runbook": "cpu-serialization"
     }
@@ -80,174 +80,214 @@
         }
       ],
       "totals": {
-        "cpu": 2070000000,
-        "samples": 207
+        "cpu": 2240000000,
+        "samples": 224
       },
-      "samples": 178,
-      "stacks": 64,
-      "user_attributed_ratio": 0.9469,
+      "samples": 199,
+      "stacks": 66,
+      "user_attributed_ratio": 0.9688,
       "top_flat": [
         {
           "function": "encoding/json/v2.makeStructArshaler.func2",
-          "value": 270000000
-        },
-        {
-          "function": "internal/strconv.fmtEFG",
-          "value": 150000000
+          "value": 300000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.formatBase10",
-          "value": 150000000
+          "value": 220000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeSliceArshaler.func2",
-          "value": 120000000
-        },
-        {
-          "function": "encoding/json/v2.makeStringArshaler.func1",
-          "value": 120000000
+          "value": 200000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.ftoa64",
-          "value": 100000000
+          "value": 130000000,
+          "origin": "stdlib"
         },
         {
-          "function": "encoding/json/internal/jsonwire.AppendQuote",
-          "value": 80000000
+          "function": "encoding/json/v2.makeStringArshaler.func1",
+          "value": 120000000,
+          "origin": "stdlib"
         },
         {
-          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-          "value": 80000000
-        },
-        {
-          "function": "internal/strconv.setDigits",
-          "value": 80000000
-        },
-        {
-          "function": "runtime.memmove",
-          "value": 80000000
-        },
-        {
-          "function": "internal/strconv.uscale",
-          "value": 60000000
+          "function": "internal/strconv.fmtEFG",
+          "value": 120000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeFloatArshaler.func1",
-          "value": 50000000
+          "value": 100000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendQuote",
+          "value": 80000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+          "value": 70000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/strconv.setDigits",
+          "value": 70000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.memmove",
+          "value": 70000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "internal/strconv.uscale",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/strconv.prescale",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendFloat",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "reflect.Value.Index",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/jsontext.Token.Kind",
+          "value": 30000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.shortFloat[go.shape.float64]",
-          "value": 50000000
+          "value": 30000000,
+          "origin": "stdlib"
         },
         {
-          "function": "runtime.futex",
-          "value": 50000000
+          "function": "reflect.Value.Field",
+          "value": 30000000,
+          "origin": "stdlib"
         },
         {
-          "function": "encoding/json/jsontext.(*stateEntry).Increment",
-          "value": 40000000
-        },
-        {
-          "function": "reflect.Value.String",
-          "value": 40000000
-        },
-        {
-          "function": "encoding/json/jsontext.(*objectNameStack).ReplaceLastQuotedOffset",
-          "value": 30000000
-        },
-        {
-          "function": "encoding/json/jsontext.stateEntry.needImplicitComma",
-          "value": 30000000
-        },
-        {
-          "function": "encoding/json/v2.makeIntArshaler.func1",
-          "value": 30000000
-        },
-        {
-          "function": "internal/strconv.numDigits",
-          "value": 30000000
+          "function": "slices.Grow[go.shape.[]uint8,go.shape.uint8]",
+          "value": 30000000,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "main.defect",
-          "value": 1960000000
-        },
-        {
           "function": "encoding/json.Marshal",
-          "value": 1950000000
+          "value": 2170000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.Marshal",
-          "value": 1950000000
+          "value": 2170000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.defect",
+          "value": 2170000000,
+          "origin": "user"
         },
         {
           "function": "encoding/json/v2.marshalEncode",
-          "value": 1930000000
+          "value": 2140000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeSliceArshaler.func2",
-          "value": 1920000000
+          "value": 2130000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeStructArshaler.func2",
-          "value": 1920000000
+          "value": 2130000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeFloatArshaler.func1",
-          "value": 780000000
+          "value": 880000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/internal/jsonwire.AppendFloat",
-          "value": 690000000
+          "value": 750000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.AppendFloat",
-          "value": 680000000
+          "value": 710000000,
+          "origin": "stdlib"
         },
         {
           "function": "strconv.AppendFloat",
-          "value": 680000000
+          "value": 710000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.ftoa64",
-          "value": 660000000
+          "value": 690000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeStringArshaler.func1",
-          "value": 290000000
+          "value": 310000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.setDigits",
-          "value": 230000000
-        },
-        {
-          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
-          "value": 190000000
-        },
-        {
-          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-          "value": 170000000
-        },
-        {
-          "function": "internal/strconv.fmtEFG",
-          "value": 150000000
+          "value": 280000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.formatBase10",
-          "value": 150000000
+          "value": 220000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
+          "value": 190000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+          "value": 150000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/strconv.shortFloat[go.shape.float64]",
-          "value": 140000000
+          "value": 150000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/strconv.fmtEFG",
+          "value": 120000000,
+          "origin": "stdlib"
         },
         {
           "function": "encoding/json/internal/jsonwire.AppendQuote",
-          "value": 100000000
+          "value": 110000000,
+          "origin": "stdlib"
         },
         {
-          "function": "runtime.memmove",
-          "value": 80000000
+          "function": "runtime.systemstack",
+          "value": 80000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -265,6 +305,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -301,6 +345,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -311,6 +363,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -319,6 +373,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,
@@ -327,6 +382,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -343,6 +399,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

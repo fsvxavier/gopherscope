@@ -41,30 +41,20 @@
         }
       ],
       "totals": {
-        "cpu": 100000000,
-        "samples": 10
+        "cpu": 70000000,
+        "samples": 7
       },
-      "samples": 5,
-      "stacks": 5,
+      "samples": 3,
+      "stacks": 3,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.futex",
-          "value": 50000000,
+          "value": 60000000,
           "origin": "runtime"
         },
         {
-          "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 30000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/atomic.(*Uint32).Load",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*timers).wakeTime",
+          "function": "runtime.(*timers).addHeap",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -72,81 +62,71 @@
       "top_cum": [
         {
           "function": "runtime.mcall",
-          "value": 100000000,
+          "value": 70000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 100000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.schedule",
-          "value": 100000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 60000000,
+          "value": 70000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 50000000,
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 60000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futexwakeup",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.notewakeup",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.resetspinning",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
-          "function": "internal/runtime/syscall/linux.EpollWait",
-          "value": 30000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 30000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.netpoll",
-          "value": 30000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/atomic.(*Uint32).Load",
+          "function": "runtime.(*timer).maybeAdd",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*timers).check",
+          "function": "runtime.(*timer).modify",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*timers).wakeTime",
+          "function": "runtime.(*timer).reset",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).addHeap",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findRunnable",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -161,12 +141,17 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.netpollinited",
+          "function": "runtime.notesleep",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.notesleep",
+          "function": "runtime.resetForSleep",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.stopm",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -194,30 +179,25 @@
         }
       ],
       "totals": {
-        "alloc_objects": 38741,
-        "alloc_space": 2099256,
-        "inuse_objects": 38741,
-        "inuse_space": 2099256
+        "alloc_objects": 66048,
+        "alloc_space": 2099216,
+        "inuse_objects": 33280,
+        "inuse_space": 1574920
       },
-      "samples": 5,
-      "stacks": 5,
+      "samples": 4,
+      "stacks": 4,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 2099256,
+          "value": 1574920,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 2099256,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newobject",
-          "value": 1574960,
+          "value": 1574920,
           "origin": "runtime"
         },
         {
@@ -227,6 +207,11 @@
         },
         {
           "function": "runtime.newm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newobject",
           "value": 1050624,
           "origin": "runtime"
         },
@@ -251,8 +236,8 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.exitsyscallNoP",
-          "value": 525312,
+          "function": "runtime.park_m",
+          "value": 1049608,
           "origin": "runtime"
         },
         {
@@ -273,16 +258,6 @@
         {
           "function": "runtime.resetspinning",
           "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*scavengerState).init",
-          "value": 524336,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.bgscavenge",
-          "value": 524336,
           "origin": "runtime"
         },
         {
@@ -307,6 +282,11 @@
         },
         {
           "function": "runtime.growslice",
+          "value": 524296,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetForSleep",
           "value": 524296,
           "origin": "runtime"
         }
@@ -334,39 +314,34 @@
         }
       ],
       "totals": {
-        "alloc_objects": 71512,
-        "alloc_space": 3328636,
-        "inuse_objects": 71512,
-        "inuse_space": 3328636
+        "alloc_objects": 98817,
+        "alloc_space": 2623512,
+        "inuse_objects": 66049,
+        "inuse_space": 2099216
       },
-      "samples": 5,
-      "stacks": 5,
+      "samples": 4,
+      "stacks": 4,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 2623552,
+          "value": 2099216,
           "origin": "runtime"
-        },
-        {
-          "function": "compress/flate.(*fastGen).addBlock",
-          "value": 705084,
-          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 2623552,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newobject",
-          "value": 1574960,
+          "value": 2099216,
           "origin": "runtime"
         },
         {
           "function": "runtime.mcall",
+          "value": 1573904,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
           "value": 1573904,
           "origin": "runtime"
         },
@@ -377,6 +352,11 @@
         },
         {
           "function": "runtime.newm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newobject",
           "value": 1050624,
           "origin": "runtime"
         },
@@ -421,39 +401,29 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.park_m",
-          "value": 1048592,
-          "origin": "runtime"
-        },
-        {
           "function": "runtime.resetForSleep",
           "value": 1048592,
           "origin": "runtime"
         },
         {
-          "function": "compress/flate.(*Writer).Close",
-          "value": 705084,
-          "origin": "stdlib"
+          "function": "runtime.mstart",
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "compress/flate.(*compressor).close",
-          "value": 705084,
-          "origin": "stdlib"
+          "function": "runtime.mstart0",
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "compress/flate.(*compressor).deflateFast",
-          "value": 705084,
-          "origin": "stdlib"
+          "function": "runtime.mstart1",
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "compress/flate.(*fastEncL1).encode",
-          "value": 705084,
-          "origin": "stdlib"
-        },
-        {
-          "function": "compress/flate.(*fastGen).addBlock",
-          "value": 705084,
-          "origin": "stdlib"
+          "function": "runtime.resetspinning",
+          "value": 525312,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -556,27 +526,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 100ms below 1s"
+      "reason": "idle: cpu total 70ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 100ms below 1s"
+      "reason": "idle: cpu total 70ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 100ms below 1s"
+      "reason": "idle: cpu total 70ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 100ms below 1s"
+      "reason": "idle: cpu total 70ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 100ms below 1s"
+      "reason": "idle: cpu total 70ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 100ms below 1s"
+      "reason": "idle: cpu total 70ms below 1s"
     },
     {
       "code": "mem.alloc_churn",
@@ -609,6 +579,7 @@
     "cpu.busy_core_fraction": 0.9,
     "cpu.busy_max_depth": 4,
     "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
     "cpu.gc_share": 0.25,
     "cpu.hot_cum_share": 0.3,
     "cpu.hot_flat_share": 0.15,

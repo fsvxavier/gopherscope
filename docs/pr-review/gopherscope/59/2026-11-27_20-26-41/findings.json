@@ -1,0 +1,65 @@
+{
+  "pr": {
+    "numero": 59,
+    "titulo": "fix: relatórios dos exemplos rastreáveis (rota /slug, HTML gravado, sem hostname)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/59",
+    "base": "develop",
+    "head": "fix/examples-traceable"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Binário de 17 MB do exemplo auth-prefix versionado no PR",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "Conferência do diff (git diff --stat)",
+      "area": "examples/auth-prefix/auth-prefix",
+      "descricao": "O diff traz examples/auth-prefix/auth-prefix como arquivo novo (Bin 0 -> 17241166 bytes), resíduo de um go build na pasta do exemplo. O .gitignore só cobre /bin/ e /gopherscope; o Makefile compila para bin/examples/<nome>.",
+      "impacto": "Repositório inflado em 17 MB de forma permanente no histórico depois do merge; binário fora de Arquivos e sem valor no acervo.",
+      "como_reproduzir": "git diff --stat origin/develop...HEAD | grep auth-prefix/auth-prefix",
+      "exemplo_correcao": "git rm --cached examples/auth-prefix/auth-prefix && rm examples/auth-prefix/auth-prefix",
+      "testes_regressao": "Nenhum teste de unidade; a revisão confere o tamanho dos arquivos do diff. Opcional: entrada de .gitignore para examples/*/<nome do exemplo> (não feita, fora de escopo).",
+      "validacao": "Corrigido nesta rodada: o arquivo foi removido do índice e do disco; nenhum arquivo versionado passa de 5 MB depois disso. Se o objeto já estiver em commit da branch, o histórico da branch ainda o contém: recomenda-se squash no merge."
+    },
+    {
+      "id": "B1",
+      "titulo": "RFC-0016 §10.1 mantém a exceção do auth-prefix, que o próprio PR eliminou",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Conferência de documentação contra o diff",
+      "area": "Arch/RFC/RFC-0016-exemplos-de-uso.md (§10.1, entrada de 2026-11-27)",
+      "descricao": "A entrada dizia que auth-prefix ficava fora da correção e que os testes de HTML e hostname falhariam nele. O diff altera examples/auth-prefix/main.go para usar exampletest.Record e regrava o seu output/, e make examples passa nele.",
+      "impacto": "Registro de RFC contradiz o código; o próximo leitor acha que há pendência que não existe.",
+      "como_reproduzir": "Ler a entrada e comparar com git diff -- examples/auth-prefix/main.go.",
+      "exemplo_correcao": "Remover o item Exceção e trocar a frase de Regravação final (feito).",
+      "testes_regressao": "check_ids.py e check_tarefas.py continuam verdes; não há teste de texto.",
+      "validacao": "Corrigido nesta rodada e acervo-check verde."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Clientes de carga poderiam vazar goroutine ou conexão",
+      "area": "examples/*/main.go (runSession)",
+      "motivo": "Refutado: defer fecha stop, espera clients.Wait e chama CloseIdleConnections em todos os 8 exemplos; call fecha o corpo da resposta. fiberv2 e fasthttp passaram 5x com -race."
+    },
+    {
+      "id": "D2",
+      "titulo": "Dependência nova no módulo raiz",
+      "area": "go.mod",
+      "motivo": "Refutado: go.mod e go.sum da raiz e dos módulos dos exemplos não aparecem no diff; render/html já pertence ao módulo raiz."
+    },
+    {
+      "id": "D3",
+      "titulo": "Caminho absoluto ou hostname em output*/",
+      "area": "examples/*/output*",
+      "motivo": "Refutado: grep por /home, /mnt e pelo hostname não acha nada; TestOutputNamesNoMachine passa."
+    }
+  ]
+}

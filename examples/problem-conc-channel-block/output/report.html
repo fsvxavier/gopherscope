@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GopherScope report · </title>
+<style>/* style.css: neutral palette with AA contrast. The colors are variables on :root, so the owner can change the
+   visual identity (RFC-0010 §10) without touching the templates. */
+:root {
+  --fg: #1b1b1b;
+  --muted: #4b5563;
+  --bg: #ffffff;
+  --line: #d1d5db;
+  --card: #f9fafb;
+  --sev-critical: #7f1d1d;
+  --sev-high: #9a3412;
+  --sev-medium: #854d0e;
+  --sev-low: #1e40af;
+  --sev-info: #374151;
+}
+body { margin: 0 auto; max-width: 60rem; padding: 1rem; color: var(--fg); background: var(--bg); font: 1rem/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.6rem; margin: 0.5rem 0; }
+h2 { font-size: 1.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
+h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; margin: 0; }
+.meta dt, .counts dt, .label { color: var(--muted); }
+.meta dd, .counts dd { margin: 0; font-weight: 600; }
+.counts { display: grid; grid-template-columns: max-content max-content; gap: 0.1rem 1rem; }
+nav { margin-top: 0.75rem; }
+nav a { margin-right: 0.5rem; }
+code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+select { font: inherit; padding: 0.2rem 0.4rem; }
+.card { border: 1px solid var(--line); border-radius: 0.4rem; background: var(--card); padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.card-head h3 { margin: 0; font-size: 1.1rem; flex-basis: 100%; }
+.sev { color: #ffffff; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 0.25rem; }
+.sev-critical { background: var(--sev-critical); }
+.sev-high { background: var(--sev-high); }
+.sev-medium { background: var(--sev-medium); }
+.sev-low { background: var(--sev-low); }
+.sev-info { background: var(--sev-info); }
+.tag { border: 1px solid var(--muted); border-radius: 0.25rem; padding: 0 0.35rem; font-size: 0.85rem; }
+.tag-nearest { border-style: dashed; }
+.frame-user { font-weight: 600; }
+.stack, .exemplars { padding-left: 1.25rem; }
+details { margin-top: 0.4rem; }
+summary { cursor: pointer; color: var(--muted); }
+p { margin: 0.4rem 0; }
+table.top { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+table.top th, table.top td { border-bottom: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+table.top td:nth-child(n+2) { white-space: nowrap; }
+.warn { border-left: 0.25rem solid var(--sev-medium); padding-left: 0.5rem; }
+.skipped { color: var(--muted); }
+.start { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+button { font: inherit; padding: 0.3rem 0.8rem; }
+input { font: inherit; padding: 0.2rem 0.4rem; }
+@media print {
+  .gs-actions, .controls, .start, button, select, input { display: none !important; }
+  .gs-card, .gs-profile, table.top tr { break-inside: avoid; }
+  body { max-width: none; }
+}
+</style>
+</head>
+<body>
+<header id="gs-header">
+<h1>GopherScope report</h1>
+<dl class="meta">
+<dt>Service</dt><dd></dd>
+<dt>Instance</dt><dd>example</dd>
+<dt>Go version</dt><dd>go1.27.4</dd>
+<dt>Session date</dt><dd><time>2026-01-01T00:00:00Z</time></dd>
+<dt>Recipe</dt><dd>problem-conc-channel-block</dd>
+<dt>Duration</dt><dd>0 ns</dd>
+</dl>
+<nav class="gs-actions" aria-label="Export">
+<span>Export:</span>
+<a href="report.json">JSON</a> 
+</nav>
+</header>
+
+<section id="gs-summary">
+<h2>Summary</h2>
+<h3>Problems by severity</h3>
+<dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
+<h3>The three most severe</h3>
+<ol><li><a href="#gs-f0">Channel send waits 7.9 s in total</a> <code>conc.channel_block</code></li></ol>
+<h3>Collected profiles</h3>
+<p><code>block</code> </p>
+<h3>Skipped profiles</h3>
+<ul><li>None</li></ul>
+
+</section>
+
+<section id="gs-findings">
+<h2>Problems</h2>
+<div class="controls">
+<label for="gs-filter">Show</label>
+<select id="gs-filter">
+<option value="all">All severities</option>
+<option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option>
+</select>
+<label for="gs-sort">Order</label>
+<select id="gs-sort">
+<option value="report">Report order</option>
+<option value="severity">Most severe first</option>
+</select>
+</div>
+<div id="gs-list">
+<article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
+<header class="card-head">
+<h3>Channel send waits 7.9 s in total</h3>
+<span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
+<span class="conf">medium confidence</span>
+
+<code class="code">conc.channel_block</code>
+</header>
+<p class="where"><span class="label">Function</span> <code>main.produce</code><br><span class="label">File:line</span> <code>main.go:35</code></p>
+<p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>7.9 s</strong>; <span class="label">threshold</span> 0 ns</p>
+
+<p class="why"><span class="label">Why it matters</span> Probably this send stays blocked waiting for the receiver: the waiting adds up to 7.9 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.</p>
+<p class="fix"><span class="label">How to fix</span> Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure.</p>
+<p class="guide"><span class="label">Guide</span> <code>conc-channel-block</code></p>
+
+
+</article>
+</div>
+</section>
+
+<section id="gs-profiles">
+<h2>Profiles</h2>
+<section class="gs-profile" id="gs-p-block">
+<h3><code>block</code></h3>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>7.9 s</strong></p>
+
+<h4>By flat</h4>
+<table class="top">
+<thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
+<tbody><tr><td><code>runtime.chansend1</code></td><td>7.9 s</td><td>100%</td><td>runtime</td></tr></tbody>
+</table>
+<h4>By cumulative</h4>
+<table class="top">
+<thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
+<tbody><tr><td><code>main.produce</code></td><td>7.9 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>7.9 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.chansend1</code></td><td>7.9 s</td><td>100%</td><td>runtime</td></tr></tbody>
+</table>
+
+<div class="gs-flame" data-kind="block"></div>
+</section>
+</section>
+
+<section id="gs-limits">
+<h2>Limits</h2>
+<ol>
+<li>Latency of one request: use distributed tracing (OpenTelemetry).</li>
+<li>Business logic and network outside the process: the profile sees only the process.</li>
+<li>Waiting for disk or network: the CPU profile does not record idle time; block, goroutine and trace show waiting. Network and file I/O do not enter the goroutineleak profile either.</li>
+<li>Runtime function names change between Go versions.</li>
+</ol>
+
+<h3>Session warnings</h3>
+<ul><li>No warnings.</li></ul>
+</section>
+
+<section id="gs-appendix">
+<h2>Appendix</h2>
+<h3>Thresholds in use</h3>
+<table class="top">
+<thead><tr><th scope="col">Threshold</th><th scope="col">Value</th><th scope="col">Default</th><th scope="col">Unit</th><th scope="col">Domain</th></tr></thead>
+<tbody><tr><td><code>conc.chan_wait_ratio</code></td><td>100% <span class="tag">default</span></td><td>100%</td><td>ratio</td><td>[0, ∞]</td></tr><tr><td><code>conc.leak_high_count</code></td><td>100 <span class="tag">default</span></td><td>100</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>conc.leak_min_count</code></td><td>100 <span class="tag">default</span></td><td>100</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>conc.leak_min_growth</code></td><td>50 <span class="tag">default</span></td><td>50</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>conc.leak_single_count</code></td><td>1,000 <span class="tag">default</span></td><td>1,000</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>conc.mutex_wait_ratio</code></td><td>50% <span class="tag">default</span></td><td>50%</td><td>ratio</td><td>[0, ∞]</td></tr><tr><td><code>conc.parallel_min_util</code></td><td>30% <span class="tag">default</span></td><td>30%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>conc.parallel_wait_share</code></td><td>50% <span class="tag">default</span></td><td>50%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>conc.stuck_fraction</code></td><td>50% <span class="tag">default</span></td><td>50%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>conc.stuck_group_count</code></td><td>100 <span class="tag">default</span></td><td>100</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>conc.stuck_min_minutes</code></td><td>1 minutes <span class="tag">default</span></td><td>1 minutes</td><td>minutes</td><td>[0, ∞]</td></tr><tr><td><code>conc.threads_factor</code></td><td>10 <span class="tag">default</span></td><td>10</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>conc.threads_min</code></td><td>100 <span class="tag">default</span></td><td>100</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>cpu.busy_core_fraction</code></td><td>90% <span class="tag">default</span></td><td>90%</td><td>ratio</td><td>[0, ∞]</td></tr><tr><td><code>cpu.busy_max_depth</code></td><td>4 <span class="tag">default</span></td><td>4</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>cpu.busy_max_stacks</code></td><td>3 <span class="tag">default</span></td><td>3</td><td>count</td><td>[1, ∞]</td></tr><tr><td><code>cpu.gc_pressure_hint_top</code></td><td>3 <span class="tag">default</span></td><td>3</td><td>count</td><td>[1, ∞]</td></tr><tr><td><code>cpu.gc_share</code></td><td>25% <span class="tag">default</span></td><td>25%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>cpu.hot_cum_share</code></td><td>30% <span class="tag">default</span></td><td>30%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>cpu.hot_flat_share</code></td><td>15% <span class="tag">default</span></td><td>15%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>cpu.hot_high_share</code></td><td>40% <span class="tag">default</span></td><td>40%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>cpu.logging_share</code></td><td>10% <span class="tag">default</span></td><td>10%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>cpu.min_cpu_total</code></td><td>1 s <span class="tag">default</span></td><td>1 s</td><td>nanoseconds</td><td>[0, ∞]</td></tr><tr><td><code>cpu.regex_share</code></td><td>2% <span class="tag">default</span></td><td>2%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>cpu.serialization_share</code></td><td>15% <span class="tag">default</span></td><td>15%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>html.max_html_bytes</code></td><td>5 MiB <span class="tag">default</span></td><td>5 MiB</td><td>bytes</td><td>[1, ∞]</td></tr><tr><td><code>io.extcall_min_goroutines</code></td><td>50 <span class="tag">default</span></td><td>50</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>io.extcall_min_minutes</code></td><td>1 minutes <span class="tag">default</span></td><td>1 minutes</td><td>minutes</td><td>[0, ∞]</td></tr><tr><td><code>io.nplus_min_share</code></td><td>10% <span class="tag">default</span></td><td>10%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>io.nplus_share</code></td><td>60% <span class="tag">default</span></td><td>60%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>io.pool_min_waiters</code></td><td>10 <span class="tag">default</span></td><td>10</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>mem.churn_min_bytes</code></td><td>16 MiB <span class="tag">default</span></td><td>16 MiB</td><td>bytes</td><td>[0, ∞]</td></tr><tr><td><code>mem.churn_retained_ratio</code></td><td>5% <span class="tag">default</span></td><td>5%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>mem.churn_share</code></td><td>10% <span class="tag">default</span></td><td>10%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>mem.concat_min_objects</code></td><td>100,000 <span class="tag">default</span></td><td>100,000</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>mem.escape_max_object_bytes</code></td><td>128 B <span class="tag">default</span></td><td>128 B</td><td>bytes</td><td>[0, ∞]</td></tr><tr><td><code>mem.escape_min_objects</code></td><td>1,000,000 <span class="tag">default</span></td><td>1,000,000</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>mem.kind_min_cpu_samples</code></td><td>4 <span class="tag">default</span></td><td>4</td><td>count</td><td>[0, ∞]</td></tr><tr><td><code>mem.leak_critical_bytes_per_hour</code></td><td>1 GiB <span class="tag">default</span></td><td>1 GiB</td><td>bytes</td><td>[0, ∞]</td></tr><tr><td><code>mem.leak_min_growth_bytes</code></td><td>8 MiB <span class="tag">default</span></td><td>8 MiB</td><td>bytes</td><td>[0, ∞]</td></tr><tr><td><code>mem.leak_min_growth_ratio</code></td><td>20% <span class="tag">default</span></td><td>20%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>mem.readall_avg_object_bytes</code></td><td>1 MiB <span class="tag">default</span></td><td>1 MiB</td><td>bytes</td><td>[0, ∞]</td></tr><tr><td><code>mem.readall_min_bytes</code></td><td>32 MiB <span class="tag">default</span></td><td>32 MiB</td><td>bytes</td><td>[0, ∞]</td></tr><tr><td><code>rt.gc_assist_share</code></td><td>5% <span class="tag">default</span></td><td>5%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>rt.gc_time_share</code></td><td>10% <span class="tag">default</span></td><td>10%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>rt.sched_min_samples</code></td><td>100 <span class="tag">default</span></td><td>100</td><td>count</td><td>[1, ∞]</td></tr><tr><td><code>rt.sched_p99</code></td><td>10 ms <span class="tag">default</span></td><td>10 ms</td><td>nanoseconds</td><td>[0, ∞]</td></tr></tbody>
+</table>
+<h3>Suppressed problems</h3>
+<ul><li>None. Suppression arrives in F4.</li></ul>
+<h3>Binary dependencies</h3>
+<table class="top">
+<thead><tr><th scope="col">Module</th><th scope="col">Version</th></tr></thead>
+<tbody><tr><td><code>github.com/fsvxavier/gopherscope</code></td><td><code>v0.0.0</code></td></tr><tr><td><code>github.com/google/pprof</code></td><td><code>v0.0.0-20261118010117-084b33a85f63</code></td></tr><tr><td><code>golang.org/x/exp</code></td><td><code>v0.0.0-20261124000051-d6646c509b6d</code></td></tr></tbody>
+</table>
+</section>
+
+<script>// app.js filters the findings by severity and orders them. The page is complete without it (RFC-0010 R2).
+(function () {
+  var list = document.getElementById("gs-list");
+  var filter = document.getElementById("gs-filter");
+  var order = document.getElementById("gs-sort");
+  if (!list || !filter || !order) { return; }
+  var cards = Array.prototype.slice.call(list.querySelectorAll("article[data-severity]"));
+  filter.addEventListener("change", function () {
+    cards.forEach(function (c) {
+      c.hidden = filter.value !== "all" && c.getAttribute("data-severity") !== filter.value;
+    });
+  });
+  order.addEventListener("change", function () {
+    var bySeverity = order.value === "severity";
+    cards.slice().sort(function (a, b) {
+      return bySeverity
+        ? Number(b.getAttribute("data-rank")) - Number(a.getAttribute("data-rank"))
+        : Number(a.getAttribute("data-index")) - Number(b.getAttribute("data-index"));
+    }).forEach(function (c) { list.appendChild(c); });
+  });
+})();
+</script>
+</body>
+</html>

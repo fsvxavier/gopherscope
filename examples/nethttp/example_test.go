@@ -19,7 +19,7 @@ var externalRE = regexp.MustCompile(`(src|href)="https?://|@import[^;]*https?://
 // TestSession runs one session over HTTP on the example and checks what it serves: the report is valid (R4 a), and the report page
 // loads nothing from another origin (R4 d).
 func TestSession(t *testing.T) {
-	h, s, err := newService("")
+	h, s, err := newService("", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,34 @@ func TestSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	exampletest.Decode(t, raw)
+	got := exampletest.Decode(t, raw)
+	if !exampletest.HasFinding(got, "cpu.regex_compile", "compileSlug", "main.go") {
+		t.Error("the defect of /slug gives no cpu.regex_compile in compileSlug")
+	}
+	if externalRE.Match(page) {
+		t.Error("the report page loads a resource from another origin")
+	}
+}
+
+// TestFixedClean runs one session on the corrected route (-fixed): the report has no finding in main.go, whatever its code (PRJ-08 §3).
+func TestFixedClean(t *testing.T) {
+	h, s, err := newService("", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+	raw, page, err := runSession(srv.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := exampletest.Decode(t, raw)
+	for _, f := range got.Findings {
+		if strings.HasSuffix(f.Location.File, "main.go") {
+			t.Errorf("-fixed gives %s in %s", f.Code, exampletest.Where(f))
+		}
+	}
 	if externalRE.Match(page) {
 		t.Error("the report page loads a resource from another origin")
 	}
@@ -38,7 +65,7 @@ func TestSession(t *testing.T) {
 
 // TestToken checks the token of R3: with a token, a request without it is refused, and a request with it is served.
 func TestToken(t *testing.T) {
-	h, s, err := newService("s3cret")
+	h, s, err := newService("s3cret", false)
 	if err != nil {
 		t.Fatal(err)
 	}

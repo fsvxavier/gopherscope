@@ -142,6 +142,7 @@ func RunReadme(t *testing.T) {
 		}
 		fmt.Fprintf(&rec, "$ %s\n%s\n", c.Script, out)
 	}
+	CheckRecorded(t, dir)
 	if os.Getenv(RecordEnv) != "" {
 		if err := os.MkdirAll(filepath.Join(dir, "output"), 0o755); err != nil {
 			t.Fatalf("RunReadme: %v", err)

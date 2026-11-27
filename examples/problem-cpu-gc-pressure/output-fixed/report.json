@@ -41,21 +41,21 @@
         }
       ],
       "totals": {
-        "cpu": 2070000000,
-        "samples": 207
+        "cpu": 2110000000,
+        "samples": 211
       },
       "samples": 11,
       "stacks": 3,
-      "user_attributed_ratio": 0.9952,
+      "user_attributed_ratio": 0.9953,
       "top_flat": [
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 1240000000,
+          "value": 1550000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 820000000,
+          "value": 550000000,
           "origin": "stdlib"
         },
         {
@@ -67,32 +67,32 @@
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2060000000,
+          "value": 2100000000,
           "origin": "user"
         },
         {
           "function": "slices.Sort[go.shape.[]int,go.shape.int]",
-          "value": 2060000000,
+          "value": 2100000000,
           "origin": "stdlib"
         },
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 2060000000,
+          "value": 2100000000,
           "origin": "stdlib"
         },
         {
           "function": "slices.pdqsortOrdered[go.shape.int]",
-          "value": 2060000000,
+          "value": 2100000000,
           "origin": "stdlib"
         },
         {
           "function": "sort.Ints",
-          "value": 2060000000,
+          "value": 2100000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 820000000,
+          "value": 550000000,
           "origin": "stdlib"
         },
         {
@@ -126,12 +126,27 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.notewakeup",
+          "function": "runtime.semawakeup",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.startm",
+          "function": "runtime.unlock",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.unlock2",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.unlock2Wake",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.unlockWithRank",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -164,18 +179,18 @@
         }
       ],
       "totals": {
-        "alloc_objects": 8321,
-        "alloc_space": 3888132,
-        "inuse_objects": 8321,
-        "inuse_space": 3888132
+        "alloc_objects": 18950,
+        "alloc_space": 3887259,
+        "inuse_objects": 18950,
+        "inuse_space": 3887259
       },
-      "samples": 6,
-      "stacks": 6,
+      "samples": 7,
+      "stacks": 7,
       "user_attributed_ratio": 0.1524,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1574961,
+          "value": 1574960,
           "origin": "runtime"
         },
         {
@@ -189,25 +204,25 @@
           "origin": "user"
         },
         {
-          "function": "regexp.onePassCopy",
-          "value": 525184,
+          "function": "bytes.growSlice",
+          "value": 524416,
           "origin": "stdlib"
         },
         {
-          "function": "bytes.growSlice",
-          "value": 524416,
+          "function": "sync.OnceValue[go.shape.map[string]reflect.Value]",
+          "value": 524312,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 1574961,
+          "value": 1574960,
           "origin": "runtime"
         },
         {
           "function": "runtime.newobject",
-          "value": 1574961,
+          "value": 1574960,
           "origin": "runtime"
         },
         {
@@ -222,47 +237,32 @@
         },
         {
           "function": "runtime.allocm",
-          "value": 1050625,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart",
-          "value": 1050625,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart0",
-          "value": 1050625,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart1",
-          "value": 1050625,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
           "function": "runtime.newm",
-          "value": 1050625,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
           "function": "runtime.resetspinning",
-          "value": 1050625,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 1050625,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 1050625,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 1050625,
+          "value": 1050624,
           "origin": "runtime"
         },
         {
@@ -281,24 +281,39 @@
           "origin": "user"
         },
         {
-          "function": "github.com/google/pprof/profile.init",
-          "value": 525184,
-          "origin": "dependency"
+          "function": "runtime.gopreempt_m",
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.Compile",
-          "value": 525184,
-          "origin": "stdlib"
+          "function": "runtime.goschedImpl",
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.MustCompile",
-          "value": 525184,
-          "origin": "stdlib"
+          "function": "runtime.morestack",
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.compile",
-          "value": 525184,
-          "origin": "stdlib"
+          "function": "runtime.mstart",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newstack",
+          "value": 525312,
+          "origin": "runtime"
         }
       ],
       "is_delta": false

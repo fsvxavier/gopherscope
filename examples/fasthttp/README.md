@@ -9,8 +9,8 @@ answers the requests under the prefix with the handler of the Scope, through `fa
 with the prefix and gives the 404 of fasthttp to the other paths, because fasthttp has no router. The handler strips the prefix, and the
 links of the page and the `Location` headers carry it. The bare prefix redirects to the prefix with a
 slash. fasthttp is a dependency of this example module and of the adapter only, not of the library (ADR-0002). Without `-token` the server
-answers only `127.0.0.1`; with `-token` it requires the bearer token (RFC-0016 §5 R3, ADR-0011). No problem is planted here: the example
-shows the mount, so its report has no finding.
+answers only `127.0.0.1`; with `-token` it requires the bearer token (RFC-0016 §5 R3, ADR-0011). The route `/slug` plants one problem, `cpu.regex_compile`: it compiles a regular expression on every request, and
+`-fixed` serves the corrected route that compiles it once (RFC-0016 §10.1, ADR-0021 items 2 and 3).
 
 ## Integrate in 3 steps
 
@@ -30,22 +30,60 @@ h := gsfasthttp.Handler("/debug/gopherscope", s)
 
 ## Read the report
 
-This example plants no problem, so its own report has no finding. To show what a finding looks like, this is a real one from the
-recorded report of `problem-cpu-busy-loop` (`../problem-cpu-busy-loop/output/report.json`):
+The route `/slug` of this example plants one problem: it compiles a regular expression on every request. The report written by
+`-record` has its finding, from `output/report.json`:
 
-<!-- verify expect="cpu\.busy_loop" -->
+<!-- verify expect="cpu\.regex_compile" -->
 ```sh
-grep '"code"' ../problem-cpu-busy-loop/output/report.json
+grep '"code"' output/report.json
 ```
 
-A finding has four parts that a junior developer can act on:
+A finding has four parts that a junior developer can act on.
 
-- **Title:** `Busy loop with no blocking uses 100% of the CPU`. It names the problem in one line.
-- **Where:** `location` gives the function `main.Spin`, the file `main.go` and the line 29. Start there.
-- **Evidence:** `core_fraction` is 0.995 against the threshold 0.9 over a 2 s window, so the function held almost a whole core during
-  the window. The number is measured; the page only rounds it for display.
-- **Fix:** `Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.` The `why` field says what
-  the spin costs: one core is lost per goroutine in this state.
+**Title.** The title names the problem: a regular expression compiled while the program runs, and its share of the CPU.
+
+<!-- verify expect="Regex compilation" -->
+```sh
+grep '"title"' output/report.json
+```
+
+**Where.** `location` gives the function `main.compileSlug`, the file `main.go` and the line 103, which is the `regexp.MustCompile`
+call of the route. The line in the source is the same one:
+
+<!-- verify expect="main\.compileSlug" -->
+```sh
+grep -A4 '"location"' output/report.json
+```
+
+<!-- verify expect="MustCompile" -->
+```sh
+sed -n '103p' main.go
+```
+
+**Evidence.** `evidence` holds the share of the CPU that the function took in the window of 2 s, and the threshold of the rule,
+`cpu.regex_share`, which is 2%. The numbers are the measured ones; the page only rounds them for display.
+
+<!-- verify expect="threshold[^0-9]*0\.02" -->
+```sh
+grep '"threshold"' output/report.json
+```
+
+**Fix.** The fix compiles the expression once, in a package-level variable, and matches with it. `-fixed` serves that version, and
+`output-fixed/report.json` has no finding with this code:
+
+<!-- verify expect="(?m)^0$" -->
+```sh
+grep -c '"cpu.regex_compile"' output-fixed/report.json || true
+```
+
+The example records right after the process starts, so the report marks the profile as taken during warm-up: the subtype is
+`warmup` and the confidence is `low`, as RFC-0003 §5 R11 and RFC-0004 §5 R3 say. Outside warm-up the same rule reports the finding with
+high confidence, and the fix does not change.
+
+<!-- verify expect="warmup" -->
+```sh
+grep '"subtype"' output/report.json
+```
 
 ## Run
 
@@ -84,6 +122,16 @@ directory given; the commands of this README write into a temporary directory, s
 output of each command is in `output/commands.txt`. Without `-record` the server prints the same first line and serves
 until it is stopped; `timeout` stops it after 2 seconds, and the second command accepts that as exit status 124. The API block prints
 `session <id> done` and `report page: 200`.
+
+With `-fixed`, `-record` writes the corrected route into `output-fixed/`: `report.json` and `report.html` with no finding of
+`cpu.regex_compile`. The route is hit by the recording client for the 2 s of the session, so the finding comes from the request work.
+
+## Next to the pprof middleware
+
+fasthttp has `github.com/valyala/fasthttp/pprofhandler`: `PprofHandler(ctx)` serves the raw Go profiles on the paths under
+`/debug/pprof` of the request it gets. GopherScope does not need it: it reads the profiles inside the process and serves the analysis, with
+the location and the evidence of each finding, under `/debug/gopherscope`. The two can run side by side. This example answers its own paths
+and does not call the pprof handler.
 
 ## Regenerate
 

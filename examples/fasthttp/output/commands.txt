@@ -1,8 +1,9 @@
-$ grep '"code"' ../problem-cpu-busy-loop/output/report.json
-      "code": "cpu.busy_loop",
+$ grep '"code"' output/report.json
+      "code": "cpu.regex_compile",
       "code": "conc.channel_block",
       "code": "conc.deadlock",
       "code": "conc.goroutine_leak",
+      "code": "conc.low_parallelism",
       "code": "conc.mutex_contention",
       "code": "conc.thread_creation",
       "code": "io.conn_pool_starvation",
@@ -12,12 +13,36 @@ $ grep '"code"' ../problem-cpu-busy-loop/output/report.json
       "code": "mem.leak",
       "code": "mem.read_all",
       "code": "mem.string_concat",
+      "code": "rt.gc_latency",
+      "code": "rt.sched_latency",
+
+$ grep '"title"' output/report.json
+      "title": "Regex compilation during warm-up uses 14% of the CPU",
+
+$ grep -A4 '"location"' output/report.json
+      "location": {
+        "function": "main.compileSlug",
+        "package": "main",
+        "file": "main.go",
+        "line": 103
+
+$ sed -n '103p' main.go
+	return regexp.MustCompile(slugPattern).MatchString(name)
+
+$ grep '"threshold"' output/report.json
+          "threshold": 0.02,
+
+$ grep -c '"cpu.regex_compile"' output-fixed/report.json || true
+0
+
+$ grep '"subtype"' output/report.json
+      "subtype": "warmup",
 
 $ ./fasthttp -record "$(mktemp -d)"
-listening on 127.0.0.1:45009
+listening on 127.0.0.1:44857
 
 $ timeout 2 ./fasthttp -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:40555
+listening on 127.0.0.1:34835
 
 $ log=$(mktemp); ./fasthttp -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -30,6 +55,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session 506d8769539594dd8c01d367bc57a8b9 done
+session ddbf2ebaa2f0a3a6666cd7a6fb8a2e47 done
 report page: 200
 
