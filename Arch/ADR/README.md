@@ -41,6 +41,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
 | [ADR-0020](backend/ADR-0020-exemplos-de-uso-em-examples.md) | Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados | ✅ Aceito |
 | [ADR-0021](backend/ADR-0021-exemplos-de-sucesso-e-um-por-problema.md) | Exemplos: um de sucesso (`healthy`) e um por problema detectável por pprof, com o relatório do problema e o corrigido | ✅ Aceito |
 | [ADR-0022](backend/ADR-0022-testes-ao-vivo-com-container.md) | Testes ao vivo de servidor externo rodam em Docker com testcontainers-go, num módulo satélite `tests/live` | ✅ Aceito |
+| [ADR-0024](backend/ADR-0024-modos-de-integracao-amigaveis.md) | Integração com API, worker e gRPC pelo mesmo handler HTTP ou pela API Go, em exemplos que um júnior implementa, entende e explica | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
 

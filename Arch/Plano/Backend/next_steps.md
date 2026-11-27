@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (58 tarefas): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (59 tarefas): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -15,10 +15,10 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 |---|---|---:|---:|---|
 | F0 Fundação | [`next_steps/F0.md`](next_steps/F0.md) | 9 | 14,5 | base testável, sem coleta |
 | F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 19 | 37 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
-| F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 11 | 19,5 | **v0.2.0**: página em todos os frameworks |
+| F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 12 | 22 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
 | F4 Maturidade e v1.0 | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | **v1.0.0** |
-| **Total** | | **58** | **105,5** | |
+| **Total** | | **59** | **108** | |
 
 Colunas do esqueleto:
 
@@ -77,9 +77,10 @@ Colunas do esqueleto:
 | BE-F2-006 | Implementar o tratamento de prefixo e montar em `net/http` e chi | BE-F2-005 | — | RFC-0009 §4.1, §5 R3, §9 T4; PRJ-06 §2, §3 | 1,5 |
 | BE-F2-007 | Implementar os adaptadores de gin e de echo | BE-F2-006 | — | ADR-0002; RFC-0009 §4.1, §5 R5, §9 T6, T7, §10; PRJ-06 §2, §3, §4; PRJ-12 §2 V10 | 1,5 |
 | BE-F2-008 | Ligar o catálogo de textos aos guias de diagnóstico e compilar os exemplos dos guias | BE-F2-007 | — | PRJ-04 §3; DER-02 §3; RFC-0010 §3; RFC-0015 §4.1, §9; PRJ-10 | 1,5 |
-| BE-F2-009 | Implementar os adaptadores de fiber v3, fiber v2 e fasthttp | BE-F2-008 | — | ADR-0002; RFC-0009 §4.1, §5 R5, §9 T6, T7; PRJ-06 §2, §3; PRJ-12 §2 V10 | 2 |
+| BE-F2-009 | Implementar os adaptadores de fiber v3, fiber v2 e fasthttp | BE-F2-008 | — | ADR-0002; RFC-0009 §4.1, §5 R5, §9 T6, T7; PRJ-06 §2, §3; PRJ-12 §2 V10 | 2,5 |
 | BE-F2-011 | Criar o exemplo de autorização por token e montagem com prefixo atrás de proxy | BE-F2-009 | — | ADR-0020; ADR-0011; RFC-0016 §5 R2, R3, R4, R6, §7, §9 T3, T4, T5; RFC-0009 §5 R3; RFC-0012 §5 R1 | 1,5 |
-| BE-F2-010 | Publicar a v0.2.0 com documentação de uso e teste ponta a ponta por framework | BE-F2-011 | MS-02 | PRJ-03 §4; PRJ-06; PRJ-07 §2; RFC-0009 §9 T7 | 1,5 |
+| BE-F2-012 | Criar os exemplos de worker e de gRPC e as seções de integração e de leitura do relatório nos READMEs | BE-F2-011 | — | ADR-0024; ADR-0020; ADR-0011; RFC-0016 §5 R2, R3, R4, §9 T1, T2, T4, §10.1 (2026-11-27, ADR-0024); RFC-0001 §4.1 | 2 |
+| BE-F2-010 | Publicar a v0.2.0 com documentação de uso e teste ponta a ponta por framework | BE-F2-012 | MS-02 | PRJ-03 §4; PRJ-06; PRJ-07 §2; RFC-0009 §9 T7 | 1,5 |
 
 ## F3 — Exportação, trace, CLI e OpenTelemetry
 
