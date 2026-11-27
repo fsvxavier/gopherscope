@@ -23,6 +23,10 @@ type Options struct {
 	Warmup       time.Duration
 	// Exclude takes out of the analysis the samples for which it is true (RFC-0003 §5 R7); nil keeps every sample.
 	Exclude Matcher
+	// MaskedKeys are the label keys whose values Load masks before any profile is read (RFC-0012 §5 R5); nil masks nothing.
+	MaskedKeys []string
+	// MaxProfileBytes is the largest profile Load reads (RFC-0012 §5 R9); a larger one is skipped with a warning. Zero reads every size.
+	MaxProfileBytes int64
 }
 
 // MainModuleFromBuildInfo returns the module path of the running binary, read from debug.ReadBuildInfo().Main.Path, or "" when the
