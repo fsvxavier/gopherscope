@@ -489,6 +489,31 @@ func anyUnder(path string, prefixes []string) bool {
 	return false
 }
 
+// TestTraceImportOnlyInTracex (T7, ADR-0007 §2) lists the packages whose direct imports, tests included, name golang.org/x/exp/trace,
+// and expects exactly tracex. The direct imports are checked, not the transitive ones: a package that imports tracex depends on the
+// experimental package through tracex, and that is allowed.
+func TestTraceImportOnlyInTracex(t *testing.T) {
+	t.Parallel()
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// go list -test lists a package twice (the package and its test variant), so the importers are kept as a set of directories.
+	importers := map[string]bool{}
+	for _, p := range listPackages(t, root) {
+		imports := append(append(append([]string{}, p.Imports...), p.TestImports...), p.XTestImports...)
+		for _, imp := range imports {
+			if f := strings.Fields(imp); len(f) > 0 && f[0] == "golang.org/x/exp/trace" {
+				importers[relTo(root, p.Dir)] = true
+				break
+			}
+		}
+	}
+	if len(importers) != 1 || !importers["tracex"] {
+		t.Errorf("golang.org/x/exp/trace importado por %v; want apenas tracex", importers)
+	}
+}
+
 // TestSatelliteSwept proves that r6 reaches the satellite modules under the root, such as tests/live: the fixture r6_live puts the
 // Postgres driver in a package of the satellite outside its pkg/ wrapper, and the violation must name that satellite path.
 func TestSatelliteSwept(t *testing.T) {

@@ -1,0 +1,217 @@
+// File summary_units_test.go holds the unit tests of the branches of the accumulator and of the byte limit that the recorded fixtures
+// do not reach: the limit at its exact size, an input error after the limit, the cancelled context, the wait table at its cap, the
+// open intervals at the end of the trace, and the stacks longer than the copy limit.
+
+package tracex
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"testing"
+	"time"
+
+	exptrace "golang.org/x/exp/trace"
+)
+
+// errBoom is the input error of the tests of limitReader.
+var errBoom = errors.New("boom")
+
+// errReader fails on every read with errBoom.
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, errBoom }
+
+// zeroReader returns no bytes and no error, a reader that the limit must treat as the end of the input.
+type zeroReader struct{}
+
+func (zeroReader) Read([]byte) (int, error) { return 0, nil }
+
+// TestLimitReader covers the edges of the byte limit: a trace of exactly the limit is not exceeded, one byte more is, an input
+// error past the limit comes back as itself, a reader with no more data ends it, and a cancelled context stops the read.
+func TestLimitReader(t *testing.T) {
+	t.Parallel()
+	t.Run("exact size is not exceeded", func(t *testing.T) {
+		l := &limitReader{ctx: context.Background(), r: bytes.NewReader([]byte("abcd")), max: 4}
+		got, err := io.ReadAll(l)
+		if err != nil || string(got) != "abcd" || l.exceeded || l.n != 4 {
+			t.Errorf("ReadAll = %q, %v; exceeded %v, n %d; want abcd, nil, false, 4", got, err, l.exceeded, l.n)
+		}
+	})
+	t.Run("one byte more is exceeded", func(t *testing.T) {
+		l := &limitReader{ctx: context.Background(), r: bytes.NewReader([]byte("abcde")), max: 4}
+		got, err := io.ReadAll(l)
+		if err != nil || string(got) != "abcd" || !l.exceeded {
+			t.Errorf("ReadAll = %q, %v; exceeded %v; want abcd, nil, true", got, err, l.exceeded)
+		}
+	})
+	t.Run("input error past the limit", func(t *testing.T) {
+		l := &limitReader{ctx: context.Background(), r: errReader{}, max: 0}
+		if _, err := l.Read(make([]byte, 1)); !errors.Is(err, errBoom) {
+			t.Errorf("Read past the limit = %v; want the input error", err)
+		}
+	})
+	t.Run("input error inside the limit", func(t *testing.T) {
+		l := &limitReader{ctx: context.Background(), r: errReader{}, max: 10}
+		if _, err := l.Read(make([]byte, 1)); !errors.Is(err, errBoom) {
+			t.Errorf("Read inside the limit = %v; want the input error", err)
+		}
+	})
+	t.Run("no more data past the limit ends the read", func(t *testing.T) {
+		l := &limitReader{ctx: context.Background(), r: zeroReader{}, max: 0}
+		if n, err := l.Read(make([]byte, 1)); n != 0 || err != io.EOF || l.exceeded {
+			t.Errorf("Read = %d, %v, exceeded %v; want 0, EOF, false", n, err, l.exceeded)
+		}
+	})
+	t.Run("cancelled context", func(t *testing.T) {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		l := &limitReader{ctx: ctx, r: bytes.NewReader([]byte("abcd")), max: 4}
+		if _, err := l.Read(make([]byte, 1)); !errors.Is(err, context.Canceled) {
+			t.Errorf("Read with a cancelled context = %v; want context.Canceled", err)
+		}
+	})
+}
+
+// TestSummarizeCancelledAtStart: a context cancelled before the header is read returns the cancellation, not ErrUnsupported.
+func TestSummarizeCancelledAtStart(t *testing.T) {
+	t.Parallel()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	s, err := Summarize(ctx, bytes.NewReader(fixture(t, "go1.27", "hotpath.trace")))
+	if !errors.Is(err, context.Canceled) || s != nil {
+		t.Errorf("Summarize = %+v, %v; want nil and context.Canceled", s, err)
+	}
+}
+
+// TestAccumulatorProcs covers the running time of processors: a processor that stops without having started is ignored, one that
+// still runs at the end is closed at the last event, and the count of processors falls back to the ones seen when no metric came.
+func TestAccumulatorProcs(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1000
+	a.proc(1, exptrace.ProcIdle, exptrace.ProcRunning, 100)
+	a.proc(1, exptrace.ProcRunning, exptrace.ProcIdle, 300)
+	a.proc(2, exptrace.ProcRunning, exptrace.ProcIdle, 400)
+	a.proc(3, exptrace.ProcIdle, exptrace.ProcRunning, 500)
+	s := a.summary()
+	if s.ProcBusy != 200+500 {
+		t.Errorf("ProcBusy = %v; want 700ns (200 closed, 500 open at the end)", s.ProcBusy)
+	}
+	if s.Procs != 3 {
+		t.Errorf("Procs = %d; want 3 seen without the metric", s.Procs)
+	}
+	a.procsMetric = 8
+	if got := a.summary().Procs; got != 8 {
+		t.Errorf("Procs = %d; want the metric value 8", got)
+	}
+}
+
+// TestAccumulatorGoroutines covers the runnable and blocked intervals of goroutines, including the transitions that have no start
+// (a runnable goroutine that was not seen before, a wait that starts from waiting) and the exit of a goroutine that waits.
+func TestAccumulatorGoroutines(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1000
+	a.goroutine(1, exptrace.GoNotExist, exptrace.GoRunnable, 10, "", exptrace.Stack{})
+	a.goroutine(1, exptrace.GoRunnable, exptrace.GoRunning, 30, "", exptrace.Stack{})
+	a.goroutine(2, exptrace.GoRunning, exptrace.GoWaiting, 40, "sync", exptrace.Stack{})
+	a.goroutine(2, exptrace.GoWaiting, exptrace.GoWaiting, 45, "", exptrace.Stack{})
+	a.goroutine(2, exptrace.GoWaiting, exptrace.GoRunnable, 60, "", exptrace.Stack{})
+	a.goroutine(3, exptrace.GoRunnable, exptrace.GoRunning, 70, "", exptrace.Stack{})
+	a.goroutine(4, exptrace.GoWaiting, exptrace.GoRunnable, 80, "", exptrace.Stack{})
+	a.goroutine(5, exptrace.GoRunning, exptrace.GoWaiting, 90, "chan receive", exptrace.Stack{})
+	a.goroutine(5, exptrace.GoWaiting, exptrace.GoNotExist, 100, "", exptrace.Stack{})
+	a.goroutine(6, exptrace.GoRunning, exptrace.GoWaiting, 950, "sleep", exptrace.Stack{})
+	s := a.summary()
+	if s.RunnableWait.N != 1 || s.RunnableWait.Total != 20 {
+		t.Errorf("RunnableWait N=%d Total=%v; want one sample of 20ns", s.RunnableWait.N, s.RunnableWait.Total)
+	}
+	got := map[string]time.Duration{}
+	for _, w := range s.TopWaits {
+		got[w.Reason] = w.Total
+	}
+	if got["sync"] != 20 || got["sleep"] != 50 || got["chan receive"] != 10 {
+		t.Errorf("waits = %v; want sync 20ns, sleep 50ns (open at the end), chan receive 10ns (closed by the exit)", got)
+	}
+}
+
+// TestAccumulatorRanges covers the GC ranges: a range that was never begun is ignored, the non-GC ranges are not kept, a GC range is
+// kept with its assist flag, and the table stops at maxGCRanges.
+func TestAccumulatorRanges(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first = true, 0
+	a.endRange(exptrace.Range{Name: "GC mark assist"}, 10)
+	a.openRanges = map[rangeKey]exptrace.Time{}
+	a.openRanges[rangeKey{"unrelated", exptrace.ResourceID{}}] = 1
+	a.endRange(exptrace.Range{Name: "unrelated"}, 5)
+	a.openRanges[rangeKey{"GC mark assist", exptrace.ResourceID{}}] = 20
+	a.endRange(exptrace.Range{Name: "GC mark assist"}, 50)
+	if len(a.gc) != 1 || !a.gc[0].Assist || a.gc[0].Start != 20 || a.gc[0].End != 50 {
+		t.Errorf("gc = %+v; want one assist range 20..50", a.gc)
+	}
+	a.gc = make([]Range, maxGCRanges)
+	a.openRanges[rangeKey{"GC concurrent mark phase", exptrace.ResourceID{}}] = 60
+	a.endRange(exptrace.Range{Name: "GC concurrent mark phase"}, 70)
+	if len(a.gc) != maxGCRanges {
+		t.Errorf("len(gc) = %d; want the cap %d", len(a.gc), maxGCRanges)
+	}
+}
+
+// TestAddWaitPrunes fills the wait table past its cap: it stays within maxWaitKeys, and the longest wait survives the pruning.
+func TestAddWaitPrunes(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	const total = maxWaitKeys + 10
+	for i := range total {
+		a.addWait(pendingWait{reason: fmt.Sprintf("r%d", i)}, time.Duration(i+1))
+	}
+	if len(a.waits) > maxWaitKeys {
+		t.Errorf("len(waits) = %d; want <= %d", len(a.waits), maxWaitKeys)
+	}
+	if _, ok := a.waits[waitKey(fmt.Sprintf("r%d", total-1), nil)]; !ok {
+		t.Error("the longest wait was pruned")
+	}
+}
+
+// TestCopyFramesLimit: a stack longer than maxStackFrames is copied up to the limit, innermost first.
+func TestCopyFramesLimit(t *testing.T) {
+	t.Parallel()
+	frames := make([]exptrace.StackFrame, maxStackFrames+3)
+	for i := range frames {
+		// Each frame needs its own PC: the table of a stack is keyed by it.
+		frames[i] = exptrace.StackFrame{PC: uint64(i + 1), Func: fmt.Sprintf("f%d", i), File: "x.go", Line: uint64(i + 1)}
+	}
+	got := copyFrames(exptrace.MakeStack(frames))
+	if len(got) != maxStackFrames || got[0].Function != "f0" || got[0].Line != 1 {
+		t.Errorf("copyFrames = %d frames, first %+v; want %d frames starting at f0", len(got), got[0], maxStackFrames)
+	}
+	if none := copyFrames(exptrace.Stack{}); len(none) != 0 {
+		t.Errorf("copyFrames of the zero stack = %v; want none", none)
+	}
+}
+
+// TestQuantileClamps: q outside [0, 1] is clamped, and the first bucket is used for q = 0; the overflow bucket is kept.
+func TestQuantileClamps(t *testing.T) {
+	t.Parallel()
+	var h Histogram
+	h.add(time.Microsecond)
+	h.add(20 * time.Second)
+	if got := h.Quantile(-1); got != time.Microsecond {
+		t.Errorf("Quantile(-1) = %v; want 1µs", got)
+	}
+	if got := h.Quantile(2); got != 20*time.Second {
+		t.Errorf("Quantile(2) = %v; want the maximum 20s", got)
+	}
+	if h.Max != 20*time.Second || h.N != 2 {
+		t.Errorf("Max = %v, N = %d; want 20s, 2", h.Max, h.N)
+	}
+	// A histogram whose counts do not add up to N never reaches the target: the quantile is then the maximum.
+	short := Histogram{Buckets: histBounds, Counts: make([]int64, len(histBounds)+1), Max: 7 * time.Millisecond, N: 5}
+	if got := short.Quantile(0.5); got != 7*time.Millisecond {
+		t.Errorf("Quantile on counts short of N = %v; want the maximum 7ms", got)
+	}
+}
