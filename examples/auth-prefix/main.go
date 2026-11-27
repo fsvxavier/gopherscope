@@ -59,9 +59,9 @@ func authorizer(token string) gopherscope.Authorizer {
 	}
 }
 
-// newBackend returns the handler of the GopherScope under internalPrefix, and its Scope. With trustProxy, WithTrustProxy lets the API read
-// X-Forwarded-Prefix, which the proxy of this example sends, so its Location headers carry publicPrefix. Without it, the Location headers
-// are relative to the internal address, which the public path does not reach (RFC-0009 §5 R3).
+// newBackend returns the handler of the GopherScope mounted at internalPrefix, and its Scope. With trustProxy, WithTrustProxy lets the API
+// read X-Forwarded-Prefix, which the proxy of this example sends, so its Location headers carry publicPrefix. Without it, the Location
+// headers carry internalPrefix, which the public path does not reach (RFC-0009 §5 R3).
 func newBackend(token string, trustProxy bool) (http.Handler, *gopherscope.Scope, error) {
 	opts := []gopherscope.Option{
 		gopherscope.WithService("auth-prefix-example"),
@@ -75,11 +75,9 @@ func newBackend(token string, trustProxy bool) (http.Handler, *gopherscope.Scope
 	if err != nil {
 		return nil, nil, err
 	}
-	// Handler, not HandlerAt: HandlerAt makes the mount the BasePath, and the forwarded prefix would never be read (RFC-0009 §5 R3).
-	// StripPrefix takes the internal prefix off, so the API routes "/" and builds its links from X-Forwarded-Prefix.
-	mux := http.NewServeMux()
-	mux.Handle(internalPrefix+"/", http.StripPrefix(internalPrefix, s.Handler()))
-	return mux, s, nil
+	// HandlerAt cuts the internal prefix off the path; the links take their prefix from X-Forwarded-Prefix when it is trusted, and from
+	// the mount otherwise (RFC-0009 §5 R3).
+	return s.HandlerAt(internalPrefix), s, nil
 }
 
 // newProxy returns the public handler: it sends publicPrefix to target under internalPrefix, and sets X-Forwarded-Prefix to publicPrefix.
