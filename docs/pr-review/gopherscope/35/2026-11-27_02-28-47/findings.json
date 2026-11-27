@@ -1,0 +1,128 @@
+{
+  "pr": {
+    "numero": 35,
+    "titulo": "BE-F2-002: rotas da API de sessões e Scope.Handler",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/35",
+    "base": "develop",
+    "head": "feat/BE-F2-002"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "POST /sessions concorrentes aceitam mais de uma sessão (TOCTOU em runner.Start)",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "concorrência / T3",
+      "area": "httpapi/runner.go:41-60 (antes da correção)",
+      "descricao": "runner.Start verificava busy() e só depois registrava o cancel em r.cancels, em seções críticas separadas. Com Config.Busy nil (padrão), o busy era run.running (len(cancels)>0). Duas requisições simultâneas passavam pela verificação antes de qualquer registro.",
+      "impacto": "T3 (segundo POST durante a sessão => 409) deixa de valer sob concorrência: duas sessões de coleta no mesmo handler, violando a regra de uma sessão por processo. Com o Scope, a segunda cairia em collector.ErrBusy e viraria sessão failed com 202 já devolvido.",
+      "como_reproduzir": "50 goroutines fazendo POST /sessions {\"recipe\":\"cpu-high\"} contra New(fakeSvc bloqueante, Config{}); contagem de 202 = 2 em 4 de 20 execuções com -race.",
+      "exemplo_correcao": "Start registra o id em r.cancels na mesma seção crítica da verificação: r.mu.Lock(); if len(r.cancels)>0 || (r.busy!=nil && r.busy()) {unlock; return ErrBusy}; r.cancels[id]=cancel; r.mu.Unlock(); r.store.Put(start). Aplicado no commit desta revisão; New deixa de definir run.running como Busy padrão.",
+      "testes_regressao": "TestConcurrentPostOneSession (httpapi/routes_test.go): 50 POSTs simultâneos, exatamente 1 x 202 e 49 x 409; roda com -race -count=10.",
+      "validacao": "Reprodução empírica antes da correção (2 aceitos) e 0 falhas depois, -race -count=20."
+    },
+    {
+      "id": "M1",
+      "titulo": "Valor JSON adicional após o corpo era aceito em POST /sessions",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "limites de corpo / TestBadBody",
+      "area": "httpapi/routes.go:111",
+      "descricao": "json.Decoder.Decode lê só o primeiro valor; `{\"recipe\":\"cpu-high\"} {\"x\":1}` devolvia 202.",
+      "impacto": "Entrada malformada aceita em silêncio, contra o foco 'window inválida aceita em silêncio' do roteiro.",
+      "como_reproduzir": "POST /sessions com corpo `{\"recipe\":\"cpu-high\"} {\"recipe\":\"full\"}`.",
+      "exemplo_correcao": "if err := dec.Decode(&in); err != nil || dec.More() { ... 400 invalid_recipe }. Aplicado nesta revisão.",
+      "testes_regressao": "Caso 'trailing value' em TestCreateSession.",
+      "validacao": "Probe empírico: 202 antes; 400 invalid_recipe depois."
+    },
+    {
+      "id": "B1",
+      "titulo": "HandlerAt ignora basePath e Config.BasePath não é usado; TestHandlerAt exercita s.api, não HandlerAt",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Critérios de aceite / Passo 6",
+      "area": "gopherscope.go:105-115 · gopherscope_http_test.go:119",
+      "descricao": "Handler e HandlerAt continuam devolvendo 403 fixo e descartam basePath; a API só é alcançável por s.api (não exportado). O roteiro do Passo 6 previa HandlerAt com Config.BasePath == '/debug/gs'. BasePath só será consumido na página (R3, T4, BE-F2-004).",
+      "impacto": "Divergência aceitável: ADR-0011 manda endpoint fechado por padrão e WithInsecureNoAuth não existe em options.go (RFC-0001 o lista na API das opções, a BE-F1-015 não o declarou; a BE-F2-003 afirma que ele 'já foi declarado': furo do acervo). A BE-F2-003 abre a porta trocando o corpo de HandlerAt por s.api(basePath) com Authorize no httpapi.New, sem retrabalho nas rotas; só o ExampleScope_Handler (Output: 403) e TestHandlerClosedByDefault precisarão mudar.",
+      "como_reproduzir": "Ler gopherscope.go HandlerAt.",
+      "exemplo_correcao": "Na BE-F2-003: func (s *Scope) HandlerAt(p string) http.Handler { return s.api(p) } com authorize como primeiro middleware; declarar WithInsecureNoAuth e corrigir o texto da BE-F2-003.",
+      "testes_regressao": "TestHandlerClosedByDefault já fixa o 403 atual.",
+      "validacao": "Leitura do código, grep de WithInsecureNoAuth (nenhum .go) e de BE-F2-003.md."
+    },
+    {
+      "id": "B2",
+      "titulo": "Store e runner por prefixo; Busy do coletor só vale depois de Collect entrar",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Store e runner por prefixo",
+      "area": "gopherscope.go:122-134",
+      "descricao": "s.api constrói um httpapi.New (logo, um MemStore de 5 sessões e 64 MiB e um runner) por prefixo. O slot do coletor é global ao processo, mas só fica ocupado quando Collect começa; um POST em outro prefixo logo após o 202 do primeiro pode ser aceito e a sessão terminar failed com ErrBusy, em vez de 409. Os limites de armazenamento se multiplicam por prefixo e uma sessão de um prefixo não aparece no outro.",
+      "impacto": "Hoje inalcançável (Handler fechado). Sem efeito com um único prefixo.",
+      "como_reproduzir": "Não reproduzido (handler fechado); análise de código.",
+      "exemplo_correcao": "Na BE-F2-003, compartilhar um runner/Store por Scope, ou tratar ErrBusy do Service como 409 antes de gravar a entrada.",
+      "testes_regressao": "Dois s.api com prefixos distintos, POST simultâneo: um 202 e um 409.",
+      "validacao": "Leitura de collector/session.go (Busy = slot global) e do runner."
+    },
+    {
+      "id": "B3",
+      "titulo": "CSP com script-src 'unsafe-inline' e sem frame-ancestors, base-uri e form-action",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "CSP x R6",
+      "area": "httpapi/handler.go:23",
+      "descricao": "A política atende o texto de R6 ('só recursos da própria resposta': nenhuma origem externa, default-src 'none'), e é a string exigida pelo Passo 1. Mas 'unsafe-inline' em script-src anula a proteção da CSP contra XSS e não há frame-ancestors (clickjacking de DELETE/POST na página).",
+      "impacto": "Aceitável nesta tarefa (sem página, ADR-0009 pede uma página com script inline). Reavaliar na BE-F2-004: hash/nonce por resposta e frame-ancestors 'none' exigem revisão registrada em RFC-0009 §10.1, porque o teste fixa a string.",
+      "como_reproduzir": "Ler contentSecurityPolicy.",
+      "exemplo_correcao": "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-<hash>'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      "testes_regressao": "TestHeadersEverywhere atualizado com a nova string.",
+      "validacao": "Leitura; sem página para testar execução."
+    },
+    {
+      "id": "B4",
+      "titulo": "window sem teto e corpo acima de 4 KiB responde 400 invalid_recipe",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "limites de corpo",
+      "area": "httpapi/routes.go:120-127",
+      "descricao": "window '9999h' é aceito (o teto MaxCPUWindow é da BE-F2-003, TestWindowAboveMax). Corpo > 4 KiB cai no mesmo 400 invalid_recipe de JSON inválido, como o T1 permite; 413 seria mais preciso.",
+      "impacto": "Nenhum com o handler fechado; BE-F2-003 cobre o teto.",
+      "como_reproduzir": "POST window 9999h.",
+      "exemplo_correcao": "Nenhuma nesta tarefa.",
+      "testes_regressao": "TestWindowAboveMax (BE-F2-003).",
+      "validacao": "Probe empírico."
+    },
+    {
+      "id": "B5",
+      "titulo": "Redirecionamento 307 do ServeMux para caminho não limpo sai em text/html fora do formato de §6",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "IDs inválidos / path traversal",
+      "area": "httpapi/routes.go:52-58",
+      "descricao": "GET /sessions/../healthz e //sessions/{id} recebem 307 com corpo HTML do mux. Os cabeçalhos de segurança estão presentes. Traversal no download de perfil: {kind} só é comparado com Raw.Kind, nada abre arquivo; `..%2f..%2fetc` dá 404 not_found; ids inexistentes dão 404.",
+      "impacto": "Cosmético; sem risco de segurança.",
+      "como_reproduzir": "Probe com httptest.",
+      "exemplo_correcao": "Nenhuma obrigatória.",
+      "testes_regressao": "—",
+      "validacao": "Probe empírico."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Origem verificada por http.CrossOriginProtection pode quebrar atrás de proxy que reescreve Host",
+      "area": "httpapi/handler.go:36",
+      "motivo": "Só afeta navegador sem Sec-Fetch-Site; os modernos mandam same-origin e passam. Comportamento da biblioteca padrão, e RFC-0009 R3 trata proxy na BE-F2-006."
+    }
+  ]
+}
