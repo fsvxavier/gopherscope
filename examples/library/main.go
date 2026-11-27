@@ -11,6 +11,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"runtime"
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
@@ -19,7 +20,7 @@ import (
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
 )
 
-// spin is the defect: it keeps one core busy until ctx ends, without waiting.
+// spin is the defect: it keeps one core busy until ctx ends, without waiting. scenario starts one of them per core.
 func spin(ctx context.Context) uint64 {
 	var n uint64
 	for ctx.Err() == nil {
@@ -38,7 +39,11 @@ func scenario(lang string) (*report.Report, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go spin(ctx)
+	// One spinner per core. cpu.busy_loop needs 0.9 of a core in the samples of spin, summed over the spinners (so the value can exceed 1).
+	// One spinner alone gets less than a core on a host shared with other work, and then the rule gives cpu.hot_path instead.
+	for range runtime.GOMAXPROCS(0) {
+		go spin(ctx)
+	}
 	return s.Run(context.Background(), collector.Recipe{Name: "library", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
 }
 
