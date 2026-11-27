@@ -1,0 +1,89 @@
+{
+  "pr": {
+    "numero": 54,
+    "titulo": "BE-F2-011: exemplo de autorização por token e prefixo atrás de proxy",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/54",
+    "base": "develop",
+    "head": "feat/BE-F2-011"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "HandlerAt com WithTrustProxy ignora X-Forwarded-Prefix (Location sai com o prefixo interno)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Furo 1 do implementador; reproduzido",
+      "area": "httpapi/basepath.go:91-118 · httpapi/basepath.go:43-46 · gopherscope.go:200-206",
+      "descricao": "Prefixed grava o ponto de montagem em mountKey; enter() copia-o para cfg.BasePath e chama basePath(), que devolve Config.BasePath antes de olhar X-Forwarded-Prefix. O ponto de montagem (onde o handler retira o prefixo do caminho) e o prefixo público (o que os links carregam) são tratados como um só. Atrás de um proxy que reescreve /svc/gs para /internal/gs, HandlerAt('/internal/gs') + WithTrustProxy produz Location '/internal/gs/sessions/<id>/report' em vez de '/svc/gs/...'. A ordem do RFC-0009 §5 R3 (BasePath, depois cabeçalho) e o teste httpapi/basepath_test.go:38 estão sendo cumpridos à letra; o defeito é que HandlerAt injeta o mount como se fosse BasePath explícito, e o texto de R3 ('os adaptadores passam o path de montagem como BasePath') não distingue os dois casos. WithTrustProxy fica morta com HandlerAt.",
+      "impacto": "Quem monta com HandlerAt atrás de proxy com reescrita de prefixo (o caso de RFC-0016 §7) recebe redirecionamentos para um caminho que o proxy não publica. O exemplo auth-prefix contorna com http.StripPrefix + Handler(), o que o torna menos fiel ao uso recomendado (HandlerAt). Os links relativos da página não são afetados.",
+      "como_reproduzir": "Teste temporário no módulo raiz: s,_ := New(WithInsecureNoAuth(), WithTrustProxy()); POST /internal/gs/sessions em s.HandlerAt('/internal/gs') com X-Forwarded-Prefix: /svc/gs, Accept text/html. Saída medida: status=303 Location=\"/internal/gs/sessions/cd7187ec6bcf81128ccca037e64bb9c8/report\".",
+      "exemplo_correcao": "Correção mínima (fora desta PR, em tarefa/PR própria sobre httpapi): em enter(), separar mount de BasePath explícito. Trocar `cfg.BasePath = mount; prefix := basePath(r, cfg, r.URL.Path)` por: `prefix := basePath(r, a.cfg, r.URL.Path)` (BasePath explícito e cabeçalho confiável vencem) e, se prefix == \"\" e mount != \"\", `prefix = mount`. Assim a ordem fica: Config.BasePath, X-Forwarded-Prefix com TrustProxy, mount de HandlerAt, diferença de caminho. Registrar em RFC-0009 §10.1 e acrescentar a R3 que o mount de HandlerAt é o último recurso.",
+      "testes_regressao": "httpapi: HandlerAt + TrustProxy + cabeçalho => Location com o prefixo do cabeçalho; HandlerAt sem TrustProxy => Location com o mount (comportamento atual preservado); Config.BasePath explícito + cabeçalho => BasePath (basepath_test.go:38 continua verde). Raiz: variante de TestTrustProxyOption com HandlerAt.",
+      "validacao": "Reproduzido empiricamente (saída acima). Depois da correção o exemplo pode voltar a HandlerAt('/internal/gs'), removendo http.StripPrefix de main.go:77-80 e o parágrafo da linha 12 do README. Não corrigido nesta PR, por instrução."
+    },
+    {
+      "id": "B1",
+      "titulo": "README e RFC-0016 §7 não registravam o comportamento medido sem WithTrustProxy, o código 403 e a pendência de R6",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Furos 2, 3 e 4",
+      "area": "Arch/RFC/RFC-0016-exemplos-de-uso.md:§10.1 · examples/auth-prefix/README.md:10",
+      "descricao": "(2) Sem WithTrustProxy o Location sai relativo e resolve a partir da página; §7 não diz que quebraria, e o README descreve o medido. (3) O texto da tarefa fala em 'forbidden'; o httpapi usa 'unauthorized' (httpapi/auth.go:19, errors.go:12), e README e TestForbiddenWithoutToken (example_test.go:89) usam 'unauthorized'. (4) exampletest.RunReadme não exporta GS_ADDR/GS_TOKEN (RFC-0016 R6), pendência desde a BE-F2-006.",
+      "impacto": "Divergência silenciosa entre tarefa, RFC e código; sem efeito funcional.",
+      "como_reproduzir": "Ler RFC-0016 §7 e §10.1 antes da rodada.",
+      "exemplo_correcao": "Aplicado nesta rodada: entrada em RFC-0016 §10.1 registrando os três pontos e o reforço de serve (item 5).",
+      "testes_regressao": "python3 Arch/_tools/check_ids.py Arch continua verde (63 IDs).",
+      "validacao": "Conferido contra httpapi/auth.go e errors.go; make acervo-check verde."
+    },
+    {
+      "id": "B2",
+      "titulo": "Teste do exemplo leva ~22 s sob -race, a 8 s do -timeout 30s",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA",
+      "area": "examples/auth-prefix/example_test.go",
+      "descricao": "go test -race -timeout 30s -count=1 em examples/auth-prefix mediu 22,7 s (o host rodava make examples em paralelo); make examples mediu 21,6 s para o pacote. Os outros exemplos ficam em ~18 s, então o padrão é do conjunto, mas a margem é pequena.",
+      "impacto": "Possível timeout intermitente em CI lento.",
+      "como_reproduzir": "cd examples/auth-prefix && go test -race -timeout 30s -count=1 ./... em máquina carregada.",
+      "exemplo_correcao": "Reduzir janelas das sessões dos testes (window=1s) ou compartilhar o stack entre TestLinksBehindProxy e TestReportInvariants.",
+      "testes_regressao": "Não se aplica.",
+      "validacao": "Medição acima; não reprovado porque passa e o padrão é do conjunto de exemplos."
+    },
+    {
+      "id": "B3",
+      "titulo": "Sem -token, o autorizador não protege sozinho: vale por causa do guard de serve",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Furo 5",
+      "area": "examples/auth-prefix/main.go:45-58 · main.go:254-257",
+      "descricao": "Atrás do proxy, o RemoteAddr visto pelo autorizador é sempre o do próprio proxy (127.0.0.1), então a checagem de loopback do autorizador sem token é verdadeira para qualquer cliente do proxy. A garantia real de 'só loopback' é o bind do proxy, imposto por serve (recusa -addr não loopback sem -token) e por recordSession (127.0.0.1:0). O reforço é correto e necessário; o comentário de authorizer sugere que o autorizador faz a restrição.",
+      "impacto": "Quem copiar o authorizer sem o guard de serve abre o endpoint a qualquer cliente do proxy.",
+      "como_reproduzir": "Subir o proxy em 0.0.0.0 sem -token: o autorizador aceita (RemoteAddr 127.0.0.1); só o guard de serve impede.",
+      "exemplo_correcao": "Ajustar o comentário de authorizer e do README para dizer que, sem token, a restrição é o bind em loopback imposto por serve.",
+      "testes_regressao": "TestNoTokenNeedsLoopback (example_test.go:99) já cobre o guard.",
+      "validacao": "Leitura de main.go:45-58, 84-97, 254-257. Aceito o reforço como além do RFC."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Token vaza em output/ ou log",
+      "area": "examples/auth-prefix/output/*",
+      "motivo": "Refutado: TestTokenNotLeaked (T5) confere stdout e output/; commands.txt usa tok gerado por /dev/urandom e não o imprime; main.go não registra o token; -record gera token aleatório (randomToken, 128 bits)."
+    },
+    {
+      "id": "D2",
+      "titulo": "WithTrustProxy no handler exposto direto",
+      "area": "examples/auth-prefix/main.go:61-80",
+      "motivo": "Refutado como defeito: o backend escuta só em 127.0.0.1:0 e é alcançado pelo proxy, que usa Header.Set e substitui o valor do cliente; TestWithoutTrustProxy cobre o handler sem a opção. Um processo local pode forjar o cabeçalho na porta interna, o que afeta só o prefixo de links, e exige o token."
+    }
+  ]
+}
