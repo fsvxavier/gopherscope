@@ -417,3 +417,49 @@ func TestInlineHashes(t *testing.T) {
 		t.Error("a changed byte of the script kept the same digest")
 	}
 }
+
+// TestEscapeEverywhere plants markup, an attribute break-out and a javascript: URL in every text field the page shows
+// and checks that none of it becomes a tag or an attribute (RFC-0010 §7, ADR-0009), that the page keeps its one script,
+// and that the script block is still the exact one the CSP digest admits.
+func TestEscapeEverywhere(t *testing.T) {
+	const evil = `</code><img src=x onerror=PWN()><a href="javascript:PWN()">x</a>" onmouseover="PWN()`
+	r := fullReport(t)
+	s := &r.Session
+	s.Service, s.Instance, s.GoVersion, s.Recipe = evil, evil, evil, evil
+	r.Warnings = append(r.Warnings, evil)
+	for i := range s.Steps {
+		s.Steps[i].Skipped = evil
+	}
+	for i := range r.Findings {
+		f := &r.Findings[i]
+		f.Code, f.Title, f.Why, f.Fix, f.Runbook = evil, evil, evil, evil, evil
+		f.Location.Function, f.Location.File = evil, evil
+		for j := range f.Evidence {
+			f.Evidence[j].Metric, f.Evidence[j].Note = evil, evil
+		}
+		for j := range f.Stack {
+			f.Stack[j].Function, f.Stack[j].File = evil, evil
+		}
+		for j := range f.Exemplars {
+			f.Exemplars[j].Label, f.Exemplars[j].Value = evil, evil
+		}
+	}
+	r.Findings[0].Severity = report.Severity(evil) // an unvalidated value must not break out of class= and data-severity=
+	for _, lang := range Langs() {
+		page := render(t, r, lang)
+		for _, bad := range []string{"<img", `<a href="javascript`, `" onmouseover="`} {
+			if strings.Contains(page, bad) {
+				t.Errorf("%s: page contains unescaped %q", lang, bad)
+			}
+		}
+		if n := strings.Count(page, "<script"); n != 1 {
+			t.Errorf("%s: %d <script> elements, want 1", lang, n)
+		}
+		if got := digestSource(blockOf(t, page, "<script>", "</script>")); got != ScriptSource() {
+			t.Errorf("%s: script digest %s differs from the CSP source %s", lang, got, ScriptSource())
+		}
+		if got := digestSource(blockOf(t, page, "<style>", "</style>")); got != StyleSource() {
+			t.Errorf("%s: style digest %s differs from the CSP source %s", lang, got, StyleSource())
+		}
+	}
+}

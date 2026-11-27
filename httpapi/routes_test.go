@@ -5,6 +5,8 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -414,5 +416,41 @@ func TestReportPage(t *testing.T) {
 	rec = do(en, http.MethodGet, "/sessions/"+id+"/report", "", nil)
 	if !strings.Contains(rec.Body.String(), `<html lang="en-US">`) || !strings.Contains(rec.Body.String(), `href="gs/report.json"`) {
 		t.Errorf("Lang and BasePath of the config are not in the page")
+	}
+}
+
+// TestReportPageInjectionAndDigest serves, through the route, a report whose texts carry markup, and checks that the page
+// has only its own script and that the SHA-256 of the exact inline blocks served is what the CSP header admits.
+func TestReportPageInjectionAndDigest(t *testing.T) {
+	const evil = `<script>alert(1)</script><img src=x onerror=alert(1)>`
+	svc := fakeSvc{fn: func(_ context.Context, rc collector.Recipe, meta Meta) Result {
+		r := doneReport(rc, meta)
+		r.Session.Service = evil
+		r.Findings = []report.Finding{{
+			Code: "cpu.hotspot", Severity: report.SeverityHigh, Confidence: report.ConfidenceHigh, Title: evil, Why: evil, Fix: evil, Runbook: "x",
+			Location: report.Location{Function: evil, File: `"><img src=x onerror=alert(1)>`, Line: 7},
+		}}
+		r.Summary.Counts = map[string]int64{"high": 1}
+		return Result{Report: r}
+	}}
+	h := New(svc, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	page := rec.Body.String()
+	if strings.Count(page, "<script") != 1 || strings.Contains(page, "<img src=x") {
+		t.Errorf("planted markup reached the page as markup")
+	}
+	csp := rec.Header().Get("Content-Security-Policy")
+	for _, b := range [][2]string{{"<script>", "</script>"}, {"<style>", "</style>"}} {
+		i, j := strings.Index(page, b[0]), strings.Index(page, b[1])
+		sum := sha256.Sum256([]byte(page[i+len(b[0]) : j]))
+		want := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+		if !strings.Contains(csp, want) {
+			t.Errorf("CSP %q does not carry %s of the served %s block", csp, want, b[0])
+		}
 	}
 }
