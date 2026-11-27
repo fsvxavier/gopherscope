@@ -373,39 +373,47 @@ func TestLocationWithoutLine(t *testing.T) {
 	}
 }
 
-// TestNumberFormats checks the formats of RFC-0015 §5 R3 in both languages (T2 subset).
+// TestNumberFormats checks that the page uses the report formats: the same text as the catalog (RFC-0015 §5 R3).
 func TestNumberFormats(t *testing.T) {
-	cases := []struct {
-		name, lang, got, want string
-	}{
-		{"pct 42", "pt-BR", pctText("pt-BR", 0.4213), "42%"},
-		{"pct 3.5", "pt-BR", pctText("pt-BR", 0.035), "3,5%"},
-		{"pct 3.5 en", "en-US", pctText("en-US", 0.035), "3.5%"},
-		{"pct below 0.1", "pt-BR", pctText("pt-BR", 0.0005), "< 0,1%"},
-		{"pct below 0.1 en", "en-US", pctText("en-US", 0.0005), "< 0.1%"},
-		{"dur ms", "pt-BR", durText("pt-BR", 350_000_000), "350 ms"},
-		{"dur s", "pt-BR", durText("pt-BR", 42_000_000_000), "42 s"},
-		{"dur 1.5 s", "pt-BR", durText("pt-BR", 1_500_000_000), "1,5 s"},
-		{"dur 1.5 s en", "en-US", durText("en-US", 1_500_000_000), "1.5 s"},
-		{"dur zero", "pt-BR", durText("pt-BR", 0), "0 ns"},
-		{"dur micro", "en-US", durText("en-US", 2_000), "2.0 µs"},
-		{"dur min", "pt-BR", durText("pt-BR", 90_000_000_000), "1,5 min"},
-		{"bytes GiB", "pt-BR", bytesText("pt-BR", 1_288_490_188), "1,2 GiB"},
-		{"bytes GiB en", "en-US", bytesText("en-US", 1_288_490_188), "1.2 GiB"},
-		{"bytes under 1024", "pt-BR", bytesText("pt-BR", 1023), "1023 B"},
-		{"bytes 1024", "pt-BR", bytesText("pt-BR", 1024), "1,0 KiB"},
-		{"bytes 500 MiB", "en-US", bytesText("en-US", 500*1024*1024), "500 MiB"},
-		{"count thousands", "pt-BR", countText("pt-BR", 12345), "12.345"},
-		{"count thousands en", "en-US", countText("en-US", 12345), "12,345"},
-		{"count small", "pt-BR", countText("pt-BR", 999), "999"},
-		{"count negative", "pt-BR", countText("pt-BR", -12345), "-12.345"},
-		{"value ratio", "pt-BR", valueText("pt-BR", report.Evidence{Unit: "ratio", Value: 0.42}), "42%"},
-		{"value count", "en-US", valueText("en-US", report.Evidence{Unit: "count", Value: 14}), "14"},
-		{"value unknown unit", "pt-BR", valueText("pt-BR", report.Evidence{Unit: "outra", Value: 1.5}), "1,5 outra"},
+	cases := []struct{ name, got, want string }{
+		{"value ratio", measured("pt-BR", report.Evidence{Unit: "ratio", Value: 0.42}), "42%"},
+		{"value count en", measured("en-US", report.Evidence{Unit: "count", Value: 12345}), "12,345"},
+		{"value bytes 1 KiB", measured("pt-BR", report.Evidence{Unit: "bytes", Value: 1024}), "1 KiB"},
+		{"unit without format", measured("pt-BR", report.Evidence{Unit: "outra", Value: 1.5}), "1.5 outra"},
 	}
 	for _, c := range cases {
 		if c.got != c.want {
 			t.Errorf("%s: got %q, want %q", c.name, c.got, c.want)
 		}
+	}
+}
+
+// blockOf returns the text between open and close of the page, the exact content the browser hashes.
+func blockOf(t *testing.T, page, open, close string) string {
+	t.Helper()
+	i := strings.Index(page, open)
+	j := strings.Index(page, close)
+	if i < 0 || j < i {
+		t.Fatalf("page has no block %s...%s", open, close)
+	}
+	return page[i+len(open) : j]
+}
+
+// TestInlineHashes checks that the CSP sources of the page are the digests of its own inline script and style (RFC-0009
+// §5 R6), and that one changed byte of the script gives another digest.
+func TestInlineHashes(t *testing.T) {
+	page := render(t, fullReport(t), "pt-BR")
+	script := blockOf(t, page, "<script>", "</script>")
+	style := blockOf(t, page, "<style>", "</style>")
+	if got := digestSource(script); got != ScriptSource() {
+		t.Errorf("script digest %s, CSP source %s", got, ScriptSource())
+	}
+	if got := digestSource(style); got != StyleSource() {
+		t.Errorf("style digest %s, CSP source %s", got, StyleSource())
+	}
+	changed := []byte(script)
+	changed[0] ^= 1
+	if digestSource(string(changed)) == ScriptSource() {
+		t.Error("a changed byte of the script kept the same digest")
 	}
 }

@@ -4,7 +4,9 @@
 package html
 
 import (
+	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"html/template"
 )
 
@@ -27,4 +29,22 @@ func staticFuncs() template.FuncMap {
 		"css": func() template.CSS { return template.CSS(styleText) },
 		"js":  func() template.JS { return template.JS(appText) },
 	}
+}
+
+var (
+	scriptSource = digestSource(appText)
+	styleSource  = digestSource(styleText)
+)
+
+// ScriptSource returns the CSP source that admits the inline script of the page: 'sha256-' and the base64 digest of the
+// script's exact bytes, so a changed byte changes the hash and the browser refuses the script (RFC-0009 §5 R6).
+func ScriptSource() string { return scriptSource }
+
+// StyleSource returns the CSP source that admits the inline style element of the page, by the same digest rule as ScriptSource.
+func StyleSource() string { return styleSource }
+
+// digestSource returns the CSP hash source of s: the SHA-256 of its bytes, in base64, between single quotes.
+func digestSource(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
 }

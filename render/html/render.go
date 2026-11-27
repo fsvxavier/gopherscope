@@ -162,7 +162,7 @@ func newPage(lang string, r *report.Report, opts Options) page {
 		GoVersion: s.GoVersion,
 		Date:      s.StartedAt.UTC().Format(time.RFC3339),
 		Recipe:    s.Recipe,
-		Duration:  durText(lang, s.FinishedAt.Sub(s.StartedAt).Nanoseconds()),
+		Duration:  report.FormatDuration(lang, s.FinishedAt.Sub(s.StartedAt).Nanoseconds()),
 		Exports:   exportLinks(opts.BasePath),
 		Warnings:  r.Warnings,
 	}
@@ -219,8 +219,8 @@ func newCard(lang string, i int, f report.Finding) card {
 	if len(f.Evidence) > 0 {
 		e := f.Evidence[0]
 		c.Metric = e.Metric
-		c.Value = valueText(lang, e)
-		c.Threshold = valueText(lang, report.Evidence{Unit: e.Unit, Value: e.Threshold})
+		c.Value = measured(lang, e)
+		c.Threshold = measured(lang, report.Evidence{Unit: e.Unit, Value: e.Threshold})
 	}
 	for _, fr := range f.Stack {
 		c.Stack = append(c.Stack, frameRow{Function: fr.Function, Where: where(fr.File, fr.Line), User: fr.Origin == report.OriginUser})
@@ -229,7 +229,7 @@ func newCard(lang string, i int, f report.Finding) card {
 		if j == maxExemplars {
 			break
 		}
-		c.Exemplars = append(c.Exemplars, exemplarRow{Label: ex.Label, Value: ex.Value, Share: pctText(lang, float64(ex.Share))})
+		c.Exemplars = append(c.Exemplars, exemplarRow{Label: ex.Label, Value: ex.Value, Share: report.FormatPercent(lang, float64(ex.Share))})
 	}
 	return c
 }
@@ -242,98 +242,11 @@ func where(file string, line int) string {
 	return file + ":" + strconv.Itoa(line)
 }
 
-// valueText formats the measurement e by its unit (RFC-0015 §5 R3).
-func valueText(lang string, e report.Evidence) string {
-	switch e.Unit {
-	case "ratio":
-		return pctText(lang, e.Value)
-	case "nanoseconds":
-		return durText(lang, int64(e.Value))
-	case "bytes":
-		return bytesText(lang, int64(e.Value))
-	case "count":
-		return countText(lang, int64(e.Value))
-	}
-	return scaled(lang, e.Value, e.Unit)
-}
-
-// num writes v with dec decimal places, with the decimal separator of lang.
-func num(lang string, v float64, dec int) string {
-	s := strconv.FormatFloat(v, 'f', dec, 64)
-	if lang == "en-US" {
+// measured formats the measurement e with the report formats (RFC-0015 §5 R3). A value that report cannot format is
+// written raw with its unit, so the card still shows the number.
+func measured(lang string, e report.Evidence) string {
+	if s, err := report.FormatValue(lang, e); err == nil {
 		return s
 	}
-	return strings.Replace(s, ".", ",", 1)
-}
-
-// scaled writes v with one decimal place below 10 and none from 10 on, followed by unit.
-func scaled(lang string, v float64, unit string) string {
-	dec := 0
-	if v < 10 {
-		dec = 1
-	}
-	return num(lang, v, dec) + " " + unit
-}
-
-// pctText writes a fraction as a percentage: an integer from 10% on, one decimal below, "< 0,1%" below that.
-func pctText(lang string, r float64) string {
-	p := r * 100
-	switch {
-	case p < 0.1:
-		return "< " + num(lang, 0.1, 1) + "%"
-	case p < 10:
-		return num(lang, p, 1) + "%"
-	default:
-		return num(lang, p, 0) + "%"
-	}
-}
-
-// durText writes a duration in the largest unit that gives a value of at least 1.
-func durText(lang string, ns int64) string {
-	for _, u := range []struct {
-		name string
-		ns   float64
-	}{{"min", 60e9}, {"s", 1e9}, {"ms", 1e6}, {"µs", 1e3}} {
-		if v := float64(ns) / u.ns; v >= 1 {
-			return scaled(lang, v, u.name)
-		}
-	}
-	return strconv.FormatInt(ns, 10) + " ns"
-}
-
-// bytesText writes a byte count with the IEC units (KiB, MiB, ...), from 1024 bytes on.
-func bytesText(lang string, n int64) string {
-	if n < 1024 {
-		return strconv.FormatInt(n, 10) + " B"
-	}
-	v, unit := float64(n), ""
-	for _, u := range []string{"KiB", "MiB", "GiB", "TiB", "PiB", "EiB"} {
-		v /= 1024
-		unit = u
-		if v < 1024 {
-			break
-		}
-	}
-	return scaled(lang, v, unit)
-}
-
-// countText writes an integer with the thousands separator of lang.
-func countText(lang string, n int64) string {
-	sep := "."
-	if lang == "en-US" {
-		sep = ","
-	}
-	digits := strconv.FormatInt(n, 10)
-	sign := ""
-	if strings.HasPrefix(digits, "-") {
-		sign, digits = "-", digits[1:]
-	}
-	var b strings.Builder
-	for i, c := range digits {
-		if i > 0 && (len(digits)-i)%3 == 0 {
-			b.WriteString(sep)
-		}
-		b.WriteRune(c)
-	}
-	return sign + b.String()
+	return strconv.FormatFloat(e.Value, 'g', -1, 64) + " " + e.Unit
 }

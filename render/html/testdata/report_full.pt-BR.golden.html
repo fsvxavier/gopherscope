@@ -112,7 +112,7 @@ p { margin: 0.4rem 0; }
 <ol class="stack"><li class="frame"><code>runtime.mapaccess2</code> <span class="where">runtime/map.go:120</span></li><li class="frame frame-user"><span class="tag">código do usuário</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:88</span></li><li class="frame"><code>net/http.HandlerFunc.ServeHTTP</code> <span class="where">net/http/server.go:2100</span></li></ol>
 </details>
 <details open><summary>Exemplares</summary>
-<ul class="exemplars"><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>4bf92f3577b34da6a3ce929d0e0e4736</code>; <span class="label">Parcela das amostras</span> 12%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>00f067aa0ba902b7aaaaaaaaaaaaaaaa</code>; <span class="label">Parcela das amostras</span> 8,0%</li></ul>
+<ul class="exemplars"><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>4bf92f3577b34da6a3ce929d0e0e4736</code>; <span class="label">Parcela das amostras</span> 12%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>00f067aa0ba902b7aaaaaaaaaaaaaaaa</code>; <span class="label">Parcela das amostras</span> 8%</li></ul>
 </details>
 </article>
 <article class="card" id="gs-f1" data-severity="high" data-rank="4" data-index="1">
@@ -132,7 +132,7 @@ p { margin: 0.4rem 0; }
 <ol class="stack"><li class="frame frame-user"><span class="tag">código do usuário</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code> <span class="where">pedidos/cache.go:41</span></li><li class="frame frame-user"><span class="tag">código do usuário</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:77</span></li></ol>
 </details>
 <details open><summary>Exemplares</summary>
-<ul class="exemplars"><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>1a2b3c4d5e6f708192a3b4c5d6e7f801</code>; <span class="label">Parcela das amostras</span> 31%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>2b3c4d5e6f708192a3b4c5d6e7f80112</code>; <span class="label">Parcela das amostras</span> 22%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>3c4d5e6f708192a3b4c5d6e7f8011223</code>; <span class="label">Parcela das amostras</span> 15%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>4d5e6f708192a3b4c5d6e7f801122334</code>; <span class="label">Parcela das amostras</span> 10%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>5e6f708192a3b4c5d6e7f80112233445</code>; <span class="label">Parcela das amostras</span> 5,0%</li></ul>
+<ul class="exemplars"><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>1a2b3c4d5e6f708192a3b4c5d6e7f801</code>; <span class="label">Parcela das amostras</span> 31%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>2b3c4d5e6f708192a3b4c5d6e7f80112</code>; <span class="label">Parcela das amostras</span> 22%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>3c4d5e6f708192a3b4c5d6e7f8011223</code>; <span class="label">Parcela das amostras</span> 15%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>4d5e6f708192a3b4c5d6e7f801122334</code>; <span class="label">Parcela das amostras</span> 10%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>5e6f708192a3b4c5d6e7f80112233445</code>; <span class="label">Parcela das amostras</span> 5%</li></ul>
 </details>
 </article>
 <article class="card" id="gs-f2" data-severity="medium" data-rank="3" data-index="2">
@@ -162,7 +162,7 @@ p { margin: 0.4rem 0; }
 <code class="code">io.n_plus_one</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code><br><span class="label">Arquivo:linha</span> <code>pedidos/repo.go:57</code></p>
-<p class="evidence"><span class="label">db_call_share</span>: <span class="label">medido</span> <strong>7,0%</strong>; <span class="label">limiar</span> 20%</p>
+<p class="evidence"><span class="label">db_call_share</span>: <span class="label">medido</span> <strong>7%</strong>; <span class="label">limiar</span> 20%</p>
 <p class="why"><span class="label">Por que importa</span> Há indício de que este ponto do código concentra 7% das chamadas ao banco (database/sql); confira no código antes de mudar. Uma requisição pode fazer dezenas ou centenas de consultas, e a latência cresce com o tamanho da lista.</p>
 <p class="fix"><span class="label">Como corrigir</span> Busque tudo de uma vez com WHERE id = ANY($1) ou JOIN, e carregue em lote.</p>
 <p class="guide"><span class="label">Guia</span> <code>io-n-plus-one</code></p>
@@ -180,7 +180,7 @@ p { margin: 0.4rem 0; }
 <code class="code">cpu.gc_pressure</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/relatorio.Gera</code><br><span class="label">Arquivo:linha</span> <code>relatorio/gera.go:12</code></p>
-<p class="evidence"><span class="label">gc_cpu_share</span>: <span class="label">medido</span> <strong>3,1%</strong>; <span class="label">limiar</span> 2,0%</p>
+<p class="evidence"><span class="label">gc_cpu_share</span>: <span class="label">medido</span> <strong>3,1%</strong>; <span class="label">limiar</span> 2%</p>
 <p class="why"><span class="label">Por que importa</span> O processo gasta 3,1% do tempo de CPU alocando e coletando memória (runtime.mallocgc e afins). A CPU vai para o coletor em vez de trabalho útil, e a latência de cauda sobe quando as goroutines ajudam o coletor.</p>
 <p class="fix"><span class="label">Como corrigir</span> Corrija os maiores alocadores, reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida.</p>
 <p class="guide"><span class="label">Guia</span> <code>cpu-gc-pressure</code></p>
