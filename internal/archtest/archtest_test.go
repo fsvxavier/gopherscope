@@ -269,6 +269,14 @@ func checkGoMod(rel, gomod string) []string {
 			}
 		}
 	}
+	// A module outside examples/ never replaces a path into examples/: examples depend on the library, not the reverse (RFC-0016 R8).
+	if !under(rel, "examples") {
+		for _, line := range strings.Split(gomod, "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "replace") && strings.Contains(line, "=> ") && strings.Contains(line, "examples/") {
+				out = append(out, "r7: "+joinRel(rel, "go.mod")+" substitui um caminho em examples/")
+			}
+		}
+	}
 	return out
 }
 
@@ -431,7 +439,8 @@ func checkImport(rel, first string, isRootModule bool, modPath, imp string) []st
 	if anyUnder(imp, bannedDecimal) || (under(imp, apdPath) && !under(rel, "pkg/decimal")) {
 		bad("r5")
 	}
-	if anyUnder(imp, vendorPrefixes) && !inPkg(rel) {
+	// examples/ represents the code of the user, so r6 does not apply there (RFC-0016 I5, ADR-0021 item 5).
+	if anyUnder(imp, vendorPrefixes) && !inPkg(rel) && first != "examples" {
 		bad("r6")
 	}
 	return out
@@ -456,7 +465,7 @@ func checkHTTPClient(t *testing.T, root string) []string {
 			return nil
 		}
 		rel := relTo(root, path)
-		if strings.HasPrefix(rel, "cmd/gopherscope/pkg/httpclient/") {
+		if strings.HasPrefix(rel, "cmd/gopherscope/pkg/httpclient/") || strings.HasPrefix(rel, "examples/") {
 			return nil
 		}
 		fset := token.NewFileSet()

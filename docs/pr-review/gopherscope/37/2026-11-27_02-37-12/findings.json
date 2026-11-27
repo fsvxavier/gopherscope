@@ -1,0 +1,161 @@
+{
+  "pr": {
+    "numero": 37,
+    "titulo": "BE-F1-017: infraestrutura de exemplos, sucesso e problemas de CPU e memória",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/37",
+    "base": "develop",
+    "head": "feat/BE-F1-017"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "TestFixedClean de problem-cpu-gc-pressure nunca falha (corrigido neste review)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: a versão corrigida não dispara o código",
+      "area": "examples/problem-cpu-gc-pressure/example_test.go:30-41",
+      "descricao": "O teste chamava FindingsIn(got, \"cpu.gc_pressure\", \"main.go\"), que filtra por sufixo de location.file. cpu.gc_pressure tem Location vazio (RFC-0004 §5 R4), então o filtro nunca casa e a contagem é sempre 0, mesmo que o código volte a disparar em -fixed.",
+      "impacto": "A prova PRJ-08 §3 (a versão corrigida não dispara o código) fica vazia para este exemplo; T7 não seria satisfeita se o defeito fosse plantado também em -fixed.",
+      "como_reproduzir": "Fazer corrected() alocar em laço: o teste continua verde.",
+      "exemplo_correcao": "-\tif exampletest.FindingsIn(got, \"cpu.gc_pressure\", \"main.go\") != 0 {\n+\tif exampletest.CountCode(got, \"cpu.gc_pressure\") != 0 {",
+      "testes_regressao": "TestFixedClean com CountCode; prova negativa: plantar make([]byte,256) em corrected() deve reprovar.",
+      "validacao": "Lido o código de HasFinding/FindingsIn em tools/examples/exampletest/report.go e o location vazio em output/report.json. Correção aplicada em commit na branch; go test -race -count=1 do módulo passou."
+    },
+    {
+      "id": "M2",
+      "titulo": "Blocos verify de -fixed com (?s).* em 4 exemplos de memória não provam nada",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: regex vazias demais no README",
+      "area": "examples/problem-mem-alloc-churn/README.md:16 · problem-mem-heap-escape/README.md:16 · problem-mem-read-all/README.md:16 · problem-mem-string-concat/README.md:16",
+      "descricao": "O bloco -fixed usa expect=\"(?s).*\", que casa com qualquer saída, inclusive com o código do defeito. Nos 7 exemplos de CPU e em mem-leak o bloco usa ^$ (saída vazia), que é forte: o main imprime todo finding, então ^$ afirma ausência de qualquer problema. Nos 4 de memória a prova de T4 para -fixed só garante exit 0. A prova de ausência do código fica só em TestFixedClean (por código e arquivo).",
+      "impacto": "R6/T4 passam sem verificar o que o README promete (\"the report has no mem.X in this file\"). T7 (mudar a regex para texto que não sai faz T4 falhar) não vale para esses blocos.",
+      "como_reproduzir": "Rodar ./problem-mem-read-all -fixed com o defeito plantado: o bloco continua verde.",
+      "exemplo_correcao": "RE2 não tem lookahead. Opções: (a) corrigir o -fixed para sair limpo e usar ^$; (b) regex positiva do que o -fixed realmente imprime (ex.: ^(cpu\\.busy_loop main\\.corrected main\\.go:[0-9]+\\n)?$ para alloc-churn); (c) tirar o marcador verify do bloco -fixed e deixar a prova só no teste.",
+      "testes_regressao": "Teste que roda ./<nome> -fixed e falha se a saída contiver o código do defeito.",
+      "validacao": "grep verify expect nos 14 READMEs; leitura de readme.go (regex compilada sem âncora; usa Match)."
+    },
+    {
+      "id": "M3",
+      "titulo": "O relatório corrigido de problem-mem-string-concat mostra mem.leak crítico, alloc_churn e gc_pressure",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: -fixed e README",
+      "area": "examples/problem-mem-string-concat/output-fixed/report.json · examples/problem-mem-string-concat/README.md:28-31",
+      "descricao": "output-fixed/report.json tem mem.leak (critical) em main.corrected:51, mem.alloc_churn e cpu.gc_pressure. O README só avisa de alloc_churn e gc_pressure e afirma \"report of the corrected version, without this code\". Também em output/report.json do defeito aparece mem.leak critical que o README e o commands.txt (gravado em outra rodada) não citam. No mem-read-all o -fixed traz mem.alloc_churn em main.prepare; em heap-escape traz cpu.hot_path em main.corrected; em alloc-churn traz cpu.busy_loop em main.corrected.",
+      "impacto": "PRJ-08 §3 exige só a ausência do código do exemplo, então não reprova, mas o exemplo de correção mostra um vazamento crítico no código corrigido. Isso é falso positivo do mem.leak com dois heap em 500 ms sobre buffer que cresce e reinicia, ou um limiar do exemplo fraco, e treina o usuário a desconfiar da ferramenta.",
+      "como_reproduzir": "make examples-record EXAMPLE=problem-mem-string-concat e ler output-fixed/report.json.",
+      "exemplo_correcao": "Subir mem.leak_min_growth_bytes no exemplo (como já é feito em read-all, 64 MiB) e documentar no README; ou tirar KindHeap/Pair da receita; e fazer o -fixed de cada exemplo sair limpo.",
+      "testes_regressao": "-fixed sem nenhum finding como invariante de exemplo; ou lista explícita dos códigos aceitos.",
+      "validacao": "Leitura dos output-fixed/report.json de todos os exemplos (códigos listados no relatório)."
+    },
+    {
+      "id": "B1",
+      "titulo": "README promete \"one finding\" mas a saída e o report.json mostram vários, e as gravações divergem entre si",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: oscilação",
+      "area": "examples/problem-mem-alloc-churn/README.md · problem-mem-string-concat/README.md · */output/commands.txt vs */output/report.json",
+      "descricao": "Em string-concat, output/report.json tem mem.leak, mem.string_concat, cpu.gc_pressure e cpu.hot_path; commands.txt (outra rodada do mesmo record.sh) tem hot_path, string_concat e gc_pressure, sem o leak. alloc-churn imprime 2 linhas e o README diz \"prints one finding\". O README de read-all já admite ~1 em 3 execuções com só alloc_churn na linha.",
+      "impacto": "O leitor compara o README com o que roda e vê diferença; achados secundários oscilam entre execuções.",
+      "como_reproduzir": "Rodar ./bin/examples/problem-mem-string-concat algumas vezes.",
+      "exemplo_correcao": "Reescrever as frases para \"the first line is ...\" e listar os secundários possíveis.",
+      "testes_regressao": "Teste de README que exige o achado principal e tolera os secundários listados.",
+      "validacao": "Comparação dos JSON e commands.txt versionados."
+    },
+    {
+      "id": "B2",
+      "titulo": "README de gc-pressure chama o Location vazio de lacuna do detector; é exceção registrada, e a saída imprime \".:0\"",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Lacuna 2",
+      "area": "examples/problem-cpu-gc-pressure/README.md:28-29 · example_test.go:19-21 · main.go (impressão)",
+      "descricao": "RFC-0004 §5 R4 e §10.1 (2026-11-26, BE-F1-007, M3) registram o local vazio com attribution=user como exceção a PRJ-04 §6 (DER-02 §3 não tem enum process; fica para BE-F3-007). O README cita AGENTS.md §3 e diz que o owner decide: não há lacuna, há decisão registrada. A linha impressa fica \"cpu.gc_pressure  .:0\".",
+      "impacto": "Texto induz o leitor a achar que a ferramenta emite problema sem local por falha.",
+      "como_reproduzir": "Ler ./problem-cpu-gc-pressure.",
+      "exemplo_correcao": "Trocar o parágrafo por: \"cpu.gc_pressure is a process-wide finding: it has no location by design (RFC-0004 §5 R4, §10.1); the evidence names the largest allocator.\" E imprimir \"(process)\" quando Location.File for vazio.",
+      "testes_regressao": "Teste de que a evidência cita o alocador (já indicado no comentário, mas só CountCode é checado).",
+      "validacao": "RFC-0004 linhas 47 e 127."
+    },
+    {
+      "id": "B3",
+      "titulo": "Teste de mem-read-all aceita mem.read_all ou mem.alloc_churn na mesma linha",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Lacuna 3",
+      "area": "examples/problem-mem-read-all/example_test.go:22-26 · README.md:11 e 30",
+      "descricao": "O README admite que o vencedor da linha depende do momento dos snapshots (cerca de 1 em 3 execuções só alloc_churn). O teste e o verify aceitam os dois. O exemplo não prova mem.read_all, que é o código do nome do exemplo.",
+      "impacto": "T3 (b) fica enfraquecido; ADR-0021 item 2 diz um exemplo por código.",
+      "como_reproduzir": "Rodar o exemplo várias vezes.",
+      "exemplo_correcao": "Ver recomendação na lacuna 3 do relatório.",
+      "testes_regressao": "Teste que roda o detector sobre perfil fixo (dois heap gravados) e exige mem.read_all.",
+      "validacao": "Leitura do teste e do README."
+    },
+    {
+      "id": "B4",
+      "titulo": "exampletest vira pacote público do módulo raiz e tem 55,2% de cobertura",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: arquivos fora de Arquivos:",
+      "area": "tools/examples/exampletest/*.go · internal/archtest/examples_test.go",
+      "descricao": "Arquivos: da tarefa lista layout_test.go e record.sh, mas os 14 exemplos importam github.com/fsvxavier/gopherscope/tools/examples/exampletest, que não está listado nem justificado. O pacote importa testing em código não-teste e fica importável por usuários. internal/archtest/examples_test.go também não está listado (archtest_test.go está). O coverage-check passa (99,5% total), mas o pacote fica em 55,2%.",
+      "impacto": "Superfície pública não pretendida e diferença não registrada na entrega (AGENTS.md §2).",
+      "como_reproduzir": "go list ./tools/examples/exampletest; make coverage-check.",
+      "exemplo_correcao": "Registrar na entrega e no RFC-0016 §10.1; considerar internal/ não é possível (os exemplos são outros módulos), então documentar o pacote como ferramenta interna do repositório.",
+      "testes_regressao": "Teste de arquitetura que proíbe importar tools/examples/exampletest fora de examples/ e tools/.",
+      "validacao": "git diff --stat contra Arquivos: da tarefa."
+    },
+    {
+      "id": "B5",
+      "titulo": "Texto de entrega vazou para README e comentários dos exemplos",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: README",
+      "area": "examples/healthy/README.md:10-12 · examples/healthy/main.go:48-50 · problem-*/README.md (Gap) · example_test.go",
+      "descricao": "Frases como \"registered in the delivery of BE-F1-017\" e \"a decision to register with the owner\" ficam no README e no godoc dos exemplos, que são o primeiro contato do usuário (PRJ-01).",
+      "impacto": "Texto de processo no material de divulgação; vira lixo depois que o owner decidir.",
+      "como_reproduzir": "Ler os READMEs.",
+      "exemplo_correcao": "Remover o trecho depois da decisão do owner; manter só o motivo técnico.",
+      "testes_regressao": "-",
+      "validacao": "grep -rn \"delivery\" examples/."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Caminho absoluto em output/",
+      "area": "examples/**/output*",
+      "motivo": "grep -rn '/home\\|/mnt' examples/ sem ocorrência; o relatório traz só main.go."
+    },
+    {
+      "id": "D2",
+      "titulo": "Dependência nova no go.mod do raiz",
+      "area": "go.mod",
+      "motivo": "go mod tidy && go mod verify sem diferença; git diff de go.mod e go.sum vazio."
+    },
+    {
+      "id": "D3",
+      "titulo": "Quadro do defeito cai na autoexclusão (RFC-0016 I4)",
+      "area": "examples/*/go.mod",
+      "motivo": "Módulo example.com/gopherscope-examples/<nome>; TestExampleLayout passa e as funções aparecem como main.<função> com origin user."
+    },
+    {
+      "id": "D4",
+      "titulo": "Teste compara output/ byte a byte",
+      "area": "example_test.go",
+      "motivo": "Nenhum teste lê output/ para comparar; só RunReadme grava commands.txt sob GS_EXAMPLE_RECORD."
+    }
+  ]
+}
