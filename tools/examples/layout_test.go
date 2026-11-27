@@ -111,6 +111,31 @@ func TestReadmeSections(t *testing.T) {
 	}
 }
 
+// adr0021Codes are the 19 codes of ADR-0021 item 2 that have a detector in F1 (the three trace codes come in F3). Each one needs a
+// problem-* folder (RFC-0016 §9 T1, from BE-F1-018).
+var adr0021Codes = []string{
+	"cpu.hot_path", "cpu.serialization", "cpu.regex_compile", "cpu.gc_pressure", "cpu.logging", "cpu.busy_loop",
+	"mem.leak", "mem.alloc_churn", "mem.read_all", "mem.heap_escape", "mem.string_concat",
+	"conc.goroutine_leak", "conc.deadlock", "conc.mutex_contention", "conc.channel_block", "conc.thread_creation",
+	"io.slow_external_call", "io.conn_pool_starvation", "io.n_plus_one",
+}
+
+// TestAllProblemCodes (T1, RFC-0016 §9) checks that each of the 19 codes of ADR-0021 item 2 has its problem-* example folder under
+// examples/, and that the folder names are the codes with "." and "_" changed to "-" (R1).
+func TestAllProblemCodes(t *testing.T) {
+	if len(adr0021Codes) != 19 {
+		t.Fatalf("list has %d codes, ADR-0021 item 2 has 19", len(adr0021Codes))
+	}
+	for _, c := range adr0021Codes {
+		name := "problem-" + strings.NewReplacer(".", "-", "_", "-").Replace(c)
+		t.Run(name, func(t *testing.T) {
+			if _, err := os.Stat(filepath.Join("..", "..", "examples", name, "go.mod")); err != nil {
+				t.Fatalf("no example folder for %s (ADR-0021 item 2): %v", c, err)
+			}
+		})
+	}
+}
+
 // mustRead returns the content of path or fails the test.
 func mustRead(t *testing.T, path string) []byte {
 	t.Helper()

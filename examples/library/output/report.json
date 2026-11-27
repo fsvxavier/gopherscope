@@ -37,22 +37,22 @@
         "function": "main.spin",
         "package": "main",
         "file": "main.go",
-        "line": 27
+        "line": 28
       },
       "attribution": "user",
       "profile": "cpu",
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 0.99,
+          "value": 5.26,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 99% of the CPU",
-      "why": "Probably this point in the code spends 99% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 526% of the CPU",
+      "why": "Probably this point in the code spends 526% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -72,22 +72,44 @@
         }
       ],
       "totals": {
-        "cpu": 1980000000,
-        "samples": 198
+        "cpu": 11090000000,
+        "samples": 1109
       },
-      "samples": 7,
-      "stacks": 1,
+      "samples": 13,
+      "stacks": 3,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 1980000000
+          "value": 10520000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 550000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 20000000,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 1980000000
+          "value": 11090000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 550000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 20000000,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -167,6 +189,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
