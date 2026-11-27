@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration lint archtest coverage-check acervo-check doc-check record
+.PHONY: build test integration lint archtest examples examples-record coverage-check acervo-check doc-check record
 
 build:
 	go build ./...
@@ -20,6 +20,20 @@ lint:
 
 archtest:
 	go test -race -timeout 30s ./internal/archtest/...
+
+# Exemplos de uso (RFC-0016 §5 R7, ADR-0020 item 7): cada examples/<nome>/ é um módulo próprio, descoberto pela pasta.
+# Para no primeiro erro e cita o nome do exemplo. bin/examples/<nome> é o binário que o README executa.
+examples:
+	@set -e; mkdir -p bin/examples; \
+	for m in examples/*/go.mod; do \
+		d=$$(dirname $$m); n=$$(basename $$d); echo "exemplo $$n"; \
+		(cd $$d && go build -o ../../bin/examples/$$n . && go vet ./... && go test -race -timeout 30s ./...) || { echo "exemplo $$n falhou"; exit 1; }; \
+	done
+	go test -race -timeout 30s ./tools/examples/...
+
+# Regrava output/ e output-fixed/ dos exemplos (RFC-0016 §5 R5). EXAMPLE=<nome> regrava um só; sem ele, todos. Não roda no CI.
+examples-record:
+	bash tools/examples/record.sh $(EXAMPLE)
 
 coverage-check:
 	go test -race -timeout 30s -coverprofile=coverage.out ./...
