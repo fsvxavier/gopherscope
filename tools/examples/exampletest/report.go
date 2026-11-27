@@ -94,3 +94,12 @@ func FindingsIn(r *report.Report, code, file string) int {
 	}
 	return n
 }
+
+// Where returns the place of a finding for the output of an example: "<function> <file>:<line>". A finding with no file is process-wide
+// (cpu.gc_pressure, RFC-0004 §5 R4 and §10.1), and its place is "(process)".
+func Where(f report.Finding) string {
+	if f.Location.File == "" {
+		return "(process)"
+	}
+	return fmt.Sprintf("%s %s:%d", f.Location.Function, filepath.Base(f.Location.File), f.Location.Line)
+}

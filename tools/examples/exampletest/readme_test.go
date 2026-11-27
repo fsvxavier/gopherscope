@@ -43,3 +43,19 @@ func TestParseCommandsEmpty(t *testing.T) {
 		t.Fatalf("got %v, %v", cmds, err)
 	}
 }
+
+// TestParseCommandsReadsReject proves that a reject attribute becomes the Reject regex of its block, and that a marker with a reject but
+// no expect is an error (RFC-0016 §10.1).
+func TestParseCommandsReadsReject(t *testing.T) {
+	src := "<!-- verify expect=\"(?s).*\" reject=\"mem\\.read_all\" -->\n```sh\n./x -fixed\n```\n"
+	cmds, err := ParseCommands([]byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cmds) != 1 || cmds[0].Reject == nil || !cmds[0].Reject.MatchString("mem.read_all") || cmds[0].Reject.MatchString("ok") {
+		t.Fatalf("ParseCommands = %+v", cmds)
+	}
+	if _, err := ParseCommands([]byte("<!-- verify reject=\"x\" -->\n```sh\n./x\n```\n")); err == nil {
+		t.Fatal("ParseCommands accepted a marker without expect")
+	}
+}

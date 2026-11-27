@@ -46,7 +46,7 @@ Um exemplo é uma pasta com estes arquivos:
 | `example_test.go` | sim | invariantes de §5 R4 e comandos de §5 R6 |
 | `output/` | sim | gerado por `make examples-record` (§5 R5) |
 | `output-fixed/` | só `problem-*` | relatório do modo `-fixed` (ADR-0021 item 3) |
-| `input/` | só `analyze-offline` | `.pprof` de entrada, regravados por `make examples-record` |
+| `input/` | só `analyze-offline` | perfil de entrada em `.pb.gz` (formato gzip do pprof; `.pprof` fica ignorado pelo `.gitignore` da raiz), regravado por `make examples-record` |
 
 Invariantes:
 
@@ -108,7 +108,7 @@ Não se aplica.
   - encerra com `SIGINT` chamando `Scope.Close()`.
 - **R4 — Invariantes do relatório.** `example_test.go` roda o cenário do exemplo dentro do teste: chama a mesma função que `main` chama, sem compilar outro binário. Confere:
   - (a) o JSON passa em `report.Decode` e `report.Validate` (DER-02);
-  - (b) nos `problem-*`, o código esperado aparece com `location.function` terminando em `.<função plantada>` e `location.file` terminando em `<nome>/main.go` (I4, ADR-0005). No modo `-fixed`, nenhum problema com esse código aponta para o `main.go` do exemplo (PRJ-08 §3);
+  - (b) nos `problem-*`, o código esperado aparece com `location.function` terminando em `.<função plantada>` e `location.file` terminando em `main.go` (I4, ADR-0005). A raiz do módulo do exemplo é a própria pasta, e o arquivo do pacote `main` sai com o nome do arquivo. No modo `-fixed`, nenhum problema com esse código aponta para o `main.go` do exemplo (PRJ-08 §3);
   - (c) no `healthy`, `findings` está vazio (ADR-0021 item 1);
   - (d) o HTML, quando existir, não contém `http://` nem `https://` em `src`, `href` de folha de estilo ou `@import` (ADR-0009);
   - (e) o texto humanizado está no idioma pedido (RFC-0015).
@@ -202,3 +202,4 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
   - proxy do `auth-prefix` em outra porta (§7, M5);
   - lugar único do teste de layout (T1, B2);
   - regra 6 fora de `examples/` (I5).
+- **2026-11-27 — revisão do PR #37 (BE-F1-017, rodada 2).** (1) R4 b: o `location.file` do pacote `main` sai como o nome do arquivo (`main.go`), porque `analysis/path.go` dá só o nome do arquivo ao pacote `main` sem `Options.MainPackage`; a raiz do módulo do exemplo é a própria pasta. A exigência passa a ser o arquivo terminando em `main.go`. (2) Bloco verificável com `reject="<regex>"`: além de `expect`, o bloco `<!-- verify expect="..." reject="..." -->` falha quando a saída casa com `reject`. Os blocos `-fixed` de exemplos com o código do defeito usam `reject` com o código, e `expect="(?s).*"` (o `(?s).*` sozinho não prova nada). Os blocos `-fixed` que saem vazios usam `expect="^$"`. (3) O `-fixed` não mostra achado de severidade `critical` nem `high`; achados `medium` e `low` podem ficar, citados no README do exemplo. (4) `exampletest` importa `testing` de propósito: o pacote é um auxiliar de exemplos, que roda dentro de `go test` dos módulos de exemplo; por isso `tools/**` (fora do gate de cobertura de `tools/coverage/thresholds.yaml`) não é a medida do pacote.
