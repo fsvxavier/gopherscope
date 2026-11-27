@@ -1,0 +1,42 @@
+{
+  "pr": {
+    "numero": 56,
+    "titulo": "fix: recusa por origem loga gopherscope.denied; healthy estável; fiber com cliente próprio",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/56",
+    "base": "develop",
+    "head": "fix/origin-log-healthy"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Sem teste de adaptador para o log de origem cruzada (lacuna declarada)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA / cobertura",
+      "area": "httpapi/handler.go:101-110 · httpapi/handler_test.go:22-46",
+      "descricao": "O log de cross_origin é conferido em httpapi (nível Warn, reason, remote, sem err nem cabeçalho). Os adaptadores só repassam o http.Handler do núcleo; nenhum teste de adaptador confere o log.",
+      "impacto": "Nenhum hoje: o logger é o do Config, igual ao do autorizador. Só regride se um adaptador passar a montar o próprio checkOrigin.",
+      "como_reproduzir": "Não dispara.",
+      "exemplo_correcao": "Nenhuma. Não vale o custo: o teste de httpapi cobre o ponto único onde o registro é emitido.",
+      "testes_regressao": "O teste existente de httpapi basta.",
+      "validacao": "Leitura de handler.go:83 (authorize envolve checkOrigin, autorizador primeiro) e de handler.go:104 (só reason e r.RemoteAddr). Conferido: nenhum token, cabeçalho ou query vai ao log. RFC-0012 §8/§10.1 e RFC-0009 §10.1 registram a decisão."
+    },
+    {
+      "id": "B2",
+      "titulo": "healthy: 'uma requisição por milissegundo' passa a ser aproximado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão de exemplo",
+      "area": "examples/healthy/main.go:31-39 · examples/healthy/README.md:8",
+      "descricao": "Com time.Sleep(1ms) após cada request, o período é 1 ms mais a duração do request (e a granularidade do timer), não um ticker fixo. O texto diz 'one per millisecond'.",
+      "impacto": "Só texto; a carga continua constante e ociosa. O RFC-0016 §10.1 registra a troca.",
+      "como_reproduzir": "Ler main.go:35-38.",
+      "exemplo_correcao": "Opcional: trocar para 'about one request per millisecond' no comentário e no README.",
+      "testes_regressao": "Não se aplica.",
+      "validacao": "Fonte do Go 1.27.4: grep de blockevent em runtime/time.go não acha nada; só chan.go (299, 679) e select.go (535) chamam blockevent. Logo time.Sleep não entra no perfil de block e o select com ticker entrava. 10 execuções seriais do binário de teste: 10/10 PASS; report.json do healthy tem findings vazio. O exemplo segue honesto: serviço ocioso, sem defeito."
+    }
+  ],
+  "discarded": []
+}
