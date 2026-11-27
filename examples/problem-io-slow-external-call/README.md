@@ -22,7 +22,9 @@ With `-fixed` the command prints nothing: each request has a 100 ms deadline, so
 
 ## Expected output
 
-The defect prints one finding: `io.slow_external_call`, the function `main.fetch` and the line of the round trip in `main.go`. The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in [output/commands.txt](output/commands.txt).
+The defect prints one finding: `io.slow_external_call`, the function `main.fetch` and the line of the round trip in `main.go`. Its confidence is `low`, not the `medium` of RFC-0007 §5 R1: with one snapshot and no minute of wait, a count of goroutines in flight is not yet proof of a slow call. The rule keeps `medium` only with the minutes above `extcall_min_minutes`, or with a pair of snapshots, as RFC-0007 §10.1 (BE-F1-014, 2026-11-26) records. The example takes one snapshot, so the confidence is `low`.
+
+The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in [output/commands.txt](output/commands.txt).
 
 The correction is the diff from `http.NewRequestWithContext(context.Background(), ...)` to `context.WithTimeout(context.Background(), 100 * time.Millisecond)` on the same request: the round trip returns when the deadline passes, instead of waiting for a server that does not answer in time.
 
