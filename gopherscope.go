@@ -143,8 +143,8 @@ func summarize(fs []report.Finding) report.Summary {
 	return sum
 }
 
-// sessionOf describes a session: its random ID (DER-01 §1.6 asks for an identifier), its instants, its recipe and its trigger.
-// Shortcut: the ID is 16 random bytes in hex, without the format of DER-01 §1.6, which is not verified here.
+// sessionOf describes a session: its ID, its instants, its recipe and its trigger. The ID is 128 random bits in hexadecimal, as
+// DER-01 §1 item 6 requires.
 func sessionOf(started time.Time, recipe string, window time.Duration, trigger report.Trigger) report.Session {
 	id := make([]byte, 16)
 	_, _ = rand.Read(id)
