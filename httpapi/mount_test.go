@@ -58,12 +58,10 @@ func mountCases() []mountCase {
 			if err != nil {
 				t.Fatal(err)
 			}
-			proxy := httputil.NewSingleHostReverseProxy(u)
-			direct := proxy.Director
-			proxy.Director = func(r *http.Request) {
-				direct(r)
-				r.Header.Set("X-Forwarded-Prefix", "/svc/gs")
-			}
+			proxy := &httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
+				pr.SetURL(u)
+				pr.Out.Header.Set("X-Forwarded-Prefix", "/svc/gs")
+			}}
 			mux := http.NewServeMux()
 			mux.Handle("/svc/gs/", http.StripPrefix("/svc/gs", proxy))
 			return httptest.NewServer(mux)
@@ -206,7 +204,7 @@ func mustGet(t *testing.T, u *url.URL, want int) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	if resp.StatusCode != want {
 		t.Fatalf("GET %s: status %d, want %d", u, resp.StatusCode, want)
@@ -227,7 +225,7 @@ func postForm(t *testing.T, u *url.URL, form string) *http.Response {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { resp.Body.Close() })
+	t.Cleanup(func() { _ = resp.Body.Close() })
 	return resp
 }
 
@@ -254,7 +252,7 @@ func checkLinks(t *testing.T, base *url.URL, page string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		switch resp.StatusCode {
 		case http.StatusOK, http.StatusNoContent, http.StatusSeeOther:
 		default:
@@ -271,7 +269,7 @@ func waitReport(t *testing.T, report string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if resp.StatusCode == http.StatusOK {
 			return
 		}
