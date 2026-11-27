@@ -4,7 +4,11 @@
 
 package gopherscope
 
-import "fmt"
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+)
 
 // ExampleNew builds a Scope with the service name and the language of the text. New starts nothing: the session starts only in Run.
 func ExampleNew() {
@@ -22,4 +26,17 @@ func ExampleNew_invalidOption() {
 	_, err := New(WithLang("fr-FR"))
 	fmt.Println(err != nil)
 	// Output: true
+}
+
+// ExampleScope_Handler shows that the handler is closed until an authorizer is configured (ADR-0011): a request to a route gets 403.
+func ExampleScope_Handler() {
+	s, err := New()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+	rec := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/sessions", nil))
+	fmt.Println(rec.Code)
+	// Output: 403
 }
