@@ -63,9 +63,11 @@ doc-check:
 # Regrava os perfis dos programas-cobaia com o Go ativo (AGENTS.md §6); o nome traz goX.Y, um arquivo por versão.
 # -trimpath grava caminhos do módulo, e não o caminho da máquina de quem gravou.
 # O binário é construído em /tmp: com go run ele ficaria no cache de build, cujo caminho (com o home de quem grava) entra no mapeamento do perfil.
+# Depois dos perfis, grava os traces de tracex/testdata/<goX.Y> (BE-F3-005); "traces" não regrava os perfis.
 record:
 	go build -trimpath -o /tmp/gopherscope-record ./tools/record
 	/tmp/gopherscope-record
+	/tmp/gopherscope-record traces
 
 # Mutation testing (ADR-0019): gremlins fixado fora do go.mod. PKG lista os pacotes (padrão: detector e analysis);
 # OUT recebe o JSON; o gate bloqueante só vale em detector/** (tools/mutation/gate.sh, piso 0.80).

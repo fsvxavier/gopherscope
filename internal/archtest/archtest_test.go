@@ -3,18 +3,16 @@
 package archtest
 
 import (
-	"bytes"
-	"encoding/json"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -313,31 +311,93 @@ func directRequires(gomod string) []string {
 	return out
 }
 
-// listPackages runs `go list -deps -test` in mod and returns the packages whose directory lies in mod, without the standard library.
+// listEntry is the listing of one module, run once by whichever test or prefetch asks first (see listPackages).
+type listEntry struct {
+	once sync.Once
+	pkgs []listedPkg
+	err  error
+}
+
+// listCache maps a module directory to its listEntry, so that each directory is scanned once and shared by the tests that read it.
+var listCache sync.Map
+
+// entryOf returns the listEntry of mod, and runs its listing the first time only.
+func entryOf(mod string) *listEntry {
+	v, _ := listCache.LoadOrStore(mod, &listEntry{})
+	e := v.(*listEntry)
+	e.once.Do(func() { e.pkgs, e.err = scanPackages(mod) })
+	return e
+}
+
+// listPackages returns the packages of mod from listCache, failing the test when the listing failed.
 func listPackages(t *testing.T, mod string) []listedPkg {
 	t.Helper()
-	cmd := exec.Command("go", "list", "-e", "-deps", "-test",
-		"-json=ImportPath,Dir,Standard,Imports,TestImports,XTestImports", "./...")
-	cmd.Dir = mod
-	cmd.Env = append(os.Environ(), "GOWORK=off")
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	e := entryOf(mod)
+	if e.err != nil {
+		t.Fatalf("go list em %s: %v", mod, e.err)
+	}
+	return e.pkgs
+}
+
+// scanPackages reads the packages of mod from its source files, without go list: each directory of mod that holds .go files is a
+// package, and its imports are read with go/parser. Every file counts, whatever its build constraints, because the rules read the
+// whole source; go list takes seconds on the file system of the checkout, and the imports are all this check needs. The directories
+// of nested modules, testdata, vendor and hidden directories are skipped, as go list ./... and findModules skip them.
+func scanPackages(mod string) ([]listedPkg, error) {
+	type scanned struct{ imports, test, xtest []string }
+	dirs := map[string]*scanned{}
+	err := filepath.WalkDir(mod, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			name := d.Name()
+			if path != mod && (name == "testdata" || name == "vendor" || strings.HasPrefix(name, ".") || hasGoMod(path)) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		dir := filepath.Dir(path)
+		sc := dirs[dir]
+		if sc == nil {
+			sc = &scanned{}
+			dirs[dir] = sc
+		}
+		isTest := strings.HasSuffix(path, "_test.go")
+		for _, imp := range f.Imports {
+			ip, _ := strconv.Unquote(imp.Path.Value)
+			switch {
+			case isTest && strings.HasSuffix(f.Name.Name, "_test"):
+				sc.xtest = append(sc.xtest, ip)
+			case isTest:
+				sc.test = append(sc.test, ip)
+			default:
+				sc.imports = append(sc.imports, ip)
+			}
+		}
+		return nil
+	})
 	if err != nil {
-		t.Fatalf("go list em %s: %v\n%s", mod, err, stderr.String())
+		return nil, err
 	}
-	var pkgs []listedPkg
-	dec := json.NewDecoder(bytes.NewReader(out))
-	for dec.More() {
-		var p listedPkg
-		if err := dec.Decode(&p); err != nil {
-			t.Fatalf("go list em %s: %v", mod, err)
-		}
-		if !p.Standard && (p.Dir == mod || strings.HasPrefix(p.Dir, mod+string(filepath.Separator))) {
-			pkgs = append(pkgs, p)
-		}
+	pkgs := make([]listedPkg, 0, len(dirs))
+	for dir, sc := range dirs {
+		pkgs = append(pkgs, listedPkg{ImportPath: dir, Dir: dir, Imports: sc.imports, TestImports: sc.test, XTestImports: sc.xtest})
 	}
-	return pkgs
+	return pkgs, nil
+}
+
+// hasGoMod reports whether dir holds a go.mod, that is, whether it is the root of another module.
+func hasGoMod(dir string) bool {
+	_, err := os.Stat(filepath.Join(dir, "go.mod"))
+	return err == nil
 }
 
 // checkPackage applies r1 to r6 to the imports of one package; rel is its directory relative to the checked root.
@@ -496,6 +556,51 @@ func anyUnder(path string, prefixes []string) bool {
 		}
 	}
 	return false
+}
+
+// TestTraceImportOnlyInTracex (T7, ADR-0007 §2) lists the packages whose direct imports, tests included, name golang.org/x/exp/trace,
+// and expects exactly tracex. The direct imports are checked, not the transitive ones: a package that imports tracex depends on the
+// experimental package through tracex, and that is allowed.
+func TestTraceImportOnlyInTracex(t *testing.T) {
+	t.Parallel()
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The import lines are read from the files with go/parser, not with go list: a listing takes seconds on the checkout's file system,
+	// and this check needs only the imports. Every file counts, tests and every build tag included; testdata and hidden directories
+	// are skipped, and so is vendor.
+	importers := map[string]bool{}
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" || d.Name() == "vendor") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, imp := range f.Imports {
+			if p, _ := strconv.Unquote(imp.Path.Value); p == "golang.org/x/exp/trace" {
+				importers[relTo(root, filepath.Dir(path))] = true
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(importers) != 1 || !importers["tracex"] {
+		t.Errorf("golang.org/x/exp/trace importado por %v; want apenas tracex", importers)
+	}
 }
 
 // TestSatelliteSwept proves that r6 reaches the satellite modules under the root, such as tests/live: the fixture r6_live puts the
