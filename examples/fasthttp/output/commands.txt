@@ -1,0 +1,35 @@
+$ grep '"code"' ../problem-cpu-busy-loop/output/report.json
+      "code": "cpu.busy_loop",
+      "code": "conc.channel_block",
+      "code": "conc.deadlock",
+      "code": "conc.goroutine_leak",
+      "code": "conc.mutex_contention",
+      "code": "conc.thread_creation",
+      "code": "io.conn_pool_starvation",
+      "code": "io.slow_external_call",
+      "code": "mem.alloc_churn",
+      "code": "mem.heap_escape",
+      "code": "mem.leak",
+      "code": "mem.read_all",
+      "code": "mem.string_concat",
+
+$ ./fasthttp -record "$(mktemp -d)"
+listening on 127.0.0.1:45009
+
+$ timeout 2 ./fasthttp -addr 127.0.0.1:0 || [ $? -eq 124 ]
+listening on 127.0.0.1:40555
+
+$ log=$(mktemp); ./fasthttp -addr 127.0.0.1:0 >"$log" 2>&1 &
+pid=$!; trap 'kill $pid' EXIT
+for i in $(seq 1 50); do grep -q '^listening on' "$log" && break; sleep 0.1; done
+base="http://$(sed -n 's/^listening on //p' "$log")/debug/gopherscope"
+# 1. POST /sessions starts the session and answers 202 with its id
+id=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"recipe":"cpu-high","window":"2s"}' "$base/sessions" | sed 's/.*"id":"\([0-9a-f]*\)".*/\1/')
+# 2. GET /sessions/{id} until the state is done
+for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"' && break; sleep 0.2; done
+echo "session $id done"
+# 3. the report page of the session opens
+curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
+session 506d8769539594dd8c01d367bc57a8b9 done
+report page: 200
+
