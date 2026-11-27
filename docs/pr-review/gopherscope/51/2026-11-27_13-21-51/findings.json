@@ -1,0 +1,31 @@
+{
+  "pr": {
+    "numero": 51,
+    "titulo": "fix(examples): go.sum de x/exp/trace e problem-mem-leak estável",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/51",
+    "base": "develop",
+    "head": "fix/examples-gosum-memleak"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "tidy-check não cobria adapters/*/go.mod",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Revisão manual (foco 1 do pedido)",
+      "area": "Makefile:41",
+      "descricao": "O laço do alvo tidy-check percorria go.mod, examples/*/go.mod e tests/live/go.mod. Os módulos adapters/gin, adapters/echo e adapters/echov4 (vindos da BE-F2-007) ficavam de fora, e o alvo tidy-check é pré-requisito de make examples, que roda no CI.",
+      "impacto": "Um go.sum/go.mod dessincronizado num adaptador passaria pelo CI de examples; o mesmo tipo de falha que originou este PR.",
+      "como_reproduzir": "Antes da correção: acrescentar require inútil em adapters/gin/go.mod e rodar make tidy-check: sai 0.",
+      "exemplo_correcao": "-for m in go.mod examples/*/go.mod tests/live/go.mod; do\n+for m in go.mod adapters/*/go.mod examples/*/go.mod tests/live/go.mod; do",
+      "testes_regressao": "Prova manual: com require github.com/pkg/errors acrescentado em adapters/gin/go.mod, make tidy-check falha com 'go mod tidy -diff falhou em adapters/gin' (exit 1); sem a alteração, passa.",
+      "validacao": "Correção aplicada neste PR (commit da rodada 1); make tidy-check verde nos 4 grupos de módulos depois dela."
+    }
+  ],
+  "discarded": []
+}
