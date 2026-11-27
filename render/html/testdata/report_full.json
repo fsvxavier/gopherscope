@@ -1,0 +1,205 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "7f3c2a1e-0000-4000-8000-000000000001",
+    "state": "done",
+    "recipe": "cpu-30s",
+    "trigger": "manual",
+    "started_at": "2026-11-27T10:00:00Z",
+    "finished_at": "2026-11-27T10:00:42Z",
+    "service": "exemplo-api",
+    "instance": "exemplo-api-1",
+    "go_version": "go1.26.0",
+    "main_module": "example.com/exemplo",
+    "gomaxprocs": 4,
+    "num_cpu": 8,
+    "uptime_ns": 3600000000000,
+    "warmup": false,
+    "steps": [
+      {"kind": "cpu", "duration_ns": 30000000000, "bytes": 123456},
+      {"kind": "heap", "duration_ns": 1000000000, "bytes": 65536},
+      {"kind": "block", "duration_ns": 0, "bytes": 0, "skipped": "perfil de bloqueio desligado na configuração"},
+      {"kind": "mutex", "duration_ns": 0, "bytes": 0, "skipped": "perfil de mutex desligado na configuração"}
+    ],
+    "rates": {"block_rate_ns": 0, "mutex_fraction": 0, "mem_profile_rate_bytes": 524288}
+  },
+  "summary": {
+    "counts": {"critical": 1, "high": 2, "medium": 2, "low": 1, "info": 1},
+    "max_severity": "critical"
+  },
+  "findings": [
+    {
+      "code": "cpu.hot_path",
+      "severity": "critical",
+      "confidence": "high",
+      "location": {"function": "example.com/exemplo/pedidos.(*Servico).Total", "package": "example.com/exemplo/pedidos", "file": "pedidos/servico.go", "line": 88},
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {"metric": "flat_share", "value": 0.4213, "unit": "ratio", "threshold": 0.2, "window_ns": 30000000000, "note": "janela de 30 s com 100 amostras por segundo"}
+      ],
+      "stack": [
+        {"function": "runtime.mapaccess2", "file": "runtime/map.go", "line": 120, "origin": "runtime", "inlined": false},
+        {"function": "example.com/exemplo/pedidos.(*Servico).Total", "file": "pedidos/servico.go", "line": 88, "origin": "user", "inlined": false},
+        {"function": "net/http.HandlerFunc.ServeHTTP", "file": "net/http/server.go", "line": 2100, "origin": "stdlib", "inlined": false}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": "",
+      "exemplars": [
+        {"label": "trace_id", "value": "4bf92f3577b34da6a3ce929d0e0e4736", "share": 0.12, "samples": 9},
+        {"label": "trace_id", "value": "00f067aa0ba902b7aaaaaaaaaaaaaaaa", "share": 0.08, "samples": 6}
+      ]
+    },
+    {
+      "code": "mem.leak",
+      "severity": "high",
+      "confidence": "medium",
+      "location": {"function": "example.com/exemplo/pedidos.(*Cache).Put", "package": "example.com/exemplo/pedidos", "file": "pedidos/cache.go", "line": 41},
+      "attribution": "user",
+      "profile": "heap",
+      "evidence": [
+        {"metric": "inuse_growth", "value": 1288490188, "unit": "bytes", "threshold": 10485760, "window_ns": 60000000000}
+      ],
+      "stack": [
+        {"function": "example.com/exemplo/pedidos.(*Cache).Put", "file": "pedidos/cache.go", "line": 41, "origin": "user", "inlined": false},
+        {"function": "example.com/exemplo/pedidos.(*Servico).Total", "file": "pedidos/servico.go", "line": 77, "origin": "user", "inlined": true}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": "",
+      "exemplars": [
+        {"label": "trace_id", "value": "1a2b3c4d5e6f708192a3b4c5d6e7f801", "share": 0.31, "samples": 40},
+        {"label": "trace_id", "value": "2b3c4d5e6f708192a3b4c5d6e7f80112", "share": 0.22, "samples": 29},
+        {"label": "trace_id", "value": "3c4d5e6f708192a3b4c5d6e7f8011223", "share": 0.15, "samples": 20},
+        {"label": "trace_id", "value": "4d5e6f708192a3b4c5d6e7f801122334", "share": 0.1, "samples": 13},
+        {"label": "trace_id", "value": "5e6f708192a3b4c5d6e7f80112233445", "share": 0.05, "samples": 7},
+        {"label": "trace_id", "value": "6f708192a3b4c5d6e7f8011223344556", "share": 0.03, "samples": 4}
+      ]
+    },
+    {
+      "code": "conc.mutex_contention",
+      "severity": "medium",
+      "confidence": "medium",
+      "location": {"function": "example.com/exemplo/fila.(*Fila).Pop", "package": "example.com/exemplo/fila", "file": "fila/fila.go", "line": 23},
+      "attribution": "nearest",
+      "profile": "mutex",
+      "evidence": [
+        {"metric": "delay", "value": 2500000000, "unit": "nanoseconds", "threshold": 1500000000, "window_ns": 30000000000}
+      ],
+      "stack": [
+        {"function": "sync.(*Mutex).Lock", "file": "sync/mutex.go", "line": 81, "origin": "stdlib", "inlined": false},
+        {"function": "example.com/exemplo/fila.(*Fila).Pop", "file": "fila/fila.go", "line": 23, "origin": "user", "inlined": false}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": ""
+    },
+    {
+      "code": "io.n_plus_one",
+      "severity": "low",
+      "confidence": "low",
+      "location": {"function": "example.com/exemplo/pedidos.(*Repo).Itens", "package": "example.com/exemplo/pedidos", "file": "pedidos/repo.go", "line": 57},
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {"metric": "db_call_share", "value": 0.07, "unit": "ratio", "threshold": 0.2, "window_ns": 30000000000}
+      ],
+      "stack": [
+        {"function": "example.com/exemplo/pedidos.(*Repo).Itens", "file": "pedidos/repo.go", "line": 57, "origin": "user", "inlined": false}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": ""
+    },
+    {
+      "code": "cpu.gc_pressure",
+      "severity": "info",
+      "confidence": "high",
+      "location": {"function": "example.com/exemplo/relatorio.Gera", "package": "example.com/exemplo/relatorio", "file": "relatorio/gera.go", "line": 12},
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {"metric": "gc_cpu_share", "value": 0.0312, "unit": "ratio", "threshold": 0.02, "window_ns": 30000000000}
+      ],
+      "stack": [
+        {"function": "runtime.mallocgc", "file": "runtime/malloc.go", "line": 1020, "origin": "runtime", "inlined": false},
+        {"function": "example.com/exemplo/relatorio.Gera", "file": "relatorio/gera.go", "line": 12, "origin": "user", "inlined": false}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": ""
+    },
+    {
+      "code": "mem.string_concat",
+      "severity": "high",
+      "confidence": "high",
+      "location": {"function": "example.com/exemplo/relatorio.Monta", "package": "example.com/exemplo/relatorio", "file": "relatorio/monta.go", "line": 14},
+      "attribution": "user",
+      "profile": "allocs",
+      "evidence": [
+        {"metric": "string_allocs", "value": 48213, "unit": "count", "threshold": 1000, "window_ns": 30000000000}
+      ],
+      "stack": [
+        {"function": "runtime.concatstrings", "file": "runtime/string.go", "line": 60, "origin": "runtime", "inlined": false},
+        {"function": "example.com/exemplo/relatorio.Monta", "file": "relatorio/monta.go", "line": 14, "origin": "user", "inlined": false}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": ""
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "severity": "medium",
+      "confidence": "medium",
+      "location": {"function": "example.com/exemplo/fila.(*Fila).Assina", "package": "example.com/exemplo/fila", "file": "fila/assina.go", "line": 30},
+      "attribution": "user",
+      "profile": "goroutine",
+      "evidence": [
+        {"metric": "goroutine_growth", "value": 14, "unit": "count", "threshold": 5, "window_ns": 60000000000}
+      ],
+      "stack": [
+        {"function": "runtime.gopark", "file": "runtime/proc.go", "line": 435, "origin": "runtime", "inlined": false},
+        {"function": "example.com/exemplo/fila.(*Fila).Assina", "file": "fila/assina.go", "line": 30, "origin": "user", "inlined": false}
+      ],
+      "title": "",
+      "why": "",
+      "fix": "",
+      "runbook": ""
+    }
+  ],
+  "suppressed": [],
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [{"name": "samples", "unit": "count"}, {"name": "cpu", "unit": "nanoseconds"}],
+      "totals": {"samples/count": 1000, "cpu/nanoseconds": 30000000000},
+      "samples": 1000,
+      "stacks": 200,
+      "user_attributed_ratio": 0.8,
+      "top_flat": [],
+      "top_cum": [],
+      "is_delta": false
+    },
+    {
+      "kind": "heap",
+      "sample_types": [{"name": "inuse_space", "unit": "bytes"}],
+      "totals": {"inuse_space/bytes": 1288490188},
+      "samples": 400,
+      "stacks": 80,
+      "user_attributed_ratio": 0.55,
+      "top_flat": [],
+      "top_cum": [],
+      "is_delta": false
+    }
+  ],
+  "not_evaluated": [],
+  "warnings": ["perfil de heap coletado com amostragem de 512 KiB; alocações pequenas podem não aparecer"],
+  "thresholds": {"cpu.hot_path.flat_share": 0.2, "mem.leak.inuse_growth": 10485760}
+}

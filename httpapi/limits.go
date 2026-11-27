@@ -53,7 +53,8 @@ func (a *api) checkWindow(rc collector.Recipe) error {
 	if a.cfg.MaxCPUWindow > 0 && rc.Window > a.cfg.MaxCPUWindow {
 		return fmt.Errorf("window must be at most %s", a.cfg.MaxCPUWindow)
 	}
-	if a.cfg.MaxTraceWindow > 0 && slices.Contains(rc.Kinds, report.KindTrace) && rc.Window > a.cfg.MaxTraceWindow {
+	if a.cfg.MaxTraceWindow > 0 && slices.Contains(rc.Kinds, report.KindTrace) && !rc.RecentTrace &&
+		max(rc.Window, rc.TraceWindow) > a.cfg.MaxTraceWindow {
 		return fmt.Errorf("window of a trace recipe must be at most %s", a.cfg.MaxTraceWindow)
 	}
 	return nil

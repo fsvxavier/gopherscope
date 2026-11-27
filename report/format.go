@@ -224,3 +224,35 @@ func (f numberFormat) group(digits string) string {
 	}
 	return b.String()
 }
+
+// FormatValue formats the measurement e by the function its Unit names, in lang ("pt-BR" or "en-US"; any other language
+// takes the pt-BR table, RFC-0015 §6). It is the same text the catalog gives a value, so a page or an exporter shows
+// the same number. It fails for a unit with no format and for a non-finite value. Example: FormatValue("pt-BR",
+// Evidence{Unit: "ratio", Value: 0.4213}) is "42%".
+func FormatValue(lang string, e Evidence) (string, error) {
+	return newNumberFormat(lang).value(e)
+}
+
+// FormatBytes formats a byte count with IEC units, in lang (RFC-0015 §5 R3). Example: FormatBytes("en-US", 1288490188)
+// is "1.2 GiB".
+func FormatBytes(lang string, n int64) string {
+	return newNumberFormat(lang).bytes(n)
+}
+
+// FormatDuration formats a duration given in nanoseconds, in lang (RFC-0015 §5 R3). Example: FormatDuration("pt-BR",
+// 350000000) is "350 ms".
+func FormatDuration(lang string, ns int64) string {
+	return newNumberFormat(lang).dur(ns)
+}
+
+// FormatPercent formats a fraction, such as 0.25 for a quarter, as a percentage in lang (RFC-0015 §5 R3). Example:
+// FormatPercent("pt-BR", 0.035) is "3,5%".
+func FormatPercent(lang string, r float64) string {
+	return newNumberFormat(lang).pct(r)
+}
+
+// FormatCount formats an integer with the thousands separator of lang (RFC-0015 §5 R3). Example: FormatCount("pt-BR",
+// 12345) is "12.345".
+func FormatCount(lang string, n int64) string {
+	return newNumberFormat(lang).count(n)
+}
