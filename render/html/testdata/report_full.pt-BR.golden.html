@@ -98,13 +98,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f0" data-severity="critical" data-rank="5" data-index="0">
 <header class="card-head">
 <h3>Função consome 42% da CPU</h3>
-<span class="sev sev-critical" aria-label="Crítica"><span aria-hidden="true">‼</span> Crítica</span>
+<span class="sev sev-critical"><span aria-hidden="true">‼</span> Crítica</span>
 <span class="conf">confiança alta</span>
 
 <code class="code">cpu.hot_path</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code><br><span class="label">Arquivo:linha</span> <code>pedidos/servico.go:88</code></p>
 <p class="evidence"><span class="label">flat_share</span>: <span class="label">medido</span> <strong>42%</strong>; <span class="label">limiar</span> 20%</p>
+<p class="note"><span class="label">flat_share</span>: janela de 30 s com 100 amostras por segundo</p>
 <p class="why"><span class="label">Por que importa</span> Este ponto do código gasta 42% do tempo de CPU no próprio código da função (flat). Cada requisição que passa por aqui espera esse cálculo; com mais tráfego, a latência sobe junto.</p>
 <p class="fix"><span class="label">Como corrigir</span> Procure laços aninhados, buscas lineares e conversões repetidas nesse trecho; o guia mostra como confirmar com um benchmark.</p>
 <p class="guide"><span class="label">Guia</span> <code>cpu-hot-path</code></p>
@@ -118,13 +119,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f1" data-severity="high" data-rank="4" data-index="1">
 <header class="card-head">
 <h3>Memória retida cresce 1,2 GiB entre os retratos</h3>
-<span class="sev sev-high" aria-label="Alta"><span aria-hidden="true">▲</span> Alta</span>
+<span class="sev sev-high"><span aria-hidden="true">▲</span> Alta</span>
 <span class="conf">confiança média</span>
 
 <code class="code">mem.leak</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code><br><span class="label">Arquivo:linha</span> <code>pedidos/cache.go:41</code></p>
 <p class="evidence"><span class="label">inuse_growth</span>: <span class="label">medido</span> <strong>1,2 GiB</strong>; <span class="label">limiar</span> 10 MiB</p>
+
 <p class="why"><span class="label">Por que importa</span> Provavelmente este ponto do código retém 1,2 GiB a mais entre os dois retratos, em memória ainda ocupada (inuse_space). Pode ser um cache ainda aquecendo, que cresce até o limite e depois para. Com o tempo, o processo fica sem memória e o coletor trabalha cada vez mais.</p>
 <p class="fix"><span class="label">Como corrigir</span> Dê limite e expiração a todo cache, remova entradas de map quando o dono termina e copie o pedaço de slice que segura um array grande.</p>
 <p class="guide"><span class="label">Guia</span> <code>mem-leak</code></p>
@@ -138,13 +140,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f2" data-severity="medium" data-rank="3" data-index="2">
 <header class="card-head">
 <h3>Espera por mutex soma 2,5 s na janela</h3>
-<span class="sev sev-medium" aria-label="Média"><span aria-hidden="true">■</span> Média</span>
+<span class="sev sev-medium"><span aria-hidden="true">■</span> Média</span>
 <span class="conf">confiança média</span>
 <span class="tag tag-nearest">ponto mais próximo do código do serviço</span>
 <code class="code">conc.mutex_contention</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/fila.(*Fila).Pop</code><br><span class="label">Arquivo:linha</span> <code>fila/fila.go:23</code></p>
 <p class="evidence"><span class="label">delay</span>: <span class="label">medido</span> <strong>2,5 s</strong>; <span class="label">limiar</span> 1,5 s</p>
+
 <p class="why"><span class="label">Por que importa</span> Provavelmente este ponto do código acumula espera por lock (mutex) de 8,3% da janela, somando 2,5 s, na linha mostrada, que é a do Unlock onde a seção crítica termina. Pode ser um lock de pouca duração em pico de tráfego, que a carga normal não sente, e esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha. As goroutines fazem fila, e a vazão não cresce com mais núcleos.</p>
 <p class="fix"><span class="label">Como corrigir</span> Encurte a seção crítica, divida o lock por chave e use sync/atomic para contador ou flag.</p>
 <p class="guide"><span class="label">Guia</span> <code>conc-mutex-contention</code></p>
@@ -156,13 +159,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f3" data-severity="low" data-rank="2" data-index="3">
 <header class="card-head">
 <h3>Uma linha concentra 7% das amostras de CPU nas chamadas ao banco</h3>
-<span class="sev sev-low" aria-label="Baixa"><span aria-hidden="true">▼</span> Baixa</span>
+<span class="sev sev-low"><span aria-hidden="true">▼</span> Baixa</span>
 <span class="conf">confiança baixa</span>
 
 <code class="code">io.n_plus_one</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code><br><span class="label">Arquivo:linha</span> <code>pedidos/repo.go:57</code></p>
 <p class="evidence"><span class="label">db_call_share</span>: <span class="label">medido</span> <strong>7%</strong>; <span class="label">limiar</span> 20%</p>
+
 <p class="why"><span class="label">Por que importa</span> Há indício de que este ponto do código concentra 7% das chamadas ao banco (database/sql); confira no código antes de mudar. Uma requisição pode fazer dezenas ou centenas de consultas, e a latência cresce com o tamanho da lista.</p>
 <p class="fix"><span class="label">Como corrigir</span> Busque tudo de uma vez com WHERE id = ANY($1) ou JOIN, e carregue em lote.</p>
 <p class="guide"><span class="label">Guia</span> <code>io-n-plus-one</code></p>
@@ -174,13 +178,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f4" data-severity="info" data-rank="1" data-index="4">
 <header class="card-head">
 <h3>Coleta de lixo (GC) consome 3,1% da CPU</h3>
-<span class="sev sev-info" aria-label="Informativa"><span aria-hidden="true">●</span> Informativa</span>
+<span class="sev sev-info"><span aria-hidden="true">●</span> Informativa</span>
 <span class="conf">confiança alta</span>
 
 <code class="code">cpu.gc_pressure</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/relatorio.Gera</code><br><span class="label">Arquivo:linha</span> <code>relatorio/gera.go:12</code></p>
 <p class="evidence"><span class="label">gc_cpu_share</span>: <span class="label">medido</span> <strong>3,1%</strong>; <span class="label">limiar</span> 2%</p>
+
 <p class="why"><span class="label">Por que importa</span> O processo gasta 3,1% do tempo de CPU alocando e coletando memória (runtime.mallocgc e afins). A CPU vai para o coletor em vez de trabalho útil, e a latência de cauda sobe quando as goroutines ajudam o coletor.</p>
 <p class="fix"><span class="label">Como corrigir</span> Corrija os maiores alocadores, reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida.</p>
 <p class="guide"><span class="label">Guia</span> <code>cpu-gc-pressure</code></p>
@@ -192,13 +197,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f5" data-severity="high" data-rank="4" data-index="5">
 <header class="card-head">
 <h3>Concatenação de strings em laço faz 48.213 alocações</h3>
-<span class="sev sev-high" aria-label="Alta"><span aria-hidden="true">▲</span> Alta</span>
+<span class="sev sev-high"><span aria-hidden="true">▲</span> Alta</span>
 <span class="conf">confiança alta</span>
 
 <code class="code">mem.string_concat</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/relatorio.Monta</code><br><span class="label">Arquivo:linha</span> <code>relatorio/monta.go:14</code></p>
 <p class="evidence"><span class="label">string_allocs</span>: <span class="label">medido</span> <strong>48.213</strong>; <span class="label">limiar</span> 1.000</p>
+
 <p class="why"><span class="label">Por que importa</span> Este ponto do código faz 48.213 alocações de string dentro de um laço (runtime.concatstrings). Cada &#43;= cria uma string nova e copia a anterior, então o custo cresce com o quadrado do tamanho final.</p>
 <p class="fix"><span class="label">Como corrigir</span> Use strings.Builder, com Grow quando o tamanho é previsível, ou strings.Join para juntar uma lista.</p>
 <p class="guide"><span class="label">Guia</span> <code>mem-string-concat</code></p>
@@ -210,13 +216,14 @@ p { margin: 0.4rem 0; }
 <article class="card" id="gs-f6" data-severity="medium" data-rank="3" data-index="6">
 <header class="card-head">
 <h3>Goroutines se acumulam: 14 a mais entre os retratos</h3>
-<span class="sev sev-medium" aria-label="Média"><span aria-hidden="true">■</span> Média</span>
+<span class="sev sev-medium"><span aria-hidden="true">■</span> Média</span>
 <span class="conf">confiança média</span>
 
 <code class="code">conc.goroutine_leak</code>
 </header>
 <p class="where"><span class="label">Função</span> <code>example.com/exemplo/fila.(*Fila).Assina</code><br><span class="label">Arquivo:linha</span> <code>fila/assina.go:30</code></p>
 <p class="evidence"><span class="label">goroutine_growth</span>: <span class="label">medido</span> <strong>14</strong>; <span class="label">limiar</span> 5</p>
+
 <p class="why"><span class="label">Por que importa</span> Provavelmente o processo tem 14 goroutines a mais paradas nas mesmas linhas (goroutineleak). Pode ser um conjunto de goroutines de vida longa, previsto no desenho do serviço. Memória e descritores ficam presos; no limite, o processo cai.</p>
 <p class="fix"><span class="label">Como corrigir</span> Dê às goroutines um caminho de saída: context cancelável em todo select, e quem envia fecha o channel.</p>
 <p class="guide"><span class="label">Guia</span> <code>conc-goroutine-leak</code></p>

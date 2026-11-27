@@ -21,6 +21,9 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the golden files in testdata")
 
+// allFormats is the list of the three export formats besides json, as a registered exporter set gives it.
+var allFormats = []string{"csv", "docx", "pdf"}
+
 // fullReport loads the fixed Report of testdata/report_full.json, which is validated by report.Decode.
 func fullReport(t *testing.T) *report.Report {
 	t.Helper()
@@ -39,7 +42,7 @@ func fullReport(t *testing.T) *report.Report {
 func render(t *testing.T, r *report.Report, lang string) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := Render(&buf, r, Options{Lang: lang}); err != nil {
+	if err := Render(&buf, r, Options{Lang: lang, Formats: allFormats}); err != nil {
 		t.Fatalf("Render(%s): %v", lang, err)
 	}
 	return buf.String()
@@ -109,11 +112,11 @@ func TestHeader(t *testing.T) {
 // TestHeaderBasePath checks that BasePath prefixes the export links without a leading slash.
 func TestHeaderBasePath(t *testing.T) {
 	var buf bytes.Buffer
-	if err := Render(&buf, fullReport(t), Options{Lang: "en-US", BasePath: "/api/v1/sessions/7f3c/"}); err != nil {
+	if err := Render(&buf, fullReport(t), Options{Lang: "en-US", BasePath: "/api/v1/sessions/7f3c/", Formats: allFormats}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(buf.String(), `href="api/v1/sessions/7f3c/report.json"`) {
-		t.Errorf("BasePath not applied as a relative prefix: %s", buf.String())
+	if !strings.Contains(buf.String(), `href="report.json"`) || strings.Contains(buf.String(), "api/v1") {
+		t.Errorf("the export links must not carry BasePath; the page is served under it")
 	}
 }
 
@@ -160,6 +163,12 @@ func TestCard(t *testing.T) {
 	b := body(page)
 	if n := strings.Count(b, `<article class="card"`); n != 7 {
 		t.Fatalf("cards = %d, want 7", n)
+	}
+	if !strings.Contains(b, "janela de 30 s com 100 amostras por segundo") {
+		t.Error("the note of the first evidence is not shown on the card")
+	}
+	if regexp.MustCompile(`class="sev [^"]*" aria-label`).MatchString(b) {
+		t.Error("the severity badge repeats its text in aria-label")
 	}
 	for _, want := range []string{
 		"example.com/exemplo/pedidos.(*Servico).Total", "pedidos/servico.go:88", // location
@@ -248,18 +257,19 @@ func TestNoUnsafeTypes(t *testing.T) {
 	}
 }
 
-// TestSeverityHasText checks that every severity badge carries visible text and the same text as aria-label (R3).
+// TestSeverityHasText checks that every severity badge carries its visible text, and that the badge does not need an
+// aria-label to be read (RFC-0010 R3): the text is in the page itself.
 func TestSeverityHasText(t *testing.T) {
 	page := render(t, fullReport(t), "pt-BR")
-	badge := regexp.MustCompile(`<span class="sev[^"]*" aria-label="([^"]+)"><span aria-hidden="true">[^<]+</span> ([^<]+)</span>`)
+	badge := regexp.MustCompile(`<span class="sev sev-[a-z]+"><span aria-hidden="true">[^<]+</span> ([^<]+)</span>`)
 	all := strings.Count(page, `class="sev `)
 	matches := badge.FindAllStringSubmatch(page, -1)
 	if all != 7 || len(matches) != 7 {
-		t.Fatalf("badges = %d, with text and label = %d; want 7 and 7", all, len(matches))
+		t.Fatalf("badges = %d, with visible text = %d; want 7 and 7", all, len(matches))
 	}
 	for _, m := range matches {
-		if m[1] != m[2] || strings.TrimSpace(m[2]) == "" {
-			t.Errorf("badge without visible text matching its aria-label: %q", m[0])
+		if strings.TrimSpace(m[1]) == "" {
+			t.Errorf("badge without visible text: %q", m[0])
 		}
 	}
 }
@@ -460,6 +470,37 @@ func TestEscapeEverywhere(t *testing.T) {
 		}
 		if got := digestSource(blockOf(t, page, "<style>", "</style>")); got != StyleSource() {
 			t.Errorf("%s: style digest %s differs from the CSP source %s", lang, got, StyleSource())
+		}
+	}
+}
+
+// TestExportLinksFormats checks that the page links to json, which is always served, and to the other formats only when
+// they are in Options.Formats (RFC-0010 §10.1, BE-F2-004 review M2).
+func TestExportLinksFormats(t *testing.T) {
+	cases := []struct {
+		name    string
+		formats []string
+		want    []string
+		absent  []string
+	}{
+		{"json only", nil, []string{`href="report.json"`}, []string{`href="report.csv"`, `href="report.pdf"`}},
+		{"csv registered", []string{"csv"}, []string{`href="report.json"`, `href="report.csv"`}, []string{`href="report.docx"`}},
+		{"all four", allFormats, []string{`href="report.json"`, `href="report.csv"`, `href="report.docx"`, `href="report.pdf"`}, nil},
+	}
+	for _, c := range cases {
+		var buf bytes.Buffer
+		if err := Render(&buf, fullReport(t), Options{Lang: "pt-BR", Formats: c.formats}); err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range c.want {
+			if !strings.Contains(buf.String(), w) {
+				t.Errorf("%s: missing %s", c.name, w)
+			}
+		}
+		for _, a := range c.absent {
+			if strings.Contains(buf.String(), a) {
+				t.Errorf("%s: unexpected %s", c.name, a)
+			}
 		}
 	}
 }

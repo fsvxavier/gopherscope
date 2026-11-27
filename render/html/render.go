@@ -24,8 +24,12 @@ const maxExemplars = 5
 type Options struct {
 	// Lang is the language of the page: "pt-BR" (the default) or "en-US". Any other value falls back to pt-BR.
 	Lang string
-	// BasePath is the prefix of the export links. A leading or trailing slash is dropped, so the links stay relative.
+	// BasePath is the public prefix the page is served under. The export links do not carry it: they are relative to the
+	// page, and the page sits under the prefix already (RFC-0010 §10.1, BE-F2-004 review A1).
 	BasePath string
+	// Formats lists the export extensions the page links to, besides json, which is always served. A format with no
+	// registered exporter is not listed here, so nil gives json alone.
+	Formats []string
 	// Compare is the reference session of RFC-0010 R8. It is ignored until BE-F4.
 	Compare *report.Report
 }
@@ -124,16 +128,16 @@ type skipRow struct{ Kind, Reason string }
 
 // card is one problem, ready for the finding template.
 type card struct {
-	Index                        int
-	Code, Title, Why, Fix, Guide string
-	Severity, SevLabel, SevIcon  string
-	SevRank                      int
-	ConfLabel                    string
-	Function, Where              string
-	Nearest                      bool
-	Metric, Value, Threshold     string
-	Stack                        []frameRow
-	Exemplars                    []exemplarRow
+	Index                          int
+	Code, Title, Why, Fix, Guide   string
+	Severity, SevLabel, SevIcon    string
+	SevRank                        int
+	ConfLabel                      string
+	Function, Where                string
+	Nearest                        bool
+	Metric, Value, Threshold, Note string
+	Stack                          []frameRow
+	Exemplars                      []exemplarRow
 }
 
 // frameRow is one frame of the stack; User marks the frame of the user code.
@@ -157,7 +161,7 @@ func newPage(lang string, r *report.Report, opts Options) page {
 		Date:      s.StartedAt.UTC().Format(time.RFC3339),
 		Recipe:    s.Recipe,
 		Duration:  report.FormatDuration(lang, s.FinishedAt.Sub(s.StartedAt).Nanoseconds()),
-		Exports:   exportLinks(opts.BasePath),
+		Exports:   exportLinks(opts.Formats),
 		Warnings:  r.Warnings,
 	}
 	for _, sev := range severities {
@@ -178,15 +182,14 @@ func newPage(lang string, r *report.Report, opts Options) page {
 	return p
 }
 
-// exportLinks returns the links of the four formats, relative to the page (RFC-0010 §3, row 1).
-func exportLinks(basePath string) []link {
-	prefix := ""
-	if bp := strings.Trim(basePath, "/"); bp != "" {
-		prefix = bp + "/"
-	}
+// exportLinks returns the links of json and of the formats in formats, in the order json, csv, docx, pdf. The links are
+// relative to the page and carry no prefix (RFC-0010 §3, row 1).
+func exportLinks(formats []string) []link {
 	var out []link
 	for _, ext := range []string{"json", "csv", "docx", "pdf"} {
-		out = append(out, link{Href: prefix + "report." + ext, Label: strings.ToUpper(ext)})
+		if ext == "json" || slices.Contains(formats, ext) {
+			out = append(out, link{Href: "report." + ext, Label: strings.ToUpper(ext)})
+		}
 	}
 	return out
 }
@@ -215,6 +218,7 @@ func newCard(lang string, i int, f report.Finding) card {
 		c.Metric = e.Metric
 		c.Value = measured(lang, e)
 		c.Threshold = measured(lang, report.Evidence{Unit: e.Unit, Value: e.Threshold})
+		c.Note = e.Note
 	}
 	for _, fr := range f.Stack {
 		c.Stack = append(c.Stack, frameRow{Function: fr.Function, Where: where(fr.File, fr.Line), User: fr.Origin == report.OriginUser})
