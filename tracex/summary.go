@@ -8,17 +8,17 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/fsvxavier/gopherscope/detector"
 	exptrace "golang.org/x/exp/trace"
 )
 
-// thMaxTraceBytes is the declared threshold of the bytes read from one trace (RFC-0008 §5, ADR-0013).
-const thMaxTraceBytes = "trace.max_trace_bytes"
+// DefaultMaxBytes is the default of trace.max_trace_bytes: the bytes read from one trace before the read stops (RFC-0008 §5, ADR-0013).
+// The threshold is declared by the detectors of trace (detector/rt), and tracex does not import detector, so the import graph
+// stays acyclic (RFC-0008 §10.1, 2026-11-27).
+const DefaultMaxBytes int64 = 256 << 20
 
 // gomaxprocsMetric is the metric of the trace that holds GOMAXPROCS (runtime/metrics name, Go 1.26 and 1.27).
 const gomaxprocsMetric = "/sched/gomaxprocs:threads"
@@ -33,10 +33,6 @@ const (
 	maxStackFrames = 12
 	topWaitCount   = 20
 )
-
-func init() {
-	detector.DeclareThreshold(thMaxTraceBytes, 256<<20, "bytes", detector.Domain{Min: 0, Max: math.Inf(1)})
-}
 
 // Summary is what Summarize extracts from one trace in a single pass (RFC-0008 §4.1). Duration runs from the first event to the
 // last one. ProcBusy is the time that the processors spent running a goroutine, added over all of them. Procs is GOMAXPROCS as the
@@ -91,9 +87,9 @@ func Summarize(ctx context.Context, r io.Reader) (*Summary, error) {
 	return summarize(ctx, r, defaultLimit())
 }
 
-// defaultLimit returns the value in use of trace.max_trace_bytes: the declared default, since Summarize takes no thresholds.
+// defaultLimit returns the value in use of trace.max_trace_bytes: DefaultMaxBytes, since Summarize takes no thresholds.
 func defaultLimit() int64 {
-	return int64(detector.Thresholds{}.Get(thMaxTraceBytes))
+	return DefaultMaxBytes
 }
 
 // summarize is Summarize with an explicit byte limit, so that the tests can read past a small limit.
