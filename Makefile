@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration lint archtest coverage-check acervo-check doc-check record
+.PHONY: build test integration live lint archtest coverage-check acervo-check doc-check record
 
 build:
 	go build ./...
@@ -13,10 +13,23 @@ test:
 integration:
 	go test -tags=integration -race -timeout 30s -p 1 ./...
 
+# Testes ao vivo (ADR-0022): Postgres e servidor HTTP lento em container, no módulo satélite tests/live. Antes do go test, o alvo faz o
+# pull das imagens fixadas e o build do servidor, para que esses passos fiquem fora das janelas de coleta (ADR-0022 item 7). Sem Docker,
+# o alvo avisa e os testes pulam com o motivo; com LIVE_REQUIRED=1 eles falham (ADR-0022 item 8).
+LIVE_IMAGES = postgres:18.7-alpine golang:1.27.4-alpine alpine:3.24 testcontainers/ryuk:0.14.0
+
+live:
+	@if docker info >/dev/null 2>&1; then \
+		for i in $(LIVE_IMAGES); do docker pull -q $$i >/dev/null || exit 1; done; \
+		docker build -q -t gopherscope-slowsrv:live tests/live/slowsrv >/dev/null || exit 1; \
+	else echo "live: docker info falhou; pull e build pulados. Quem decide pular é o TestMain, pelo provedor do testcontainers, que pode achar o socket padrão mesmo com DOCKER_HOST inválido"; fi
+	cd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 ./...
+
 lint:
 	go vet ./...
 	test -z "$$(gofmt -l .)"
 	golangci-lint run ./...
+	cd tests/live && go vet -tags=live ./... && golangci-lint run --build-tags=live ./...
 
 archtest:
 	go test -race -timeout 30s ./internal/archtest/...
