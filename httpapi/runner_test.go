@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"runtime"
+	"sync"
 	"testing"
 	"time"
 
@@ -55,13 +56,10 @@ func newTestRunner(svc Service, busy bool) (*runner, Store) {
 func TestStartReturnsAtOnce(t *testing.T) {
 	f := newFake(Result{})
 	r, store := newTestRunner(f, false)
-	started := time.Now()
+	// The Service blocks until release, so a Start that returned proves it does not wait for the session; no clock is needed.
 	id, err := r.Start(testRecipe, Meta{Actor: "ana"})
 	if err != nil {
 		t.Fatal(err)
-	}
-	if d := time.Since(started); d >= 50*time.Millisecond {
-		t.Fatalf("Start took %v, want < 50ms", d)
 	}
 	<-f.ctxs
 	e, ok := store.Get(id)
@@ -169,17 +167,20 @@ func TestDetachedContext(t *testing.T) {
 func TestDeadline(t *testing.T) {
 	f := newFake(Result{})
 	r, _ := newTestRunner(f, false)
+	before := time.Now()
 	if _, err := r.Start(testRecipe, Meta{}); err != nil {
 		t.Fatal(err)
 	}
+	after := time.Now()
 	ctx := <-f.ctxs
 	dl, ok := ctx.Deadline()
 	if !ok {
 		t.Fatal("session context has no deadline")
 	}
-	left := time.Until(dl)
-	if left > 42*time.Second || left < 41*time.Second {
-		t.Fatalf("deadline in %v, want about 42 s (window 10 s + pair gap 2 s + 30 s)", left)
+	// The deadline is taken inside Start, so it lies in [before, after] + 42 s whatever the load (window 10 s + pair gap 2 s + 30 s).
+	const want = 42 * time.Second
+	if dl.Before(before.Add(want)) || dl.After(after.Add(want)) {
+		t.Fatalf("deadline %v, want within [%v, %v]", dl, before.Add(want), after.Add(want))
 	}
 	close(f.release)
 	r.Wait()
@@ -237,5 +238,45 @@ func TestPanicInService(t *testing.T) {
 	e, _ := store.Get(id)
 	if e.State != report.StateFailed || e.Err != "panic: boom" {
 		t.Fatalf("entry = %+v; want failed with Err \"panic: boom\"", e)
+	}
+}
+
+// TestCancelUnknown: Cancel of an identifier that never ran reports false and starts nothing.
+func TestCancelUnknown(t *testing.T) {
+	r, _ := newTestRunner(newFake(Result{}), false)
+	if r.Cancel("nope") {
+		t.Fatal("Cancel of an unknown id = true")
+	}
+}
+
+// spyStore records the state of every entry put, so a test sees each state the runner writes.
+type spyStore struct {
+	Store
+	mu     sync.Mutex
+	states []report.State
+}
+
+// Put records the state of e and forwards it.
+func (s *spyStore) Put(e *Entry) {
+	s.mu.Lock()
+	s.states = append(s.states, e.State)
+	s.mu.Unlock()
+	s.Store.Put(e)
+}
+
+// TestRunnerWritesOnlyCollectingAndFinal: the runner never writes pending or analyzing (those belong to the Service side);
+// it writes collecting at Start and one final state at the end (RFC-0002 §6).
+func TestRunnerWritesOnlyCollectingAndFinal(t *testing.T) {
+	f := newFake(Result{})
+	close(f.release)
+	spy := &spyStore{Store: NewMemStore(5, 64<<20)}
+	r := newRunner(f, spy, func() bool { return false })
+	if _, err := r.Start(testRecipe, Meta{}); err != nil {
+		t.Fatal(err)
+	}
+	r.Wait()
+	want := []report.State{report.StateCollecting, report.StateDone}
+	if len(spy.states) != 2 || spy.states[0] != want[0] || spy.states[1] != want[1] {
+		t.Fatalf("states written = %v, want %v", spy.states, want)
 	}
 }

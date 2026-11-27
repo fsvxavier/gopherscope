@@ -99,7 +99,8 @@ func (s *memStore) List() []*Entry {
 	return out
 }
 
-// Delete removes the entry with id and reports whether it existed.
+// Delete removes the entry with id and reports whether it existed. It is for finished entries: a session goroutine that is still
+// running writes its final entry with Put, which adds it back. A caller that wants to discard a running session cancels it first.
 func (s *memStore) Delete(id string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
