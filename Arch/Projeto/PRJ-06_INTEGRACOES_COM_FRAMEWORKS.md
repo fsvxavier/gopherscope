@@ -19,7 +19,7 @@ Versões consultadas no proxy de módulos do Go em 2026-11-22. A coluna **Conver
 | gorilla/mux | `github.com/gorilla/mux` v1.8.1 | `net/http` | não precisa `[não verificado]` | módulo raiz (só exemplo) |
 | gin | `github.com/gin-gonic/gin` v1.12.0 | `net/http` | `gin.WrapH(h http.Handler) gin.HandlerFunc` | `adapters/gin` |
 | echo v5 | `github.com/labstack/echo/v5` v5.4.7 | `net/http` | `echo.WrapHandler(h http.Handler) echo.HandlerFunc` | `adapters/echo` |
-| echo v4 | `github.com/labstack/echo/v4` v4.16.6 | `net/http` | `echo.WrapHandler(h http.Handler) echo.HandlerFunc` | `adapters/echov4` (a decidir, §4) |
+| echo v4 | `github.com/labstack/echo/v4` v4.16.6 | `net/http` | `echo.WrapHandler(h http.Handler) echo.HandlerFunc` | `adapters/echov4` (a decidir, §4; decidido em 2026-11-27) |
 | fiber v3 | `github.com/gofiber/fiber/v3` v3.7.0 | fasthttp | `adaptor.HTTPHandler(h http.Handler) fiber.Handler` em `middleware/adaptor` | `adapters/fiber` |
 | fiber v2 | `github.com/gofiber/fiber/v2` v2.52.16 | fasthttp | `adaptor.HTTPHandler` em `middleware/adaptor` | `adapters/fiberv2` |
 | fasthttp | `github.com/valyala/fasthttp` v1.79.0 | próprio | `fasthttpadaptor.NewFastHTTPHandler(h http.Handler) fasthttp.RequestHandler` | `adapters/fasthttp` |
@@ -36,7 +36,7 @@ Versões consultadas no proxy de módulos do Go em 2026-11-22. A coluna **Conver
 ## 4. Fora da v1 e questões abertas
 
 - **hertz, beego, go-zero, kratos, GoFrame:** existem e estão ativos (PRJ-12 §3.4), mas ficam fora da v1. Entram por pedido, cada um como módulo novo em `adapters/`.
-- **echo v4 e v5 ao mesmo tempo:** são módulos com caminhos de importação diferentes. Proposta: adaptador para os dois, se o owner usa a v4 em produção. Aberto em RFC-0009 §10.
+- **echo v4 e v5 ao mesmo tempo:** são módulos com caminhos de importação diferentes. Proposta: adaptador para os dois, se o owner usa a v4 em produção. Aberto em RFC-0009 §10. **Decidido em 2026-11-27 pelo owner: adaptadores para v4 e v5 (`adapters/echov4` e `adapters/echo`); ver RFC-0009 §10.1.**
 - **fiber v2:** a v3 é a linha atual; a v2 ainda recebe versões. Proposta: manter os dois adaptadores na v1.
 
 ## 4.1 Integração com OpenTelemetry
