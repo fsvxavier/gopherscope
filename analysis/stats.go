@@ -63,25 +63,30 @@ func (v *ProfileView) top(value string, n int, cum bool) ([]report.FuncStat, err
 		return nil, err
 	}
 	sums := make(map[string]int64)
+	origins := make(map[string]report.Origin)
+	add := func(f Frame, val int64) {
+		sums[f.Function] += val
+		origins[f.Function] = f.Origin
+	}
 	for _, s := range v.samples {
 		if len(s.Stack) == 0 || s.Values[i] == 0 {
 			continue
 		}
 		if !cum {
-			sums[s.Stack[0].Function] += s.Values[i]
+			add(s.Stack[0], s.Values[i])
 			continue
 		}
 		seen := make(map[string]bool, len(s.Stack))
 		for _, f := range s.Stack {
 			if !seen[f.Function] {
 				seen[f.Function] = true
-				sums[f.Function] += s.Values[i]
+				add(f, s.Values[i])
 			}
 		}
 	}
 	rows := make([]report.FuncStat, 0, len(sums))
 	for fn, val := range sums {
-		rows = append(rows, report.FuncStat{Function: fn, Value: val})
+		rows = append(rows, report.FuncStat{Function: fn, Value: val, Origin: origins[fn]})
 	}
 	slices.SortFunc(rows, func(a, b report.FuncStat) int {
 		return cmp.Or(cmp.Compare(b.Value, a.Value), strings.Compare(a.Function, b.Function))

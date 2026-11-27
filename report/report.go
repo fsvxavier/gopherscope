@@ -133,8 +133,11 @@ type SampleType struct {
 	Unit string `json:"unit"`
 }
 
-// FuncStat is one row of a top table: a function and its value for the chosen sample type.
+// FuncStat is one row of a top table: a function and its value for the chosen sample type. Origin is the origin of the
+// function's frames (RFC-0003 §5 R2); it is empty when the profile was not attributed. It is an optional field, so a
+// report without it stays valid (RFC-0010 §5 R5, RFC-0010 §10.1).
 type FuncStat struct {
 	Function string `json:"function"`
 	Value    int64  `json:"value"`
+	Origin   Origin `json:"origin,omitempty"`
 }
