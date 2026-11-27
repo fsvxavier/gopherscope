@@ -9,6 +9,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -37,7 +38,7 @@ const mount = "/debug/gopherscope"
 func authorizer(token string) gopherscope.Authorizer {
 	return func(r *http.Request) error {
 		if token != "" {
-			if r.Header.Get("Authorization") != "Bearer "+token {
+			if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 { // constant time: the token is a secret
 				return errors.New("missing or wrong bearer token")
 			}
 			return nil
