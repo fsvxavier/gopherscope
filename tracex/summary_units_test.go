@@ -10,6 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -139,7 +141,7 @@ func TestAccumulatorGoroutines(t *testing.T) {
 }
 
 // TestAccumulatorRanges covers the GC ranges: a range that was never begun is ignored, the non-GC ranges are not kept, a GC range is
-// kept with its assist flag, and the table stops at maxGCRanges.
+// kept with its assist flag, and the table stops at maxEntries.
 func TestAccumulatorRanges(t *testing.T) {
 	t.Parallel()
 	var a accumulator
@@ -160,27 +162,95 @@ func TestAccumulatorRanges(t *testing.T) {
 	if len(a.gc) != 2 {
 		t.Errorf("gc = %+v; want the assist and the stop-the-world pause, without the background sweep", a.gc)
 	}
-	a.gc = make([]Range, maxGCRanges)
+	a.gc = make([]Range, maxEntries)
 	a.openRanges[rangeKey{"GC concurrent mark phase", exptrace.ResourceID{}}] = 60
 	a.endRange(exptrace.Range{Name: "GC concurrent mark phase"}, 70)
-	if len(a.gc) != maxGCRanges {
-		t.Errorf("len(gc) = %d; want the cap %d", len(a.gc), maxGCRanges)
+	if len(a.gc) != maxEntries {
+		t.Errorf("len(gc) = %d; want the cap %d", len(a.gc), maxEntries)
+	}
+	if w := a.summary().Warning; !strings.Contains(w, "GC ranges not kept") {
+		t.Errorf("Warning = %q; want the GC drop to be reported", w)
 	}
 }
 
-// TestAddWaitPrunes fills the wait table past its cap: it stays within maxWaitKeys, and the longest wait survives the pruning.
+// TestAddWaitPrunes fills the wait table past its cap: it stays within maxEntries, and the longest wait survives the pruning.
 func TestAddWaitPrunes(t *testing.T) {
 	t.Parallel()
 	var a accumulator
-	const total = maxWaitKeys + 10
+	const total = maxEntries + 10
 	for i := range total {
-		a.addWait(pendingWait{reason: fmt.Sprintf("r%d", i)}, time.Duration(i+1))
+		a.wait(fmt.Sprintf("r%d", i), exptrace.Stack{}).Total = time.Duration(i + 1)
 	}
-	if len(a.waits) > maxWaitKeys {
-		t.Errorf("len(waits) = %d; want <= %d", len(a.waits), maxWaitKeys)
+	if len(a.waits) > maxEntries {
+		t.Errorf("len(waits) = %d; want <= %d", len(a.waits), maxEntries)
 	}
 	if _, ok := a.waits[waitKey(fmt.Sprintf("r%d", total-1), nil)]; !ok {
 		t.Error("the longest wait was pruned")
+	}
+	if a.evicted == 0 {
+		t.Error("evicted = 0; want the pruning counted")
+	}
+	if w := a.summary().Warning; !strings.Contains(w, "evicted") {
+		t.Errorf("Warning = %q; want it to say that entries were evicted", w)
+	}
+}
+
+// TestOpenWaitsBounded: goroutines blocked beyond the table are not tracked and are counted, and the summary warns about them.
+func TestOpenWaitsBounded(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1000
+	const extra = 5
+	for i := range maxEntries + extra {
+		a.goroutine(exptrace.GoID(i), exptrace.GoRunning, exptrace.GoWaiting, 10, "sync", exptrace.Stack{})
+	}
+	if len(a.open) != maxEntries || a.droppedOpen != extra {
+		t.Errorf("open = %d, droppedOpen = %d; want %d and %d", len(a.open), a.droppedOpen, maxEntries, extra)
+	}
+	s := a.summary()
+	if !strings.Contains(s.Warning, "not tracked") {
+		t.Errorf("Warning = %q; want it to say that blocked goroutines were not tracked", s.Warning)
+	}
+	if got := s.TopWaits[0].Total; got != 990*maxEntries {
+		t.Errorf("sync total = %v; want %d tracked goroutines blocked 990ns each", got, maxEntries)
+	}
+}
+
+// TestRunnableBounded: runnable goroutines beyond the table are not tracked, and the count goes to the warning.
+func TestRunnableBounded(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	for i := range maxEntries + 2 {
+		a.goroutine(exptrace.GoID(i), exptrace.GoNotExist, exptrace.GoRunnable, 1, "", exptrace.Stack{})
+	}
+	if a.droppedRunnable != 2 || len(a.runnableFrom) != maxEntries {
+		t.Errorf("droppedRunnable = %d, runnableFrom = %d; want 2 and %d", a.droppedRunnable, len(a.runnableFrom), maxEntries)
+	}
+	if w := a.summary().Warning; !strings.Contains(w, "runnable goroutines not tracked") {
+		t.Errorf("Warning = %q; want the runnable drop", w)
+	}
+}
+
+// TestTopWaitsOrder: equal totals are ordered by reason and then stack, the same way on every call; runtime waits are left out.
+func TestTopWaitsOrder(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 100
+	for _, reason := range []string{"sync", "chan receive", "sleep"} {
+		a.wait(reason, exptrace.Stack{}).Total = 50
+	}
+	a.wait("system goroutine wait", exptrace.Stack{}).Total = 500
+	a.wait("GC mark assist wait for work", exptrace.Stack{}).Total = 400
+	want := []string{"chan receive", "sleep", "sync"}
+	for run := range 20 {
+		s := a.summary()
+		var got []string
+		for _, w := range s.TopWaits {
+			got = append(got, w.Reason)
+		}
+		if !slices.Equal(got, want) {
+			t.Fatalf("run %d: TopWaits = %v; want %v (runtime waits left out, ties by reason)", run, got, want)
+		}
 	}
 }
 

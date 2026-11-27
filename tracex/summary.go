@@ -23,12 +23,14 @@ const thMaxTraceBytes = "trace.max_trace_bytes"
 // gomaxprocsMetric is the metric of the trace that holds GOMAXPROCS (runtime/metrics name, Go 1.26 and 1.27).
 const gomaxprocsMetric = "/sched/gomaxprocs:threads"
 
-// Memory bounds of the accumulator. They cap what Summary keeps, so that a long trace does not grow the summary; they are not
-// detection limits. A wait key beyond maxWaitKeys evicts the shortest waits, and the GC ranges beyond maxGCRanges are not kept.
+// maxEntries bounds every table of the accumulator that grows with the trace: the blocked goroutines, the runnable goroutines, the
+// waits by reason and stack, and the GC ranges. It is a memory bound, not a detection limit (ADR-0013 §4 does not reach it). When a
+// table is full, the entries beyond it are dropped or evicted, and counted in the Warning of the summary (RFC-0008 §3, §5 R5).
+const maxEntries = 4096
+
+// maxStackFrames is how many frames of a stack are copied; topWaitCount is how many waits TopWaits lists (RFC-0008 §4.1).
 const (
 	maxStackFrames = 12
-	maxWaitKeys    = 4000
-	maxGCRanges    = 4096
 	topWaitCount   = 20
 )
 
@@ -39,7 +41,9 @@ func init() {
 // Summary is what Summarize extracts from one trace in a single pass (RFC-0008 §4.1). Duration runs from the first event to the
 // last one. ProcBusy is the time that the processors spent running a goroutine, added over all of them. Procs is GOMAXPROCS as the
 // trace recorded it. GCRanges holds the collection cycles, the stop-the-world pauses and the assists (Range.Assist), in trace order.
-// TopWaits holds the longest waits, with their reason and stack. When the read stops early, Partial is true and Warning says why.
+// TopWaits holds the longest waits of the program, with their reason and stack; the waits of the runtime itself (system goroutines
+// and the collector) are left out, because RFC-0008 §5 R3 looks for a synchronization point of the user. When the read stops early,
+// Partial is true; Warning says why, and says also when a table was full.
 type Summary struct {
 	Duration     time.Duration
 	Procs        int
@@ -61,8 +65,9 @@ type Range struct {
 	Assist     bool
 }
 
-// Wait is the total time that goroutines spent blocked for one reason and one stack, with the number of such waits. Stack holds at
-// most maxStackFrames frames, the innermost first.
+// Wait is the total time that goroutines of the program spent blocked for one reason and one stack, with the number of such waits.
+// Total adds up the goroutines, so it can exceed Duration. A wait still open at the last event is closed there. Stack holds at most
+// maxStackFrames frames, the innermost first.
 type Wait struct {
 	Reason string
 	Total  time.Duration
@@ -124,16 +129,29 @@ func summarize(ctx context.Context, r io.Reader, limit int64) (s *Summary, err e
 	}
 	s = a.summary()
 	s.BytesRead = lr.n
+	var warn string
 	switch {
 	case lr.exceeded:
 		s.Partial = true
-		s.Warning = fmt.Sprintf("trace read stopped at trace.max_trace_bytes (%d bytes)", limit)
+		warn = fmt.Sprintf("trace read stopped at trace.max_trace_bytes (%d bytes)", limit)
 	case readErr != nil:
 		s.Partial = true
-		s.Warning = fmt.Sprintf("trace truncated after %d events: %v", s.EventsRead, readErr)
+		s.Warning = joinWarnings(fmt.Sprintf("trace truncated after %d events: %v", s.EventsRead, readErr), s.Warning)
 		return s, fmt.Errorf("%w: %v", ErrTruncated, readErr)
 	}
+	s.Warning = joinWarnings(warn, s.Warning)
 	return s, nil
+}
+
+// joinWarnings joins the non-empty warnings with "; ".
+func joinWarnings(parts ...string) string {
+	var keep []string
+	for _, p := range parts {
+		if p != "" {
+			keep = append(keep, p)
+		}
+	}
+	return strings.Join(keep, "; ")
 }
 
 // limitReader hands out at most max bytes and stops the trace reader at that point. It returns the cancellation of ctx on the next
@@ -172,11 +190,11 @@ func (l *limitReader) Read(p []byte) (int, error) {
 	return k, err
 }
 
-// pendingWait is a goroutine that is blocked now: when it started, the reason and the stack of the transition that blocked it.
-type pendingWait struct {
-	start  exptrace.Time
-	reason string
-	stack  []Frame
+// openWait is a goroutine of the program that is blocked now: when it started, and the Wait its time goes to. The Wait is looked up
+// when the goroutine blocks, so no stack is kept per goroutine.
+type openWait struct {
+	start exptrace.Time
+	w     *Wait
 }
 
 // rangeKey names an open range: its name and the resource it is scoped to.
@@ -185,8 +203,8 @@ type rangeKey struct {
 	scope exptrace.ResourceID
 }
 
-// accumulator folds the events of one trace into the summary. It keeps counters, a histogram, the GC ranges and the wait table,
-// and nothing else about the events.
+// accumulator folds the events of one trace into the summary. Its tables are bounded by maxEntries: it keeps counters, a histogram,
+// the GC ranges and the wait table, and nothing else about the events.
 type accumulator struct {
 	events       int
 	first, last  exptrace.Time
@@ -197,10 +215,12 @@ type accumulator struct {
 	procBusy     time.Duration
 	runnableFrom map[exptrace.GoID]exptrace.Time
 	runnable     Histogram
-	waitFrom     map[exptrace.GoID]pendingWait
+	open         map[exptrace.GoID]openWait
 	waits        map[string]*Wait
 	openRanges   map[rangeKey]exptrace.Time
 	gc           []Range
+	// droppedOpen, droppedRunnable and droppedGC count what a full table refused; evicted counts the waits pruneWaits removed.
+	droppedOpen, droppedRunnable, droppedGC, evicted int
 }
 
 // add folds one event into the accumulator.
@@ -256,14 +276,19 @@ func (a *accumulator) proc(id exptrace.ProcID, from, to exptrace.ProcState, t ex
 }
 
 // goroutine accounts the runnable wait of a goroutine (from runnable to running) and its blocked waits. The resource of the
-// transition is the goroutine whose state changes; the event's own goroutine is the one before the transition.
+// transition is the goroutine whose state changes; the event's own goroutine is the one before the transition. A goroutine that
+// finds its table full is not tracked, and is counted.
 func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t exptrace.Time, reason string, stack exptrace.Stack) {
 	if a.runnableFrom == nil {
 		a.runnableFrom = map[exptrace.GoID]exptrace.Time{}
-		a.waitFrom = map[exptrace.GoID]pendingWait{}
+		a.open = map[exptrace.GoID]openWait{}
 	}
 	if to == exptrace.GoRunnable {
-		a.runnableFrom[id] = t
+		if len(a.runnableFrom) < maxEntries {
+			a.runnableFrom[id] = t
+		} else {
+			a.droppedRunnable++
+		}
 	}
 	if to == exptrace.GoRunning {
 		if s, ok := a.runnableFrom[id]; ok {
@@ -272,22 +297,26 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 		}
 	}
 	if to == exptrace.GoWaiting && from != exptrace.GoWaiting {
-		a.waitFrom[id] = pendingWait{start: t, reason: reason, stack: copyFrames(stack)}
+		if len(a.open) < maxEntries {
+			a.open[id] = openWait{start: t, w: a.wait(reason, stack)}
+		} else {
+			a.droppedOpen++
+		}
 	}
 	if from == exptrace.GoWaiting && to != exptrace.GoWaiting {
-		if p, ok := a.waitFrom[id]; ok {
-			a.addWait(p, t.Sub(p.start))
-			delete(a.waitFrom, id)
+		if o, ok := a.open[id]; ok {
+			o.w.Total += t.Sub(o.start)
+			o.w.Count++
+			delete(a.open, id)
 		}
 	}
 	if to == exptrace.GoNotExist {
 		delete(a.runnableFrom, id)
-		delete(a.waitFrom, id)
+		delete(a.open, id)
 	}
 }
 
-// endRange closes the range opened with the same name and scope. Only the collection cycles, the stop-the-world pauses and the assists
-// are kept (RFC-0008 §5 R1): the background sweep runs on every processor and would fill the table, so it is not kept.
+// endRange closes the range opened with the same name and scope. Only the GC ranges that gcRange keeps are stored.
 func (a *accumulator) endRange(rg exptrace.Range, t exptrace.Time) {
 	key := rangeKey{rg.Name, rg.Scope}
 	start, ok := a.openRanges[key]
@@ -295,7 +324,11 @@ func (a *accumulator) endRange(rg exptrace.Range, t exptrace.Time) {
 		return
 	}
 	delete(a.openRanges, key)
-	if !gcRange(rg.Name) || len(a.gc) >= maxGCRanges {
+	if !gcRange(rg.Name) {
+		return
+	}
+	if len(a.gc) >= maxEntries {
+		a.droppedGC++
 		return
 	}
 	a.gc = append(a.gc, Range{
@@ -307,44 +340,77 @@ func (a *accumulator) endRange(rg exptrace.Range, t exptrace.Time) {
 }
 
 // gcRange reports whether a range of this name is kept in GCRanges: the concurrent mark phase, the assists and the stop-the-world
-// pauses of the collector. The names are the ones the Go 1.26 and 1.27 traces record (RFC-0008 §10.1).
+// pauses of the collector. The names are the ones the Go 1.26 and 1.27 traces record (RFC-0008 §10.1). The background sweep is not
+// kept: it runs on every processor and would fill the table.
 func gcRange(name string) bool {
 	return name == "GC concurrent mark phase" || name == "GC mark assist" || strings.HasPrefix(name, "stop-the-world (GC ")
 }
 
-// addWait adds a wait of duration d to its key, which is the reason and the stack. When the table is full, it keeps the longest
-// half of its waits, so the table stays within maxWaitKeys.
-func (a *accumulator) addWait(p pendingWait, d time.Duration) {
+// runtimeWait reports whether a wait belongs to the runtime rather than to the program: a system goroutine, or the collector.
+func runtimeWait(reason string) bool {
+	return strings.HasPrefix(reason, "system goroutine") || strings.HasPrefix(reason, "GC ")
+}
+
+// wait returns the Wait of a block: the entry of its reason and stack, created on the first block with that pair. When the table is
+// full, the shortest half is evicted first (see pruneWaits), and the time that an evicted wait still accrues is lost.
+func (a *accumulator) wait(reason string, stack exptrace.Stack) *Wait {
 	if a.waits == nil {
 		a.waits = map[string]*Wait{}
 	}
-	key := waitKey(p.reason, p.stack)
-	w, ok := a.waits[key]
-	if !ok {
-		if len(a.waits) >= maxWaitKeys {
-			a.pruneWaits(maxWaitKeys / 2)
-		}
-		w = &Wait{Reason: p.reason, Stack: p.stack}
-		a.waits[key] = w
+	frames := copyFrames(stack)
+	key := waitKey(reason, frames)
+	if w, ok := a.waits[key]; ok {
+		return w
 	}
-	w.Total += d
-	w.Count++
+	if len(a.waits) >= maxEntries {
+		a.pruneWaits(maxEntries / 2)
+	}
+	w := &Wait{Reason: reason, Stack: frames}
+	a.waits[key] = w
+	return w
 }
 
-// pruneWaits keeps the keep waits with the largest totals, and drops the others.
+// pruneWaits keeps the keep waits with the largest totals and drops the others, counting them in evicted.
 func (a *accumulator) pruneWaits(keep int) {
-	type entry struct {
-		key string
-		w   *Wait
+	keys := a.sortedWaitKeys()
+	for _, k := range keys[min(keep, len(keys)):] {
+		delete(a.waits, k)
+		a.evicted++
 	}
-	all := make([]entry, 0, len(a.waits))
-	for k, w := range a.waits {
-		all = append(all, entry{k, w})
+}
+
+// sortedWaitKeys returns the keys of the waits, the longest total first. Equal totals are ordered by key, which begins with the reason
+// and then the stack, so that the order is the same on every run.
+func (a *accumulator) sortedWaitKeys() []string {
+	keys := make([]string, 0, len(a.waits))
+	for k := range a.waits {
+		keys = append(keys, k)
 	}
-	slices.SortFunc(all, func(x, y entry) int { return cmp.Compare(y.w.Total, x.w.Total) })
-	for _, e := range all[min(keep, len(all)):] {
-		delete(a.waits, e.key)
+	slices.SortFunc(keys, func(x, y string) int {
+		if c := cmp.Compare(a.waits[y].Total, a.waits[x].Total); c != 0 {
+			return c
+		}
+		return strings.Compare(x, y)
+	})
+	return keys
+}
+
+// warnings describes the tables that were full: what they dropped or evicted, so that the summary does not pass for complete.
+func (a *accumulator) warnings() []string {
+	var out []string
+	if a.droppedOpen > 0 {
+		out = append(out, fmt.Sprintf("%d blocked goroutines not tracked: the table of %d is full", a.droppedOpen, maxEntries))
 	}
+	if a.droppedRunnable > 0 {
+		out = append(out, fmt.Sprintf("%d runnable goroutines not tracked: the table of %d is full", a.droppedRunnable, maxEntries))
+	}
+	if a.droppedGC > 0 {
+		out = append(out, fmt.Sprintf("%d GC ranges not kept: the table of %d is full", a.droppedGC, maxEntries))
+	}
+	if a.evicted > 0 {
+		out = append(out, fmt.Sprintf("%d wait entries evicted: the table of %d is full", a.evicted, maxEntries))
+	}
+	return out
 }
 
 // summary closes the intervals that are still open at the end of the trace and returns the summary.
@@ -356,9 +422,10 @@ func (a *accumulator) summary() *Summary {
 		for _, start := range a.procStart {
 			busy += a.last.Sub(start)
 		}
-		for id, p := range a.waitFrom {
-			a.addWait(p, a.last.Sub(p.start))
-			delete(a.waitFrom, id)
+		for id, o := range a.open {
+			o.w.Total += a.last.Sub(o.start)
+			o.w.Count++
+			delete(a.open, id)
 		}
 	}
 	s.ProcBusy = busy
@@ -366,14 +433,15 @@ func (a *accumulator) summary() *Summary {
 	if s.Procs == 0 {
 		s.Procs = len(a.procsSeen)
 	}
-	all := make([]*Wait, 0, len(a.waits))
-	for _, w := range a.waits {
-		all = append(all, w)
+	for _, k := range a.sortedWaitKeys() {
+		if w := a.waits[k]; !runtimeWait(w.Reason) {
+			s.TopWaits = append(s.TopWaits, *w)
+			if len(s.TopWaits) == topWaitCount {
+				break
+			}
+		}
 	}
-	slices.SortFunc(all, func(x, y *Wait) int { return cmp.Compare(y.Total, x.Total) })
-	for _, w := range all[:min(topWaitCount, len(all))] {
-		s.TopWaits = append(s.TopWaits, *w)
-	}
+	s.Warning = joinWarnings(a.warnings()...)
 	return s
 }
 
