@@ -47,12 +47,12 @@
           "metric": "alloc_space",
           "value": 16777216,
           "unit": "bytes",
-          "threshold": 1853202,
-          "window_ns": 2012656075
+          "threshold": 1730156,
+          "window_ns": 2031431412
         },
         {
           "metric": "alloc_share",
-          "value": 0.9053,
+          "value": 0.9697,
           "unit": "ratio",
           "threshold": 0.1
         },
@@ -85,142 +85,174 @@
         }
       ],
       "totals": {
-        "cpu": 1990000000,
-        "samples": 199
+        "cpu": 2000000000,
+        "samples": 200
       },
-      "samples": 18,
-      "stacks": 12,
+      "samples": 25,
+      "stacks": 13,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1780000000
+          "value": 1700000000,
+          "origin": "runtime"
         },
         {
           "function": "io.discard.ReadFrom",
-          "value": 60000000
-        },
-        {
-          "function": "syscall.RawSyscall6",
-          "value": 30000000
-        },
-        {
-          "function": "internal/poll.(*fdMutex).rwlock",
-          "value": 20000000
-        },
-        {
-          "function": "internal/poll.(*fdMutex).rwunlock",
-          "value": 20000000
-        },
-        {
-          "function": "runtime.exitsyscall",
-          "value": 20000000
-        },
-        {
-          "function": "indexbytebody",
-          "value": 10000000
-        },
-        {
-          "function": "internal/poll.(*FD).Read",
-          "value": 10000000
+          "value": 90000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/runtime/atomic.(*Uint32).CompareAndSwap",
-          "value": 10000000
+          "value": 40000000,
+          "origin": "runtime"
         },
         {
-          "function": "os.(*File).Close",
-          "value": 10000000
-        },
-        {
-          "function": "runtime.getfp",
-          "value": 10000000
+          "function": "runtime.reentersyscall",
+          "value": 40000000,
+          "origin": "runtime"
         },
         {
           "function": "syscall.Syscall",
-          "value": 10000000
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.read",
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Read",
+          "value": 20000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*fdMutex).rwlock",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.ignoringEINTRIO",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "os.(*File).read",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.getcallerfp",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.save",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
-          "function": "main.corrected",
-          "value": 1990000000
-        },
-        {
           "function": "io.Copy",
-          "value": 1970000000
+          "value": 2000000000,
+          "origin": "stdlib"
         },
         {
           "function": "io.copyBuffer",
-          "value": 1970000000
+          "value": 2000000000,
+          "origin": "stdlib"
         },
         {
           "function": "io.discard.ReadFrom",
-          "value": 1970000000
+          "value": 2000000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.corrected",
+          "value": 2000000000,
+          "origin": "user"
         },
         {
           "function": "os.(*File).WriteTo",
-          "value": 1970000000
+          "value": 2000000000,
+          "origin": "stdlib"
         },
         {
           "function": "os.genericWriteTo",
-          "value": 1970000000
-        },
-        {
-          "function": "internal/poll.(*FD).Read",
-          "value": 1910000000
+          "value": 2000000000,
+          "origin": "stdlib"
         },
         {
           "function": "os.(*File).Read",
-          "value": 1910000000
+          "value": 1910000000,
+          "origin": "stdlib"
         },
         {
           "function": "os.(*File).read",
-          "value": 1910000000
+          "value": 1910000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Read",
+          "value": 1900000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/poll.ignoringEINTRIO",
-          "value": 1860000000
+          "value": 1890000000,
+          "origin": "stdlib"
         },
         {
           "function": "syscall.Read",
-          "value": 1860000000
-        },
-        {
-          "function": "syscall.Syscall",
-          "value": 1860000000
+          "value": 1880000000,
+          "origin": "stdlib"
         },
         {
           "function": "syscall.read",
-          "value": 1860000000
+          "value": 1860000000,
+          "origin": "stdlib"
         },
         {
-          "function": "syscall.RawSyscall6",
-          "value": 1810000000
+          "function": "syscall.Syscall",
+          "value": 1830000000,
+          "origin": "stdlib"
         },
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1780000000
+          "value": 1700000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "syscall.RawSyscall6",
+          "value": 1700000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.entersyscall",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.reentersyscall",
+          "value": 70000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "internal/runtime/atomic.(*Uint32).CompareAndSwap",
+          "value": 40000000,
+          "origin": "runtime"
         },
         {
           "function": "runtime.exitsyscall",
-          "value": 30000000
+          "value": 20000000,
+          "origin": "runtime"
         },
         {
           "function": "internal/poll.(*FD).readLock",
-          "value": 20000000
-        },
-        {
-          "function": "internal/poll.(*FD).readUnlock",
-          "value": 20000000
-        },
-        {
-          "function": "internal/poll.(*fdMutex).rwlock",
-          "value": 20000000
-        },
-        {
-          "function": "internal/poll.(*fdMutex).rwunlock",
-          "value": 20000000
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -246,80 +278,121 @@
         }
       ],
       "totals": {
-        "alloc_objects": 8417,
-        "alloc_space": 20106980,
-        "inuse_objects": 6229,
-        "inuse_space": 2100272
+        "alloc_objects": 10655,
+        "alloc_space": 18876520,
+        "inuse_objects": 10654,
+        "inuse_space": 2099304
       },
-      "samples": 7,
-      "stacks": 7,
+      "samples": 5,
+      "stacks": 5,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 2100272
+          "value": 2099304,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 2100272
+          "value": 2099304,
+          "origin": "runtime"
         },
         {
           "function": "runtime.newobject",
-          "value": 2100272
+          "value": 2099304,
+          "origin": "runtime"
         },
         {
           "function": "runtime.allocm",
-          "value": 1575936
+          "value": 1050624,
+          "origin": "runtime"
         },
         {
           "function": "runtime.newm",
-          "value": 1575936
+          "value": 1050624,
+          "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 1575936
+          "value": 1050624,
+          "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 1575936
+          "value": 1050624,
+          "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 1575936
+          "value": 1050624,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mcall",
-          "value": 1050624
-        },
-        {
-          "function": "runtime.park_m",
-          "value": 1050624
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 1050624
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mstart",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mstart0",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mstart1",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.acquireSudog",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcBgMarkWorker",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcMarkDone",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.semacquire",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.semacquire1",
+          "value": 524344,
+          "origin": "runtime"
         },
         {
           "function": "runtime.(*scavengerState).init",
-          "value": 524336
+          "value": 524336,
+          "origin": "runtime"
         },
         {
           "function": "runtime.bgscavenge",
-          "value": 524336
+          "value": 524336,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -339,6 +412,10 @@
       "reason": "profile goroutine not collected"
     },
     {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
+    },
+    {
       "code": "conc.mutex_contention",
       "reason": "profile mutex not collected"
     },
@@ -353,6 +430,14 @@
     {
       "code": "io.slow_external_call",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -363,6 +448,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -379,6 +466,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -395,6 +483,10 @@
     "mem.leak_min_growth_bytes": 67108864,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 8388608
+    "mem.readall_min_bytes": 8388608,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

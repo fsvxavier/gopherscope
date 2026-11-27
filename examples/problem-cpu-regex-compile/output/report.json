@@ -44,7 +44,7 @@
       "evidence": [
         {
           "metric": "gc_share",
-          "value": 0.2529,
+          "value": 0.2743,
           "unit": "ratio",
           "threshold": 0.25,
           "window_ns": 2000000000
@@ -59,7 +59,7 @@
         },
         {
           "metric": "alloc_space_top",
-          "value": 1494212438,
+          "value": 944579023,
           "unit": "bytes",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -67,8 +67,8 @@
         }
       ],
       "stack": null,
-      "title": "Garbage collector (GC) uses 25% of the CPU",
-      "why": "The process spends 25% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
+      "title": "Garbage collector (GC) uses 27% of the CPU",
+      "why": "The process spends 27% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
       "fix": "Fix the biggest allocators, reuse buffers with sync.Pool and preallocate slices and maps with known capacity.",
       "runbook": "cpu-gc-pressure"
     },
@@ -88,15 +88,15 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.6245,
+          "value": 0.6076,
           "unit": "ratio",
           "threshold": 0.02,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Regex compilation during warm-up uses 62% of the CPU",
-      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 62% shows here; check whether the same compilation repeats in steady state before changing anything.",
+      "title": "Regex compilation during warm-up uses 61% of the CPU",
+      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 61% shows here; check whether the same compilation repeats in steady state before changing anything.",
       "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is.",
       "runbook": "cpu-regex-compile"
     }
@@ -116,174 +116,214 @@
         }
       ],
       "totals": {
-        "cpu": 2610000000,
-        "samples": 261
+        "cpu": 2880000000,
+        "samples": 288
       },
-      "samples": 239,
-      "stacks": 189,
-      "user_attributed_ratio": 0.6284,
+      "samples": 248,
+      "stacks": 205,
+      "user_attributed_ratio": 0.6146,
       "top_flat": [
         {
           "function": "runtime.futex",
-          "value": 260000000
-        },
-        {
-          "function": "runtime.growslice",
-          "value": 90000000
-        },
-        {
-          "function": "runtime.mallocgc",
-          "value": 90000000
-        },
-        {
-          "function": "runtime.mallocgcTinySC2",
-          "value": 80000000
-        },
-        {
-          "function": "runtime.(*mspan).writeHeapBitsSmall",
-          "value": 70000000
-        },
-        {
-          "function": "runtime.typePointers.next",
-          "value": 70000000
-        },
-        {
-          "function": "regexp.compile",
-          "value": 50000000
-        },
-        {
-          "function": "regexp.makeOnePass.func1",
-          "value": 50000000
-        },
-        {
-          "function": "regexp/syntax.(*compiler).compile",
-          "value": 50000000
-        },
-        {
-          "function": "runtime.madvise",
-          "value": 50000000
-        },
-        {
-          "function": "runtime.scanblock",
-          "value": 50000000
-        },
-        {
-          "function": "runtime.tryDeferToSpanScan",
-          "value": 50000000
-        },
-        {
-          "function": "regexp/syntax.(*Regexp).MaxCap",
-          "value": 40000000
-        },
-        {
-          "function": "regexp/syntax.(*parser).checkSize",
-          "value": 40000000
-        },
-        {
-          "function": "regexp/syntax.(*parser).push",
-          "value": 40000000
-        },
-        {
-          "function": "runtime.(*sweepLocked).sweep",
-          "value": 40000000
+          "value": 220000000,
+          "origin": "runtime"
         },
         {
           "function": "runtime.memclrNoHeapPointers",
-          "value": 40000000
+          "value": 120000000,
+          "origin": "runtime"
         },
         {
-          "function": "runtime.wbBufFlush1",
-          "value": 40000000
+          "function": "runtime.heapSetTypeSmallHeader",
+          "value": 110000000,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.cleanupOnePass",
-          "value": 30000000
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 110000000,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.minInputLen",
-          "value": 30000000
+          "function": "runtime.typePointers.next",
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanblock",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*mspan).writeHeapBitsSmall",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.nextFreeFast",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.sweepone",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp.makeOnePass.func1",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.madvise",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp.onePassCopy",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.gcmarknewobject",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.lock2",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObject",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObjectsSmall",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.spanClass.sizeclass",
+          "value": 40000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 1640000000
-        },
-        {
-          "function": "regexp.Compile",
-          "value": 1630000000
+          "value": 1770000000,
+          "origin": "user"
         },
         {
           "function": "regexp.MustCompile",
-          "value": 1630000000
+          "value": 1750000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.Compile",
+          "value": 1740000000,
+          "origin": "stdlib"
         },
         {
           "function": "regexp.compile",
-          "value": 1630000000
-        },
-        {
-          "function": "runtime.systemstack",
-          "value": 830000000
+          "value": 1740000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.mallocgc",
-          "value": 690000000
+          "value": 910000000,
+          "origin": "runtime"
         },
         {
-          "function": "runtime.growslice",
-          "value": 540000000
+          "function": "runtime.systemstack",
+          "value": 880000000,
+          "origin": "runtime"
         },
         {
           "function": "regexp.compileOnePass",
-          "value": 520000000
+          "value": 640000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.gcBgMarkWorker",
-          "value": 490000000
+          "value": 550000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 540000000,
+          "origin": "runtime"
         },
         {
           "function": "regexp/syntax.Parse",
-          "value": 440000000
+          "value": 490000000,
+          "origin": "stdlib"
         },
         {
           "function": "regexp/syntax.parse",
-          "value": 440000000
+          "value": 490000000,
+          "origin": "stdlib"
         },
         {
           "function": "regexp/syntax.Compile",
-          "value": 400000000
-        },
-        {
-          "function": "regexp.makeOnePass",
-          "value": 370000000
-        },
-        {
-          "function": "regexp/syntax.(*compiler).compile",
-          "value": 330000000
-        },
-        {
-          "function": "regexp/syntax.(*compiler).inst",
-          "value": 320000000
+          "value": 460000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.gcBgMarkWorker.func2",
-          "value": 320000000
+          "value": 450000000,
+          "origin": "runtime"
         },
         {
           "function": "runtime.gcDrain",
-          "value": 320000000
+          "value": 450000000,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.makeOnePass.func1",
-          "value": 310000000
+          "function": "regexp.makeOnePass",
+          "value": 390000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).compile",
+          "value": 390000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.gcDrainMarkWorkerDedicated",
-          "value": 270000000
+          "value": 390000000,
+          "origin": "runtime"
         },
         {
-          "function": "runtime.futex",
-          "value": 260000000
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 370000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanNoHeader",
+          "value": 330000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.makeslice",
+          "value": 320000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -309,108 +349,141 @@
         }
       ],
       "totals": {
-        "alloc_objects": 14719015,
-        "alloc_space": 1496981750,
-        "inuse_objects": 10400,
-        "inuse_space": 2245012
+        "alloc_objects": 8980741,
+        "alloc_space": 948851472,
+        "inuse_objects": 40354,
+        "inuse_space": 4797089
       },
-      "samples": 66,
+      "samples": 68,
       "stacks": 30,
-      "user_attributed_ratio": 0.2336,
+      "user_attributed_ratio": 0.1094,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648
+          "value": 2625137,
+          "origin": "runtime"
         },
         {
-          "function": "compress/flate.NewWriter",
-          "value": 671020
+          "function": "compress/flate.newFastEnc",
+          "value": 596999,
+          "origin": "stdlib"
         },
         {
-          "function": "regexp/syntax.(*parser).newRegexp",
-          "value": 524344
+          "function": "syscall.init.func1",
+          "value": 526017,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 524640,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanNoHeaderSC2",
+          "value": 524296,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648
-        },
-        {
-          "function": "runtime.newobject",
-          "value": 1049648
-        },
-        {
-          "function": "compress/flate.NewWriter",
-          "value": 671020
-        },
-        {
-          "function": "compress/gzip.(*Writer).Write",
-          "value": 671020
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).appendLocsForStack",
-          "value": 671020
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).build",
-          "value": 671020
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).emitLocation",
-          "value": 671020
-        },
-        {
-          "function": "runtime/pprof.(*profileBuilder).flush",
-          "value": 671020
-        },
-        {
-          "function": "runtime/pprof.profileWriter",
-          "value": 671020
+          "value": 3149433,
+          "origin": "runtime"
         },
         {
           "function": "runtime.allocm",
-          "value": 525312
-        },
-        {
-          "function": "runtime.mstart",
-          "value": 525312
-        },
-        {
-          "function": "runtime.mstart0",
-          "value": 525312
-        },
-        {
-          "function": "runtime.mstart1",
-          "value": 525312
+          "value": 2100801,
+          "origin": "runtime"
         },
         {
           "function": "runtime.newm",
-          "value": 525312
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 525312
+          "value": 2100801,
+          "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 525312
+          "value": 2100801,
+          "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 525312
+          "value": 2100801,
+          "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 525312
+          "value": 2100801,
+          "origin": "runtime"
         },
         {
-          "function": "main.defect",
-          "value": 524344
+          "function": "runtime.newobject",
+          "value": 2100273,
+          "origin": "runtime"
         },
         {
-          "function": "regexp.Compile",
-          "value": 524344
+          "function": "runtime.resetspinning",
+          "value": 1575937,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart",
+          "value": 1050625,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 1050625,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 1050625,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.bgscavenge",
+          "value": 1048632,
+          "origin": "runtime"
+        },
+        {
+          "function": "compress/flate.(*compressor).init",
+          "value": 596999,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.NewWriter",
+          "value": 596999,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.newFastEnc",
+          "value": 596999,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/gzip.(*Writer).Write",
+          "value": 596999,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime/pprof.(*profileBuilder).appendLocsForStack",
+          "value": 596999,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime/pprof.(*profileBuilder).build",
+          "value": 596999,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime/pprof.(*profileBuilder).emitLocation",
+          "value": 596999,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime/pprof.(*profileBuilder).flush",
+          "value": 596999,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -428,6 +501,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -464,6 +541,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -474,6 +559,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -490,6 +577,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -506,6 +594,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

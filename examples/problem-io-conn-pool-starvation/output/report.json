@@ -77,89 +77,110 @@
       "top_flat": [
         {
           "function": "runtime.gopark",
-          "value": 35
+          "value": 35,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.gopark",
-          "value": 35
+          "value": 35,
+          "origin": "runtime"
         },
         {
           "function": "runtime.selectgo",
-          "value": 32
+          "value": 32,
+          "origin": "runtime"
         },
         {
           "function": "main.fetch",
-          "value": 30
+          "value": 30,
+          "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 30
+          "value": 30,
+          "origin": "user"
         },
         {
           "function": "net/http.(*Transport).RoundTrip",
-          "value": 30
+          "value": 30,
+          "origin": "stdlib"
         },
         {
           "function": "net/http.(*Transport).roundTrip",
-          "value": 30
+          "value": 30,
+          "origin": "stdlib"
         },
         {
           "function": "net/http.(*Transport).getConn",
-          "value": 29
+          "value": 29,
+          "origin": "stdlib"
         },
         {
           "function": "internal/poll.(*pollDesc).wait",
-          "value": 3
+          "value": 3,
+          "origin": "stdlib"
         },
         {
           "function": "internal/poll.(*pollDesc).waitRead",
-          "value": 3
+          "value": 3,
+          "origin": "stdlib"
         },
         {
           "function": "internal/poll.runtime_pollWait",
-          "value": 3
+          "value": 3,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.netpollblock",
-          "value": 3
+          "value": 3,
+          "origin": "runtime"
         },
         {
           "function": "internal/poll.(*FD).Read",
-          "value": 2
+          "value": 2,
+          "origin": "stdlib"
         },
         {
           "function": "net.(*conn).Read",
-          "value": 2
+          "value": 2,
+          "origin": "stdlib"
         },
         {
           "function": "net.(*netFD).Read",
-          "value": 2
+          "value": 2,
+          "origin": "stdlib"
         },
         {
           "function": "bufio.(*Reader).Peek",
-          "value": 1
+          "value": 1,
+          "origin": "stdlib"
         },
         {
           "function": "bufio.(*Reader).fill",
-          "value": 1
+          "value": 1,
+          "origin": "stdlib"
         },
         {
           "function": "internal/poll.(*FD).Accept",
-          "value": 1
+          "value": 1,
+          "origin": "stdlib"
         },
         {
           "function": "main.server.func1",
-          "value": 1
+          "value": 1,
+          "origin": "user"
         },
         {
           "function": "net.(*TCPListener).Accept",
-          "value": 1
+          "value": 1,
+          "origin": "stdlib"
         },
         {
           "function": "net.(*TCPListener).accept",
-          "value": 1
+          "value": 1,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -169,6 +190,10 @@
     {
       "code": "conc.channel_block",
       "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -225,6 +250,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -235,6 +268,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -251,6 +286,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -267,6 +303,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

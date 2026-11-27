@@ -44,35 +44,35 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 30032491068,
+          "value": 30055264134,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2005314748,
+          "window_ns": 2011491492,
           "note": "line of Unlock; the critical section ends here"
         },
         {
           "metric": "wait_ratio",
-          "value": 14.9764,
+          "value": 14.9418,
           "unit": "ratio",
           "threshold": 0.5,
-          "window_ns": 2005314748
+          "window_ns": 2011491492
         },
         {
           "metric": "contentions",
-          "value": 865,
+          "value": 911,
           "unit": "count",
           "threshold": 0
         },
         {
           "metric": "avg_wait",
-          "value": 34719642.853179194,
+          "value": 32991508.379802413,
           "unit": "nanoseconds",
           "threshold": 0
         }
       ],
       "stack": null,
       "title": "Mutex waiting adds up to 30 s in the window",
-      "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,498% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
+      "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,494% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
       "fix": "Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.",
       "runbook": "conc-mutex-contention"
     }
@@ -92,8 +92,8 @@
         }
       ],
       "totals": {
-        "contentions": 865,
-        "delay": 30032491068
+        "contentions": 911,
+        "delay": 30055264134
       },
       "samples": 1,
       "stacks": 1,
@@ -101,21 +101,25 @@
       "top_flat": [
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30032491068
+          "value": 30055264134,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.critical",
-          "value": 30032491068
+          "value": 30055264134,
+          "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 30032491068
+          "value": 30055264134,
+          "origin": "user"
         },
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30032491068
+          "value": 30055264134,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -133,6 +137,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.thread_creation",
@@ -193,6 +201,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -203,6 +219,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -219,6 +237,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -235,6 +254,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

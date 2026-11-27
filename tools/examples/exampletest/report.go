@@ -3,6 +3,7 @@
 package exampletest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -33,10 +35,19 @@ func Normalize(r *report.Report) {
 	}
 }
 
-// Record normalizes r and writes it as report.json into dir, creating dir when it does not exist. The file ends with a newline.
+// Record normalizes r and writes it as report.json and report.html into dir, creating dir when it does not exist. The page is rendered
+// from the JSON just written, decoded again, so the two files cannot drift apart (RFC-0016 §5 R5).
 func Record(dir string, r *report.Report) error {
 	Normalize(r)
 	data, err := json.MarshalIndent(r, "", "  ")
+	if err != nil {
+		return fmt.Errorf("exampletest: record: %w", err)
+	}
+	back, err := report.Decode(data)
+	if err != nil {
+		return fmt.Errorf("exampletest: record: %w", err)
+	}
+	page, err := RenderHTML(back)
 	if err != nil {
 		return fmt.Errorf("exampletest: record: %w", err)
 	}
@@ -46,7 +57,20 @@ func Record(dir string, r *report.Report) error {
 	if err := os.WriteFile(filepath.Join(dir, "report.json"), append(data, '\n'), 0o644); err != nil {
 		return fmt.Errorf("exampletest: record: %w", err)
 	}
+	if err := os.WriteFile(filepath.Join(dir, "report.html"), page, 0o644); err != nil {
+		return fmt.Errorf("exampletest: record: %w", err)
+	}
 	return nil
+}
+
+// RenderHTML returns the report page of r as the examples record it: the page of render/html in en-US, without a base path, so that the
+// page of a recorded report does not depend on the route that served it (RFC-0016 §5 R5, §10.1).
+func RenderHTML(r *report.Report) ([]byte, error) {
+	var buf bytes.Buffer
+	if err := html.Render(&buf, r, html.Options{Lang: "en-US"}); err != nil {
+		return nil, fmt.Errorf("exampletest: render html: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // Decode reads data as a report and validates it (DER-02, RFC-0016 §9 T3 a). It fails the test when the report is not valid.

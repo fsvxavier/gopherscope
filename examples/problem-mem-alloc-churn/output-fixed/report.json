@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 0.995,
+          "value": 0.99,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 100% of the CPU",
-      "why": "Probably this point in the code spends 100% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 99% of the CPU",
+      "why": "Probably this point in the code spends 99% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -76,18 +76,30 @@
         "samples": 199
       },
       "samples": 5,
-      "stacks": 1,
+      "stacks": 2,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 1990000000
+          "value": 1980000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 1990000000
+          "value": 1990000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -113,108 +125,126 @@
         }
       ],
       "totals": {
-        "alloc_objects": 38489,
-        "alloc_space": 2166495,
-        "inuse_objects": 38489,
-        "inuse_space": 2166495
+        "alloc_objects": 6977,
+        "alloc_space": 1574144,
+        "inuse_objects": 6977,
+        "inuse_space": 1574144
       },
-      "samples": 6,
-      "stacks": 6,
-      "user_attributed_ratio": 0.2735,
+      "samples": 5,
+      "stacks": 5,
+      "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648
+          "value": 1049648,
+          "origin": "runtime"
         },
         {
-          "function": "main.corrected",
-          "value": 592551
-        },
-        {
-          "function": "unicode/utf8.AppendRune",
-          "value": 524296
+          "function": "syscall.init.func1",
+          "value": 524496,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648
+          "value": 1049648,
+          "origin": "runtime"
         },
         {
           "function": "runtime.newobject",
-          "value": 1049648
-        },
-        {
-          "function": "main.corrected",
-          "value": 592551
+          "value": 1049648,
+          "origin": "runtime"
         },
         {
           "function": "runtime.allocm",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mstart",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mstart0",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.mstart1",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.newm",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.resetspinning",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 525312
+          "value": 525312,
+          "origin": "runtime"
         },
         {
-          "function": "runtime.(*scavengerState).init",
-          "value": 524336
-        },
-        {
-          "function": "runtime.bgscavenge",
-          "value": 524336
-        },
-        {
-          "function": "github.com/google/pprof/profile.init",
-          "value": 524296
-        },
-        {
-          "function": "regexp.Compile",
-          "value": 524296
-        },
-        {
-          "function": "regexp.MustCompile",
-          "value": 524296
-        },
-        {
-          "function": "regexp.compile",
-          "value": 524296
-        },
-        {
-          "function": "regexp/syntax.(*Prog).Prefix",
-          "value": 524296
+          "function": "os.Getenv",
+          "value": 524496,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.doInit",
-          "value": 524296
+          "value": 524496,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 524496,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 524496,
+          "origin": "runtime"
+        },
+        {
+          "function": "sync.(*Once).Do",
+          "value": 524496,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.(*Once).doSlow",
+          "value": 524496,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.OnceFunc.func1",
+          "value": 524496,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.OnceFunc.func1.1",
+          "value": 524496,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Getenv",
+          "value": 524496,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false
@@ -232,6 +262,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -252,6 +286,14 @@
     {
       "code": "mem.alloc_churn",
       "reason": "no alloc_space in the window"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -262,6 +304,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -278,6 +322,7 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
     "io.nplus_min_share": 0.1,
@@ -294,6 +339,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 0.95,
+          "value": 0.98,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 95% of the CPU",
-      "why": "Probably this point in the code spends 95% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 98% of the CPU",
+      "why": "Probably this point in the code spends 98% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
       "runbook": "cpu-busy-loop"
     }
@@ -72,40 +72,35 @@
         }
       ],
       "totals": {
-        "cpu": 1990000000,
-        "samples": 199
+        "cpu": 2000000000,
+        "samples": 200
       },
-      "samples": 12,
-      "stacks": 6,
+      "samples": 11,
+      "stacks": 5,
       "user_attributed_ratio": 0.995,
       "top_flat": [
         {
           "function": "main.process",
-          "value": 1900000000,
+          "value": 1960000000,
           "origin": "user"
         },
         {
+          "function": "runtime.(*gcControllerState).releaseNextGCMarkWorker",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
           "function": "runtime.nanotime",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*mspan).writeHeapBitsSmall",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.chanrecv",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.isSystemGoroutine",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "time.runtimeNano",
+          "function": "time.Since",
           "value": 10000000,
           "origin": "stdlib"
         }
@@ -113,101 +108,101 @@
       "top_cum": [
         {
           "function": "main.scenario.func2",
-          "value": 1980000000,
+          "value": 1990000000,
           "origin": "user"
         },
         {
           "function": "main.process",
-          "value": 1900000000,
+          "value": 1970000000,
           "origin": "user"
         },
         {
           "function": "database/sql.(*DB).QueryContext",
-          "value": 80000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).QueryContext.func1",
-          "value": 80000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).query",
-          "value": 80000000,
+          "value": 20000000,
           "origin": "stdlib"
-        },
-        {
-          "function": "database/sql.(*DB).retry",
-          "value": 80000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "main.loadAll",
-          "value": 80000000,
-          "origin": "user"
         },
         {
           "function": "database/sql.(*DB).queryDC",
-          "value": 70000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).queryDC.func1",
-          "value": 60000000,
+          "value": 20000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "database/sql.(*DB).retry",
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.ctxDriverQuery",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.withLock",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "dependency"
         },
         {
+          "function": "main.loadAll",
+          "value": 20000000,
+          "origin": "user"
+        },
+        {
           "function": "time.Since",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
-          "function": "time.runtimeNano",
-          "value": 60000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.nanotime",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "database/sql.(*DB).conn",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.(*mspan).writeHeapBitsSmall",
+          "function": "runtime.(*gcControllerState).releaseNextGCMarkWorker",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.chanrecv",
+          "function": "runtime.asyncPreempt",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.asyncPreempt2.func1",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gopreempt_m",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.goschedImpl",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -227,6 +222,10 @@
     {
       "code": "conc.goroutine_leak",
       "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
     },
     {
       "code": "conc.mutex_contention",
@@ -263,6 +262,14 @@
     {
       "code": "mem.string_concat",
       "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
     }
   ],
   "warnings": null,
@@ -273,6 +280,8 @@
     "conc.leak_min_growth": 50,
     "conc.leak_single_count": 1000,
     "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
     "conc.stuck_fraction": 0.5,
     "conc.stuck_group_count": 100,
     "conc.stuck_min_minutes": 1,
@@ -306,6 +315,10 @@
     "mem.leak_min_growth_bytes": 8388608,
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
-    "mem.readall_min_bytes": 33554432
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
   }
 }

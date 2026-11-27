@@ -44,14 +44,14 @@
       "evidence": [
         {
           "metric": "inuse_growth",
-          "value": 31313158,
+          "value": 22652072,
           "unit": "bytes",
           "threshold": 1048576,
-          "window_ns": 1000277587
+          "window_ns": 1000196846
         },
         {
           "metric": "growth_ratio",
-          "value": 47,
+          "value": 34,
           "unit": "ratio",
           "threshold": 0.2
         },
@@ -63,20 +63,20 @@
         },
         {
           "metric": "inuse_second",
-          "value": 31979395,
+          "value": 23318309,
           "unit": "bytes",
           "threshold": 0
         },
         {
           "metric": "bytes_per_minute",
-          "value": 1878268097.1937044,
+          "value": 1358856834.4675624,
           "unit": "bytes",
           "threshold": 0
         }
       ],
       "stack": null,
-      "title": "Retained memory grows 30 MiB between snapshots",
-      "why": "There are signs that this point in the code keeps 30 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.",
+      "title": "Retained memory grows 22 MiB between snapshots",
+      "why": "There are signs that this point in the code keeps 22 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.",
       "fix": "Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array.",
       "runbook": "mem-leak"
     }
@@ -104,90 +104,50 @@
         }
       ],
       "totals": {
-        "alloc_objects": 6611,
-        "alloc_space": 35937454,
-        "inuse_objects": 6611,
-        "inuse_space": 35937454
+        "alloc_objects": 71347,
+        "alloc_space": 26749023,
+        "inuse_objects": 71347,
+        "inuse_space": 26749023
       },
-      "samples": 8,
-      "stacks": 6,
-      "user_attributed_ratio": 0.9269,
+      "samples": 6,
+      "stacks": 5,
+      "user_attributed_ratio": 0.9216,
       "top_flat": [
         {
           "function": "main.defect",
-          "value": 31979395,
+          "value": 23318309,
           "origin": "user"
-        },
-        {
-          "function": "runtime.mallocgc",
-          "value": 2625585,
-          "origin": "runtime"
         },
         {
           "function": "main.init.func1",
           "value": 1332474,
           "origin": "user"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1049648,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanNoHeaderSC2",
+          "value": 1048592,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 31979395,
+          "value": 23318309,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 31979395,
+          "value": 23318309,
           "origin": "user"
         },
         {
           "function": "runtime.mallocgc",
-          "value": 2625585,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newobject",
-          "value": 2625585,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.allocm",
-          "value": 2101249,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newm",
-          "value": 2101249,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.schedule",
-          "value": 2101249,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.startm",
-          "value": 2101249,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.wakep",
-          "value": 2101249,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mcall",
-          "value": 1575937,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.park_m",
-          "value": 1575937,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 1575937,
+          "value": 2098240,
           "origin": "runtime"
         },
         {
@@ -216,17 +176,62 @@
           "origin": "runtime"
         },
         {
+          "function": "runtime.newobject",
+          "value": 1049648,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timer).maybeAdd",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timer).modify",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timer).reset",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).addHeap",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanNoHeaderSC2",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetForSleep",
+          "value": 1048592,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.allocm",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
           "function": "runtime.mstart",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart0",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart1",
           "value": 525312,
           "origin": "runtime"
         }
