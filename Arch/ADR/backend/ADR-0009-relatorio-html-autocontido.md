@@ -4,6 +4,7 @@
 - **Data:** 2026-11-22
 - **Decisores:** Owner (Fabricio), a confirmar · construtor do acervo
 - **Origem:** nenhuma versão anterior (pedido do owner na thread do projeto, 2026-11-22)
+- **Nota de revisão (2026-11-27, ADR-0025):** o item 6 passa a ter três idiomas (`pt-BR`, `en-US`, `es-ES`), por ADR-0025. O resto não muda.
 - **Referências:** ADR-0002, ADR-0010, ADR-0011 · RFC do relatório HTML (RFC-0010) · RFC do handler HTTP (RFC-0009) · PRJ-02, PRJ-07
 - **Nota de revisão (2026-11-23, formato):** reescrito no padrão dos ADRs de exemplo enviados pelo owner (decisão numerada, estrutura de pastas quando cabe, consequências neutras). A decisão não muda.
 
