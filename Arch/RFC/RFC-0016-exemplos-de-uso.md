@@ -191,6 +191,8 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
 
 ### 10.1 Revisões registradas
 
+- **2026-11-27 — `examples/healthy`: a espera é por `time.Sleep`, não por `select` com ticker (B3 do PR #53, decisão do owner).** O programa saudável ficava parado num `select` de ticker de 1 ms durante toda a janela de 2 s; a goroutine entrava no perfil de bloqueio de canal e `conc.channel_block` disparava em `main.serve` (`main.go:37`), com wait_ratio pouco acima de 1. A correção troca o `select` por `for ctx.Err() == nil { request; time.Sleep(time.Millisecond) }`: o serviço, a carga e o detector ficam iguais, e o exemplo continua sem achado. Fonte: `runtime/time.go` (`timeSleep`) não chama `blockevent`; os eventos de bloqueio vêm de `chan.go`, `sema.go` e `select.go` (Go 1.27.4). **Medição** (binário de teste, `-test.count=1`, execuções seriais): antes, 19 de 20 passaram e 1 falhou com `conc.channel_block main.serve main.go:37`; depois, 20 de 20 sem `-race` e 20 de 20 com `-race`. Os limiares e o detector não mudam (RFC-0006 §5 R5, ADR-0013). `output/` regravado com `make examples-record EXAMPLE=healthy`, sem caminho de máquina. O `report.json` novo traz também o campo `origin` em `top_flat` e `top_cum`, que o registro anterior não tinha: a mudança é do código já mergeado, não desta correção, e as amostras mudam com o tempo de execução.
+
 - **2026-11-26 — ADR-0021 e revisão do PR #7.** Este RFC já incorpora as revisões abaixo, porque elas foram feitas antes de qualquer tarefa consumi-lo:
   - exemplos `healthy` e `problem-*` com `output-fixed/`, no lugar de `defect-*`;
   - caminho de módulo `example.com/gopherscope-examples/<nome>` (I4; achado A1: dentro de `go test` as funções do `main` levam o caminho do módulo e cairiam na autoexclusão);
