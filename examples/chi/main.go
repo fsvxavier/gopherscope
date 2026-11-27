@@ -19,7 +19,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
+	"regexp"
+	"sync"
 	"syscall"
 	"time"
 
@@ -54,7 +55,7 @@ func authorizer(token string) gopherscope.Authorizer {
 // newService returns the handler of the example and its Scope: the application route, and the GopherScope under mount. chi.Mount gives
 // the handler the full request path, so HandlerAt strips the prefix itself, and answers the bare prefix with a redirect to the slash
 // (RFC-0009 §5 R3).
-func newService(token string) (http.Handler, *gopherscope.Scope, error) {
+func newService(token string, fixed bool) (http.Handler, *gopherscope.Scope, error) {
 	// Step 1: create the Scope, which keeps the sessions; the authorizer decides who may call the API.
 	s, err := gopherscope.New(
 		gopherscope.WithService("chi-example"),
@@ -66,10 +67,56 @@ func newService(token string) (http.Handler, *gopherscope.Scope, error) {
 	}
 	r := chi.NewRouter()
 	r.Get("/hello", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "hello") }) // the application's own route
+	r.Get("/slug", func(w http.ResponseWriter, req *http.Request) {
+		fmt.Fprint(w, checkSlug(req.URL.Query().Get("name"), fixed))
+	}) // the route with the planted defect (see checkSlug)
 	// Step 2: mount the API under the prefix; the same prefix goes to HandlerAt.
 	r.Mount(mount, s.HandlerAt(mount))
 	// Step 3: the page opens at /debug/gopherscope/; its home page lists the recipes and the form that starts a session.
 	return r, s, nil
+}
+
+// slugPattern is the expression of the route /slug: the planted defect compiles it on every request (RFC-0004 §5 R3, cpu.regex_compile).
+const slugPattern = `^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}-(?:v[0-9]+|rc[0-9]+|beta|alpha)$`
+
+// slugRe is the expression of the corrected version, compiled once when the program starts.
+var slugRe = regexp.MustCompile(slugPattern)
+
+// compileSlug is the defect: it compiles the expression on every request, so the time goes to regexp.MustCompile, called from this
+// function. The finding of the example points here.
+func compileSlug(name string) bool {
+	return regexp.MustCompile(slugPattern).MatchString(name)
+}
+
+// matchSlug is the corrected version: it matches with the package variable, so no request compiles anything.
+func matchSlug(name string) bool {
+	return slugRe.MatchString(name)
+}
+
+// checkSlug answers the route /slug with the defect, or with the corrected version when the example runs with -fixed.
+func checkSlug(name string, fixed bool) string {
+	var ok bool
+	if fixed {
+		ok = matchSlug(name)
+	} else {
+		ok = compileSlug(name)
+	}
+	if ok {
+		return "valid\n"
+	}
+	return "invalid\n"
+}
+
+// load sends requests to url until stop is closed, so that the window of a session sees the work of the route (RFC-0016 §5 R4).
+func load(url string, stop <-chan struct{}) {
+	for {
+		select {
+		case <-stop:
+			return
+		default:
+		}
+		_, _, _ = call(http.MethodGet, url, "", "", nil)
+	}
 }
 
 // call sends one request and returns its status and body. An empty contentType or accept sends no such header.
@@ -116,6 +163,17 @@ func waitReport(url string) ([]byte, error) {
 // runSession starts one session of 2 s on the server at base and waits for its end. It returns the report as JSON and the report page
 // as HTML: the same HTTP calls that a client makes.
 func runSession(base string) (raw, page []byte, err error) {
+	stop := make(chan struct{})
+	var clients sync.WaitGroup
+	defer func() { // the clients stop and drop their keep-alive connections, so the server can shut down (fiber v2 waits for them)
+		close(stop)
+		clients.Wait()
+		http.DefaultClient.CloseIdleConnections()
+	}()
+	for range 4 { // four clients keep the route busy while the session lasts
+		clients.Add(1)
+		go func() { defer clients.Done(); load(base+"/slug?name=api-gateway-v2", stop) }()
+	}
 	body := []byte(`{"recipe":"cpu-high","window":"2s"}`)
 	code, data, err := call(http.MethodPost, base+mount+"/sessions", "application/json", "application/json", body)
 	if err != nil {
@@ -145,8 +203,8 @@ func runSession(base string) (raw, page []byte, err error) {
 }
 
 // serve listens on addr and serves until SIGINT or SIGTERM, then closes the Scope.
-func serve(addr, token string) error {
-	h, s, err := newService(token)
+func serve(addr, token string, fixed bool) error {
+	h, s, err := newService(token, fixed)
 	if err != nil {
 		return err
 	}
@@ -171,8 +229,8 @@ func serve(addr, token string) error {
 
 // recordSession serves on 127.0.0.1:0, runs one session over HTTP, writes report.json (normalized, RFC-0016 §5 R5) and report.html
 // into dir, and stops the server.
-func recordSession(dir string) error {
-	h, s, err := newService("")
+func recordSession(dir string, fixed bool) error {
+	h, s, err := newService("", fixed)
 	if err != nil {
 		return err
 	}
@@ -185,7 +243,7 @@ func recordSession(dir string) error {
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 5 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	defer srv.Close()
-	raw, page, err := runSession("http://" + ln.Addr().String())
+	raw, _, err := runSession("http://" + ln.Addr().String())
 	if err != nil {
 		return err
 	}
@@ -196,19 +254,20 @@ func recordSession(dir string) error {
 	if err := exampletest.Record(dir, r); err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(dir, "report.html"), page, 0o644)
+	return nil
 }
 
 func main() {
 	addr := flag.String("addr", "127.0.0.1:0", "address to listen on")
 	token := flag.String("token", "", "when set, every request must send it as a bearer token; when empty, only 127.0.0.1 is served")
 	record := flag.String("record", "", "run one session over HTTP, write report.json and report.html into this directory, and exit")
+	fixed := flag.Bool("fixed", false, "serve the corrected route /slug, which compiles no regular expression on a request")
 	flag.Parse()
 	var err error
 	if *record != "" {
-		err = recordSession(*record)
+		err = recordSession(*record, *fixed)
 	} else {
-		err = serve(*addr, *token)
+		err = serve(*addr, *token, *fixed)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
