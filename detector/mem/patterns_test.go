@@ -369,3 +369,21 @@ func TestReadAllNotFromSmallAllocationAlone(t *testing.T) {
 		t.Fatalf("achados %+v, quer nenhum", fs)
 	}
 }
+
+// TestBufferWriteIsNotAReadAll proves the rule of RFC-0005 §10.1 (BE-F1-017, review of PR #37, round 3): the growth of a bytes.Buffer
+// under Write is not a read. The internal frames of bytes (bytes.growSlice and bytes.(*Buffer).grow) are skipped, and the first frame
+// after them is bytes.(*Buffer).Write, which is not in the catalog.
+func TestBufferWriteIsNotAReadAll(t *testing.T) {
+	s := allocSample([]frame{rtFrame("runtime.mallocgc"), rtFrame("runtime.growslice"), rtFrame("bytes.growSlice"),
+		rtFrame("bytes.(*Buffer).grow"), rtFrame("bytes.(*Buffer).Write"), hFrame(12)}, 33, 528*mib, 0)
+	if fs := runOne(t, readall, bundleOf(t, nil, []sample{s}, 0)); len(fs) != 0 {
+		t.Fatalf("achados %+v, quer nenhum: Write de bytes.Buffer não é leitura", fs)
+	}
+}
+
+// TestBufferReadFromIsAReadAll proves the other side: the same growth reached through bytes.(*Buffer).ReadFrom is a read and counts.
+func TestBufferReadFromIsAReadAll(t *testing.T) {
+	s := allocSample([]frame{rtFrame("runtime.mallocgc"), rtFrame("runtime.growslice"), rtFrame("bytes.growSlice"),
+		rtFrame("bytes.(*Buffer).grow"), rtFrame("bytes.(*Buffer).ReadFrom"), hFrame(12)}, 33, 528*mib, 0)
+	wantOneAt(t, runOne(t, readall, bundleOf(t, nil, []sample{s}, 0)), "mem.read_all", 12)
+}

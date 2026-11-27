@@ -54,15 +54,13 @@ func init() {
 	detector.DeclareThreshold(thKindMinSamples, 4, "count", detector.Domain{Min: 0, Max: math.Inf(1)})
 	// shortcut: the names are exact functions, as in mem.leak (detector.SymbolEntry matches prefixes only by package). A new
 	// function of these in a later Go version is added here (PRJ-12 §2 V9).
-	// The reading function is the first non-runtime frame of the stack (readOwner): os.readFileContents is the loop of os.ReadFile (present since Go
-	// 1.26.0), and the grow functions of bytes.Buffer are the ones that allocate for ReadFrom (BE-F1-017, RFC-0005 §10.1).
+	// The reading function is the first frame of the stack that is neither runtime nor a bytes internal (readOwner, bufferInternals):
+	// os.readFileContents is the loop of os.ReadFile from Go 1.26.0 (BE-F1-017, RFC-0005 §10.1).
 	detector.DeclareSymbols("mem.readall",
 		detector.SymbolEntry{Exact: "io.ReadAll"},
 		detector.SymbolEntry{Exact: "os.ReadFile"},
 		detector.SymbolEntry{Exact: "os.readFileContents"},
 		detector.SymbolEntry{Exact: "bytes.(*Buffer).ReadFrom"},
-		detector.SymbolEntry{Exact: "bytes.(*Buffer).grow"},
-		detector.SymbolEntry{Exact: "bytes.growSlice"},
 	)
 	detector.DeclareSymbols("mem.kind_concat",
 		detector.SymbolEntry{Exact: "runtime.concatstring2"},
@@ -363,14 +361,14 @@ func readallPass(v *analysis.ProfileView, gv string, t detector.Thresholds, span
 	return pass{findings: out, charged: chargedBy(match, before, emitted)}, nil
 }
 
-// readOwner returns the matcher of the samples that count for mem.read_all: the first frame of the stack that is not a runtime frame,
-// read from the leaf, must be a function of the catalog m. A catalog name lower in the stack, such as os.ReadFile above
-// syscall.ByteSliceFromString, does not make the sample a read, so a small allocation below the call does not lower the average object
-// size of the site (RFC-0005 §10.1, BE-F1-017, PR #37).
+// readOwner returns the matcher of the samples that count for mem.read_all: the first frame of the stack, read from the leaf, that is
+// neither a runtime frame nor a bytes internal frame must be a function of the catalog m. A catalog name lower in the stack, such as
+// os.ReadFile above syscall.ByteSliceFromString, does not make the sample a read, so a small allocation below the call does not lower
+// the average object size of the site (RFC-0005 §10.1, BE-F1-017, PR #37).
 func readOwner(m analysis.Matcher) analysis.Matcher {
 	return func(s analysis.StackSample) bool {
 		for _, f := range s.Stack {
-			if isRuntimeFrame(f.Function) {
+			if isRuntimeFrame(f.Function) || bufferInternals[f.Function] {
 				continue
 			}
 			return m(analysis.StackSample{Stack: []analysis.Frame{f}})
@@ -383,6 +381,14 @@ func readOwner(m analysis.Matcher) analysis.Matcher {
 // rule of RFC-0003 §5 R2).
 func isRuntimeFrame(fn string) bool {
 	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "runtime/") || strings.HasPrefix(fn, "internal/runtime/")
+}
+
+// bufferInternals are the functions of package bytes that allocate the growth of a bytes.Buffer on behalf of the method that asked for
+// it (Write, WriteString, Grow, ReadFrom, and others). readOwner skips them, so the method that asked for the growth is the frame that
+// counts. This list is the only place that names them; bytes.(*Buffer).ReadFrom is not here, because it is the reading call itself.
+var bufferInternals = map[string]bool{
+	"bytes.growSlice":      true,
+	"bytes.(*Buffer).grow": true,
 }
 
 // escapePass applies R4 to v, over every sample as concatPass does. The site must have more than mem.escape_min_objects objects (strict) with an average below
