@@ -30,10 +30,9 @@
   },
   "findings": [
     {
-      "code": "mem.alloc_churn",
-      "subtype": "pool",
+      "code": "mem.read_all",
       "severity": "medium",
-      "confidence": "high",
+      "confidence": "medium",
       "location": {
         "function": "main.defect",
         "package": "main",
@@ -45,29 +44,29 @@
       "evidence": [
         {
           "metric": "alloc_space",
-          "value": 9216237640,
+          "value": 7503077376,
           "unit": "bytes",
-          "threshold": 923458887.2,
-          "window_ns": 2015527532
+          "threshold": 8388608,
+          "window_ns": 2012454790
         },
         {
-          "metric": "alloc_share",
-          "value": 0.998,
-          "unit": "ratio",
-          "threshold": 0.1
+          "metric": "avg_object_bytes",
+          "value": 16785408,
+          "unit": "bytes",
+          "threshold": 1048576
         },
         {
-          "metric": "retained_ratio",
-          "value": 0.0018,
-          "unit": "ratio",
-          "threshold": 0.05
+          "metric": "alloc_objects",
+          "value": 447,
+          "unit": "count",
+          "threshold": 0
         }
       ],
       "stack": null,
-      "title": "Generic allocations add up to 8.6 GiB with little kept",
-      "why": "This point in the code allocates 8.6 GiB in total and keeps little, in memory allocated over the measurement window (alloc_space), and the stack has no slice growth or string and []byte conversion: the allocation is generic. That memory goes through the garbage collector (GC), costing CPU and tail latency.",
-      "fix": "Reuse the object with sync.Pool when it is short-lived and allocated often; first confirm with the allocation profile that the site is on the hot path.",
-      "runbook": "mem-alloc-churn"
+      "title": "Reading whole inputs into memory adds up to 7 GiB",
+      "why": "Probably this point in the code loads 7 GiB into memory at once (io.ReadAll or os.ReadFile). It may be a small, bounded file for which reading it whole is acceptable. Memory grows with the size of the file or body; one large input can bring the process down.",
+      "fix": "Process it as a stream with io.Copy, json.Decoder or bufio.Scanner; if you need the whole content, limit its size before reading.",
+      "runbook": "mem-read-all"
     }
   ],
   "suppressed": null,
@@ -85,43 +84,35 @@
         }
       ],
       "totals": {
-        "cpu": 2240000000,
-        "samples": 224
+        "cpu": 2190000000,
+        "samples": 219
       },
-      "samples": 35,
-      "stacks": 33,
-      "user_attributed_ratio": 0.8616,
+      "samples": 21,
+      "stacks": 21,
+      "user_attributed_ratio": 0.9269,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1120000000
+          "value": 1420000000
         },
         {
           "function": "runtime.memclrNoHeapPointers",
-          "value": 730000000
+          "value": 560000000
         },
         {
           "function": "runtime.madvise",
-          "value": 70000000
-        },
-        {
-          "function": "runtime.futex",
           "value": 50000000
         },
         {
-          "function": "runtime.scanblock",
-          "value": 30000000
-        },
-        {
-          "function": "runtime.step",
+          "function": "runtime.futex",
           "value": 20000000
         },
         {
-          "function": "runtime.tgkill",
+          "function": "runtime.scanObject",
           "value": 20000000
         },
         {
-          "function": "internal/runtime/atomic.(*Uint64).CompareAndSwap",
+          "function": "indexbytebody",
           "value": 10000000
         },
         {
@@ -129,130 +120,126 @@
           "value": 10000000
         },
         {
-          "function": "runtime.(*mspan).ensureSwept",
-          "value": 10000000
-        },
-        {
-          "function": "runtime.(*mspan).init",
-          "value": 10000000
-        },
-        {
           "function": "runtime.(*spanSet).reset",
           "value": 10000000
         },
         {
-          "function": "runtime.(*unwinder).finishInternal",
+          "function": "runtime.forEachPInternal",
           "value": 10000000
         },
         {
-          "function": "runtime.(*unwinder).resolveInternal",
+          "function": "runtime.gcDrain",
           "value": 10000000
         },
         {
-          "function": "runtime.findfunc",
+          "function": "runtime.gcStart",
           "value": 10000000
         },
         {
-          "function": "runtime.getGCMask",
+          "function": "runtime.newobject",
           "value": 10000000
         },
         {
-          "function": "runtime.getpid",
+          "function": "runtime.scanObjectsSmall",
           "value": 10000000
         },
         {
-          "function": "runtime.lock2",
+          "function": "runtime.spanOf",
           "value": 10000000
         },
         {
-          "function": "runtime.markrootSpans",
+          "function": "runtime.stopm",
           "value": 10000000
         },
         {
-          "function": "runtime.mutexSampleContention",
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 10000000
+        },
+        {
+          "function": "syscall.Syscall",
           "value": 10000000
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 1930000000
+          "value": 2030000000
         },
         {
           "function": "os.ReadFile",
-          "value": 1930000000
+          "value": 2030000000
         },
         {
           "function": "os.readFileContents",
-          "value": 1900000000
+          "value": 1990000000
         },
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1120000000
+          "value": 1420000000
         },
         {
           "function": "syscall.RawSyscall6",
-          "value": 1120000000
-        },
-        {
-          "function": "internal/poll.(*FD).Read",
-          "value": 1110000000
-        },
-        {
-          "function": "internal/poll.ignoringEINTRIO",
-          "value": 1110000000
-        },
-        {
-          "function": "os.(*File).Read",
-          "value": 1110000000
-        },
-        {
-          "function": "os.(*File).read",
-          "value": 1110000000
-        },
-        {
-          "function": "syscall.Read",
-          "value": 1110000000
+          "value": 1420000000
         },
         {
           "function": "syscall.Syscall",
-          "value": 1110000000
+          "value": 1420000000
+        },
+        {
+          "function": "internal/poll.(*FD).Read",
+          "value": 1410000000
+        },
+        {
+          "function": "internal/poll.ignoringEINTRIO",
+          "value": 1410000000
+        },
+        {
+          "function": "os.(*File).Read",
+          "value": 1410000000
+        },
+        {
+          "function": "os.(*File).read",
+          "value": 1410000000
+        },
+        {
+          "function": "syscall.Read",
+          "value": 1410000000
         },
         {
           "function": "syscall.read",
-          "value": 1110000000
+          "value": 1410000000
         },
         {
           "function": "runtime.makeslice",
-          "value": 790000000
+          "value": 580000000
         },
         {
           "function": "runtime.mallocgc",
-          "value": 790000000
+          "value": 580000000
         },
         {
           "function": "runtime.mallocgcLarge",
-          "value": 790000000
+          "value": 580000000
         },
         {
           "function": "runtime.memclrNoHeapPointers",
-          "value": 730000000
+          "value": 560000000
         },
         {
           "function": "runtime.memclrNoHeapPointersChunked",
-          "value": 730000000
+          "value": 560000000
         },
         {
           "function": "runtime.systemstack",
-          "value": 290000000
+          "value": 130000000
         },
         {
           "function": "runtime.gcBgMarkWorker",
-          "value": 150000000
+          "value": 70000000
         },
         {
           "function": "runtime.gcBgMarkWorker.func2",
-          "value": 130000000
+          "value": 60000000
         }
       ],
       "is_delta": false
@@ -278,14 +265,14 @@
         }
       ],
       "totals": {
-        "alloc_objects": 56751,
-        "alloc_space": 9236163848,
-        "inuse_objects": 33537,
-        "inuse_space": 18885640
+        "alloc_objects": 112675,
+        "alloc_space": 7525246836,
+        "inuse_objects": 108960,
+        "inuse_space": 20457600
       },
-      "samples": 10,
-      "stacks": 10,
-      "user_attributed_ratio": 0.8888,
+      "samples": 11,
+      "stacks": 11,
+      "user_attributed_ratio": 0.8205,
       "top_flat": [
         {
           "function": "os.readFileContents",
@@ -293,7 +280,11 @@
         },
         {
           "function": "runtime.mallocgc",
-          "value": 2100232
+          "value": 3147896
+        },
+        {
+          "function": "runtime.mallocgcSmallScanNoHeaderSC2",
+          "value": 524296
         }
       ],
       "top_cum": [
@@ -311,42 +302,46 @@
         },
         {
           "function": "runtime.mallocgc",
-          "value": 2100232
-        },
-        {
-          "function": "runtime.allocm",
-          "value": 1575936
-        },
-        {
-          "function": "runtime.newm",
-          "value": 1575936
+          "value": 3672192
         },
         {
           "function": "runtime.newobject",
-          "value": 1575936
+          "value": 2099304
         },
         {
-          "function": "runtime.schedule",
-          "value": 1575936
+          "function": "runtime.bgscavenge",
+          "value": 2097224
         },
         {
-          "function": "runtime.startm",
-          "value": 1575936
+          "function": "runtime.(*scavengerState).sleep",
+          "value": 1572888
         },
         {
-          "function": "runtime.wakep",
-          "value": 1575936
+          "function": "runtime.(*timer).maybeAdd",
+          "value": 1572888
         },
         {
-          "function": "runtime.mstart",
+          "function": "runtime.(*timer).modify",
+          "value": 1572888
+        },
+        {
+          "function": "runtime.(*timer).reset",
+          "value": 1572888
+        },
+        {
+          "function": "runtime.(*timers).addHeap",
+          "value": 1572888
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 1572888
+        },
+        {
+          "function": "runtime.allocm",
           "value": 1050624
         },
         {
-          "function": "runtime.mstart0",
-          "value": 1050624
-        },
-        {
-          "function": "runtime.mstart1",
+          "function": "runtime.newm",
           "value": 1050624
         },
         {
@@ -354,28 +349,24 @@
           "value": 1050624
         },
         {
+          "function": "runtime.schedule",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.startm",
+          "value": 1050624
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 1050624
+        },
+        {
           "function": "runtime.mcall",
           "value": 525312
         },
         {
-          "function": "runtime.park_m",
+          "function": "runtime.mstart",
           "value": 525312
-        },
-        {
-          "function": "runtime.(*scavengerState).sleep",
-          "value": 524296
-        },
-        {
-          "function": "runtime.(*timer).maybeAdd",
-          "value": 524296
-        },
-        {
-          "function": "runtime.(*timer).modify",
-          "value": 524296
-        },
-        {
-          "function": "runtime.(*timer).reset",
-          "value": 524296
         }
       ],
       "is_delta": false
