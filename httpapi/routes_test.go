@@ -1,0 +1,382 @@
+// File routes_test.go checks the route table of RFC-0009 §4.2 (T1), the request bodies, the error shape and the sessions over
+// HTTP (T2, T3). It drives the handler of New with a fake Service and httptest, as RFC-0009 §9 asks.
+
+package httpapi
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/report"
+)
+
+// idPattern is the shape of a session identifier: 16 random bytes in hexadecimal (RFC-0009 §3).
+var idPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
+
+// fakeSvc is a Service whose session is run by fn. With a nil fn the session ends at once with a valid report and two profiles:
+// one taken and one skipped.
+type fakeSvc struct {
+	fn func(ctx context.Context, rc collector.Recipe, meta Meta) Result
+}
+
+// Session implements Service.
+func (f fakeSvc) Session(ctx context.Context, rc collector.Recipe, meta Meta) Result {
+	if f.fn != nil {
+		return f.fn(ctx, rc, meta)
+	}
+	return Result{
+		Report: doneReport(rc, meta),
+		Raw: []collector.Raw{
+			{Kind: report.KindCPU, TakenAt: time.Now(), Data: []byte("pprof-bytes")},
+			{Kind: report.KindHeap, TakenAt: time.Now(), Skipped: "not taken"},
+		},
+	}
+}
+
+// doneReport returns a report that passes Report.Validate, with the session of rc and meta.
+func doneReport(rc collector.Recipe, meta Meta) *report.Report {
+	return &report.Report{
+		SchemaVersion: report.SchemaVersion,
+		Session: report.Session{
+			ID: meta.ID, State: report.StateDone, Recipe: rc.Name, Trigger: report.TriggerManual, Service: "checkout",
+			StartedAt: time.Now(), FinishedAt: time.Now(),
+		},
+	}
+}
+
+// do sends one request to h with the headers given and returns the recorded response.
+func do(h http.Handler, method, path, body string, hdr map[string]string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+// startSession posts a session and returns its identifier; it fails the test when the POST is not 202.
+func startSession(t *testing.T, h http.Handler, body string) string {
+	t.Helper()
+	rec := do(h, http.MethodPost, "/sessions", body, nil)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("POST /sessions %s: status %d, want 202; body %s", body, rec.Code, rec.Body)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("POST /sessions: body is not JSON: %v", err)
+	}
+	return out.ID
+}
+
+// sessionState returns the state GET /sessions/{id} reports for id.
+func sessionState(t *testing.T, h http.Handler, id string) string {
+	t.Helper()
+	rec := do(h, http.MethodGet, "/sessions/"+id, "", nil)
+	var s struct {
+		State string `json:"state"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &s); err != nil {
+		t.Fatalf("GET /sessions/%s: body is not JSON: %v", id, err)
+	}
+	return s.State
+}
+
+// waitState polls the session until its state is want, and fails the test after 10 s.
+func waitState(t *testing.T, h http.Handler, id, want string) {
+	t.Helper()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		got := sessionState(t, h, id)
+		if got == want {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("session %s: state %q, want %q", id, got, want)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// checkErrCode asserts the error shape of RFC-0009 §6 (TestErrorShape): JSON, and {"error":{"code","message"}} with the code wanted.
+func checkErrCode(t *testing.T, rec *httptest.ResponseRecorder, code string) {
+	t.Helper()
+	if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
+		t.Errorf("error Content-Type = %q, want application/json", ct)
+	}
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("error body is not JSON: %v; body %s", err, rec.Body)
+	}
+	if body.Error.Code != code {
+		t.Errorf("error code = %q, want %q", body.Error.Code, code)
+	}
+	if body.Error.Message == "" {
+		t.Errorf("error message is empty")
+	}
+}
+
+// TestRouteTable is T1: one row per route of RFC-0009 §4.2, with its status, Content-Type and error code.
+func TestRouteTable(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	base := "/sessions/" + id
+	cases := []struct {
+		name, method, path, body, ctype, code string
+		status                                int
+	}{
+		{"home", http.MethodGet, "/", "", "text/html; charset=utf-8", "", http.StatusOK},
+		{"get session", http.MethodGet, base, "", "application/json", "", http.StatusOK},
+		{"get missing", http.MethodGet, "/sessions/nope", "", "application/json", "not_found", http.StatusNotFound},
+		{"bad recipe", http.MethodPost, "/sessions", `{"recipe":"nope"}`, "application/json", "invalid_recipe", http.StatusBadRequest},
+		{"report html", http.MethodGet, base + "/report", "", "text/html; charset=utf-8", "", http.StatusOK},
+		{"report json", http.MethodGet, base + "/report.json", "", "application/json", "", http.StatusOK},
+		{"report csv without exporter", http.MethodGet, base + "/report.csv", "", "application/json", "exporter_unavailable", http.StatusNotFound},
+		{"report xyz", http.MethodGet, base + "/report.xyz", "", "application/json", "not_found", http.StatusNotFound},
+		{"profile cpu", http.MethodGet, base + "/profiles/cpu", "", "application/octet-stream", "", http.StatusOK},
+		{"profile heap skipped", http.MethodGet, base + "/profiles/heap", "", "application/json", "not_found", http.StatusNotFound},
+		{"healthz", http.MethodGet, "/healthz", "", "", "", http.StatusNoContent},
+		{"delete missing", http.MethodDelete, "/sessions/nope", "", "application/json", "not_found", http.StatusNotFound},
+		{"put sessions", http.MethodPut, "/sessions", "", "application/json", "method_not_allowed", http.StatusMethodNotAllowed},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := do(h, c.method, c.path, c.body, nil)
+			if rec.Code != c.status {
+				t.Fatalf("%s %s: status %d, want %d; body %s", c.method, c.path, rec.Code, c.status, rec.Body)
+			}
+			if c.ctype != "" {
+				if got := rec.Header().Get("Content-Type"); got != c.ctype {
+					t.Errorf("Content-Type = %q, want %q", got, c.ctype)
+				}
+			}
+			if c.code != "" {
+				checkErrCode(t, rec, c.code)
+			}
+		})
+	}
+}
+
+// TestCreateSession checks POST /sessions: 202 with the identifier and Location, the default window, and the bad bodies of TestBadBody
+// (RFC-0009 §9 T1, the window and body rules of §4.2 and §6).
+func TestCreateSession(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high","window":"1s"}`, nil)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("status %d, want 202; body %s", rec.Code, rec.Body)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || !idPattern.MatchString(out.ID) {
+		t.Fatalf("body %s: want {\"id\":<32 hex>}", rec.Body)
+	}
+	if loc := rec.Header().Get("Location"); loc != "sessions/"+out.ID {
+		t.Errorf("Location = %q, want sessions/%s", loc, out.ID)
+	}
+	waitState(t, h, out.ID, "done")
+
+	// No window: the recipe's own window applies, so the request is still accepted.
+	rec = do(h, http.MethodPost, "/sessions", `{"recipe":"stuck"}`, nil)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("no window: status %d, want 202", rec.Code)
+	}
+
+	bad := []struct {
+		name, body, code string
+	}{
+		{"not json", `{"recipe":`, "invalid_recipe"},
+		{"unknown field", `{"recipe":"cpu-high","extra":1}`, "invalid_recipe"},
+		{"trailing value", `{"recipe":"cpu-high"} {"recipe":"full"}`, "invalid_recipe"},
+		{"window abc", `{"recipe":"cpu-high","window":"abc"}`, "invalid_window"},
+		{"window -1s", `{"recipe":"cpu-high","window":"-1s"}`, "invalid_window"},
+		{"window 0s", `{"recipe":"cpu-high","window":"0s"}`, "invalid_window"},
+		{"body over 4 KiB", `{"recipe":"cpu-high","window":"` + strings.Repeat("1", 5000) + `s"}`, "invalid_recipe"},
+	}
+	for _, c := range bad {
+		t.Run(c.name, func(t *testing.T) {
+			rec := do(h, http.MethodPost, "/sessions", c.body, nil)
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("status %d, want 400; body %s", rec.Code, rec.Body)
+			}
+			checkErrCode(t, rec, c.code)
+		})
+	}
+}
+
+// TestBusyAndDelete is T3 and the DELETE rules of §4.2: a second POST during a session gets 409 busy; DELETE of a running session
+// cancels it and leaves it canceled, without Store.Delete on the running entry; DELETE of a finished session discards it.
+func TestBusyAndDelete(t *testing.T) {
+	release := make(chan struct{})
+	h := New(fakeSvc{fn: func(ctx context.Context, _ collector.Recipe, _ Meta) Result {
+		select {
+		case <-release:
+			return Result{}
+		case <-ctx.Done():
+			return Result{Err: ctx.Err()}
+		}
+	}}, testCfg())
+	defer close(release)
+
+	id := startSession(t, h, `{"recipe":"cpu-high"}`)
+	rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high"}`, nil)
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("second POST: status %d, want 409", rec.Code)
+	}
+	checkErrCode(t, rec, "busy")
+
+	if rec := do(h, http.MethodDelete, "/sessions/"+id, "", nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE running: status %d, want 204", rec.Code)
+	}
+	if got := sessionState(t, h, id); got != "canceled" {
+		t.Fatalf("after DELETE of a running session: state %q, want canceled (Put must not be undone by Delete)", got)
+	}
+	if rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("report of a canceled session: status %d, want 404", rec.Code)
+	}
+
+	// A finished session is discarded by DELETE.
+	h2 := New(fakeSvc{}, testCfg())
+	done := startSession(t, h2, `{"recipe":"cpu-high"}`)
+	waitState(t, h2, done, "done")
+	if rec := do(h2, http.MethodDelete, "/sessions/"+done, "", nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("DELETE finished: status %d, want 204", rec.Code)
+	}
+	if rec := do(h2, http.MethodGet, "/sessions/"+done, "", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("GET after DELETE: status %d, want 404", rec.Code)
+	}
+}
+
+// TestSessionOverHTTP is T2: a real server, a session with a 1 s window, polled until done, then its report.
+func TestSessionOverHTTP(t *testing.T) {
+	svc := fakeSvc{fn: func(ctx context.Context, rc collector.Recipe, meta Meta) Result {
+		select {
+		case <-time.After(rc.Window):
+		case <-ctx.Done():
+			return Result{Err: ctx.Err()}
+		}
+		return Result{Report: doneReport(rc, meta)}
+	}}
+	srv := httptest.NewServer(New(svc, testCfg()))
+	defer srv.Close()
+
+	start := time.Now()
+	resp, err := srv.Client().Post(srv.URL+"/sessions", "application/json", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		ID string `json:"id"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("POST status %d, want 202", resp.StatusCode)
+	}
+
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		r, err := srv.Client().Get(srv.URL + "/sessions/" + out.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var s struct {
+			State string `json:"state"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&s)
+		_ = r.Body.Close()
+		if s.State == "done" {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("session did not finish within 10 s; last state %q", s.State)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if elapsed := time.Since(start); elapsed < time.Second {
+		t.Errorf("session finished in %v, before its 1 s window", elapsed)
+	}
+	r, err := srv.Client().Get(srv.URL + "/sessions/" + out.ID + "/report")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = r.Body.Close()
+	if r.StatusCode != http.StatusOK {
+		t.Errorf("GET report status %d, want 200", r.StatusCode)
+	}
+}
+
+// TestNumericWindow checks a window that is valid JSON but not a string: the body does not decode, so 400 invalid_recipe.
+func TestNumericWindow(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high","window":5}`, nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("numeric window: status %d, want 400", rec.Code)
+	}
+	checkErrCode(t, rec, "invalid_recipe")
+}
+
+// TestUnknownRouteShape checks that an unknown path answers with the error shape and not the mux's plain text.
+func TestUnknownRouteShape(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	rec := do(h, http.MethodGet, "/nope", "", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status %d, want 404", rec.Code)
+	}
+	checkErrCode(t, rec, "not_found")
+}
+
+// errStub is an error value used where a test needs one.
+var errStub = errors.New("stub failure")
+
+// TestConcurrentPostOneSession: of many simultaneous POST /sessions exactly one starts a session and the rest get 409 (RFC-0009 §9 T3).
+// The busy check and the registration of the session are one critical section; a check-then-register gap lets two sessions start.
+func TestConcurrentPostOneSession(t *testing.T) {
+	release := make(chan struct{})
+	h := New(fakeSvc{fn: func(context.Context, collector.Recipe, Meta) Result {
+		<-release
+		return Result{}
+	}}, testCfg())
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	accepted, busy := 0, 0
+	for range 50 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rec := do(h, http.MethodPost, "/sessions", `{"recipe":"cpu-high"}`, nil)
+			mu.Lock()
+			defer mu.Unlock()
+			switch rec.Code {
+			case http.StatusAccepted:
+				accepted++
+			case http.StatusConflict:
+				busy++
+			}
+		}()
+	}
+	wg.Wait()
+	close(release)
+	if accepted != 1 || busy != 49 {
+		t.Errorf("accepted %d and busy %d, want 1 and 49", accepted, busy)
+	}
+}

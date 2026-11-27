@@ -57,3 +57,17 @@ jobs:
         with:
           name: licenses-go-${{ matrix.go }}
           path: licenses-go-${{ matrix.go }}.csv
+
+  live:
+    # Testes ao vivo de servidor com Docker (ADR-0022): Postgres e servidor HTTP lento em container, com LIVE_REQUIRED=1, para que a
+    # falta de Docker falhe o job em vez de pular os testes.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.27'
+      - name: Testes ao vivo com Docker
+        env:
+          LIVE_REQUIRED: '1'
+        run: make live

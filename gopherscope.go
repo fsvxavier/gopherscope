@@ -1,5 +1,6 @@
 // File gopherscope.go holds the Scope, the entry point of the library: New builds it, Run collects and analyzes a recipe, Analyze
-// analyzes profiles already taken, and Handler serves the web interface (RFC-0001 §4.1). The pipeline stages are wired in analyze.
+// analyzes profiles already taken, and Handler serves the web interface (RFC-0001 §4.1). The pipeline stages are wired in analyze. The
+// Scope builds its HTTP API once, with one store and one runner for all the prefixes it is mounted under (RFC-0012 §5 R2, R6).
 
 package gopherscope
 
@@ -13,6 +14,7 @@ import (
 	"os"
 	"runtime"
 	"runtime/pprof"
+	"slices"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
@@ -24,6 +26,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/detector/ioint"
 	_ "github.com/fsvxavier/gopherscope/detector/mem"
 	_ "github.com/fsvxavier/gopherscope/detector/rt"
+	"github.com/fsvxavier/gopherscope/httpapi"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -37,42 +40,105 @@ var startedAt = time.Now()
 type Scope struct {
 	cfg  config
 	coll *collector.Runner
+	api  http.Handler // the HTTP API, built once by New: one store and one runner for the whole Scope
 }
 
-// New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1).
+// New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1). It fails
+// too when WithAuthorizer and WithInsecureNoAuth are given together. It starts no goroutine.
 func New(opts ...Option) (*Scope, error) {
 	cfg := config{
-		lang:       "pt-BR",
-		thresholds: detector.DefaultThresholds(),
-		detectors:  detector.Default(),
-		logger:     slog.New(slog.DiscardHandler),
+		lang:            "pt-BR",
+		thresholds:      detector.DefaultThresholds(),
+		detectors:       detector.Default(),
+		logger:          slog.New(slog.DiscardHandler),
+		limits:          DefaultLimits(),
+		maxProfileBytes: defaultMaxProfileBytes,
+		maskedKeys:      slices.Clone(analysis.DefaultMaskedKeys),
 	}
 	for _, o := range opts {
 		if err := o(&cfg); err != nil {
 			return nil, err
 		}
 	}
-	return &Scope{cfg: cfg, coll: collector.New()}, nil
+	if cfg.insecure && cfg.authorizer != nil {
+		return nil, fmt.Errorf("gopherscope: options WithAuthorizer and WithInsecureNoAuth cannot be given together")
+	}
+	if cfg.store == nil {
+		cfg.store = httpapi.NewMemStore(cfg.limits.MaxSessions, cfg.limits.MaxStoreBytes)
+	}
+	s := &Scope{cfg: cfg, coll: collector.New()}
+	if cfg.insecure {
+		cfg.logger.Warn("gopherscope.insecure", "reason", "WithInsecureNoAuth: every request of the API is allowed")
+	}
+	s.api = httpapi.New(scopeService{s}, httpapi.Config{
+		Logger:         cfg.logger,
+		Busy:           s.coll.Busy,
+		Store:          cfg.store,
+		Authorize:      s.authorize,
+		MinInterval:    cfg.limits.MinInterval,
+		MaxCPUWindow:   cfg.limits.MaxCPUWindow,
+		MaxTraceWindow: cfg.limits.MaxTraceWindow,
+	})
+	return s, nil
 }
 
 // Run collects the profiles of the recipe in one session, analyzes them and returns the report. The session is the only one that
 // runs in the process: a second call during it returns ErrBusy. Its own samples are excluded by the pprof label set here.
 func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, error) {
-	var raws []collector.Raw
-	var err error
+	rep, _, err := s.session(ctx, rc, report.TriggerManual)
+	return rep, err
+}
+
+// session collects the recipe, analyzes it and returns the report with the raw profiles it was made of. The raw profiles come back
+// even when the collection or the analysis fails, so the HTTP API keeps them for a failed session (BE-F2-002). A panic on this path
+// becomes the error of the session (RFC-0012 §5 R7). The raw profiles are masked before they are kept (R5).
+func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report.Trigger) (rep *report.Report, raws []collector.Raw, err error) {
+	defer recoverPanic(&err)
 	started := time.Now()
 	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it.
 	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(ctx context.Context) {
 		raws, err = s.coll.Collect(ctx, rc)
 	})
+	// The raws are masked before the error is looked at: a cancelled or failed session keeps the profiles already taken, and a download
+	// serves them in any final state (RFC-0012 §5 R5).
+	s.maskRaws(raws)
 	if err != nil {
-		return nil, fmt.Errorf("gopherscope: run: %w", err)
+		return nil, raws, fmt.Errorf("gopherscope: run: %w", err)
 	}
 	in := make([]analysis.Input, 0, len(raws))
 	for _, r := range raws {
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
-	return s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, report.TriggerManual), rc.Window)
+	rep, err = s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, trigger), rc.Window)
+	return rep, raws, err
+}
+
+// maskRaws replaces the bytes of each raw pprof profile with the same profile with its sensitive labels masked (RFC-0012 §5 R5), so a
+// download serves what the report was made of. The execution trace is not a pprof profile and is kept as it is. A profile that cannot
+// be masked is dropped: it would not be analysed either, and its labels must not reach a download.
+// A profile above max_profile_bytes is dropped first, before it is parsed, with the same reason Load gives (RFC-0012 §5 R9).
+func (s *Scope) maskRaws(raws []collector.Raw) {
+	for i := range raws {
+		r := &raws[i]
+		if s.cfg.maxProfileBytes > 0 && int64(len(r.Data)) > s.cfg.maxProfileBytes {
+			r.Data, r.Text, r.Skipped = nil, nil, "profile larger than max_profile_bytes"
+		}
+	}
+	if len(s.cfg.maskedKeys) == 0 {
+		return
+	}
+	for i := range raws {
+		r := &raws[i]
+		if r.Kind == report.KindTrace || len(r.Data) == 0 {
+			continue
+		}
+		masked, err := analysis.MaskProfileBytes(r.Data, s.cfg.maskedKeys)
+		if err != nil {
+			r.Data = nil
+			continue
+		}
+		r.Data = masked
+	}
 }
 
 // Analyze analyzes profiles already taken, from files or bytes, and returns the report. It fails with ErrNoProfiles when in is
@@ -89,16 +155,56 @@ func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Repor
 	return s.analyze(ctx, in, sessionOf(time.Now(), s.cfg.service, "", 0, report.TriggerManual), window)
 }
 
-// Handler returns the web interface. Until the HTTP stage it refuses every route with 403, so no endpoint is open by default
-// (RFC-0012; the routes are RFC-0009).
+// Handler returns the web interface. It is closed until an authorizer is configured: with neither WithAuthorizer nor WithInsecureNoAuth,
+// every request gets 403 (ADR-0011), so no endpoint is open by default. The routes it serves are RFC-0009 §4.2.
 func (s *Scope) Handler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, "forbidden", http.StatusForbidden)
-	})
+	return s.api
 }
 
-// analyze runs the stages after the collection: the normalization, the detectors, the fusion, and the localized text.
-func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Session, window time.Duration) (*report.Report, error) {
+// HandlerAt returns the web interface for the public prefix basePath. It is the same handler as Handler: the prefix handling of
+// RFC-0009 §5 R3 is BE-F2-006, so basePath is not used yet and the routes answer under the root path. It is closed like Handler.
+func (s *Scope) HandlerAt(basePath string) http.Handler {
+	return s.api
+}
+
+// authorize is the Authorize of the API (RFC-0012 §5 R1). With WithInsecureNoAuth it allows the request with no actor. With an
+// Authorizer it runs the authorizer on a request whose context has a slot for the actor, and returns the name that WithActor put there.
+// With neither it refuses (ADR-0011).
+func (s *Scope) authorize(r *http.Request) (string, error) {
+	if s.cfg.insecure {
+		return "", nil
+	}
+	if s.cfg.authorizer == nil {
+		return "", errNoAuthorizer
+	}
+	slot := &actorSlot{}
+	r = r.WithContext(context.WithValue(r.Context(), actorSlotKey{}, slot))
+	if err := s.cfg.authorizer(r); err != nil {
+		return "", err
+	}
+	return slot.name, nil
+}
+
+// scopeService is the httpapi.Service of a Scope. It runs a session as Run does, under the id and the actor of the request, and returns
+// the raw profiles with the report (RFC-0009 §10.1).
+type scopeService struct {
+	s *Scope
+}
+
+// Session implements httpapi.Service. The report carries the id and the actor that the HTTP layer gave the session.
+func (ss scopeService) Session(ctx context.Context, rc collector.Recipe, meta httpapi.Meta) httpapi.Result {
+	rep, raws, err := ss.s.session(ctx, rc, report.Trigger(meta.Trigger))
+	if rep != nil {
+		rep.Session.ID = meta.ID
+		rep.Session.Actor = meta.Actor
+	}
+	return httpapi.Result{Report: rep, Raw: raws, Err: err}
+}
+
+// analyze runs the stages after the collection: the normalization, the detectors, the fusion, and the localized text. A panic in any of
+// them becomes its error (RFC-0012 §5 R7).
+func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Session, window time.Duration) (rep *report.Report, err error) {
+	defer recoverPanic(&err)
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("gopherscope: analyze: %w", err)
 	}
@@ -112,10 +218,12 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 		Window:     window,
 	}
 	b, err := analysis.Load(in, meta, analysis.Options{
-		MainModule:   analysis.MainModuleFromBuildInfo(),
-		MainPackage:  analysis.MainPackageFromBuildInfo(),
-		UserPackages: s.cfg.userPackages,
-		Exclude:      analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog"),
+		MainModule:      analysis.MainModuleFromBuildInfo(),
+		MainPackage:     analysis.MainPackageFromBuildInfo(),
+		UserPackages:    s.cfg.userPackages,
+		Exclude:         analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog"),
+		MaskedKeys:      s.cfg.maskedKeys,
+		MaxProfileBytes: s.cfg.maxProfileBytes,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("gopherscope: analyze: %w", err)
@@ -143,6 +251,14 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	}
 	r.Localize(s.cfg.lang)
 	return r, nil
+}
+
+// recoverPanic turns a panic of the function that defers it into an error in *err, so a failure in the analysis or in the report never
+// ends the process (RFC-0012 §5 R7). It must be deferred directly, because recover only works in the deferred call itself.
+func recoverPanic(err *error) {
+	if v := recover(); v != nil {
+		*err = fmt.Errorf("gopherscope: panic: %v", v)
+	}
 }
 
 // summarize counts the findings by severity and keeps the highest one (DER-02 §1).
