@@ -24,12 +24,13 @@ for d in "${dirs[@]}"; do
 	echo "regravando $n"
 	bin="$PWD/bin/examples/$n"
 	(cd "$d" && go build -trimpath -o "$bin" .)
+	# The binaries run inside their folder: analyze-offline reads input/ from its working directory.
 	if [ "$n" = analyze-offline ]; then
-		"$bin" -collect "$PWD/$d/input"
+		(cd "$d" && "$bin" -collect input)
 	fi
-	"$bin" -record "$PWD/$d/output"
+	(cd "$d" && "$bin" -record output)
 	if [[ "$n" == problem-* ]]; then
-		"$bin" -fixed -record "$PWD/$d/output-fixed"
+		(cd "$d" && "$bin" -fixed -record output-fixed)
 	fi
 	(cd "$d" && GS_EXAMPLE_RECORD=1 go test -count=1 -timeout 30s -run '^TestReadmeCommands$' .)
 done
