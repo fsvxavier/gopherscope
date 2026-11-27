@@ -41,3 +41,16 @@ select { font: inherit; padding: 0.2rem 0.4rem; }
 details { margin-top: 0.4rem; }
 summary { cursor: pointer; color: var(--muted); }
 p { margin: 0.4rem 0; }
+table.top { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+table.top th, table.top td { border-bottom: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+table.top td:nth-child(n+2) { white-space: nowrap; }
+.warn { border-left: 0.25rem solid var(--sev-medium); padding-left: 0.5rem; }
+.skipped { color: var(--muted); }
+.start { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+button { font: inherit; padding: 0.3rem 0.8rem; }
+input { font: inherit; padding: 0.2rem 0.4rem; }
+@media print {
+  .gs-actions, .controls, .start, button, select, input { display: none !important; }
+  .gs-card, .gs-profile, table.top tr { break-inside: avoid; }
+  body { max-width: none; }
+}

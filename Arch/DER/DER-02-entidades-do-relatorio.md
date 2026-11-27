@@ -154,3 +154,4 @@ Uma linha por `Finding`, nesta ordem, com cabeçalho. A ordem e os nomes são co
 | `SampleType` (`ProfileSummary.sample_types[]`) | `name`, `unit` | texto | tipo de valor do perfil, como no pprof (`cpu`/`nanoseconds`, `inuse_space`/`bytes`) |
 | `FuncStat` (linhas das tabelas de topo de `ProfileSummary`) | `function` | texto | nome completo da função |
 | | `value` | int | valor da função no tipo de valor escolhido (flat ou cum, conforme a tabela) |
+| | `origin` | texto | origem do quadro da função (`user`, `dependency`, `stdlib`, `runtime`); ausente quando o perfil não foi atribuído. Campo opcional (RFC-0010 §10.1, BE-F2-005) |

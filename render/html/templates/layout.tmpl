@@ -8,8 +8,11 @@
 </head>
 <body>
 {{template "header.tmpl" .}}
-{{template "summary.tmpl" .}}
-{{template "finding.tmpl" .}}
+{{if .Error}}{{template "failed.tmpl" .}}{{else}}{{template "summary.tmpl" .}}
+{{template "finding.tmpl" .}}{{end}}
+{{template "profiles.tmpl" .}}
+{{template "limits.tmpl" .}}
+{{template "appendix.tmpl" .}}
 <script>{{js}}</script>
 </body>
 </html>

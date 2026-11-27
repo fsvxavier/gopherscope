@@ -161,7 +161,7 @@ func TestSummary(t *testing.T) {
 func TestCard(t *testing.T) {
 	page := render(t, fullReport(t), "pt-BR")
 	b := body(page)
-	if n := strings.Count(b, `<article class="card"`); n != 7 {
+	if n := strings.Count(b, `<article class="card gs-card"`); n != 7 {
 		t.Fatalf("cards = %d, want 7", n)
 	}
 	if !strings.Contains(b, "janela de 30 s com 100 amostras por segundo") {

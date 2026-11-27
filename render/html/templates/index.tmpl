@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{call .T "index.title"}} · GopherScope</title>
+<style>{{css}}</style>
+</head>
+<body>
+<header id="gs-header">
+<h1>{{call .T "index.title"}}</h1>
+<p>{{call .T "index.intro"}}</p>
+{{if .Goroutines}}<p class="warn" role="note">{{call .T "index.goroutines"}}</p>{{end}}
+</header>
+<section id="gs-recipes">
+<h2>{{call .T "index.recipes"}}</h2>
+{{if .Busy}}<p class="warn" role="status">{{call .T "index.busy"}}</p>{{end}}
+<table class="top">
+<thead><tr><th scope="col">{{call .T "index.recipe"}}</th><th scope="col">{{call .T "index.kinds"}}</th><th scope="col">{{call .T "index.window"}}</th><th scope="col">{{call .T "index.cost"}}</th></tr></thead>
+<tbody>{{range .Recipes}}<tr><td><code>{{.Name}}</code></td><td>{{.Kinds}}</td><td>{{.Window}}</td><td>{{if .CostWarning}}<span class="tag">{{call $.T "index.cost"}}</span>{{end}}</td></tr>{{end}}</tbody>
+</table>
+<form method="post" action="sessions" class="start">
+<label for="gs-recipe">{{call .T "index.recipe_field"}}</label>
+<select id="gs-recipe" name="recipe"{{if .Busy}} disabled{{end}}>{{range .Recipes}}<option value="{{.Name}}">{{.Name}}</option>{{end}}</select>
+<label for="gs-window">{{call .T "index.window_field"}}</label>
+<input id="gs-window" name="window" type="text"{{if .Busy}} disabled{{end}}>
+<button type="submit"{{if .Busy}} disabled{{end}}>{{call .T "index.start"}}</button>
+</form>
+</section>
+<section id="gs-sessions">
+<h2>{{call .T "index.sessions"}}</h2>
+{{if .Sessions}}<table class="top">
+<thead><tr><th scope="col">ID</th><th scope="col">{{call .T "index.state"}}</th><th scope="col">{{call .T "index.recipe"}}</th><th scope="col">{{call .T "index.started"}}</th><th scope="col">{{call .T "index.duration"}}</th><th scope="col">{{call .T "index.problems"}}</th><th scope="col">{{call .T "index.max_severity"}}</th><th scope="col"></th></tr></thead>
+<tbody>{{range .Sessions}}<tr><td><code>{{.ID}}</code></td><td>{{.State}}</td><td>{{.Recipe}}</td><td><time>{{.Started}}</time></td><td>{{.Duration}}</td><td>{{.Problems}}</td><td>{{.MaxSeverity}}</td><td><a href="sessions/{{.ID}}/report">{{call $.T "index.open"}}</a></td></tr>{{end}}</tbody>
+</table>{{else}}<p>{{call .T "index.sessions_none"}}</p>{{end}}
+</section>
+<section id="gs-index-limits">
+<h2>{{call .T "index.limits"}}</h2>
+<dl class="meta">{{range .Limits}}<dt>{{.Label}}</dt><dd>{{.Value}}</dd>{{end}}</dl>
+</section>
+</body>
+</html>
