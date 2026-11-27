@@ -238,3 +238,19 @@ func TestTraceWindowLimit(t *testing.T) {
 		t.Fatalf("status %d, body %s; want 400 invalid_window", resp.StatusCode, body)
 	}
 }
+
+// TestRunRecentTraceSkipped checks that a session that asks for the recent trace without a recorder still ends with a report and no
+// warning: the skipped trace goes to the analysis without bytes, so only its reason is kept (BE-F3-006 review).
+func TestRunRecentTraceSkipped(t *testing.T) {
+	s, err := New(WithInsecureNoAuth())
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	rep, err := s.Run(context.Background(), collector.Recipe{Name: "recent", Kinds: []collector.Kind{"trace", "allocs"}, RecentTrace: true})
+	if err != nil || rep == nil {
+		t.Fatalf("Run: rep=%v err=%v", rep, err)
+	}
+	if len(rep.Warnings) != 0 {
+		t.Errorf("Warnings = %v, want none", rep.Warnings)
+	}
+}

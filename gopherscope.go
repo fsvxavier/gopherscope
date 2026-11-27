@@ -141,8 +141,9 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 	}
 	in := make([]analysis.Input, 0, len(raws))
 	for _, r := range raws {
-		// The trace is not a pprof profile: the analysis would refuse it, so it stays out (BE-F3-007 reads it through tracex).
-		if r.Kind == report.KindTrace {
+		// The trace is not a pprof profile: the analysis would refuse its bytes, so they stay out (BE-F3-007 reads them through tracex).
+		// A skipped trace goes in without bytes, so its reason still reaches the detectors that need it.
+		if r.Kind == report.KindTrace && r.Skipped == "" {
 			continue
 		}
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
