@@ -63,6 +63,7 @@ type Bundle struct {
 	warnings []string
 	// trace holds the bytes of the execution trace until Trace reads them once (RFC-0008 §4.1, §5 R5); see trace.go.
 	trace     []byte
+	opts      Options
 	traceOnce sync.Once
 	traceSum  *tracex.Summary
 	traceErr  error
@@ -84,6 +85,7 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		deltas:  make(map[report.Kind]*ProfileView),
 		spans:   make(map[report.Kind]time.Duration),
 		skipped: make(map[report.Kind]string),
+		opts:    opts,
 	}
 	portraits := make(map[report.Kind][]portrait)
 	var errs []error

@@ -26,6 +26,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/concat"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/deadlockab"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/escape"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/gcheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/gcpressure"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
@@ -37,8 +38,10 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/oversub"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/serial"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/slowhttp"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/sqlpool"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
@@ -283,11 +286,24 @@ var traceSamples = []string{"hotpath", "mutex-hot"}
 // recordTrace runs the sample name for traceWindow under runtime/trace, with GOMAXPROCS pinned to traceProcs, and returns the trace.
 // It forces one GC inside the window, so that the trace holds GC ranges (RFC-0008 §10.1).
 func recordTrace(name string) []byte {
+	return recordTraceVersion(name, false)
+}
+
+// recordTraceVersion is recordTrace for the defective version of the sample, or for its corrected version when fixed is set.
+func recordTraceVersion(name string, fixed bool) []byte {
 	p, ok := testprog.Get(name)
 	if !ok {
 		log.Fatalf("cobaia %s não registrado", name)
 	}
-	prev := runtime.GOMAXPROCS(traceProcs)
+	run := p.Run
+	if fixed {
+		run = p.Fixed
+	}
+	procs := traceProcs
+	if p.Procs > 0 {
+		procs = p.Procs
+	}
+	prev := runtime.GOMAXPROCS(procs)
 	defer runtime.GOMAXPROCS(prev)
 	var buf bytes.Buffer
 	if err := trace.Start(&buf); err != nil {
@@ -297,7 +313,7 @@ func recordTrace(name string) []byte {
 	defer cancel()
 	done := make(chan struct{})
 	go func() {
-		p.Run(ctx)
+		run(ctx)
 		close(done)
 	}()
 	runtime.GC()
@@ -337,6 +353,33 @@ func recordTraces(ver string) {
 	write("garbage.trace", garbage)
 }
 
+// rtTraceSamples are the samples of the rules of detector/rt (RFC-0008 §9 T3 to T5): their traces are recorded under
+// detector/rt/testdata/recorded/<ver>, not under tracex.
+var rtTraceSamples = []string{"serial", "gcheavy", "oversub"}
+
+// recordRTTraces writes the traces of rtTraceSamples of ver under detector/rt/testdata/recorded/<ver>, one per sample, with the
+// corrected version too (<name>-fixed.trace) so that a test can check that the rule does not fire on it.
+func recordRTTraces(ver string) {
+	dir := filepath.Join("detector", "rt", "testdata", "recorded", ver)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		log.Fatal(err)
+	}
+	for _, name := range rtTraceSamples {
+		for _, fixed := range []bool{false, true} {
+			file := name + ".trace"
+			if fixed {
+				file = name + "-fixed.trace"
+			}
+			data := recordTraceVersion(name, fixed)
+			path := filepath.Join(dir, file)
+			if err := os.WriteFile(path, data, 0o644); err != nil {
+				log.Fatal(err)
+			}
+			log.Printf("gravado %s (%d bytes)", path, len(data))
+		}
+	}
+}
+
 // main records every profile of plan, one run per sample, and prints the path of each file it writes. A heap pair is written as
 // <prog>.heap.first.<go>.pprof and <prog>.heap.<go>.pprof; the other kinds as <prog>.<kind>.<go>.pprof. With the argument "traces" it
 // writes only the trace fixtures of recordTraces, and leaves the pprof fixtures as they are.
@@ -345,6 +388,10 @@ func main() {
 	ver := goVersion()
 	if len(os.Args) > 1 && os.Args[1] == "traces" {
 		recordTraces(ver)
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "rt" {
+		recordRTTraces(ver)
 		return
 	}
 	recordDeadlock(ver)

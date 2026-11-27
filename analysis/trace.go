@@ -53,3 +53,14 @@ func (b *Bundle) HasKind(k report.Kind) bool {
 	err := b.TraceErr()
 	return err == nil || errors.Is(err, tracex.ErrTruncated)
 }
+
+// Origin classifies a function of a frame of the trace by its import path, with the rules of RFC-0003 §5 R2 and the options of
+// the session (its main module and its user packages). The detectors of trace need it to find the user synchronization point.
+func (b *Bundle) Origin(function string) report.Origin {
+	return originOf(function, b.opts)
+}
+
+// PackageOf returns the import path of the package of a function name, as Location.Package is written (DER-02 §4).
+func PackageOf(function string) string {
+	return pkgPath(function)
+}

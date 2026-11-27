@@ -32,6 +32,9 @@ type Program struct {
 	Run    func(ctx context.Context)
 	Fixed  func(ctx context.Context)
 	Source string
+	// Procs is the GOMAXPROCS that a trace is taken with. It is set before the trace starts, because the trace records it at its start
+	// (RFC-0008 §10.1, 2026-11-27); 0 keeps the value in use.
+	Procs int
 }
 
 // registry holds the programs by name. Register fills it in init, before any test runs.
