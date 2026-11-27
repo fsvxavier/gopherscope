@@ -348,3 +348,24 @@ func TestEnoughBoundaries(t *testing.T) {
 //     (race não é growslice, convT, concat, object nem mallocgc), então nenhum tipo é contado; o resultado é o mesmo.
 //   - 375:52 (s.objects <= 0 vira < 0): com objects 0, a cláusula float64(s.objects) <= minObjects já manda continuar, porque
 //     mem.escape_min_objects tem domínio mínimo 0.
+
+// TestReadAllCountsOnlyTheReadingCall proves the rule of RFC-0005 §10.1 (BE-F1-017, PR #37): a sample counts for mem.read_all only when
+// the first frame of its stack that is not runtime is a function of the mem.readall catalog. A small allocation made further down, such as
+// syscall.ByteSliceFromString under os.ReadFile, is not the read and must not lower the average object size of the site.
+func TestReadAllCountsOnlyTheReadingCall(t *testing.T) {
+	big := allocSample([]frame{rtFrame("runtime.mallocgc"), rtFrame("os.readFileContents"), rtFrame("os.ReadFile"), hFrame(12)}, 33, 528*mib, 0)
+	small := allocSample([]frame{rtFrame("runtime.mallocgc"), rtFrame("syscall.ByteSliceFromString"), rtFrame("os.ReadFile"), hFrame(12)}, 10000, 480<<10, 0)
+	f := wantOneAt(t, runOne(t, readall, bundleOf(t, nil, []sample{big, small}, 0)), "mem.read_all", 12)
+	if f.Subtype != "" {
+		t.Errorf("subtipo %q, quer vazio", f.Subtype)
+	}
+}
+
+// TestReadAllNotFromSmallAllocationAlone proves the other side of the rule: a site whose only samples are small allocations below
+// os.ReadFile is not a read, so it gives no finding.
+func TestReadAllNotFromSmallAllocationAlone(t *testing.T) {
+	small := allocSample([]frame{rtFrame("runtime.mallocgc"), rtFrame("syscall.ByteSliceFromString"), rtFrame("os.ReadFile"), hFrame(12)}, 10000, 480<<10, 0)
+	if fs := runOne(t, readall, bundleOf(t, nil, []sample{small}, 0)); len(fs) != 0 {
+		t.Fatalf("achados %+v, quer nenhum", fs)
+	}
+}

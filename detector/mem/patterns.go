@@ -54,10 +54,15 @@ func init() {
 	detector.DeclareThreshold(thKindMinSamples, 4, "count", detector.Domain{Min: 0, Max: math.Inf(1)})
 	// shortcut: the names are exact functions, as in mem.leak (detector.SymbolEntry matches prefixes only by package). A new
 	// function of these in a later Go version is added here (PRJ-12 §2 V9).
+	// The reading function is the first non-runtime frame of the stack (readOwner): os.readFileContents is the loop of os.ReadFile from Go
+	// 1.27, and the grow functions of bytes.Buffer are the ones that allocate for ReadFrom (BE-F1-017, RFC-0005 §10.1).
 	detector.DeclareSymbols("mem.readall",
 		detector.SymbolEntry{Exact: "io.ReadAll"},
 		detector.SymbolEntry{Exact: "os.ReadFile"},
+		detector.SymbolEntry{Exact: "os.readFileContents"},
 		detector.SymbolEntry{Exact: "bytes.(*Buffer).ReadFrom"},
+		detector.SymbolEntry{Exact: "bytes.(*Buffer).grow"},
+		detector.SymbolEntry{Exact: "bytes.growSlice"},
 	)
 	detector.DeclareSymbols("mem.kind_concat",
 		detector.SymbolEntry{Exact: "runtime.concatstring2"},
@@ -330,7 +335,7 @@ func concatPass(v *analysis.ProfileView, t detector.Thresholds, span int64, befo
 // readallPass applies R3 to v. A site fires when it allocates more than mem.readall_min_bytes (strict) and its average object is larger
 // than mem.readall_avg_object_bytes (strict). A site without objects has no average and is skipped. It does not read the CPU profile.
 func readallPass(v *analysis.ProfileView, gv string, t detector.Thresholds, span int64, before claimed) (pass, error) {
-	match := detector.Symbols("mem.readall").Matcher(gv)
+	match := readOwner(detector.Symbols("mem.readall").Matcher(gv))
 	sites, err := allocSites(v, match, before)
 	if err != nil {
 		return pass{}, err
@@ -356,6 +361,28 @@ func readallPass(v *analysis.ProfileView, gv string, t detector.Thresholds, span
 		out = append(out, heapFinding("mem.read_all", report.SeverityMedium, report.ConfidenceMedium, s, ev))
 	}
 	return pass{findings: out, charged: chargedBy(match, before, emitted)}, nil
+}
+
+// readOwner returns the matcher of the samples that count for mem.read_all: the first frame of the stack that is not a runtime frame,
+// read from the leaf, must be a function of the catalog m. A catalog name lower in the stack, such as os.ReadFile above
+// syscall.ByteSliceFromString, does not make the sample a read, so a small allocation below the call does not lower the average object
+// size of the site (RFC-0005 §10.1, BE-F1-017, PR #37).
+func readOwner(m analysis.Matcher) analysis.Matcher {
+	return func(s analysis.StackSample) bool {
+		for _, f := range s.Stack {
+			if isRuntimeFrame(f.Function) {
+				continue
+			}
+			return m(analysis.StackSample{Stack: []analysis.Frame{f}})
+		}
+		return false
+	}
+}
+
+// isRuntimeFrame reports whether fn is a function of the runtime: the packages runtime, runtime/..., and internal/runtime/... (the origin
+// rule of RFC-0003 §5 R2).
+func isRuntimeFrame(fn string) bool {
+	return strings.HasPrefix(fn, "runtime.") || strings.HasPrefix(fn, "runtime/") || strings.HasPrefix(fn, "internal/runtime/")
 }
 
 // escapePass applies R4 to v, over every sample as concatPass does. The site must have more than mem.escape_min_objects objects (strict) with an average below
