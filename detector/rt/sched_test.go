@@ -6,6 +6,7 @@ package rt
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -104,15 +105,22 @@ func TestSchedLocation(t *testing.T) {
 	if fs[0].Location.Function != "example.com/app/a.F" || fs[0].Attribution != report.AttributionNearest {
 		t.Errorf("location = %+v, attribution %s; want a.F, nearest", fs[0].Location, fs[0].Attribution)
 	}
+	if fs[0].Confidence != report.ConfidenceLow || !strings.Contains(fs[0].Evidence[0].Note, "approximate") {
+		t.Errorf("proxy location: confidence %s, note %q; want low, with the note that the location is approximate", fs[0].Confidence, fs[0].Evidence[0].Note)
+	}
 }
 
-// TestSchedNoUserWait: when no wait has a user frame, the location is absent; a session without a trace gives no finding.
+// TestSchedNoUserWait: when no wait has a user frame, the location is absent and the attribution is user, the exception of
+// RFC-0008 §10.1 (the problem belongs to the process); a session without a trace gives no finding.
 func TestSchedNoUserWait(t *testing.T) {
 	s := schedSummary(hist(0, 0, 0, 0, 0, 100, 0))
 	s.TopWaits = []tracex.Wait{{Reason: "sleep", Total: time.Second, Stack: []tracex.Frame{{Function: "time.Sleep", File: "t.go", Line: 1}}}}
 	fs, err := schedFindings(s, func(string) bool { return false }, detector.DefaultThresholds())
 	if err != nil || len(fs) != 1 || fs[0].Location != (report.Location{}) {
 		t.Fatalf("no user wait: %+v, %v; want one finding without location", fs, err)
+	}
+	if fs[0].Attribution != report.AttributionUser || fs[0].Confidence != report.ConfidenceMedium {
+		t.Errorf("no user wait: attribution %s, confidence %s; want user and medium", fs[0].Attribution, fs[0].Confidence)
 	}
 	if fs, err := (schedLatency{}).Detect(context.Background(), emptyBundle(t), detector.DefaultThresholds()); fs != nil || err != nil {
 		t.Errorf("Detect without trace = %v, %v; want nil, nil", fs, err)

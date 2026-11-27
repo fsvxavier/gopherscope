@@ -79,6 +79,29 @@ func TestParallelNoUserFrame(t *testing.T) {
 	}
 }
 
+// TestParallelRuntimeWaitNoDilution: a wait with only runtime frames (the trace's own goroutines) is not part of the blocked time, so it
+// does not halve the share of the user mutex. The mutex holds 6 s of the 6 s of program waits: a share of 1.0, above 0.50.
+func TestParallelRuntimeWaitNoDilution(t *testing.T) {
+	s := parallelSummary(12*time.Second, serialWait("sync", 6*time.Second),
+		tracex.Wait{Reason: "sync", Total: 6 * time.Second, Stack: []tracex.Frame{{Function: "runtime.gopark", File: "p.go", Line: 1}}})
+	fs := parallelFindings(s, user, program, detector.DefaultThresholds())
+	if len(fs) != 1 {
+		t.Fatalf("findings = %d; want 1: runtime-only waits must not dilute the share", len(fs))
+	}
+	if e, ok := findEvidence(fs[0], "wait_share"); !ok || e.Value != 1 {
+		t.Errorf("wait_share = %+v; want 1", e)
+	}
+}
+
+// TestParallelSleepNotSyncPoint: a sleep of 9 s in user code is not a synchronization point, so it is not the site. The only
+// synchronization point is a 1 s mutex, a share of 0.10 of the 10 s blocked, which does not fire.
+func TestParallelSleepNotSyncPoint(t *testing.T) {
+	s := parallelSummary(12*time.Second, serialWait("sleep", 9*time.Second), serialWait("sync", time.Second))
+	if fs := parallelFindings(s, user, program, detector.DefaultThresholds()); len(fs) != 0 {
+		t.Errorf("sleep dominant: findings = %+v; want none", fs)
+	}
+}
+
 // TestParallelThresholdExact: a use of exactly 0.30 does not fire (24 s over 80 processor-seconds), and a wait share of exactly 0.50
 // does not fire either (5 s of 10 s).
 func TestParallelThresholdExact(t *testing.T) {

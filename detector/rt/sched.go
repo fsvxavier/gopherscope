@@ -1,12 +1,13 @@
 // File sched.go holds the rule rt.sched_latency (RFC-0008 §5 R2): the wait of the goroutines that are ready and wait for a processor.
-// The problem belongs to the process; the location is the user frame of the longest wait that has one, and the attribution is
-// nearest (ADR-0005, PRJ-04 §6). The summary keeps no stack of the runnable waits, so this location is a proxy (RFC-0008 §10.1).
+// The problem belongs to the process; the location is the user frame of the longest wait that has one, with attribution nearest and
+// low confidence (ADR-0005, PRJ-04 §6). The summary keeps no stack of the runnable waits, so this location is a proxy (RFC-0008 §10.1).
 
 package rt
 
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/detector"
@@ -58,10 +59,13 @@ func schedFindings(s *tracex.Summary, user func(string) bool, t detector.Thresho
 	}
 	f := report.Finding{
 		Code: "rt.sched_latency", Severity: report.SeverityMedium, Confidence: report.ConfidenceMedium,
-		Profile: string(report.KindTrace), Runbook: "rt-sched-latency", Attribution: report.AttributionNearest, Evidence: ev,
+		Profile: string(report.KindTrace), Runbook: "rt-sched-latency", Attribution: report.AttributionUser, Evidence: ev,
 	}
+	// Without a user frame the problem has no site: user attribution and no location, as cpu.gc_pressure (RFC-0008 §10.1).
 	if loc, ok := waitLocation(s, user); ok {
-		f.Location = loc
+		// The summary keeps no stack of the runnable waits, so the location is the proxy of §10.1: low confidence and a note.
+		f.Location, f.Attribution, f.Confidence = loc, report.AttributionNearest, report.ConfidenceLow
+		ev[0].Note = strings.TrimSpace(ev[0].Note + " approximate location: longest blocked wait of the program, not a runnable wait")
 	}
 	return []report.Finding{f}, nil
 }

@@ -61,6 +61,15 @@ func TestGCDispara(t *testing.T) {
 	}
 }
 
+// TestGCNoSiteAttribution: without an allocs profile the problem has no site. The attribution is user with no location, the exception
+// of RFC-0008 §10.1 that DER-02 §3 records, because the problem belongs to the process.
+func TestGCNoSiteAttribution(t *testing.T) {
+	fs := gcFindings(gcSummary(10*time.Second, 1500*time.Millisecond, 0), nil, detector.DefaultThresholds())
+	if len(fs) != 1 || fs[0].Attribution != report.AttributionUser || fs[0].Location != (report.Location{}) {
+		t.Errorf("without allocs: %+v; want attribution user and no location", fs)
+	}
+}
+
 // TestGCAssist: 0.5 s of cycles (5%) and 0.8 s of assists (8%) fire by rt.gc_assist_share alone.
 func TestGCAssist(t *testing.T) {
 	fs := gcFindings(gcSummary(10*time.Second, 500*time.Millisecond, 800*time.Millisecond), nil, detector.DefaultThresholds())
