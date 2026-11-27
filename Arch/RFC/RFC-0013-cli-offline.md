@@ -89,4 +89,6 @@ Mensagens de erro dizem o arquivo e o motivo; arquivo ilegível não impede a an
 
 ### 10.1 Revisões registradas
 
+- **2026-11-27 — idioma es-ES (ADR-0025, BE-F2-013).** `--lang` aceita `pt-BR`, `en-US` e `es-ES`.
+
 - **2026-11-25 — Texto dos problemas.** Títulos, explicações e sugestões exportados são os de RFC-0015 (texto humanizado, números formatados por idioma); os valores crus continuam nas colunas e campos de evidência.

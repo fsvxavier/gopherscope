@@ -43,6 +43,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
 | [ADR-0022](backend/ADR-0022-testes-ao-vivo-com-container.md) | Testes ao vivo de servidor externo rodam em Docker com testcontainers-go, num módulo satélite `tests/live` | ✅ Aceito |
 | [ADR-0023](backend/ADR-0023-driver-de-banco-dos-exemplos-em-pkg-sqltest.md) | O driver de banco simulado dos exemplos vem do wrapper `pkg/sqltest`, não do próprio exemplo | ✅ Aceito |
 | [ADR-0024](backend/ADR-0024-modos-de-integracao-amigaveis.md) | Integração com API, worker e gRPC pelo mesmo handler HTTP ou pela API Go, em exemplos que um júnior implementa, entende e explica | ✅ Aceito |
+| [ADR-0025](backend/ADR-0025-terceiro-idioma-es-ES.md) | O relatório e a página saem em três idiomas: pt-BR, en-US e es-ES | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
 
