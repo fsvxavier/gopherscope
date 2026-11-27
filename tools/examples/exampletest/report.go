@@ -83,3 +83,14 @@ func CountCode(r *report.Report, code string) int {
 	}
 	return n
 }
+
+// FindingsIn returns the number of findings of r with the code whose file ends in file (RFC-0016 §9 T3 b, for the corrected version).
+func FindingsIn(r *report.Report, code, file string) int {
+	n := 0
+	for _, f := range r.Findings {
+		if f.Code == code && strings.HasSuffix(f.Location.File, file) {
+			n++
+		}
+	}
+	return n
+}
