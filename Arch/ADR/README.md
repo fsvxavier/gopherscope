@@ -12,7 +12,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
   pastas quando a decisão desenha uma árvore; Alternativas em tabela; Consequências (positivas,
   negativas, neutras e impacto em outros documentos); Reversibilidade e gatilhos.
 
-**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 e os ADR-0020 a ADR-0022 em 2026-11-26; todos estão como
+**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 os ADR-0020 a ADR-0022 em 2026-11-26 e o ADR-0023 em 2026-11-27; todos estão como
 `✅ Aceito` e são imutáveis: mudança gera um novo ADR que substitui o anterior.
 
 ## 1. Índice
@@ -41,6 +41,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
 | [ADR-0020](backend/ADR-0020-exemplos-de-uso-em-examples.md) | Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados | ✅ Aceito |
 | [ADR-0021](backend/ADR-0021-exemplos-de-sucesso-e-um-por-problema.md) | Exemplos: um de sucesso (`healthy`) e um por problema detectável por pprof, com o relatório do problema e o corrigido | ✅ Aceito |
 | [ADR-0022](backend/ADR-0022-testes-ao-vivo-com-container.md) | Testes ao vivo de servidor externo rodam em Docker com testcontainers-go, num módulo satélite `tests/live` | ✅ Aceito |
+| [ADR-0023](backend/ADR-0023-driver-de-banco-dos-exemplos-em-pkg-sqltest.md) | O driver de banco simulado dos exemplos vem do wrapper `pkg/sqltest`, não do próprio exemplo | ✅ Aceito |
 | [ADR-0024](backend/ADR-0024-modos-de-integracao-amigaveis.md) | Integração com API, worker e gRPC pelo mesmo handler HTTP ou pela API Go, em exemplos que um júnior implementa, entende e explica | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
