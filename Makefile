@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live lint archtest examples examples-record coverage-check acervo-check doc-check record
+.PHONY: build test integration live lint archtest examples examples-record coverage-check acervo-check doc-check rbcheck record
 
 build:
 	go build ./...
@@ -59,6 +59,11 @@ acervo-check:
 
 doc-check:
 	bash tools/doccheck/check.sh
+
+# Guias de diagnóstico (BE-F2-008, RFC-0015 §4.1): cada código do catálogo tem o seu guia e cada guia tem código; os blocos go
+# com package compilam e os trechos passam pelo go/format. Convenção em Arch/Runbooks/README.md §9.
+rbcheck:
+	go run ./tools/rbcheck -catalog report/catalog -runbooks Arch/Runbooks/Backend
 
 # Regrava os perfis dos programas-cobaia com o Go ativo (AGENTS.md §6); o nome traz goX.Y, um arquivo por versão.
 # -trimpath grava caminhos do módulo, e não o caminho da máquina de quem gravou.

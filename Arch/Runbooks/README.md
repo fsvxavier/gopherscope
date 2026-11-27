@@ -101,9 +101,18 @@ Todo guia tem exatamente estas seções, nesta ordem:
 
 Guia novo nasce junto com o detector, na mesma tarefa. Mudança de limiar padrão ou de regra no RFC obriga a reler o guia correspondente.
 
+### 9.1 Conferência dos guias (`make rbcheck`)
+
+`tools/rbcheck` confere o acervo de guias a cada CI (BE-F2-008):
+
+- **um para um:** todo código de `report/catalog/pt-BR.json` (sem subtipos) tem o arquivo `<código com . e _ trocados por ->.md` nesta pasta, e todo `.md` daqui (exceto este README) corresponde a um código. Falha com `<código>: guia ausente` ou `<arquivo>: sem código no catálogo`.
+- **Blocos de código:** um bloco ```` ```go ```` que começa com `package` é compilado com `go build` num módulo temporário, que só pode importar a biblioteca padrão. Um trecho sem `package` passa só pela análise sintática de `go/format` (o mesmo de `gofmt -e`), porque antes e depois não são programas completos.
+- **Pular um bloco:** a linha `<!-- rbcheck:skip -->` logo acima da cerca tira o bloco da conferência. Use só quando o exemplo for ilustrativo e não puder compilar, e explique o motivo no texto.
+- Cada erro sai como `<guia>:<linha>: <mensagem>`, com a linha do guia.
+
 ## 10. Pendências do acervo que afetam os guias
 
-- Os exemplos de código ainda não foram compilados em conjunto; a tarefa BE-F2-008 extrai cada bloco e o compila no CI. O catálogo de textos (BE-F0-009) resume cada guia; mudança no guia que altere o diagnóstico ou a correção atualiza o catálogo na mesma tarefa.
+- Os exemplos de código são conferidos pelo `make rbcheck` (§9.1), no CI. O catálogo de textos (BE-F0-009) resume cada guia; mudança no guia que altere o diagnóstico ou a correção atualiza o catálogo na mesma tarefa.
 - Valores padrão de limiar citados nos guias são os propostos nos RFCs e mudam com a calibração da F4.
 
 ## 11. Referências
