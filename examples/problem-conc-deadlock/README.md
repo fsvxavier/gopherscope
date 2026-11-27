@@ -30,7 +30,7 @@ The correction is the diff from `a.Lock(); b.Lock()` in one goroutine and `b.Loc
 
 The report of the corrected version is in [output-fixed/report.json](output-fixed/report.json).
 
-The goroutines of the defect are not released: a mutex held by a blocked goroutine has no safe release from outside it. The test runs the corrected version first for that reason, so that its goroutine dump has none of them.
+The goroutines of the defect are not released. Go lets a goroutine unlock a mutex that another one locked, so a release is possible in principle, but an `Unlock` from outside the pair leaves the pair's own `Unlock` calls unbalanced, and an unbalanced `Unlock` is a fatal error (`sync: unlock of unlocked mutex`). So the goroutines stay blocked until the process ends, which this example accepts. The test runs the defect in a child process for that reason, so the goroutines of the defect never show in the dump of the test that checks the corrected version, whatever the order of the tests (`-count`, `-shuffle`).
 
 ## Regenerate
 

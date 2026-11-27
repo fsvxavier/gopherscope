@@ -4,16 +4,18 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
 )
 
-// TestFixedClean runs first, on purpose. The defect leaves its goroutines blocked for good, and the goroutine dump of the library reads
-// every goroutine of the test binary, so a defective run before this one would show its blocked goroutines here (the live test of
-// detector/conc filters the dump by function name; the library's Run does not). The corrected version gives no conc.deadlock in this
-// file, and no finding of high or critical severity (RFC-0016 §9 T3, §10.1 2026-11-27 item 3).
+// TestFixedClean checks the corrected version in this process. The defect does not run here (TestProblemFound runs it in a child), so the
+// goroutine dump of the library has no blocked goroutine of the defect in any order of the tests. The corrected version gives no
+// conc.deadlock in this file, and no finding of high or critical severity (RFC-0016 §9 T3, §10.1 2026-11-27 item 3).
 func TestFixedClean(t *testing.T) {
 	r, err := scenario(true, "en-US")
 	if err != nil {
@@ -40,9 +42,33 @@ func TestFixedClean(t *testing.T) {
 	}
 }
 
-// TestProblemFound proves that the defect gives conc.deadlock in wait, in this file. It leaves the defect's goroutines blocked, as the
-// defect does, and so it runs after TestFixedClean.
+// TestProblemFound proves that the defect gives conc.deadlock in wait, in this file. The defect runs in a child process (TestDefectChild,
+// the test binary itself), because its goroutines stay blocked until the process ends: in this process they would show in
+// TestFixedClean under any other order (-count, -shuffle).
 func TestProblemFound(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "report.json")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestDefectChild$")
+	cmd.Env = append(os.Environ(), "GS_DEFECT_CHILD="+out)
+	if b, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("defect child: %v\n%s", err, b)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := exampletest.Decode(t, data)
+	if !exampletest.HasFinding(got, "conc.deadlock", "wait", "main.go") {
+		t.Fatalf("conc.deadlock in wait not found; findings = %d", len(got.Findings))
+	}
+}
+
+// TestDefectChild runs the defect and writes its report to the file named by GS_DEFECT_CHILD. It only runs as the child of
+// TestProblemFound, and the child exits with its goroutines blocked.
+func TestDefectChild(t *testing.T) {
+	out := os.Getenv("GS_DEFECT_CHILD")
+	if out == "" {
+		t.Skip("runs only as the child of TestProblemFound")
+	}
 	r, err := scenario(false, "en-US")
 	if err != nil {
 		t.Fatal(err)
@@ -51,9 +77,8 @@ func TestProblemFound(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := exampletest.Decode(t, data)
-	if !exampletest.HasFinding(got, "conc.deadlock", "wait", "main.go") {
-		t.Fatalf("conc.deadlock in wait not found; findings = %d", len(got.Findings))
+	if err := os.WriteFile(out, data, 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 

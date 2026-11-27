@@ -34,7 +34,8 @@ func wait(a *sync.Mutex) {
 }
 
 // deadlock starts the defect: one goroutine takes a then b, the other b then a, so they deadlock; then the victims wait for a. It returns
-// once the victims are blocked. Nothing releases the goroutines: a mutex held by a blocked goroutine has no safe release from outside it.
+// once the victims are blocked. Nothing releases the goroutines: an Unlock from outside the pair leaves the pair's own Unlock calls
+// unbalanced, and an unbalanced Unlock is fatal (README, Expected output).
 func deadlock() {
 	var a, b sync.Mutex
 	go func() {
