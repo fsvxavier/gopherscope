@@ -134,3 +134,7 @@ func TestBusyStacksExact(t *testing.T) {
 		t.Fatalf("3 pilhas distintas: findings = %+v; quer 1", fs)
 	}
 }
+
+// Mutantes equivalentes de cpu/busyloop.go (ADR-0019 item 7), registrados aqui com o motivo:
+//   - 110:44 (make([]string, 0, len(x.s.Stack)-1) vira +1 ou -1 trocado): altera só a capacidade inicial da fatia; append cresce
+//     sem mudar o conteúdo, então o resultado é o mesmo. O grupo tem Stack não vazia, pois entra por folha de usuário.

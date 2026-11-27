@@ -254,3 +254,20 @@ func TestNPlusCPUValueFirst(t *testing.T) {
 		t.Errorf("findings = %+v, want one on svc.ListOrders", fs)
 	}
 }
+
+// TestNPlusZeroProfile: a CPU profile whose total is 0 gives no finding, even when a database sample with value 0 passes the other
+// tests (the total guard of R3 returns before any share is divided).
+func TestNPlusZeroProfile(t *testing.T) {
+	var s []analysistest.Sample
+	for i := 0; i < 5; i++ {
+		s = append(s, analysistest.Sample{Stack: []analysistest.Frame{sqlFrame, appFrame("repo.GetItem", 20), appFrame("svc.ListOrders", 40)}, Value: 0})
+	}
+	if fs := nplusDetect(t, s...); len(fs) != 0 {
+		t.Errorf("findings = %+v, quer nenhum com total 0", fs)
+	}
+}
+
+// Mutantes de ioint/nplus.go (ADR-0019 item 7):
+//   - 75:12 (entry < 0 vira entry <= 0) e 79:8 (j < 0 vira j <= 0) são EQUIVALENTES: entryAbove só devolve índice maior que first,
+//     e first é índice de frame de database/sql, que é >= 0 porque Match já filtrou a amostra; então entry e j nunca são 0.
+//   - 91:11 (total <= 0 vira total < 0) é matado por TestNPlusZeroProfile (não é equivalente).
