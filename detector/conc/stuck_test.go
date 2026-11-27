@@ -344,3 +344,7 @@ func TestLocOfPackage(t *testing.T) {
 		}
 	}
 }
+
+// Mutante equivalente de conc/stuck.go (ADR-0019 item 7), registrado aqui com o motivo:
+//   - 189:62 (dot >= 0 vira dot > 0) só muda o caso em que o nome depois da última barra começa com ponto. Símbolo de função Go
+//     sempre tem nome de pacote não vazio antes do primeiro ponto, então esse caso não ocorre com símbolos reais.
