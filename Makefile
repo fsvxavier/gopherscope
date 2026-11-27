@@ -23,7 +23,7 @@ archtest:
 
 coverage-check:
 	go test -race -timeout 30s -coverprofile=coverage.out ./...
-	bash tools/coverage/check.sh 0
+	bash tools/coverage/check.sh
 
 acervo-check:
 	python3 Arch/_tools/check_ids.py Arch
