@@ -100,8 +100,46 @@ Bytes e eventos lidos, e se o resumo foi parcial.
 
 ## 10. Abertos
 
-- Eventos exatos por regra: dono construtor, na primeira tarefa de trace.
+- Eventos exatos por regra: fechado em §10.1 (BE-F3-005, sondagem de 2026-11-27).
 
 ### 10.1 Revisões registradas
 
-Nenhuma.
+- **2026-11-27 — Eventos usados por regra (BE-F3-005, Passo 1).** Sondagem com `golang.org/x/exp/trace@v0.0.0-20261124000051-d6646c509b6d` (o módulo não tem tag: só pseudo-versão; `go 1.26.0`), em `runtime/trace` gravado por cargas de mutex, alocação e GC, nos toolchains go1.27.4 e go1.26.5. A API conferida com `go doc`: `NewReader`, `(*Reader).ReadEvent`, `Event.Kind/Time/Goroutine/Proc/StateTransition/Range/Metric`, `StateTransition.Goroutine()/Proc()/Stack`, `ResourceID.Goroutine()/Proc()`, `Stack.Frames()`.
+  - **Campo do `Summary` → evento, campo e transição:**
+
+    | Campo | Evento (`EventKind`) | Campo usado | Transição / valor |
+    |---|---|---|---|
+    | `Duration` | todos (inclui `EventSync`) | `Event.Time()` do primeiro e do último evento | `Time.Sub` |
+    | `Procs` | `EventMetric` | `Metric().Name == "/sched/gomaxprocs:threads"`, `Metric().Value.Uint64()` (último valor) | fallback: processadores distintos em `ResourceProc` |
+    | `ProcBusy` | `EventStateTransition` (`ResourceProc`) | `StateTransition().Proc()` (de, para) | soma do tempo entre `→ ProcRunning` e `ProcRunning →` |
+    | `RunnableWait` | `EventStateTransition` (`ResourceGoroutine`) | `Resource.Goroutine()`, `Goroutine()` (de, para) | `→ GoRunnable` até `→ GoRunning`, por goroutine (`Resource.Goroutine()`, não `Event.Goroutine()`, que é o estado anterior) |
+    | `GCRanges` | `EventRangeBegin`, `EventRangeActive`, `EventRangeEnd` | `Range().Name` e `Range().Scope` (par por nome e escopo) | nomes com `GC` observados: `GC concurrent mark phase` (escopo None), `GC incremental sweep` (Proc), `GC mark assist` (Goroutine, só às vezes), `stop-the-world (GC sweep termination)` e `stop-the-world (GC mark termination)` (Goroutine) |
+    | `TopWaits` | `EventStateTransition` (`ResourceGoroutine`) | `StateTransition().Reason` e `StateTransition().Stack` do evento que entra em espera | `→ GoWaiting` (vindo de outro estado) abre a espera; `GoWaiting →` fecha; `Waiting → Waiting` não muda nada |
+    | `EventsRead` | qualquer | contagem de `ReadEvent` que devolve evento | — |
+
+  - **Razões de espera observadas** (`StateTransition().Reason`, nos dois toolchains): `sync` (mutex), `sleep`, `chan receive`, `preempted`, `system goroutine wait`, `GC background sweeper wait`, `GC mark assist wait for work`. Vazio em `NotExist→Runnable`, `Waiting→Runnable` e nas transições de início.
+  - **Alocação de assistência:** o nome `GC mark assist` (intervalo, escopo Goroutine) apareceu em 1.27.4 e **não** apareceu em uma corrida de 1.26.5 com a mesma carga. `Range.Assist` só é `true` quando o intervalo aparece; o detector de GC (R1) não pode depender dele sozinho e usa também a razão `GC mark assist wait for work`.
+  - **`Stack` pina memória:** `trace.Stack` guarda um ponteiro para a tabela de eventos da geração (`table *evTable`). `tracex` copia no máximo 12 quadros (`StackFrame` → `Frame`) no momento do evento e não guarda o `Stack`.
+  - **Erros de entrada** (trace de 1,5 s, 47 KiB, 4 processadores):
+    - 4 KiB aleatórios: `NewReader` falha com `bad file format`; nenhum evento sai → `ErrUnsupported`.
+    - primeiros 60%: `NewReader` passa; o primeiro `ReadEvent` devolve 1 evento e depois `failed to read full batch` (não é `io.EOF`) → resumo parcial com `ErrTruncated`.
+    - `io.LimitedReader` com limite que cobre o trace inteiro: lê até `io.EOF`, sem erro; o limite de `tracex` vem do próprio `Summarize` (R4).
+    - leitor que entra em pânico: o pânico sai de `NewReader` ou de `ReadEvent` (o pacote não o trata) → `recover` em `tracex` → `ErrUnsupported`.
+  - **Procs de referência:** o gravador de fixtures fixa `runtime.GOMAXPROCS(4)` antes de `trace.Start`; o teste confere `Procs == 4` contra a métrica `/sched/gomaxprocs:threads` do próprio trace.
+  - **Divergências com o roteiro:** nenhuma no nome dos eventos. Os `Summary` deste RFC ganharam `BytesRead`, `Partial` e `Warning`, como pedido em §4.1 e R4 (lacuna registrada em BE-F3-005).
+- **2026-11-27 — Implementação de `tracex` (BE-F3-005, Passos 3 a 7): diferenças e decisões.**
+  - **Limite de bytes:** `trace.max_trace_bytes` (256 MiB, `bytes`, domínio [0, +∞)) é declarado em `tracex` por `detector.DeclareThreshold`. A assinatura de §4.1 não recebe thresholds, então `Summarize` usa o padrão declarado. **Lacuna:** o valor em uso por sessão não chega ao pacote; a tarefa que ligar `detector.Thresholds` ao coletor fecha isso.
+  - **GC (R1):** `GCRanges` guarda só `GC concurrent mark phase`, `GC mark assist` (com `Assist`) e `stop-the-world (GC …)`. A varredura de fundo (`GC incremental sweep`, um intervalo por processador) fica de fora: num trace de 550 KiB eram mais de 12 mil intervalos. A tabela tem teto de 4096 entradas.
+  - **Esperas (R3):** a chave é a razão mais a pilha de até 12 quadros copiados (o `trace.Stack` guarda a tabela da geração, por isso não é mantido). No máximo 4000 chaves; ao chegar lá, a tabela é podada para as 2000 maiores. A poda é aproximação na cauda.
+  - **Memória constante (RFC-0008 §3):** o teste roda com 50 MiB sem `-race` (cerca de 9 s no total). Sob `-race` roda com 4 MiB: o resumo de 50 MiB levou cerca de 65 s sob race, acima do limite de 30 s do `go test`. Desvio de escala, registrado aqui.
+  - **Fuzz:** `FuzzSummarize` lê no máximo 64 KiB e roda com `-fuzzminimizetime 0`. Com a minimização ligada, sob race, os workers paravam em 0 exec/s após cerca de 250 execuções. Com ela desligada, a 20 s: 29 749 execuções, cerca de 1000 exec/s, sem falha.
+  - **Versão do `golang.org/x/exp`:** `v0.0.0-20261124000051-d6646c509b6d` (o módulo não tem tag; é a pseudo-versão mais nova do proxy em 2026-11-27), `go 1.26.0` no módulo, então a diretiva da raiz continua `go 1.26.0`. `go.sum` ganha as linhas do `golang.org/x/tools v0.53.0` (o hash do zip e o do `/go.mod`): os testes de `x/exp/trace` importam `x/tools/txtar` e o `go mod tidy` os conta (conferido na revisão de PR #39 com `go list -deps -test`); nenhum `require` novo entrou no `go.mod` além do `x/exp`.
+  - **Gravação:** `make record` ganhou a linha `traces`, que grava só `tracex/testdata/<goX.Y>` e não regrava os perfis pprof. O alvo continua construindo o gravador em `/tmp` (anterior a esta tarefa).
+  - **Cobertura:** `tracex` em 100% (`coverage-check` do módulo raiz em 99,5%, limiar 98%).
+- **2026-11-27 — Rodada 2 (revisão do PR #39, relatório em `docs/pr-review/gopherscope/39/`).**
+  - **Memória por goroutine (M1, RFC-0008 §3):** as esperas abertas e as goroutines prontas ficam numa tabela limitada a `maxEntries` (4096). A espera aberta guarda só o instante e um ponteiro para o `Wait` de sua razão e pilha; a pilha é copiada uma vez por chave, não por goroutine. O excedente é contado e reportado no `Warning`. Medido com 100 mil goroutines bloqueadas e trace de 1,7 MB, pico do heap vivo durante o `Summarize` menos o pico do leitor sozinho: antes, 20,4 MiB sem race e 17,4 MiB com race; depois, 247 KiB sem race e 0 KiB com race. O próprio leitor do `golang.org/x/exp/trace` cresce cerca de 13 MiB nesse trace (ele monta a geração inteira); isso é comportamento do leitor, fora do acumulador, e não é coberto por §3. **Registrado para a BE-F3-007 e para o dono do RFC decidirem** se a memória constante vale também para o leitor (ex.: leitura em janela menor, ou troca do leitor).
+  - **Teto e aviso (B1):** ao atingir o teto, as entradas excedentes são descartadas ou podadas e contadas; `Summary.Warning` diz quantas, por tabela. `Partial` continua reservado à leitura interrompida.
+  - **Esperas do runtime fora de `TopWaits` (B3):** `TopWaits` lista só as esperas do programa. Ficam de fora as razões `system goroutine*` e `GC*` (goroutines do sistema e coletor). A regra R3 pede "um ponto de sincronização do usuário"; a razão para filtrar está aqui. Os intervalos do coletor continuam em `GCRanges`. **`Total` soma as goroutines** e pode passar de `Duration`; a espera ainda aberta no último evento é fechada nele. Empates de `Total` são ordenados por razão e depois pela pilha (ordem igual a cada execução).
+  - **Teto único (B4):** `maxEntries` (4096) serve às tabelas de goroutines, esperas e intervalos de GC; a poda mantém a metade (2048). Não há motivo para valores diferentes.
+  - **Tempo do `internal/archtest` no go1.26.0 com `-race` (M2):** a listagem das regras deixou de rodar `go list` e passou a ler as fontes com `go/parser` (só os imports, todos os arquivos, sem restrição de build tag). Medido no mesmo toolchain e na mesma máquina: antes do PR (`bd91c61`) 20,6 a 20,8 s; antes desta rodada 21,0 a 22,8 s; depois 4,8 a 5,9 s. A leitura conta todos os arquivos, por isso é mais estrita que `go list`; `TestRules` no repositório real continua sem violação.
+  - **Medição da memória:** `TestConstantMemory` e `TestConstantMemoryManyGoroutines` medem o pico do heap vivo amostrando a cada 20 ms (com `runtime.GC` antes de cada leitura) e subtraem o pico do leitor sozinho.
