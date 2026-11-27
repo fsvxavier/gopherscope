@@ -7,21 +7,19 @@ A `net/http` service whose GopherScope is published behind a reverse proxy under
 Two things a service must get right before it exposes the GopherScope (ADR-0011, RFC-0009 §5 R3, RFC-0016 §7):
 
 - **Authorization.** The API refuses a request without the token with `403 unauthorized`, and serves one with it. Without `-token` it serves only `127.0.0.1`, and `serve` refuses to start on any other public address without a token.
-- **Prefix behind a proxy.** The GopherScope listens on an internal address under `/internal/gs`, and a reverse proxy publishes it under `/svc/gs`. The proxy sets `X-Forwarded-Prefix: /svc/gs`, and the API reads it only because `WithTrustProxy` is set on that handler. The `Location` of `POST /sessions` then carries `/svc/gs`, so a client behind the proxy follows it. Without `WithTrustProxy` the header is ignored and the `Location` is relative: it still resolves from the public page, but it no longer names the prefix.
-
-The API has no `HandlerAt` here. `HandlerAt` makes its mount the base path, and the forwarded prefix would never be read. The internal prefix is stripped with `http.StripPrefix` instead.
+- **Prefix behind a proxy.** The GopherScope listens on an internal address under `/internal/gs`, and a reverse proxy publishes it under `/svc/gs`. The proxy sets `X-Forwarded-Prefix: /svc/gs`, and the API reads it only because `WithTrustProxy` is set on that handler. The `Location` of `POST /sessions` then carries `/svc/gs`, so a client behind the proxy follows it. Without `WithTrustProxy` the header is ignored, and the `Location` names the internal mount `/internal/gs`, which the proxy does not publish: a client behind the proxy gets 404 when it follows it.
 
 ## Integrate in 3 steps
 
 The integration is three calls, written out in `newBackend` and `newProxy` in `main.go`:
 
 1. Create the `Scope` with `gopherscope.New`, with `WithAuthorizer` and, only behind a proxy that sets the header itself, `WithTrustProxy`. Without an authorizer every request is refused.
-2. Serve `s.Handler()` under the internal prefix with `http.StripPrefix`, and put a reverse proxy in front of it that strips the public prefix, sets `X-Forwarded-Prefix` (overwriting any value the client sent) and forwards the `Authorization` header.
+2. Mount it with `s.HandlerAt` under the internal prefix, and put a reverse proxy in front of it that rewrites the public prefix to the internal one, sets `X-Forwarded-Prefix` (overwriting any value the client sent) and forwards the `Authorization` header.
 3. Open the page at `/svc/gs/` through the proxy. Its home page lists the recipes and has the form that starts a session.
 
 ```go
 s, err := gopherscope.New(gopherscope.WithAuthorizer(authorize), gopherscope.WithTrustProxy())
-mux.Handle("/internal/gs/", http.StripPrefix("/internal/gs", s.Handler()))
+mux.Handle("/internal/gs/", s.HandlerAt("/internal/gs"))
 // the proxy publishes it: /svc/gs/... -> /internal/gs/..., with X-Forwarded-Prefix: /svc/gs
 ```
 

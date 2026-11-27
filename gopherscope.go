@@ -197,10 +197,11 @@ func (s *Scope) Handler() http.Handler {
 	return s.api
 }
 
-// HandlerAt returns the web interface served under the public prefix basePath, for example "/debug/gopherscope" (RFC-0009 §5 R3). The
-// requests carry the prefix in their path, which the handler strips before it routes, and the Location headers carry it. The store and
-// the limits are the Scope's, so every prefix shares one session at a time. It is closed like Handler. A basePath that is not a clean
-// prefix panics, as a programming error.
+// HandlerAt returns the web interface mounted at basePath, for example "/debug/gopherscope" (RFC-0009 §5 R3). The requests carry the
+// mount in their path, which the handler strips before it routes. The links and the Location headers carry the public prefix: the mount,
+// unless WithTrustProxy is set and the proxy sends X-Forwarded-Prefix, which then names the public path. The store and the limits are
+// the Scope's, so every mount shares one session at a time. It is closed like Handler. A basePath that is not a clean prefix panics, as
+// a programming error.
 func (s *Scope) HandlerAt(basePath string) http.Handler {
 	return httpapi.Prefixed(s.api, basePath)
 }
