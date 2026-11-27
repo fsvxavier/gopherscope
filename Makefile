@@ -35,10 +35,10 @@ archtest:
 	go test -race -timeout 30s ./internal/archtest/...
 
 # Módulos sem diferença: go mod tidy -diff nos go.mod versionados, exceto os fixtures de internal/archtest/testdata (que são
-# entradas do teste de arquitetura, não módulos do produto). O passo de tidy do CI cobria só a raiz; examples/* e tests/live não tinham
+# entradas do teste de arquitetura, não módulos do produto). O passo de tidy do CI cobria só a raiz; adapters/*, examples/* e tests/live não tinham
 # nenhum, e o go.sum dos exemplos ficou sem golang.org/x/exp/trace depois da BE-F3-007.
 tidy-check:
-	@set -e; for m in go.mod examples/*/go.mod tests/live/go.mod; do \
+	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod tests/live/go.mod; do \
 		d=$$(dirname $$m); (cd $$d && go mod tidy -diff) || { echo "go mod tidy -diff falhou em $$d"; exit 1; }; \
 	done
 
