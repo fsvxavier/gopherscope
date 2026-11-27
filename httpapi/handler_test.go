@@ -8,13 +8,68 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/report"
 )
+
+// TestCrossOriginLogged: a state change from another site is refused with 403 and logged as gopherscope.denied at Warn, with reason
+// cross_origin and the remote address (RFC-0012 §8). The log keeps no header, token or query, and no err field.
+func TestCrossOriginLogged(t *testing.T) {
+	var logs syncBuf
+	cfg := testCfg()
+	cfg.Logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	h := New(fakeSvc{}, cfg)
+	for _, hdr := range []map[string]string{{"Sec-Fetch-Site": "cross-site"}, {"Origin": "https://evil.example"}} {
+		req := httptest.NewRequest(http.MethodPost, "/sessions?token=s3cr3t", strings.NewReader(`{"recipe":"cpu-high"}`))
+		req.Header.Set("Authorization", "Bearer s3cr3t")
+		for k, v := range hdr {
+			req.Header.Set(k, v)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusForbidden {
+			t.Fatalf("cross-origin %v: status %d, want 403", hdr, rec.Code)
+		}
+	}
+	denied := logRecords(t, logs.String(), "gopherscope.denied")
+	if len(denied) != 2 {
+		t.Fatalf("gopherscope.denied records = %d, want 2: %s", len(denied), logs.String())
+	}
+	for _, d := range denied {
+		if d["level"] != "WARN" || d["reason"] != "cross_origin" || d["remote"] == "" {
+			t.Errorf("gopherscope.denied = %v, want Warn with reason cross_origin and remote", d)
+		}
+		if _, ok := d["err"]; ok {
+			t.Errorf("gopherscope.denied has err, want none: %v", d)
+		}
+	}
+	if strings.Contains(logs.String(), "s3cr3t") {
+		t.Errorf("the log keeps a header or a query value: %s", logs.String())
+	}
+}
+
+// TestCrossOriginAfterAuthorizer: a request that the authorizer refuses is logged once, with reason unauthorized, and never reaches the
+// origin check (RFC-0012 §5 R1, §8).
+func TestCrossOriginAfterAuthorizer(t *testing.T) {
+	var logs syncBuf
+	cfg := testCfg()
+	cfg.Logger = slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	cfg.Authorize = deny("no")
+	req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high"}`))
+	req.Header.Set("Sec-Fetch-Site", "cross-site")
+	rec := httptest.NewRecorder()
+	New(fakeSvc{}, cfg).ServeHTTP(rec, req)
+	denied := logRecords(t, logs.String(), "gopherscope.denied")
+	if rec.Code != http.StatusForbidden || len(denied) != 1 || denied[0]["reason"] != "unauthorized" {
+		t.Errorf("status %d, denied %v: want 403 and one record with reason unauthorized", rec.Code, denied)
+	}
+}
 
 // fakeExp is a report.Exporter for the tests: it writes csvText, or fails when fail is set.
 type fakeExp struct {
