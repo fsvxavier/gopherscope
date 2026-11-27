@@ -354,3 +354,9 @@ func evidenceAllowed() (map[string][]string, error) {
 	}
 	return set.evidence, nil
 }
+
+// Message returns the text of the message key in lang (for example "goroutineleak_empty", the warning of an empty leak profile).
+// It returns an error when the language or the key is unknown, and the caller then keeps its own fallback.
+func Message(lang, key string) (string, error) {
+	return message(resolveLang(lang), key, nil)
+}

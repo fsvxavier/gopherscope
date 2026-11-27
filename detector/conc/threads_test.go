@@ -114,3 +114,25 @@ func TestThreadsNotCollected(t *testing.T) {
 		t.Errorf("Detect without the profile = %+v, %v; want nil, nil", got, err)
 	}
 }
+
+// TestThreadsHeaviest is the choice of the heaviest site: among samples with the most threads, the first one wins (a tie does not move
+// the site), and a lighter site never does.
+func TestThreadsHeaviest(t *testing.T) {
+	user := func(fn string, line int64) analysistest.Frame {
+		return analysistest.Frame{Function: testModule + "/" + fn, File: "/src/" + testModule + "/" + fn + ".go", Line: line}
+	}
+	first, light, tie := user("a.First", 10), user("b.Light", 20), user("c.Tie", 30)
+	in := analysistest.Multi("threadcreate", report.KindThreadCreate, []analysistest.ValueType{{Name: "threadcreate", Unit: "count"}},
+		analysistest.Values{Stack: []analysistest.Frame{newm, first}, Values: []int64{300}},
+		analysistest.Values{Stack: []analysistest.Frame{newm, light}, Values: []int64{200}},
+		analysistest.Values{Stack: []analysistest.Frame{newm, tie}, Values: []int64{300}})
+	in.TakenAt = t0
+	fs := threadsDetect(t, loadProcs(t, 8, in))
+	if len(fs) != 1 || fs[0].Location.Function != testModule+"/a.First" {
+		t.Fatalf("site = %+v, quer o primeiro dos empatados (a.First)", fs)
+	}
+}
+
+// Mutante equivalente de conc/threads.go (ADR-0019 item 7), registrado aqui com o motivo:
+//   - 84:20 (len(s.Values) > 0 vira >= 0): toda amostra de um perfil de threadcreate carrega um valor por tipo de amostra (pprof
+//     exige isso ao ler), e esse perfil tem um tipo; com len 0 a condição nunca é avaliada no caminho real.

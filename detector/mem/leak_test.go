@@ -420,3 +420,38 @@ func TestZeroInterval(t *testing.T) {
 		t.Errorf("quer nenhum achado, veio %+v", fs)
 	}
 }
+
+// TestLeakCriticalExact is the boundary of the critical severity: a projection of exactly cdr_critical_rate is medium, because the
+// rule compares with "above". 12 MiB in 60 s project to 720 MiB per hour.
+func TestLeakCriticalExact(t *testing.T) {
+	th := detector.DefaultThresholds()
+	th[thCriticalRate] = 720 * mib
+	b := bundleOf(t, []sample{retained(42, 40*mib)}, []sample{retained(42, 52*mib)}, time.Minute)
+	fs := detect(t, b, th)
+	if len(fs) != 1 || fs[0].Severity != report.SeverityMedium {
+		t.Fatalf("projection equal to the critical rate: findings %+v, quer 1 medium", fs)
+	}
+}
+
+// TestSiteIndexFrame is the frame that a sample is charged to: the user frame when Site found one, even when a non-runtime frame
+// comes first; without a user frame, the first frame that is not runtime.
+func TestSiteIndexFrame(t *testing.T) {
+	std := analysis.Frame{Function: "strings.Index", Origin: report.OriginStdlib}
+	user := analysis.Frame{Function: "main.F", Origin: report.OriginUser}
+	rt := analysis.Frame{Function: "runtime.gopark", Origin: report.OriginRuntime}
+	if got := siteIndex(analysis.StackSample{Stack: []analysis.Frame{std, user}, UserFrame: 1}); got != 1 {
+		t.Errorf("siteIndex with user frame at 1 = %d, quer 1", got)
+	}
+	if got := siteIndex(analysis.StackSample{Stack: []analysis.Frame{rt, std}, UserFrame: -1}); got != 1 {
+		t.Errorf("siteIndex without user frame = %d, quer 1 (primeiro frame que não é runtime)", got)
+	}
+}
+
+// Mutantes equivalentes de mem/leak.go (ADR-0019 item 7), registrados aqui com o motivo:
+//   - 138:14 (g.Value <= 0 vira < 0): com g.Value 0, a comparação seguinte, 0 <= minBytes, já manda continuar, porque minBytes tem
+//     domínio mínimo 0 (DeclareThreshold).
+//   - 145:12 (first > 0 vira >= 0): com first 0, ratio vira +Inf, mas ratio só é lido dentro do mesmo if e na evidência, que continua
+//     exigindo first > 0; o achado não muda.
+//   - 191:16 (len(sites) > retainerRows vira >=): com len igual ao limite, sites[:retainerRows] é a própria fatia.
+//   - 241:17 (UserFrame >= 0 vira > 0): com UserFrame 0, o frame 0 é do usuário, então o laço devolve 0 do mesmo jeito.
+//   - 241:37 (UserFrame < len vira <=): UserFrame, quando não é -1, é índice de Stack (StackSample.Site); igual a len nunca ocorre.

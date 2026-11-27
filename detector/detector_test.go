@@ -601,3 +601,44 @@ func TestRunNotEvaluable(t *testing.T) {
 		t.Fatal("NotEvaluable não satisfaz ErrNotEvaluable")
 	}
 }
+
+// TestIsWordBoundaries is the edge of the alphabet of a threshold name: a, z, 0, 9 and underscore are words, and the bytes next to
+// them (the sign of '`', '{', '/', ':', '@', 'A') are not.
+func TestIsWordBoundaries(t *testing.T) {
+	for _, s := range []string{"a", "z", "0", "9", "_", "a_0z9"} {
+		if !isWord(s) {
+			t.Errorf("isWord(%q) = false, want true", s)
+		}
+	}
+	for _, s := range []string{"`", "{", "/", ":", "@", "A", "a-b"} {
+		if isWord(s) {
+			t.Errorf("isWord(%q) = true, want false", s)
+		}
+	}
+}
+
+// TestMergeTiesKeepInputOrder is the last key of the report order: findings equal in severity, confidence, value, code, function and line
+// keep their input order (they differ only in the file, so they do not fuse). A strict comparison of Location.Line is what keeps the
+// sort from swapping them.
+func TestMergeTiesKeepInputOrder(t *testing.T) {
+	base := report.Finding{Code: "x.code", Severity: report.SeverityLow, Confidence: report.ConfidenceLow,
+		Evidence: []report.Evidence{{Value: 1}}}
+	a, b := base, base
+	a.Location = report.Location{Function: "f", Line: 3, File: "a.go"}
+	b.Location = report.Location{Function: "f", Line: 3, File: "b.go"}
+	out := Merge([]report.Finding{a, b})
+	if len(out) != 2 || out[0].Location.File != "a.go" || out[1].Location.File != "b.go" {
+		t.Errorf("ordem = %+v; quer a.go antes de b.go, na ordem de entrada", out)
+	}
+}
+
+// Mutantes equivalentes de detector/merge.go, detector.go, symbols.go e thresholds.go (ADR-0019 item 7), registrados aqui com o motivo:
+//   - merge.go 34:24 e 37:26 (> vira >= na comparação de posto de Severity e Confidence): com postos iguais, os dois níveis são o mesmo
+//     valor, então a atribuição não muda nada.
+//   - merge.go 50:13, 53:13, 56:13 (ra > rb vira ra >= rb) e 59:17, 62:30 (< vira <=): ficam dentro de um if que exige ra != rb ou
+//     a.Code != b.Code, então o >= e o <= nunca são avaliados com operandos iguais.
+//   - detector.go 47:67 e 96:67 (< vira <= na ordenação por Code): os códigos são únicos, porque Register entra em pânico com código
+//     repetido, então o caso de empate não ocorre.
+//   - thresholds.go 99:59 (Name < vira <=): os nomes são chaves de mapa, portanto únicos; o empate não ocorre.
+//   - symbols.go 106:44 (i >= 0 vira i > 0 em pkgOf): só difere quando o nome depois da última barra começa com ponto, o que um símbolo
+//     Go real não tem (o nome do pacote nunca é vazio).

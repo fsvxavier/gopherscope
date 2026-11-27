@@ -113,3 +113,34 @@ func TestPoolBlockWithoutDelay(t *testing.T) {
 		}
 	}
 }
+
+// TestBlockDelayIndex is the position of the delay value of a block profile: it is found by name, at index 0 too, and a profile
+// without a delay value or with a zero delay gives no delay.
+func TestBlockDelayIndex(t *testing.T) {
+	sql := []analysistest.Frame{{Function: "database/sql.(*DB).conn", File: "/usr/local/go/src/database/sql/sql.go", Line: 1300}}
+	t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name  string
+		types []analysistest.ValueType
+		vals  []int64
+		want  int64
+		ok    bool
+	}{
+		{"delay at index 0", []analysistest.ValueType{{Name: valueDelayBlock, Unit: "nanoseconds"}}, []int64{500}, 500, true},
+		{"no delay value", []analysistest.ValueType{{Name: "contentions", Unit: "count"}}, []int64{7}, 0, false},
+		{"zero delay", []analysistest.ValueType{{Name: valueDelayBlock, Unit: "nanoseconds"}}, []int64{0}, 0, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			first := analysistest.Multi("block", report.KindBlock, c.types, analysistest.Values{Stack: sql, Values: make([]int64, len(c.types))})
+			first.TakenAt = t0
+			second := analysistest.Multi("block", report.KindBlock, c.types, analysistest.Values{Stack: sql, Values: c.vals})
+			second.TakenAt = t0.Add(2 * time.Second)
+			b := load(t, first, second)
+			got, ok := blockDelay(b, catSQL, b.Meta().GoVersion)
+			if got != c.want || ok != c.ok {
+				t.Errorf("blockDelay = (%d, %v), want (%d, %v)", got, ok, c.want, c.ok)
+			}
+		})
+	}
+}

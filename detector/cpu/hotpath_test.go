@@ -152,3 +152,35 @@ func TestUnknownValue(t *testing.T) {
 		t.Fatal("busyLoop sem o valor cpu não devolveu erro")
 	}
 }
+
+// TestHotIdleBoundary: a total of exactly cpu.min_cpu_total (1 s) is evaluated, not idle.
+func TestHotIdleBoundary(t *testing.T) {
+	if fs := run(t, hotPath{}, bundle(t, smp(1e9, fr("main.hot", 10)))); len(fs) != 1 {
+		t.Fatalf("T = 1 s exact: findings = %+v; quer 1", fs)
+	}
+}
+
+// TestHotSeverityBoundary: a flat share of exactly cpu.hot_high_share (0.40) is medium, because high is "above" that value.
+func TestHotSeverityBoundary(t *testing.T) {
+	fs := run(t, hotPath{}, bundle(t, smp(4e9, fr("main.hot", 10)), stdJSON(6e9)))
+	if len(fs) != 1 || fs[0].Severity != report.SeverityMedium {
+		t.Fatalf("flat 0.40 exact: findings = %+v; quer 1 de severidade medium", fs)
+	}
+}
+
+// TestHotCumBoundary: a user caller whose cum share is exactly cpu.hot_cum_share (0.30) under a low-level runtime leaf gives nothing,
+// because the rule fires when the share is "above" the threshold.
+func TestHotCumBoundary(t *testing.T) {
+	mapAccess := analysistest.Frame{Function: "runtime.mapaccess1_faststr", File: "map.go", Line: 1}
+	if fs := run(t, hotPath{}, bundle(t, smp(3e9, mapAccess, fr("main.lookup", 5)), stdJSON(7e9))); len(fs) != 0 {
+		t.Fatalf("cum 0.30 exact: findings = %+v; quer nenhum", fs)
+	}
+}
+
+// TestHotEmptyStack: a sample with no frame at all is skipped by the grouping, and the rule still evaluates the rest.
+func TestHotEmptyStack(t *testing.T) {
+	fs := run(t, hotPath{}, bundle(t, smp(2e9), smp(8e9, fr("main.hot", 10))))
+	if len(fs) != 1 || fs[0].Location.Function != "main.hot" {
+		t.Fatalf("pilha vazia: findings = %+v; quer só main.hot", fs)
+	}
+}
