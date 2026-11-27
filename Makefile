@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live lint archtest examples examples-record coverage-check acervo-check doc-check record
+.PHONY: build test integration live lint archtest tidy-check examples examples-record coverage-check acervo-check doc-check record
 
 build:
 	go build ./...
@@ -34,9 +34,17 @@ lint:
 archtest:
 	go test -race -timeout 30s ./internal/archtest/...
 
+# Módulos sem diferença: go mod tidy -diff nos go.mod versionados, exceto os fixtures de internal/archtest/testdata (que são
+# entradas do teste de arquitetura, não módulos do produto). O passo de tidy do CI cobria só a raiz; examples/* e tests/live não tinham
+# nenhum, e o go.sum dos exemplos ficou sem golang.org/x/exp/trace depois da BE-F3-007.
+tidy-check:
+	@set -e; for m in go.mod examples/*/go.mod tests/live/go.mod; do \
+		d=$$(dirname $$m); (cd $$d && go mod tidy -diff) || { echo "go mod tidy -diff falhou em $$d"; exit 1; }; \
+	done
+
 # Exemplos de uso (RFC-0016 §5 R7, ADR-0020 item 7): cada examples/<nome>/ é um módulo próprio, descoberto pela pasta.
 # Para no primeiro erro e cita o nome do exemplo. bin/examples/<nome> é o binário que o README executa.
-examples:
+examples: tidy-check
 	@set -e; mkdir -p bin/examples; \
 	for m in examples/*/go.mod; do \
 		d=$$(dirname $$m); n=$$(basename $$d); echo "exemplo $$n"; \
