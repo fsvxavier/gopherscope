@@ -260,14 +260,16 @@ func (a *accumulator) proc(id exptrace.ProcID, from, to exptrace.ProcState, t ex
 		a.procStart = map[exptrace.ProcID]exptrace.Time{}
 	}
 	a.procsSeen[id] = true
-	if to == exptrace.ProcRunning {
-		a.procStart[id] = t
-	}
+	// The interval that ends here is added before the one that starts: a Running -> Running transition closes one goroutine's run
+	// and opens the next, and the reverse order lost the first (RFC-0008 §10.1, 2026-11-27, BE-F3-007).
 	if from == exptrace.ProcRunning {
 		if s, ok := a.procStart[id]; ok {
 			a.procBusy += t.Sub(s)
 			delete(a.procStart, id)
 		}
+	}
+	if to == exptrace.ProcRunning {
+		a.procStart[id] = t
 	}
 }
 
