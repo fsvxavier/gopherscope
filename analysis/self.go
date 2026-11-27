@@ -9,6 +9,14 @@ import "strings"
 // the value "1" belongs to the session.
 const SelfLabel = "gopherscope"
 
+// SelfExempt returns the packages of module that are not the session and stay in the analysis: the cobaias of internal/testprog, and
+// the in-memory driver of pkg/sqltest, which is a test helper that the program calls as its database (RFC-0003 §10.1, 2026-11-27,
+// BE-F1-018). The root package passes this list to SelfMatcher. Before pkg/sqltest was here, the samples that ran through its driver were
+// dropped as session samples, and a database-bound example lost its CPU profile.
+func SelfExempt(module string) []string {
+	return []string{module + "/internal/testprog", module + "/pkg/sqltest"}
+}
+
 // SelfMatcher returns the Matcher of the samples that belong to the session: those labelled SelfLabel=1, and those with a frame of
 // the module module, root package or subpackage, unless the frame is in one of the exempt packages. An exempt entry is an import
 // path; it covers the package and its subpackages, such as module+"/internal/testprog", and it does not cover a longer name that

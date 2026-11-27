@@ -221,7 +221,7 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 		MainModule:      analysis.MainModuleFromBuildInfo(),
 		MainPackage:     analysis.MainPackageFromBuildInfo(),
 		UserPackages:    s.cfg.userPackages,
-		Exclude:         analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog"),
+		Exclude:         analysis.SelfMatcher(selfModule, analysis.SelfExempt(selfModule)...),
 		MaskedKeys:      s.cfg.maskedKeys,
 		MaxProfileBytes: s.cfg.maxProfileBytes,
 	})
