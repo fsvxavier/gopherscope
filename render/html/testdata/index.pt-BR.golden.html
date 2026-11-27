@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início · GopherScope</title>
+<style>/* style.css: neutral palette with AA contrast. The colors are variables on :root, so the owner can change the
+   visual identity (RFC-0010 §10) without touching the templates. */
+:root {
+  --fg: #1b1b1b;
+  --muted: #4b5563;
+  --bg: #ffffff;
+  --line: #d1d5db;
+  --card: #f9fafb;
+  --sev-critical: #7f1d1d;
+  --sev-high: #9a3412;
+  --sev-medium: #854d0e;
+  --sev-low: #1e40af;
+  --sev-info: #374151;
+}
+body { margin: 0 auto; max-width: 60rem; padding: 1rem; color: var(--fg); background: var(--bg); font: 1rem/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.6rem; margin: 0.5rem 0; }
+h2 { font-size: 1.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
+h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; margin: 0; }
+.meta dt, .counts dt, .label { color: var(--muted); }
+.meta dd, .counts dd { margin: 0; font-weight: 600; }
+.counts { display: grid; grid-template-columns: max-content max-content; gap: 0.1rem 1rem; }
+nav { margin-top: 0.75rem; }
+nav a { margin-right: 0.5rem; }
+code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+select { font: inherit; padding: 0.2rem 0.4rem; }
+.card { border: 1px solid var(--line); border-radius: 0.4rem; background: var(--card); padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.card-head h3 { margin: 0; font-size: 1.1rem; flex-basis: 100%; }
+.sev { color: #ffffff; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 0.25rem; }
+.sev-critical { background: var(--sev-critical); }
+.sev-high { background: var(--sev-high); }
+.sev-medium { background: var(--sev-medium); }
+.sev-low { background: var(--sev-low); }
+.sev-info { background: var(--sev-info); }
+.tag { border: 1px solid var(--muted); border-radius: 0.25rem; padding: 0 0.35rem; font-size: 0.85rem; }
+.tag-nearest { border-style: dashed; }
+.frame-user { font-weight: 600; }
+.stack, .exemplars { padding-left: 1.25rem; }
+details { margin-top: 0.4rem; }
+summary { cursor: pointer; color: var(--muted); }
+p { margin: 0.4rem 0; }
+table.top { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+table.top th, table.top td { border-bottom: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+table.top td:nth-child(n+2) { white-space: nowrap; }
+.warn { border-left: 0.25rem solid var(--sev-medium); padding-left: 0.5rem; }
+.skipped { color: var(--muted); }
+.start { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+button { font: inherit; padding: 0.3rem 0.8rem; }
+input { font: inherit; padding: 0.2rem 0.4rem; }
+@media print {
+  .gs-actions, .controls, .start, button, select, input { display: none !important; }
+  .gs-card, .gs-profile, table.top tr { break-inside: avoid; }
+  body { max-width: none; }
+}
+</style>
+</head>
+<body>
+<header id="gs-header">
+<h1>Início</h1>
+<p>Escolha uma receita e inicie uma sessão de coleta. A sessão roda em segundo plano; esta página mostra o andamento.</p>
+
+</header>
+<section id="gs-recipes">
+<h2>Receitas</h2>
+
+<table class="top">
+<thead><tr><th scope="col">Receita</th><th scope="col">Perfis</th><th scope="col">Janela</th><th scope="col">Custo: esta receita coleta block, mutex, trace ou goroutineleak e pode pesar na aplicação durante a janela.</th></tr></thead>
+<tbody><tr><td><code>cpu-high</code></td><td>cpu</td><td>30 s</td><td></td></tr><tr><td><code>memory-growth</code></td><td>heap, allocs</td><td>30 s</td><td></td></tr><tr><td><code>latency-low-cpu</code></td><td>block, mutex, goroutine</td><td>30 s</td><td><span class="tag">Custo: esta receita coleta block, mutex, trace ou goroutineleak e pode pesar na aplicação durante a janela.</span></td></tr><tr><td><code>gc-latency</code></td><td>allocs, trace</td><td>30 s</td><td><span class="tag">Custo: esta receita coleta block, mutex, trace ou goroutineleak e pode pesar na aplicação durante a janela.</span></td></tr><tr><td><code>goroutine-growth</code></td><td>goroutineleak, goroutine</td><td>30 s</td><td><span class="tag">Custo: esta receita coleta block, mutex, trace ou goroutineleak e pode pesar na aplicação durante a janela.</span></td></tr><tr><td><code>stuck</code></td><td>goroutine</td><td>30 s</td><td></td></tr><tr><td><code>full</code></td><td>cpu, heap, allocs, block, mutex, goroutine, goroutineleak, threadcreate, trace</td><td>30 s</td><td><span class="tag">Custo: esta receita coleta block, mutex, trace ou goroutineleak e pode pesar na aplicação durante a janela.</span></td></tr></tbody>
+</table>
+<form method="post" action="sessions" class="start">
+<label for="gs-recipe">Receita</label>
+<select id="gs-recipe" name="recipe"><option value="cpu-high">cpu-high</option><option value="memory-growth">memory-growth</option><option value="latency-low-cpu">latency-low-cpu</option><option value="gc-latency">gc-latency</option><option value="goroutine-growth">goroutine-growth</option><option value="stuck">stuck</option><option value="full">full</option></select>
+<label for="gs-window">Janela (opcional, ex.: 30s)</label>
+<input id="gs-window" name="window" type="text">
+<button type="submit">Iniciar sessão</button>
+</form>
+</section>
+<section id="gs-sessions">
+<h2>Sessões recentes</h2>
+<table class="top">
+<thead><tr><th scope="col">ID</th><th scope="col">Estado</th><th scope="col">Receita</th><th scope="col">Início</th><th scope="col">Duração</th><th scope="col">Problemas</th><th scope="col">Maior severidade</th><th scope="col"></th></tr></thead>
+<tbody><tr><td><code>a1</code></td><td>done</td><td>full</td><td><time>2026-11-27T10:00:00Z</time></td><td>31 s</td><td>3</td><td>Alta</td><td><a href="sessions/a1/report">Abrir relatório</a></td></tr><tr><td><code>b2</code></td><td>failed</td><td>cpu</td><td><time>2026-11-27T09:00:00Z</time></td><td>4 s</td><td>0</td><td></td><td><a href="sessions/b2/report">Abrir relatório</a></td></tr></tbody>
+</table>
+</section>
+<section id="gs-index-limits">
+<h2>Limites</h2>
+<dl class="meta"><dt>Intervalo mínimo entre sessões</dt><dd>10 s</dd><dt>Janela máxima (CPU, block, mutex)</dt><dd>2 min</dd><dt>Janela máxima (trace)</dt><dd>30 s</dd></dl>
+</section>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<section id="gs-profiles">
+<h2>{{call .T "profiles.title"}}</h2>
+{{range .Views}}<section class="gs-profile" id="gs-p-{{.Kind}}">
+<h3><code>{{.Kind}}</code>{{if .Delta}} <span class="tag">{{call $.T "profiles.delta"}}</span>{{end}}</h3>
+<p><span class="label">{{call $.T "profiles.unit"}}</span> {{.Unit}}; <span class="label">{{call $.T "profiles.total"}}</span> <strong>{{.Total}}</strong></p>
+{{if .Delta}}<p class="label">{{call $.T "profiles.delta_text"}}</p>{{end}}
+{{if .Flat}}<h4>{{call $.T "profiles.flat"}}</h4>
+<table class="top">
+<thead><tr><th scope="col">{{call $.T "profiles.function"}}</th><th scope="col">{{call $.T "profiles.own"}}</th><th scope="col">{{call $.T "profiles.own_pct"}}</th><th scope="col">{{call $.T "profiles.origin"}}</th></tr></thead>
+<tbody>{{range .Flat}}<tr><td><code>{{.Function}}</code></td><td>{{.Value}}</td><td>{{.Share}}</td><td>{{.Origin}}</td></tr>{{end}}</tbody>
+</table>
+<h4>{{call $.T "profiles.cum"}}</h4>
+<table class="top">
+<thead><tr><th scope="col">{{call $.T "profiles.function"}}</th><th scope="col">{{call $.T "profiles.cum_value"}}</th><th scope="col">{{call $.T "profiles.cum_pct"}}</th><th scope="col">{{call $.T "profiles.origin"}}</th></tr></thead>
+<tbody>{{range .Cum}}<tr><td><code>{{.Function}}</code></td><td>{{.Value}}</td><td>{{.Share}}</td><td>{{.Origin}}</td></tr>{{end}}</tbody>
+</table>
+{{else}}<p>{{call $.T "profiles.no_table"}}</p>{{end}}
+<div class="gs-flame" data-kind="{{.Kind}}"></div>
+</section>
+{{else}}<p>{{call .T "profiles.none"}}</p>
+{{end}}{{range .Skipped}}<p class="skipped"><code>{{.Kind}}</code> {{call $.T "profiles.skipped"}}: {{.Reason}}</p>
+{{end}}</section>

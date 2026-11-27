@@ -47,6 +47,19 @@ select { font: inherit; padding: 0.2rem 0.4rem; }
 details { margin-top: 0.4rem; }
 summary { cursor: pointer; color: var(--muted); }
 p { margin: 0.4rem 0; }
+table.top { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+table.top th, table.top td { border-bottom: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+table.top td:nth-child(n+2) { white-space: nowrap; }
+.warn { border-left: 0.25rem solid var(--sev-medium); padding-left: 0.5rem; }
+.skipped { color: var(--muted); }
+.start { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+button { font: inherit; padding: 0.3rem 0.8rem; }
+input { font: inherit; padding: 0.2rem 0.4rem; }
+@media print {
+  .gs-actions, .controls, .start, button, select, input { display: none !important; }
+  .gs-card, .gs-profile, table.top tr { break-inside: avoid; }
+  body { max-width: none; }
+}
 </style>
 </head>
 <body>
@@ -60,7 +73,7 @@ p { margin: 0.4rem 0; }
 <dt>Recipe</dt><dd>cpu-30s</dd>
 <dt>Duration</dt><dd>42 s</dd>
 </dl>
-<nav aria-label="Export">
+<nav class="gs-actions" aria-label="Export">
 <span>Export:</span>
 <a href="report.json">JSON</a> <a href="report.csv">CSV</a> <a href="report.docx">DOCX</a> <a href="report.pdf">PDF</a> 
 </nav>
@@ -95,7 +108,7 @@ p { margin: 0.4rem 0; }
 </select>
 </div>
 <div id="gs-list">
-<article class="card" id="gs-f0" data-severity="critical" data-rank="5" data-index="0">
+<article class="card gs-card" id="gs-f0" data-severity="critical" data-rank="5" data-index="0">
 <header class="card-head">
 <h3>Function uses 42% of the CPU</h3>
 <span class="sev sev-critical"><span aria-hidden="true">‼</span> Critical</span>
@@ -116,7 +129,7 @@ p { margin: 0.4rem 0; }
 <ul class="exemplars"><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>4bf92f3577b34da6a3ce929d0e0e4736</code>; <span class="label">Share of samples</span> 12%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>00f067aa0ba902b7aaaaaaaaaaaaaaaa</code>; <span class="label">Share of samples</span> 8%</li></ul>
 </details>
 </article>
-<article class="card" id="gs-f1" data-severity="high" data-rank="4" data-index="1">
+<article class="card gs-card" id="gs-f1" data-severity="high" data-rank="4" data-index="1">
 <header class="card-head">
 <h3>Retained memory grows 1.2 GiB between snapshots</h3>
 <span class="sev sev-high"><span aria-hidden="true">▲</span> High</span>
@@ -137,7 +150,7 @@ p { margin: 0.4rem 0; }
 <ul class="exemplars"><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>1a2b3c4d5e6f708192a3b4c5d6e7f801</code>; <span class="label">Share of samples</span> 31%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>2b3c4d5e6f708192a3b4c5d6e7f80112</code>; <span class="label">Share of samples</span> 22%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>3c4d5e6f708192a3b4c5d6e7f8011223</code>; <span class="label">Share of samples</span> 15%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>4d5e6f708192a3b4c5d6e7f801122334</code>; <span class="label">Share of samples</span> 10%</li><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>5e6f708192a3b4c5d6e7f80112233445</code>; <span class="label">Share of samples</span> 5%</li></ul>
 </details>
 </article>
-<article class="card" id="gs-f2" data-severity="medium" data-rank="3" data-index="2">
+<article class="card gs-card" id="gs-f2" data-severity="medium" data-rank="3" data-index="2">
 <header class="card-head">
 <h3>Mutex waiting adds up to 2.5 s in the window</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
@@ -156,7 +169,7 @@ p { margin: 0.4rem 0; }
 </details>
 
 </article>
-<article class="card" id="gs-f3" data-severity="low" data-rank="2" data-index="3">
+<article class="card gs-card" id="gs-f3" data-severity="low" data-rank="2" data-index="3">
 <header class="card-head">
 <h3>One line accounts for 7% of the CPU samples in database calls</h3>
 <span class="sev sev-low"><span aria-hidden="true">▼</span> Low</span>
@@ -175,7 +188,7 @@ p { margin: 0.4rem 0; }
 </details>
 
 </article>
-<article class="card" id="gs-f4" data-severity="info" data-rank="1" data-index="4">
+<article class="card gs-card" id="gs-f4" data-severity="info" data-rank="1" data-index="4">
 <header class="card-head">
 <h3>Garbage collector (GC) uses 3.1% of the CPU</h3>
 <span class="sev sev-info"><span aria-hidden="true">●</span> Info</span>
@@ -194,7 +207,7 @@ p { margin: 0.4rem 0; }
 </details>
 
 </article>
-<article class="card" id="gs-f5" data-severity="high" data-rank="4" data-index="5">
+<article class="card gs-card" id="gs-f5" data-severity="high" data-rank="4" data-index="5">
 <header class="card-head">
 <h3>String concatenation in a loop makes 48,213 allocations</h3>
 <span class="sev sev-high"><span aria-hidden="true">▲</span> High</span>
@@ -213,7 +226,7 @@ p { margin: 0.4rem 0; }
 </details>
 
 </article>
-<article class="card" id="gs-f6" data-severity="medium" data-rank="3" data-index="6">
+<article class="card gs-card" id="gs-f6" data-severity="medium" data-rank="3" data-index="6">
 <header class="card-head">
 <h3>Goroutines pile up: 14 more between snapshots</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
@@ -233,6 +246,55 @@ p { margin: 0.4rem 0; }
 
 </article>
 </div>
+</section>
+
+<section id="gs-profiles">
+<h2>Profiles</h2>
+<section class="gs-profile" id="gs-p-cpu">
+<h3><code>cpu</code></h3>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>30 s</strong></p>
+
+<p>No table: the profile has no frames.</p>
+<div class="gs-flame" data-kind="cpu"></div>
+</section>
+<section class="gs-profile" id="gs-p-heap">
+<h3><code>heap</code></h3>
+<p><span class="label">Unit</span> bytes; <span class="label">Total</span> <strong>1.2 GiB</strong></p>
+
+<p>No table: the profile has no frames.</p>
+<div class="gs-flame" data-kind="heap"></div>
+</section>
+<p class="skipped"><code>block</code> Skipped: perfil de bloqueio desligado na configuração</p>
+<p class="skipped"><code>mutex</code> Skipped: perfil de mutex desligado na configuração</p>
+</section>
+
+<section id="gs-limits">
+<h2>Limits</h2>
+<ol>
+<li>Latency of one request: use distributed tracing (OpenTelemetry).</li>
+<li>Business logic and network outside the process: the profile sees only the process.</li>
+<li>Waiting for disk or network: the CPU profile does not record idle time; block, goroutine and trace show waiting. Network and file I/O do not enter the goroutineleak profile either.</li>
+<li>Runtime function names change between Go versions.</li>
+</ol>
+
+<h3>Session warnings</h3>
+<ul><li>perfil de heap coletado com amostragem de 512 KiB; alocações pequenas podem não aparecer</li></ul>
+</section>
+
+<section id="gs-appendix">
+<h2>Appendix</h2>
+<h3>Thresholds in use</h3>
+<table class="top">
+<thead><tr><th scope="col">Threshold</th><th scope="col">Value</th><th scope="col">Default</th><th scope="col">Unit</th><th scope="col">Domain</th></tr></thead>
+<tbody><tr><td><code>html.max_html_bytes</code></td><td>5 MiB <span class="tag">default</span></td><td>5 MiB</td><td>bytes</td><td>[1, ∞]</td></tr></tbody>
+</table>
+<h3>Suppressed problems</h3>
+<ul><li>None. Suppression arrives in F4.</li></ul>
+<h3>Binary dependencies</h3>
+<table class="top">
+<thead><tr><th scope="col">Module</th><th scope="col">Version</th></tr></thead>
+<tbody><tr><td><code>github.com/google/pprof</code></td><td><code>v0.0.0-fixo</code></td></tr></tbody>
+</table>
 </section>
 
 <script>// app.js filters the findings by severity and orders them. The page is complete without it (RFC-0010 R2).

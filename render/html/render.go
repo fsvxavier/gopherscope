@@ -5,20 +5,35 @@
 package html
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
+	"math"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
 // maxExemplars is how many exemplars a card shows; the rest stay in the JSON (RFC-0014 §5 R12).
 const maxExemplars = 5
+
+// defaultMaxBytes is the size a page may not pass when the Report carries no threshold of it (RFC-0010 §5 R9): 5 MiB.
+const defaultMaxBytes = 5 << 20
+
+// readBuildInfo is debug.ReadBuildInfo; a variable so that the tests can stub the dependencies of the binary.
+var readBuildInfo = debug.ReadBuildInfo
+
+// init declares the threshold of the page size (ADR-0013 §1), so the appendix lists it and a session can change it.
+func init() {
+	detector.DeclareThreshold("html.max_html_bytes", defaultMaxBytes, "bytes", detector.Domain{Min: 1, Max: math.Inf(1)})
+}
 
 // Options are the choices of Render.
 type Options struct {
@@ -70,16 +85,55 @@ func loadCatalogs() map[string]map[string]string {
 // is a defect of the build, as for catalogs.
 var pageTemplates = template.Must(template.New("page").Funcs(staticFuncs()).ParseFS(templatesFS, "templates/*.tmpl"))
 
-// Render writes the HTML page of r to w. The Report is not changed: the texts of the problems are filled in a copy,
-// in the language of the page. It returns an error when the page cannot be written.
+// Render writes the HTML page of r to w. The Report is not changed: the texts of the problems are filled in a copy, in the
+// language of the page. The page is built in memory first. When it is larger than the threshold html.max_html_bytes (RFC-0010
+// §5 R9), it is built again with the top tables cut to cutRows rows and a warning that says so, and that page is written.
+// It returns an error when the page cannot be built or written.
 func Render(w io.Writer, r *report.Report, opts Options) error {
 	lang := resolve(opts.Lang)
+	page, err := build(lang, r, opts, false)
+	if err != nil {
+		return err
+	}
+	if int64(len(page)) > maxBytes(r) {
+		if page, err = build(lang, r, opts, true); err != nil {
+			return err
+		}
+	}
+	_, err = w.Write(page)
+	return err
+}
+
+// build renders the layout of r in lang into memory. cut makes the reduced page of RFC-0010 §5 R9.
+func build(lang string, r *report.Report, opts Options, cut bool) ([]byte, error) {
 	rc := *r
 	rc.Findings = slices.Clone(r.Findings)
 	rc.Suppressed = slices.Clone(r.Suppressed)
 	rc.Warnings = slices.Clone(r.Warnings)
 	rc.Localize(lang)
-	return pageTemplates.ExecuteTemplate(w, "layout.tmpl", newPage(lang, &rc, opts))
+	if cut {
+		rc.Warnings = append(rc.Warnings, T(lang, "limits.reduced"))
+	}
+	var buf bytes.Buffer
+	if err := executeLayout(&buf, newPage(lang, &rc, opts, cut)); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// executeLayout writes the layout of the page to w. It is a variable only so that a test can make the render fail, as
+// renderReport does in httpapi (RFC-0009 §10.1).
+var executeLayout = func(w io.Writer, data any) error {
+	return pageTemplates.ExecuteTemplate(w, "layout.tmpl", data)
+}
+
+// maxBytes returns the largest page r may give: the value of html.max_html_bytes in r.Thresholds, or the declared default when
+// the Report does not carry it.
+func maxBytes(r *report.Report) int64 {
+	if v, ok := r.Thresholds["html.max_html_bytes"]; ok {
+		return int64(v)
+	}
+	return defaultMaxBytes
 }
 
 // resolve returns lang when the page has it, and pt-BR otherwise.
@@ -105,13 +159,19 @@ var severityIcon = map[report.Severity]string{
 // page is the data of the layout template.
 type page struct {
 	Lang, Service, Instance, GoVersion, Date, Recipe, Duration string
+	Error                                                      string
 	T                                                          func(string) string
 	Exports                                                    []link
 	Counts                                                     []countRow
 	Top, Cards                                                 []card
 	Profiles                                                   []string
+	Views                                                      []profileView
 	Skipped                                                    []skipRow
 	Warnings                                                   []string
+	Warmup                                                     bool
+	Thresholds                                                 []thresholdRow
+	Suppressed                                                 []string
+	Deps                                                       []dep
 }
 
 // link is an export link of the header.
@@ -149,20 +209,34 @@ type frameRow struct {
 // exemplarRow is one exemplar of a card.
 type exemplarRow struct{ Label, Value, Share string }
 
-// newPage fills the view of the page from r, which already has its texts in lang.
-func newPage(lang string, r *report.Report, opts Options) page {
+// thresholdRow is one line of the appendix: a declared threshold, its value in use and its default, with the unit and the
+// domain. Changed is true when the value in use is not the default.
+type thresholdRow struct {
+	Name, Value, Default, Unit, Domain string
+	Changed                            bool
+}
+
+// dep is one dependency of the binary, as the build information gives it.
+type dep struct{ Module, Version string }
+
+// newPage fills the view of the page from r, which already has its texts in lang. With cut, the tables keep cutRows rows.
+func newPage(lang string, r *report.Report, opts Options, cut bool) page {
 	s := r.Session
 	p := page{
-		Lang:      lang,
-		T:         func(key string) string { return T(lang, key) },
-		Service:   s.Service,
-		Instance:  s.Instance,
-		GoVersion: s.GoVersion,
-		Date:      s.StartedAt.UTC().Format(time.RFC3339),
-		Recipe:    s.Recipe,
-		Duration:  report.FormatDuration(lang, s.FinishedAt.Sub(s.StartedAt).Nanoseconds()),
-		Exports:   exportLinks(opts.Formats),
-		Warnings:  r.Warnings,
+		Lang:       lang,
+		T:          func(key string) string { return T(lang, key) },
+		Service:    s.Service,
+		Instance:   s.Instance,
+		GoVersion:  s.GoVersion,
+		Date:       s.StartedAt.UTC().Format(time.RFC3339),
+		Recipe:     s.Recipe,
+		Duration:   report.FormatDuration(lang, s.FinishedAt.Sub(s.StartedAt).Nanoseconds()),
+		Error:      s.Error,
+		Exports:    exportLinks(opts.Formats),
+		Warnings:   r.Warnings,
+		Warmup:     s.Warmup,
+		Thresholds: thresholdRows(lang, r.Thresholds),
+		Deps:       depRows(),
 	}
 	for _, sev := range severities {
 		p.Counts = append(p.Counts, countRow{Severity: string(sev), Label: T(lang, "severity."+string(sev)), N: r.Summary.Counts[string(sev)]})
@@ -174,12 +248,62 @@ func newPage(lang string, r *report.Report, opts Options) page {
 	for _, pr := range r.Profiles {
 		p.Profiles = append(p.Profiles, string(pr.Kind))
 	}
+	p.Views = profileViews(lang, r.Profiles, cut)
 	for _, st := range s.Steps {
 		if st.Skipped != "" {
 			p.Skipped = append(p.Skipped, skipRow{Kind: string(st.Kind), Reason: st.Skipped})
 		}
 	}
+	for _, f := range r.Suppressed {
+		p.Suppressed = append(p.Suppressed, f.Code)
+	}
 	return p
+}
+
+// thresholdRows lists every declared threshold in the order of detector.Declared, with the value in use: the one in in, or the
+// default when in does not carry it.
+func thresholdRows(lang string, in map[string]float64) []thresholdRow {
+	var out []thresholdRow
+	for _, ti := range detector.Declared() {
+		v, ok := in[ti.Name]
+		if !ok {
+			v = ti.Default
+		}
+		out = append(out, thresholdRow{
+			Name:    ti.Name,
+			Value:   measured(lang, report.Evidence{Value: v, Unit: ti.Unit}),
+			Default: measured(lang, report.Evidence{Value: ti.Default, Unit: ti.Unit}),
+			Unit:    ti.Unit,
+			Domain:  domainText(ti.Domain),
+			Changed: v != ti.Default,
+		})
+	}
+	return out
+}
+
+// domainText writes the domain of a threshold as an interval, with an infinite bound written as ∞.
+func domainText(d detector.Domain) string {
+	bound := func(x float64) string {
+		if math.IsInf(x, 0) {
+			return "∞"
+		}
+		return strconv.FormatFloat(x, 'g', -1, 64)
+	}
+	return "[" + bound(d.Min) + ", " + bound(d.Max) + "]"
+}
+
+// depRows lists the dependencies of the running binary, with their module and version. Without build information the list is
+// empty (RFC-0010 §3, row 6).
+func depRows() []dep {
+	bi, ok := readBuildInfo()
+	if !ok {
+		return nil
+	}
+	out := make([]dep, 0, len(bi.Deps))
+	for _, d := range bi.Deps {
+		out = append(out, dep{Module: d.Path, Version: d.Version})
+	}
+	return out
 }
 
 // exportLinks returns the links of json and of the formats in formats, in the order json, csv, docx, pdf. The links are
