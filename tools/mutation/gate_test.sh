@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # gate_test.sh confere tools/mutation/gate.sh com os JSON de testdata/ (ADR-0019 item 4, BE-F1-016 Passo 1):
 # TestGatePass (detector acima do piso, analysis abaixo sem efeito), TestGateFail (detector abaixo do piso)
-# e TestGateScope (analysis nunca bloqueia). Sai com 0 quando todos passam; sai com 1 na primeira falha.
+# TestGateScope (analysis nunca bloqueia) e TestGateUncovered (pacote de detector só com
+# NOT COVERED/TIMED OUT reprova). Sai com 0 quando todos passam; sai com 1 na primeira falha.
 set -uo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -36,6 +37,7 @@ afirma TestGatePass 0 "detector/cpu" bash "$gate" "$dados/pass.json" 0.80
 afirma TestGateFail 1 "detector/mem" bash "$gate" "$dados/fail.json" 0.80
 afirma TestGateFailEficacia 1 "0.79" bash "$gate" "$dados/fail.json" 0.80
 afirma TestGateScope 0 "analysis" bash "$gate" "$dados/scope.json" 0.80
+afirma TestGateUncovered 1 "detector/cpu" bash "$gate" "$dados/uncovered.json" 0.80
 afirma TestGateUso 2 "uso:" bash "$gate"
 
 exit "$falhas"

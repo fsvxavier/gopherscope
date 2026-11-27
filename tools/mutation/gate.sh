@@ -3,7 +3,8 @@
 # com a mesma conta do gremlins, KILLED/(KILLED+LIVED). Sai com 1 quando algum pacote de detector/**
 # fica abaixo do piso (fração, por exemplo 0.80). Pacotes fora de detector/** (analysis/**) são só
 # informativos e nunca bloqueiam. TIMED OUT e NOT COVERED ficam fora da conta, como no gremlins; são
-# mostrados na tabela para não esconder código sem teste.
+# mostrados na tabela para não esconder código sem teste. Pacote de detector/** sem nenhum KILLED/LIVED e com
+# mutante NOT COVERED ou TIMED OUT reprova; pacote sem mutante algum (detector/rt) não bloqueia.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -50,6 +51,12 @@ for pacote in sorted(contagem):
     bloqueante = pacote == "detector" or pacote.startswith("detector/")
     if not bloqueante:
         situacao = "informativo"
+    elif eficacia is None and (c["nao_cobertos"] or c["tempo_esgotado"]):
+        # sem KILLED/LIVED mas com mutantes não cobertos ou esgotados: a cobertura quebrou, e o pacote reprova.
+        situacao = "SEM MUTANTE AVALIADO"
+        falhas.append(
+            f"{pacote}: nenhum mutante avaliado ({c['nao_cobertos']} nao cobertos, {c['tempo_esgotado']} timeout)"
+        )
     elif eficacia is None:
         situacao = "sem mutantes (nao bloqueia)"
     elif eficacia < piso:
