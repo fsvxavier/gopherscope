@@ -1,0 +1,158 @@
+// File gopherscope.go holds the Scope, the entry point of the library: New builds it, Run collects and analyzes a recipe, Analyze
+// analyzes profiles already taken, and Handler serves the web interface (RFC-0001 §4.1). The pipeline stages are wired in analyze.
+
+package gopherscope
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"runtime"
+	"runtime/pprof"
+	"time"
+
+	"github.com/fsvxavier/gopherscope/analysis"
+	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/detector"
+	"github.com/fsvxavier/gopherscope/report"
+)
+
+// selfModule is the import path of this module. Its frames are the session itself and leave the analysis (RFC-0003 §5 R7).
+const selfModule = "github.com/fsvxavier/gopherscope"
+
+// startedAt is the time the package was initialized, taken as the start of the process for the uptime (RFC-0003 §5 R11).
+var startedAt = time.Now()
+
+// Scope is a configured GopherScope. It starts no goroutine and changes no sampling rate until Run is called (RFC-0001 §5 R2).
+type Scope struct {
+	cfg  config
+	coll *collector.Runner
+}
+
+// New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1).
+func New(opts ...Option) (*Scope, error) {
+	cfg := config{
+		lang:       "pt-BR",
+		thresholds: detector.DefaultThresholds(),
+		detectors:  detector.Default(),
+		logger:     slog.New(slog.DiscardHandler),
+	}
+	for _, o := range opts {
+		if err := o(&cfg); err != nil {
+			return nil, err
+		}
+	}
+	return &Scope{cfg: cfg, coll: collector.New()}, nil
+}
+
+// Run collects the profiles of the recipe in one session, analyzes them and returns the report. The session is the only one that
+// runs in the process: a second call during it returns ErrBusy. Its own samples are excluded by the pprof label set here.
+func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, error) {
+	var raws []collector.Raw
+	var err error
+	started := time.Now()
+	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it.
+	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(ctx context.Context) {
+		raws, err = s.coll.Collect(ctx, rc)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("gopherscope: run: %w", err)
+	}
+	in := make([]analysis.Input, 0, len(raws))
+	for _, r := range raws {
+		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
+	}
+	return s.analyze(ctx, in, sessionOf(started, rc.Name, rc.Window, report.TriggerManual), rc.Window)
+}
+
+// Analyze analyzes profiles already taken, from files or bytes, and returns the report. It fails with ErrNoProfiles when in is
+// empty, and with the analysis error when no profile can be read.
+func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Report, error) {
+	if len(in) == 0 {
+		return nil, ErrNoProfiles
+	}
+	return s.analyze(ctx, in, sessionOf(time.Now(), "", 0, report.TriggerManual), 0)
+}
+
+// Handler returns the web interface. Until the HTTP stage it refuses every route with 403, so no endpoint is open by default
+// (RFC-0012; the routes are RFC-0009).
+func (s *Scope) Handler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "forbidden", http.StatusForbidden)
+	})
+}
+
+// analyze runs the stages after the collection: the normalization, the detectors, the fusion, and the localized text.
+func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Session, window time.Duration) (*report.Report, error) {
+	meta := analysis.Meta{
+		GoVersion:  runtime.Version(),
+		MainModule: analysis.MainModuleFromBuildInfo(),
+		Service:    s.cfg.service,
+		GOMAXPROCS: runtime.GOMAXPROCS(0),
+		NumCPU:     runtime.NumCPU(),
+		Uptime:     time.Since(startedAt),
+		Window:     window,
+	}
+	b, err := analysis.Load(in, meta, analysis.Options{
+		MainModule:   analysis.MainModuleFromBuildInfo(),
+		MainPackage:  analysis.MainPackageFromBuildInfo(),
+		UserPackages: s.cfg.userPackages,
+		Exclude:      analysis.SelfMatcher(selfModule, selfModule+"/internal/testprog/"),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("gopherscope: analyze: %w", err)
+	}
+	found, notEval, err := detector.Run(ctx, s.cfg.detectors, b, s.cfg.thresholds)
+	if err != nil {
+		return nil, fmt.Errorf("gopherscope: detect: %w", err)
+	}
+	fs := fuse(detector.Merge(found))
+	r := &report.Report{
+		SchemaVersion: report.SchemaVersion,
+		Session:       sess,
+		Findings:      fs,
+		NotEvaluated:  notEval,
+		Warnings:      b.Warnings(),
+		Thresholds:    s.cfg.thresholds.Values(),
+		Summary:       summarize(fs),
+	}
+	r.Localize(s.cfg.lang)
+	return r, nil
+}
+
+// summarize counts the findings by code and keeps the highest severity.
+func summarize(fs []report.Finding) report.Summary {
+	sum := report.Summary{Counts: make(map[string]int64)}
+	for _, f := range fs {
+		sum.Counts[f.Code]++
+		if sum.MaxSeverity == "" || f.Severity.Rank() > sum.MaxSeverity.Rank() {
+			sum.MaxSeverity = f.Severity
+		}
+	}
+	return sum
+}
+
+// sessionOf describes a session: its random ID (DER-01 §1.6 asks for an identifier), its instants, its recipe and its trigger.
+// Shortcut: the ID is 16 random bytes in hex, without the format of DER-01 §1.6, which is not verified here.
+func sessionOf(started time.Time, recipe string, window time.Duration, trigger report.Trigger) report.Session {
+	id := make([]byte, 16)
+	_, _ = rand.Read(id)
+	host, _ := os.Hostname()
+	return report.Session{
+		ID:         hex.EncodeToString(id),
+		State:      report.StateDone,
+		Recipe:     recipe,
+		Trigger:    trigger,
+		StartedAt:  started.UTC(),
+		FinishedAt: time.Now().UTC(),
+		Instance:   fmt.Sprintf("%s pid %d", host, os.Getpid()),
+		GoVersion:  runtime.Version(),
+		GOMAXPROCS: runtime.GOMAXPROCS(0),
+		NumCPU:     runtime.NumCPU(),
+		UptimeNS:   int64(time.Since(startedAt)),
+	}
+}
