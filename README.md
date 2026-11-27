@@ -18,6 +18,21 @@ go get github.com/fsvxavier/gopherscope
 
 Requer Go 1.26 ou mais novo (ADR-0012).
 
+## Uso pela API Go
+
+```go
+s, err := gopherscope.New(gopherscope.WithService("checkout"), gopherscope.WithLang("en-US"))
+if err != nil {
+	log.Fatal(err) // a configuração inválida falha aqui, com o nome da opção
+}
+r, err := s.Run(ctx, collector.Recipe{Name: "full", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+```
+
+`New` não inicia goroutine. `Run` coleta a receita numa sessão (uma por processo: a segunda devolve `ErrBusy`), analisa e devolve o
+`*report.Report`; `Analyze` analisa perfis já gravados. O texto humanizado sai no idioma de `WithLang` (`pt-BR` por padrão). O exemplo
+completo está em `examples/library` (módulo próprio, com `replace` para a raiz: `cd examples/library && go run .`). `Handler` responde 403
+em toda rota até a fase de HTTP (F2).
+
 ## Idioma da documentação do código
 
 Os comentários godoc, os cabeçalhos de arquivo `.go` e os `README.md` de pacote ficam em
