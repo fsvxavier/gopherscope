@@ -1,0 +1,15 @@
+<header id="gs-header">
+<h1>{{call .T "page.title"}}</h1>
+<dl class="meta">
+<dt>{{call .T "header.service"}}</dt><dd>{{.Service}}</dd>
+<dt>{{call .T "header.instance"}}</dt><dd>{{.Instance}}</dd>
+<dt>{{call .T "header.go"}}</dt><dd>{{.GoVersion}}</dd>
+<dt>{{call .T "header.date"}}</dt><dd><time>{{.Date}}</time></dd>
+<dt>{{call .T "header.recipe"}}</dt><dd>{{.Recipe}}</dd>
+<dt>{{call .T "header.duration"}}</dt><dd>{{.Duration}}</dd>
+</dl>
+<nav aria-label="{{call .T "header.exports"}}">
+<span>{{call .T "header.exports"}}:</span>
+{{range .Exports}}<a href="{{.Href}}">{{.Label}}</a> {{end}}
+</nav>
+</header>

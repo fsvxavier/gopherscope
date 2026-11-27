@@ -5,10 +5,14 @@ package httpapi
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strings"
 	"sync"
@@ -16,6 +20,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -379,4 +384,176 @@ func TestConcurrentPostOneSession(t *testing.T) {
 	if accepted != 1 || busy != 49 {
 		t.Errorf("accepted %d and busy %d, want 1 and 49", accepted, busy)
 	}
+}
+
+// TestReportPage is RFC-0010 through RFC-0009 §4.2: the report of a finished session is the HTML page in the language of the
+// config, and the CSP of the response admits exactly the inline script and style of that page (RFC-0009 §5 R6).
+func TestReportPage(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("report status %d, want 200", rec.Code)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "text/html; charset=utf-8" {
+		t.Errorf("Content-Type %q", ct)
+	}
+	page := rec.Body.String()
+	if !strings.Contains(page, `id="gs-findings"`) || !strings.Contains(page, `<html lang="pt-BR">`) {
+		t.Errorf("the body is not the report page: %.200s", page)
+	}
+	csp := rec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, html.ScriptSource()) || !strings.Contains(csp, html.StyleSource()) {
+		t.Errorf("CSP %q does not admit the page's inline script and style", csp)
+	}
+	if strings.Contains(csp, "unsafe-inline") {
+		t.Errorf("CSP still allows unsafe-inline: %q", csp)
+	}
+
+	en := New(fakeSvc{}, Config{Authorize: allowAll, Store: NewMemStore(5, 64<<20), Lang: "en-US", BasePath: "/gs/"})
+	id = startSession(t, en, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, en, id, "done")
+	rec = do(en, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if !strings.Contains(rec.Body.String(), `<html lang="en-US">`) || !strings.Contains(rec.Body.String(), `href="report.json"`) {
+		t.Errorf("Lang of the config is not in the page, or a link carries BasePath")
+	}
+}
+
+// TestReportPageInjectionAndDigest serves, through the route, a report whose texts carry markup, and checks that the page
+// has only its own script and that the SHA-256 of the exact inline blocks served is what the CSP header admits.
+func TestReportPageInjectionAndDigest(t *testing.T) {
+	const evil = `<script>alert(1)</script><img src=x onerror=alert(1)>`
+	svc := fakeSvc{fn: func(_ context.Context, rc collector.Recipe, meta Meta) Result {
+		r := doneReport(rc, meta)
+		r.Session.Service = evil
+		r.Findings = []report.Finding{{
+			Code: "cpu.hotspot", Severity: report.SeverityHigh, Confidence: report.ConfidenceHigh, Title: evil, Why: evil, Fix: evil, Runbook: "x",
+			Location: report.Location{Function: evil, File: `"><img src=x onerror=alert(1)>`, Line: 7},
+		}}
+		r.Summary.Counts = map[string]int64{"high": 1}
+		return Result{Report: r}
+	}}
+	h := New(svc, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	page := rec.Body.String()
+	if strings.Count(page, "<script") != 1 || strings.Contains(page, "<img src=x") {
+		t.Errorf("planted markup reached the page as markup")
+	}
+	csp := rec.Header().Get("Content-Security-Policy")
+	for _, b := range [][2]string{{"<script>", "</script>"}, {"<style>", "</style>"}} {
+		i, j := strings.Index(page, b[0]), strings.Index(page, b[1])
+		sum := sha256.Sum256([]byte(page[i+len(b[0]) : j]))
+		want := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+		if !strings.Contains(csp, want) {
+			t.Errorf("CSP %q does not carry %s of the served %s block", csp, want, b[0])
+		}
+	}
+}
+
+// TestReportPageNoImages checks that the CSP of the page admits no images, since the page has none (review B2).
+func TestReportPageNoImages(t *testing.T) {
+	h := New(fakeSvc{}, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	csp := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil).Header().Get("Content-Security-Policy")
+	if strings.Contains(csp, "img-src") {
+		t.Errorf("CSP %q still names img-src", csp)
+	}
+}
+
+// TestReportPageLang is M1: ?lang= wins when it is a language of the page; otherwise the language of the Scope (Config.Lang)
+// is used, and an unknown value falls back to it. Accept-Language is not read (RFC-0009 §10.1).
+func TestReportPageLang(t *testing.T) {
+	cases := []struct {
+		name, cfgLang, target, header, want string
+	}{
+		{"query wins", "pt-BR", "?lang=en-US", "", "en-US"},
+		{"scope when no query", "en-US", "", "", "en-US"},
+		{"unknown query falls to scope", "en-US", "?lang=fr-FR", "", "en-US"},
+		{"unknown query, empty scope, pt-BR", "", "?lang=xx", "", "pt-BR"},
+		{"Accept-Language is ignored", "pt-BR", "", "en-US", "pt-BR"},
+	}
+	for _, c := range cases {
+		h := New(fakeSvc{}, Config{Authorize: allowAll, Store: NewMemStore(5, 64<<20), Lang: c.cfgLang})
+		id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+		waitState(t, h, id, "done")
+		hdr := map[string]string{}
+		if c.header != "" {
+			hdr["Accept-Language"] = c.header
+		}
+		rec := do(h, http.MethodGet, "/sessions/"+id+"/report"+c.target, "", hdr)
+		if want := `<html lang="` + c.want + `">`; !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%s: page does not have %s", c.name, want)
+		}
+	}
+}
+
+// TestReportPageFormats is M2: the page links to a format only when an exporter is registered for it; json is always there.
+func TestReportPageFormats(t *testing.T) {
+	h := New(fakeSvc{}, Config{Authorize: allowAll, Store: NewMemStore(5, 64<<20), Exporters: map[string]report.Exporter{"csv": nil}})
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	page := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil).Body.String()
+	if !strings.Contains(page, `href="report.csv"`) || !strings.Contains(page, `href="report.json"`) {
+		t.Errorf("registered csv or json missing from the page")
+	}
+	if strings.Contains(page, `href="report.docx"`) || strings.Contains(page, `href="report.pdf"`) {
+		t.Errorf("a format with no exporter is linked")
+	}
+}
+
+// TestReportLinksResolveUnderPrefix is review A1: with BasePath the page is served under the prefix, and each export link
+// resolves, against the page URL, to the export route of RFC-0009 §4.2 (GET /sessions/{id}/{file}).
+func TestReportLinksResolveUnderPrefix(t *testing.T) {
+	const prefix = "/debug/gopherscope"
+	exp := map[string]report.Exporter{"csv": nil, "docx": nil, "pdf": nil}
+	h := New(fakeSvc{}, Config{Authorize: allowAll, Store: NewMemStore(5, 64<<20), BasePath: prefix, Exporters: exp})
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	page := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil).Body.String()
+	pageURL, err := url.Parse("http://host" + prefix + "/sessions/" + id + "/report")
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := regexp.MustCompile(`href="(report\.(json|csv|docx|pdf))"`).FindAllStringSubmatch(page, -1)
+	if len(links) != 4 {
+		t.Fatalf("export links = %d, want 4", len(links))
+	}
+	for _, m := range links {
+		ref, err := url.Parse(m[1])
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := pageURL.ResolveReference(ref)
+		if want := prefix + "/sessions/" + id + "/" + m[1]; got.Path != want {
+			t.Errorf("%s resolves to %s, want %s", m[1], got.Path, want)
+		}
+		req := httptest.NewRequest(http.MethodGet, strings.TrimPrefix(got.Path, prefix), nil)
+		if _, pattern := (&api{}).routes().Handler(req); pattern != "GET /sessions/{id}/{file}" {
+			t.Errorf("%s is served by %q, not by the export route", m[1], pattern)
+		}
+	}
+}
+
+// TestReportPageRenderFailure is review B2: a failed render is a 500 internal in the error shape of §6, and no page is
+// written. The failure is injected through renderReport.
+func TestReportPageRenderFailure(t *testing.T) {
+	saved := renderReport
+	renderReport = func(io.Writer, *report.Report, html.Options) error { return errors.New("injected") }
+	defer func() { renderReport = saved }()
+	h := New(fakeSvc{}, testCfg())
+	id := startSession(t, h, `{"recipe":"cpu-high","window":"1s"}`)
+	waitState(t, h, id, "done")
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status %d, want 500", rec.Code)
+	}
+	checkErrCode(t, rec, codeInternal)
 }

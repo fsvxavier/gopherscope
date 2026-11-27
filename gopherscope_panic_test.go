@@ -21,6 +21,7 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/detector"
+	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -135,6 +136,15 @@ func TestMaskEverywhere(t *testing.T) {
 	}
 	if bytes.Contains(body, []byte(secret)) {
 		t.Errorf("the report carries the value of user_id")
+	}
+
+	// The HTML page of the report is one more output of the same report, so it must not carry the value either (T5, RFC-0010 §7).
+	var page bytes.Buffer
+	if err := html.Render(&page, rep, html.Options{Lang: "pt-BR"}); err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(page.Bytes(), []byte(secret)) {
+		t.Errorf("the HTML page carries the value of user_id")
 	}
 
 	// The raw profile is gzip-compressed protobuf, and its string table holds the label values in plain text. The root package does not

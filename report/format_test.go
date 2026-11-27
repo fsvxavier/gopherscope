@@ -128,3 +128,35 @@ func TestWindowPct(t *testing.T) {
 		}
 	}
 }
+
+// TestExportedFormats checks the exported formatters against the rules of RFC-0015 §5 R3 and the unit dispatch of FormatValue.
+func TestExportedFormats(t *testing.T) {
+	cases := []struct{ got, want string }{
+		{FormatBytes("en-US", 1288490188), "1.2 GiB"},
+		{FormatBytes("pt-BR", 1024), "1 KiB"},
+		{FormatDuration("pt-BR", 350000000), "350 ms"},
+		{FormatDuration("en-US", 1500000000), "1.5 s"},
+		{FormatPercent("pt-BR", 0.035), "3,5%"},
+		{FormatPercent("en-US", 0.4213), "42%"},
+		{FormatCount("pt-BR", 12345), "12.345"},
+		{FormatCount("en-US", 12345), "12,345"},
+	}
+	for i, c := range cases {
+		if c.got != c.want {
+			t.Errorf("case %d: got %q, want %q", i, c.got, c.want)
+		}
+	}
+	for _, e := range []Evidence{
+		{Unit: "ratio", Value: 0.4213}, {Unit: "bytes", Value: 1024}, {Unit: "nanoseconds", Value: 2e9}, {Unit: "count", Value: 7},
+	} {
+		if _, err := FormatValue("pt-BR", e); err != nil {
+			t.Errorf("FormatValue(%s): %v", e.Unit, err)
+		}
+	}
+	if _, err := FormatValue("pt-BR", Evidence{Unit: "outra", Value: 1}); err == nil {
+		t.Error("an unknown unit must fail")
+	}
+	if _, err := FormatValue("pt-BR", Evidence{Unit: "ratio", Value: math.NaN()}); err == nil {
+		t.Error("a NaN value must fail")
+	}
+}
