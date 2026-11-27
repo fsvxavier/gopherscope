@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #29</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #29</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/29</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #29</h1>
+      <span class="meta"
+        >BE-F1-014: detectores io.slow_external_call, io.conn_pool_starvation e io.n_plus_one &nbsp;|&nbsp; merge: feat/BE-F1-014 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">1</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">3</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">3</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">2</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>1</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>3</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>3</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-11-26 21:36:14 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 29, "titulo": "BE-F1-014: detectores io.slow_external_call, io.conn_pool_starvation e io.n_plus_one", "url": "https://github.com/fsvxavier/gopherscope/pull/29", "base": "develop", "head": "feat/BE-F1-014"};
+      const ITEMS = [{"id": "A1", "titulo": "R1 nunca dispara para handler HTTP que chama serviço externo (exclusão de (*conn).serve)", "severidade": "Alto", "prioridade": "P1", "estado": "Confirmado", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "detector/ioint/extcall.go:86 · detector/ioint/extcall.go:150 (antes do commit 3f78543)", "descricao": "extCall.Detect e siteGrowth descartavam todo grupo cuja pilha contém net/http.(*conn).serve (catálogo httpserver). A pilha de um handler esperando client.Do tem (*conn).serve na raiz, então era descartada. O servidor ocioso (T5) já não casava, pois a pilha dele não tem quadro de httpclient nem de sql; o filtro só produzia falso negativo. T5 e a cobaia slowhttp (sem servidor na pilha) não cobriam o caso.", "impacto": "O caso dominante em produção (serviço HTTP que chama outro serviço ou banco, sem timeout) ficava sem achado io.slow_external_call.", "como_reproduzir": "Pilha: pollWait, persistConn.roundTrip, cl.Fetch, app.Handle, (*conn).serve com 60 goroutines: 0 achados antes da correção.", "exemplo_correcao": "Remover server(s) do if de Detect e do filtro de siteGrowth, e o catálogo httpserver (feito em 3f78543).", "testes_regressao": "TestExtCallHandlerCall (adicionado em 3f78543), mantendo TestServerIdle.", "validacao": "Teste vermelho antes da correção (findings = [], want one on cl.Fetch), verde depois; QA completo verde. Corrigido nesta revisão; RFC-0007 §10.1 ganhou entrada."}, {"id": "M1", "titulo": "R3 acusa quadros acima do ponto de entrada (run, harness; em app real, handler e main)", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "detector/ioint/nplus.go:68-82 · Arch/RFC/RFC-0007-detectores-de-io-e-integracao.md §10.1 (rodada 2, R3)", "descricao": "O laço acusa todo quadro do usuário acima do primeiro quadro database/sql, exceto o ponto de entrada. Num caminho único, todo chamador acima passa por 100% das amostras e supera nplus_share. Medido nos perfis gravados (Go 1.26 e 1.27): 3 achados por perfil: nplus.listOrders:42 (o correto), nplus.run:53 e testprog.Collect.func5:154 (harness), todos ratio 1,0. A prova negativa usa InFunc(nplus.fixed), o que esconde que a versão corrigida também acusa o harness acima de fixed.", "impacto": "Num app real com mais de 10% da CPU em database/sql, até uma consulta única legítima gera um achado em main.main, no handler e no serviço (confiança low, severidade low), escondendo o local do laço no meio de ruído e acusando código errado.", "como_reproduzir": "go test -run ZZ (sonda temporária, removida) sobre recordedCPU(nplus): três Findings por versão.", "exemplo_correcao": "Acusar só o primeiro quadro do usuário acima do ponto de entrada (onde fica o laço): em nPlus.Detect, depois de achar entry, considerar apenas j = índice do primeiro quadro do usuário depois de entry; retirar o restante do laço. Atualizar a entrada de §10.1 'quadros acima do ponto de entrada'.", "testes_regressao": "Teste do corrigido sem nenhum achado em nplus.* além do chamador direto; recorded: exatamente 1 achado por versão, em listOrders:42.", "validacao": "Evidência empírica acima. Médio: decisão de desenho que altera a regra registrada no RFC; não aplicada."}, {"id": "M2", "titulo": "R1 por contagem pode disparar em servidor movimentado com chamadas rápidas", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "detector/ioint/extcall.go:93-96 · Arch/RFC/RFC-0007-detectores-de-io-e-integracao.md §5 R1, §9 T5", "descricao": "Com a extensão persistConn.roundTrip, toda requisição em voo conta. Um retrato com mais de 50 chamadas simultâneas dispara (em 500 req/s com 100 ms são cerca de 50 em voo), mesmo com chamadas saudáveis. T5 só cobre o servidor ocioso; não há teste de carga alta e rápida. Com a chamada de saída feita dentro do handler (A1 corrigido), o efeito aumenta. A confiança medium e o texto 'pode ser lentidão por um tempo' atenuam, mas não evitam o achado.", "impacto": "Falso positivo em serviços de alto volume.", "como_reproduzir": "Dump sintético com 60 goroutines em roundTrip, todas com poucos milissegundos de espera: dispara.", "exemplo_correcao": "Com par de retratos, exigir crescimento positivo (siteGrowth > 0) ou espera de minutos para disparar por contagem; no retrato único, manter e rebaixar para low, ou registrar no RFC que o limiar é de carga em voo.", "testes_regressao": "Teste com par de retratos estável (60 e 60) sem achado, e o de crescimento (10 para 60) com achado.", "validacao": "Leitura do código e do RFC; sem teste de carga real."}, {"id": "M3", "titulo": "Dumps gravados carregam centenas de goroutines de outras cobaias (6 arquivos, cerca de 6 MB e 136 mil linhas)", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "tools/record/main.go · detector/ioint/testdata/*.goroutine.go1.2[67].dump.txt", "descricao": "make record roda todas as cobaias no mesmo processo; os dumps de slowhttp, httppool e sqlpool trazem 1263 a 1633 goroutines, das quais 624 (no sqlpool) são de goleakchan, goleakhttp, workerpool e outras cobaias que vazam, e apenas 30 são do sqlpool. O dump não isola a cobaia, e as asserções só conferem a presença do achado, não a ausência de outros (os vazamentos de outras cobaias também são I/O e podem gerar achados de R1 e R2 no mesmo dump).", "impacto": "Repositório 6 MB maior sem necessidade; os testes gravados são menos precisos e podem passar por motivo errado; mudar a ordem das cobaias muda o dump.", "como_reproduzir": "grep -c '^goroutine ' detector/ioint/testdata/sqlpool.goroutine.go1.27.dump.txt: 1622; awk por testprog/sqlpool: 30; por cobaias que vazam: 624.", "exemplo_correcao": "Em tools/record, gravar o dump de cada cobaia I/O num processo próprio (ou filtrar, ao gravar, os grupos sem o pacote da cobaia na pilha, com cabeçalho do dump preservado), e regravar com make record. Dump filtrado cai para poucas dezenas de KB.", "testes_regressao": "Em recorded_test, afirmar que os achados vêm todos do local marcado (nenhum de testprog/goleak*).", "validacao": "Contagens medidas. Não corrigido: exige make record e mudança no gravador (fora do achado baixo e inequívoco)."}, {"id": "B1", "titulo": "R1 com crescimento e conc.goroutine_leak podem emitir dois achados no mesmo local", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "detector/ioint/extcall.go:123-126 · detector/conc/leak.go · Arch/RFC/RFC-0003 §5 R9", "descricao": "R9 funde só achados de mesmo código e local. Goroutines em chamada HTTP sem timeout que crescem geram conc.goroutine_leak (crescimento, medium) e io.slow_external_call (com evidência growth) na mesma linha. O RFC-0006 T2 já prevê o leak para goleak-http, então não é erro, mas o relatório mostra duas causas para um sintoma. Não achei exclusão de grupos de I/O em leak.go (busca por IO wait, poll, http: sem resultado). Não conferi por execução, pois não há acessor do registro.", "impacto": "Ruído no relatório; sem perda de dado.", "como_reproduzir": "Par de retratos em que o grupo de roundTrip cresce.", "exemplo_correcao": "Decidir em BE-F1-015 (pipeline): correlacionar achados de códigos diferentes no mesmo local, ou citar um no outro.", "testes_regressao": "Teste de pipeline em BE-F1-015.", "validacao": "Leitura de código."}, {"id": "B2", "titulo": "make integration: internal/iolive usa 17,4 s do limite de 30 s", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "internal/iolive/*_integration_test.go · Makefile (integration)", "descricao": "Quatro testes ao vivo de cerca de 4 s cada, em série. Em 3 execuções do make integration e 3 diretas: 0 falhas, 17,43 a 17,52 s. Margem de cerca de 12 s; máquina carregada pode estourar o -timeout 30s.", "impacto": "Intermitência possível em CI lento.", "como_reproduzir": "go test -tags=integration -race -timeout 30s -count=1 ./internal/iolive/", "exemplo_correcao": "Reduzir a janela de 2 s ou dividir o pacote; ou registrar o custo.", "testes_regressao": "n/a", "validacao": "6 medições, 0 falhas."}, {"id": "B3", "titulo": "R3 só lê CPU (RFC pede CPU ou allocs) e o texto diz 'consultas' para fração de amostras de CPU", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)", "area": "detector/ioint/nplus.go:41 · report/catalog (texto io.n_plus_one)", "descricao": "Needs lista só KindCPU, enquanto RFC-0007 §5 R3 diz 'perfil de CPU ou de allocs'. O título renderizado 'Uma linha concentra 70% das consultas ao banco' fala de consultas, mas o valor é a fração das amostras de CPU em database/sql. O texto de why traz 'indício', o que atenua.", "impacto": "Leitura enganosa leve; banco lento por latência (sem CPU) não aparece.", "como_reproduzir": "Renderizar o achado (seção 7).", "exemplo_correcao": "Registrar em §10.1 que allocs fica de fora, e trocar 'consultas' por 'tempo de CPU nas chamadas ao banco' no catálogo (RFC-0015).", "testes_regressao": "TestRenderTexts.", "validacao": "Leitura de código e saída renderizada."}];
+      const DISCARDED = [{"id": "D1", "titulo": "pkg/sqltest viola r6 ou é importado por código de produção", "area": "pkg/sqltest", "motivo": "Refutado: só internal/testprog/{sqlpool,nplus} e tools/record (via testprog, ferramenta de gravação) o importam; go list -deps de todos os pacotes de produção não o inclui; detector/ioint não importa database/sql; archtest verde."}, {"id": "D2", "titulo": "Perfil gravado editado à mão ou caminho de máquina em testdata", "area": "detector/ioint/testdata", "motivo": "Refutado: grep por /home/ e /mnt/ em testdata sem resultado."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>

@@ -105,7 +105,7 @@
     "fix": "Tune SetMaxOpenConns, SetMaxIdleConns and MaxConnsPerHost to the real concurrency, and close rows and resp.Body with defer."
   },
   "io.n_plus_one": {
-    "title": "One line accounts for {{value .Primary}} of database calls",
+    "title": "One line accounts for {{value .Primary}} of the CPU samples in database calls",
     "why": "{{if eq .Confidence \"high\"}}This point in the code{{else if eq .Confidence \"medium\"}}Probably this point in the code{{else}}There are signs that this point in the code{{end}} accounts for {{value .Primary}} of the database/sql calls{{if eq .Confidence \"low\"}}; check the code before changing it{{end}}.{{if eq .Confidence \"medium\"}} It may be a small list, where repeated queries cost little{{if .Nearest}}, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack.{{else}}.{{end}}{{else if .Nearest}} This occurrence is in code that is not the service's; the location shown is the closest service frame in the stack.{{end}} One request can make dozens or hundreds of queries, and latency grows with the size of the list.",
     "fix": "Fetch everything at once with WHERE id = ANY($1) or a JOIN, and load in batches."
   },

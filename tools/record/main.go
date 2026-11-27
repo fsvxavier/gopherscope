@@ -28,13 +28,17 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakhttp"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/httppool"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakslice"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/slowhttp"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/sqlpool"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/workerpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -45,6 +49,11 @@ type recording struct {
 	prog    string
 	capture testprog.Capture
 	dir     string
+	// ownDump keeps in the goroutine dump only the goroutines of this sample (ownDump, dump.go), so that the other samples of the same
+	// run do not reach the recording (M3 of the review of PR #29).
+	ownDump bool
+	// fixed records the corrected version of the sample, under the name <prog>.fixed (the negative proof of RFC-0007 §10.1, M1).
+	fixed bool
 }
 
 // allocCapture is the capture of the allocation samples: a CPU profile and a heap pair of 1,5 s, the same as detector/mem/samples_test.go.
@@ -114,6 +123,40 @@ var plan = []recording{
 		prog:    "goleak-http",
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
 		dir:     "detector/conc/testdata",
+	},
+	{
+		// slowhttp and httppool run for the window of the live test (internal/iolive): the goroutine dump of each, which the I/O rules
+		// read (RFC-0007 §9 T1, T3). The dump goes beside the profile, as the other samples do.
+		prog:    "slowhttp",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+		ownDump: true,
+	},
+	{
+		// sqlpool runs for the window of the live test (internal/iolive): the goroutine dump, which R2 reads (RFC-0007 §9 T2).
+		prog:    "sqlpool",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+		ownDump: true,
+	},
+	{
+		// nplus runs for the window of the live test: the CPU profile, which R3 reads (RFC-0007 §9 T4).
+		prog:    "nplus",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+	},
+	{
+		// nplus, corrected: the CPU profile of the corrected version, which gives no io.n_plus_one (RFC-0007 §10.1, M1).
+		prog:    "nplus",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+		fixed:   true,
+	},
+	{
+		prog:    "httppool",
+		capture: testprog.Capture{Kinds: []report.Kind{report.KindGoroutine}, Window: 2 * time.Second},
+		dir:     "detector/ioint/testdata",
+		ownDump: true,
 	},
 	{
 		prog:    "workerpool",
@@ -238,7 +281,7 @@ func main() {
 			log.Fatalf("cobaia %s não registrado", r.prog)
 		}
 		// One run per sample: with Pair, each instant kind comes twice (first portraits, then last ones), and cpu once.
-		in := testprog.Collect(tb, p, false, r.capture)
+		in := testprog.Collect(tb, p, r.fixed, r.capture)
 		want := map[report.Kind]int{}
 		for _, k := range r.capture.Kinds {
 			want[k] = 1
@@ -261,10 +304,14 @@ func main() {
 			}
 		}
 		seen := map[report.Kind]int{}
+		stem := r.prog
+		if r.fixed {
+			stem += ".fixed"
+		}
 		for _, x := range in {
-			name := r.prog + "." + string(x.Kind) + "." + ver + ".pprof"
+			name := stem + "." + string(x.Kind) + "." + ver + ".pprof"
 			if want[x.Kind] == 2 && seen[x.Kind] == 0 {
-				name = r.prog + "." + string(x.Kind) + ".first." + ver + ".pprof"
+				name = stem + "." + string(x.Kind) + ".first." + ver + ".pprof"
 			}
 			seen[x.Kind]++
 			path := filepath.Join(r.dir, name)
@@ -273,9 +320,13 @@ func main() {
 			}
 			log.Printf("gravado %s", path)
 			// The goroutine dump of the same portrait goes beside it, as <name without .pprof>.dump.txt (RFC-0006 §3).
-			if len(x.Text) > 0 {
+			text := x.Text
+			if r.ownDump {
+				text = ownDump(text, r.prog)
+			}
+			if len(text) > 0 {
 				dump := filepath.Join(r.dir, strings.TrimSuffix(name, ".pprof")+".dump.txt")
-				if err := os.WriteFile(dump, x.Text, 0o644); err != nil {
+				if err := os.WriteFile(dump, text, 0o644); err != nil {
 					log.Fatal(err)
 				}
 				log.Printf("gravado %s", dump)
