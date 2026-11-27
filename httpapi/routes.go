@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strconv"
@@ -216,6 +217,9 @@ func ready(w http.ResponseWriter, e *Entry) bool {
 	return false
 }
 
+// renderReport writes the report page. It is a variable only so that a test can make the render fail (RFC-0009 §10.1).
+var renderReport = html.Render
+
 // reportPage handles GET /sessions/{id}/report (RFC-0009 §4.2): 200 with the HTML report once the session has ended; 409 not_ready
 // while it runs; 404 not_found when it ended without a report, as a canceled session or a failed one that has none.
 func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
@@ -228,8 +232,14 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The page is built before the status line is written, so a failed render is still a 500 in the error shape of §6.
+	// The language is ?lang= when it is one of the page's, else the Scope's (M1); Accept-Language is not read.
+	lang := r.URL.Query().Get("lang")
+	if !slices.Contains(html.Langs(), lang) {
+		lang = a.cfg.Lang
+	}
 	var page bytes.Buffer
-	if err := html.Render(&page, e.Report, html.Options{Lang: a.cfg.Lang, BasePath: a.cfg.BasePath}); err != nil {
+	opts := html.Options{Lang: lang, BasePath: a.cfg.BasePath, Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
+	if err := renderReport(&page, e.Report, opts); err != nil {
 		writeError(w, http.StatusInternalServerError, codeInternal, "the report page could not be rendered")
 		return
 	}

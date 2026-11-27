@@ -20,7 +20,7 @@ const (
 
 // contentSecurityPolicy lets a response load only what it carries itself (RFC-0009 §5 R6). The page's inline style and script are
 // admitted by their own digests (RFC-0010 §7), so no 'unsafe-inline' is needed.
-var contentSecurityPolicy = "default-src 'none'; style-src " + html.StyleSource() + "; script-src " + html.ScriptSource() + "; img-src data:"
+var contentSecurityPolicy = "default-src 'none'; style-src " + html.StyleSource() + "; script-src " + html.ScriptSource()
 
 // Config is what the handler needs besides the Service (RFC-0009 §4.1). BasePath is the public prefix (R3); Exporters are the report
 // formats by extension, beyond the JSON that is always served; Logger receives the records of RFC-0012 §8; Busy reports a session
