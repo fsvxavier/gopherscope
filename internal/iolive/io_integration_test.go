@@ -28,3 +28,28 @@ func TestHTTPPoolLive(t *testing.T) {
 	testprog.AssertFinding(t, fs, Mark(t, "httppool", "io.conn_pool_starvation"), testprog.WithConfidence(report.ConfidenceHigh))
 	testprog.AssertNoFinding(t, InFunc(Run(t, "httppool", true), "httppool.fixed"), "io.conn_pool_starvation")
 }
+
+// TestSQLPoolLive is T2: 29 goroutines waiting in database/sql for the one connection give io.conn_pool_starvation on the query line,
+// with confidence high and the subtype sql; the corrected pool, with one connection per goroutine, gives no such finding in its file.
+func TestSQLPoolLive(t *testing.T) {
+	// The corrected run goes first: the goroutines of the defective one wait 5 s in the pool of their own database, and would stay in the
+	// dump of a later run of the same file.
+	fixedFs := InFile(Run(t, "sqlpool", true), "internal/testprog/sqlpool/")
+	fs := InFile(Run(t, "sqlpool", false), "internal/testprog/sqlpool/")
+	testprog.AssertFinding(t, fs, Mark(t, "sqlpool", "io.conn_pool_starvation"), testprog.WithConfidence(report.ConfidenceHigh))
+	for _, f := range InFile(fs, "internal/testprog/sqlpool/") {
+		if f.Code == "io.conn_pool_starvation" && f.Subtype != "sql" {
+			t.Errorf("subtype = %q, want sql: %+v", f.Subtype, f)
+		}
+	}
+	testprog.AssertNoFinding(t, fixedFs, "io.conn_pool_starvation")
+}
+
+// TestNPlusLive is T4: the query of each item in the loop of listOrders gives io.n_plus_one on the call line, with confidence low; the
+// corrected version, one query per round in fixed, gives no io.n_plus_one finding in fixed. The callers above the entry point are not
+// scoped out by the rule (RFC-0007 §10.1), so the check of the corrected version is by function, as InFunc does.
+func TestNPlusLive(t *testing.T) {
+	fs := RunWith(t, "nplus", false, cpuCapture)
+	testprog.AssertFinding(t, fs, Mark(t, "nplus", "io.n_plus_one"), testprog.WithConfidence(report.ConfidenceLow))
+	testprog.AssertNoFinding(t, InFunc(RunWith(t, "nplus", true, cpuCapture), "nplus.fixed"), "io.n_plus_one")
+}

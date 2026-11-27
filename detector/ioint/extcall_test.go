@@ -7,7 +7,9 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/fsvxavier/gopherscope/analysis/analysistest"
 	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -78,5 +80,56 @@ func TestExtCallNoDump(t *testing.T) {
 	_, err := extCall{}.Detect(context.Background(), load(t), detector.DefaultThresholds())
 	if !errors.Is(err, detector.ErrNotEvaluable) {
 		t.Errorf("err = %v, want ErrNotEvaluable", err)
+	}
+}
+
+// TestExtCallGrowth is the growth of R1 with a pair of portraits: the group had 10 goroutines in the first and 60 in the second, so the
+// evidence says it grew by 50, and the second portrait's dump gives the count of the finding.
+func TestExtCallGrowth(t *testing.T) {
+	t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+	first := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count", growthSample(10))
+	first.TakenAt = t0
+	second := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count", growthSample(60))
+	second.TakenAt = t0.Add(2 * time.Second)
+	second.Text = dumpText(blk{n: 60, state: "IO wait", stack: fetch})
+	fs := run(t, extCall{}, load(t, first, second))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v, want 1", fs)
+	}
+	if e := evidence(t, fs[0], "growth"); e.Value != 50 || !strings.Contains(e.Note, "grew") {
+		t.Errorf("growth = %v note %q, want 50 and grew", e.Value, e.Note)
+	}
+}
+
+// TestExtCallNoGrowthWithoutPair is the single portrait: no growth evidence, because a portrait does not say growth (PRJ-04 §6 rule 2).
+func TestExtCallNoGrowthWithoutPair(t *testing.T) {
+	fs := run(t, extCall{}, dumpBundle(t, dumpText(blk{n: 60, state: "IO wait", stack: fetch})))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v, want 1", fs)
+	}
+	for _, e := range fs[0].Evidence {
+		if e.Metric == "growth" {
+			t.Errorf("growth evidence with one portrait: %+v", e)
+		}
+	}
+}
+
+// TestExtCallGrowthWithoutValue is the state of a pair whose profile has no goroutine value: the growth is not said, and the rule still
+// fires on the dump.
+func TestExtCallGrowthWithoutValue(t *testing.T) {
+	t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+	first := analysistest.Profile("goroutine", report.KindGoroutine, "other", "count", growthSample(10))
+	first.TakenAt = t0
+	second := analysistest.Profile("goroutine", report.KindGoroutine, "other", "count", growthSample(60))
+	second.TakenAt = t0.Add(2 * time.Second)
+	second.Text = dumpText(blk{n: 60, state: "IO wait", stack: fetch})
+	fs := run(t, extCall{}, load(t, first, second))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v, want 1", fs)
+	}
+	for _, e := range fs[0].Evidence {
+		if e.Metric == "growth" {
+			t.Errorf("growth without a goroutine value: %+v", e)
+		}
 	}
 }

@@ -81,6 +81,7 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 	server := matcher(catHTTPServer, gv)
 	minGor, minMin := t.Get(thExtGoroutines), t.Get(thExtMinutes)
 
+	growth := siteGrowth(b, gv)
 	var out []report.Finding
 	for _, g := range d.Groups() {
 		s := analysis.StackSample{Stack: g.Stack}
@@ -110,6 +111,9 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 			ev = append(ev, report.Evidence{Metric: "waiting_goroutines", Value: float64(g.Count), Unit: "count", Threshold: minGor,
 				Note: destinationNote(subtype)})
 		}
+		if n, ok := growth[loc]; ok {
+			ev = append(ev, growthEvidence(n))
+		}
 		if byMinutes {
 			ev = append(ev, report.Evidence{Metric: "wait_minutes", Value: float64(g.MaxWaitMinutes), Unit: "count", Threshold: minMin,
 				Note: fmt.Sprintf("waiting for %d minutes with no timeout: the call has no deadline", g.MaxWaitMinutes)})
@@ -127,6 +131,40 @@ func (extCall) Detect(_ context.Context, b *analysis.Bundle, t detector.Threshol
 		})
 	}
 	return out, nil
+}
+
+// siteGrowth returns, by location, how many goroutines of the R1 waits the two portraits of the goroutine profile gained: the delta of
+// b, summed over the samples of each site. It returns nil when there is no pair (a single portrait does not say growth, PRJ-04 §6).
+func siteGrowth(b *analysis.Bundle, goVersion string) map[report.Location]int64 {
+	v, ok := b.Delta(report.KindGoroutine)
+	if !ok {
+		return nil
+	}
+	poller := matcher(catNetWait, goVersion)
+	respWait := matcher(catHTTPResp, goVersion)
+	httpCli := matcher(catHTTPClient, goVersion)
+	sqlCat := matcher(catSQL, goVersion)
+	server := matcher(catHTTPServer, goVersion)
+	sites, err := v.ByUserFrame("goroutine", v.Match(func(s analysis.StackSample) bool {
+		return (poller(s) || respWait(s)) && !server(s) && (httpCli(s) || sqlCat(s))
+	}))
+	if err != nil { // the profile has no goroutine value: no growth to say
+		return nil
+	}
+	out := make(map[report.Location]int64, len(sites))
+	for _, st := range sites {
+		out[st.Location] += st.Value
+	}
+	return out
+}
+
+// growthEvidence says how many goroutines the group gained between the portraits. A group that lost goroutines did not grow.
+func growthEvidence(n int64) report.Evidence {
+	note := "did not grow between the two portraits"
+	if n > 0 {
+		note = "grew between the two portraits"
+	}
+	return report.Evidence{Metric: "growth", Value: float64(n), Unit: "count", Note: note}
 }
 
 // destinationNote says where the wait goes, in the words of the evidence: the HTTP call or the database.

@@ -91,3 +91,25 @@ func TestPoolNoDump(t *testing.T) {
 		t.Errorf("err = %v, want ErrNotEvaluable", err)
 	}
 }
+
+// TestPoolBlockWithoutDelay is the state of a block delta with no delay value: the reinforcement is not said, and the finding stands.
+func TestPoolBlockWithoutDelay(t *testing.T) {
+	gor := analysistest.Profile("goroutine", report.KindGoroutine, "goroutine", "count")
+	gor.Text = dumpText(blk{n: 12, state: "select", stack: sqlConn + sqlQuery + userFrame("repo.Load", 7)})
+	t0 := time.Date(2026, time.November, 26, 10, 0, 0, 0, time.UTC)
+	block := func(at time.Time) analysis.Input {
+		in := analysistest.Profile("block", report.KindBlock, "other", "count",
+			analysistest.Sample{Stack: []analysistest.Frame{{Function: "database/sql.(*DB).conn", File: "/usr/local/go/src/database/sql/sql.go", Line: 1300}}, Value: 1})
+		in.TakenAt = at
+		return in
+	}
+	fs := run(t, connPool{}, load(t, gor, block(t0), block(t0.Add(2*time.Second))))
+	if len(fs) != 1 {
+		t.Fatalf("findings = %+v, want 1", fs)
+	}
+	for _, e := range fs[0].Evidence {
+		if e.Metric == "block_delay" {
+			t.Errorf("block_delay without a delay value: %+v", e)
+		}
+	}
+}

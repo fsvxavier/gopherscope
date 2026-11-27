@@ -13,7 +13,9 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/httppool"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/slowhttp"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/sqlpool"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -67,6 +69,45 @@ func TestRecordedBothVersions(t *testing.T) {
 			testprog.AssertFinding(t, slow, marker(t, "slowhttp"), testprog.WithConfidence(report.ConfidenceMedium))
 			pool := run(t, connPool{}, recordedBundle(t, "httppool", ver))
 			testprog.AssertFinding(t, pool, marker(t, "httppool"), testprog.WithConfidence(report.ConfidenceHigh))
+		})
+	}
+}
+
+// recordedCPU loads the recorded CPU profile of prog for ver, as a warm process of that Go version (RFC-0007 §9 T4).
+func recordedCPU(t *testing.T, prog, ver string) *analysis.Bundle {
+	t.Helper()
+	in := testprog.LoadRecorded(t, prog, report.KindCPU, ver)
+	b, err := analysis.Load([]analysis.Input{in}, analysis.Meta{Uptime: 3600e9, GoVersion: ver},
+		analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	return b
+}
+
+// TestRecordedSQLPool is T2 on the recorded dump: for each Go version, sqlpool gives io.conn_pool_starvation with the subtype sql on the
+// marked query line, with confidence high.
+func TestRecordedSQLPool(t *testing.T) {
+	for _, ver := range recordedVersions {
+		t.Run(ver, func(t *testing.T) {
+			fs := run(t, connPool{}, recordedBundle(t, "sqlpool", ver))
+			testprog.AssertFinding(t, fs, marker(t, "sqlpool"), testprog.WithConfidence(report.ConfidenceHigh))
+			for _, f := range fs {
+				if f.Code == "io.conn_pool_starvation" && f.Subtype != "sql" {
+					t.Errorf("%s: subtype %q, want sql", ver, f.Subtype)
+				}
+			}
+		})
+	}
+}
+
+// TestRecordedNPlus is T4 on the recorded CPU profile: for each Go version, nplus gives io.n_plus_one on the marked call line with
+// confidence low.
+func TestRecordedNPlus(t *testing.T) {
+	for _, ver := range recordedVersions {
+		t.Run(ver, func(t *testing.T) {
+			fs := run(t, nPlus{}, recordedCPU(t, "nplus", ver))
+			testprog.AssertFinding(t, fs, marker(t, "nplus"), testprog.WithConfidence(report.ConfidenceLow))
 		})
 	}
 }

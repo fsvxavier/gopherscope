@@ -66,10 +66,8 @@ func (nPlus) Detect(_ context.Context, b *analysis.Bundle, t detector.Thresholds
 	through := map[analysis.Frame]*passing{}
 	for _, s := range v.Match(sqlCat) {
 		sqlTotal += s.Values[idx]
+		// Match gives only samples with a database/sql frame, so firstSQL is never -1 here.
 		first := firstSQL(s.Stack, gv)
-		if first < 0 {
-			continue
-		}
 		entry := entryAbove(s.Stack, first)
 		seen := map[analysis.Frame]bool{}
 		for j := first + 1; j < len(s.Stack); j++ {
@@ -130,9 +128,9 @@ func cpuIndex(v *analysis.ProfileView) (int, int64, bool) {
 	if idx < 0 {
 		return 0, 0, false
 	}
-	total, err := v.Total(valueCPU)
-	if err != nil {
-		return 0, 0, false
+	var total int64
+	for _, s := range v.Match(func(analysis.StackSample) bool { return true }) {
+		total += s.Values[idx]
 	}
 	return idx, total, true
 }

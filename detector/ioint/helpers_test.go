@@ -125,3 +125,13 @@ func TestRuleIdentity(t *testing.T) {
 		}
 	}
 }
+
+// growthSample is the goroutine profile of fetch with n goroutines: the stack of the frames of extcall_test.go, with the same locations
+// as the dump, so that the delta and the dump meet at one site.
+func growthSample(n int64) analysistest.Sample {
+	return analysistest.Sample{Stack: []analysistest.Frame{
+		{Function: "internal/poll.runtime_pollWait", File: "/usr/local/go/src/internal/poll/fd_poll_runtime.go", Line: 305},
+		{Function: "net/http.(*persistConn).roundTrip", File: "/usr/local/go/src/net/http/transport.go", Line: 1600},
+		{Function: testModule + "/cl.Fetch", File: "/src/" + testModule + "/cl.Fetch.go", Line: 12},
+	}, Value: n}
+}
