@@ -333,14 +333,14 @@ func TestKindsOrder(t *testing.T) {
 	cpu := profileBytes(t, cpuTypes, []testSample{{stack("f", "main"), []int64{1, 1000}}})
 	bu, err := Load([]Input{
 		{Kind: "custom", Data: a},
-		{Kind: report.KindTrace, Data: a},
 		{Kind: report.KindHeap, Data: a},
 		{Kind: report.KindCPU, Data: cpu},
 	}, Meta{}, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []report.Kind{report.KindCPU, report.KindHeap, report.KindTrace, "custom"}
+	// The trace is not a View: its bytes are kept for tracex (RFC-0008 §10.1, 2026-11-27), so it is not listed here.
+	want := []report.Kind{report.KindCPU, report.KindHeap, "custom"}
 	got := bu.Kinds()
 	if len(got) != len(want) {
 		t.Fatalf("Kinds() = %v; quer %v", got, want)

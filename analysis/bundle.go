@@ -9,9 +9,11 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
+	"github.com/fsvxavier/gopherscope/tracex"
 	"github.com/google/pprof/profile"
 )
 
@@ -59,6 +61,12 @@ type Bundle struct {
 	dumpAt   time.Time
 	skipped  map[report.Kind]string
 	warnings []string
+	// trace holds the bytes of the execution trace until Trace reads them once (RFC-0008 §4.1, §5 R5); see trace.go.
+	trace     []byte
+	opts      Options
+	traceOnce sync.Once
+	traceSum  *tracex.Summary
+	traceErr  error
 }
 
 // Load reads the profiles of one session. Each Input is parsed and attributed (R1 to R3). An Input that fails is left out and
@@ -77,6 +85,7 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		deltas:  make(map[report.Kind]*ProfileView),
 		spans:   make(map[report.Kind]time.Duration),
 		skipped: make(map[report.Kind]string),
+		opts:    opts,
 	}
 	portraits := make(map[report.Kind][]portrait)
 	var errs []error
@@ -89,6 +98,11 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		}
 		if x.Skipped != "" {
 			b.skipped[x.Kind] = x.Skipped
+			continue
+		}
+		// The trace is not a pprof profile: its bytes are kept for tracex and never parsed here (RFC-0008 §10.1, 2026-11-27).
+		if x.Kind == report.KindTrace {
+			b.trace = x.Data
 			continue
 		}
 		if x.Kind != report.KindTrace && len(opts.MaskedKeys) > 0 && len(x.Data) > 0 {

@@ -20,8 +20,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/fsvxavier/gopherscope/detector"
 )
 
 // recordedProcs is the GOMAXPROCS that tools/record pins before it records the fixtures (traceProcs, RFC-0008 §10.1).
@@ -318,20 +316,11 @@ func TestCtxCanceled(t *testing.T) {
 	}
 }
 
-// TestDeclaredLimit: the byte limit is a declared threshold with the default of RFC-0008 §5 (256 MiB).
-func TestDeclaredLimit(t *testing.T) {
+// TestDefaultLimit: the byte limit default is DefaultMaxBytes, 256 MiB as in RFC-0008 §5. tracex keeps no threshold of its own.
+func TestDefaultLimit(t *testing.T) {
 	t.Parallel()
-	if got := defaultLimit(); got != 256<<20 {
-		t.Errorf("defaultLimit() = %d; want 256 MiB", got)
-	}
-	var found bool
-	for _, d := range detector.Declared() {
-		if d.Name == thMaxTraceBytes {
-			found = true
-		}
-	}
-	if !found {
-		t.Errorf("%s is not declared", thMaxTraceBytes)
+	if got := defaultLimit(); got != 256<<20 || DefaultMaxBytes != 256<<20 {
+		t.Errorf("defaultLimit() = %d, DefaultMaxBytes = %d; want 256 MiB", got, DefaultMaxBytes)
 	}
 }
 
