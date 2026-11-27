@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -305,8 +306,28 @@ func directRequires(gomod string) []string {
 	return out
 }
 
-// listPackages runs `go list -deps -test` in mod and returns the packages whose directory lies in mod, without the standard library.
+// listEntry is the listing of one module, run once by whichever test asks first (see listPackages).
+type listEntry struct {
+	once sync.Once
+	pkgs []listedPkg
+}
+
+// listCache maps a module directory to its listEntry. The listing takes seconds on a slow file system, and several tests read the
+// same one, so it is run once per directory.
+var listCache sync.Map
+
+// listPackages returns the packages of mod from listCache, running the listing with runList the first time only. Tests that ask for
+// different modules do not wait for each other.
 func listPackages(t *testing.T, mod string) []listedPkg {
+	t.Helper()
+	v, _ := listCache.LoadOrStore(mod, &listEntry{})
+	e := v.(*listEntry)
+	e.once.Do(func() { e.pkgs = runList(t, mod) })
+	return e.pkgs
+}
+
+// runList runs `go list -deps -test` in mod and returns the packages whose directory lies in mod, without the standard library.
+func runList(t *testing.T, mod string) []listedPkg {
 	t.Helper()
 	cmd := exec.Command("go", "list", "-e", "-deps", "-test",
 		"-json=ImportPath,Dir,Standard,Imports,TestImports,XTestImports", "./...")
@@ -498,16 +519,36 @@ func TestTraceImportOnlyInTracex(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// go list -test lists a package twice (the package and its test variant), so the importers are kept as a set of directories.
+	// The import lines are read from the files with go/parser, not with go list: a listing takes seconds on the checkout's file system,
+	// and this check needs only the imports. Every file counts, tests and every build tag included; testdata and hidden directories
+	// are skipped, and so is vendor.
 	importers := map[string]bool{}
-	for _, p := range listPackages(t, root) {
-		imports := append(append(append([]string{}, p.Imports...), p.TestImports...), p.XTestImports...)
-		for _, imp := range imports {
-			if f := strings.Fields(imp); len(f) > 0 && f[0] == "golang.org/x/exp/trace" {
-				importers[relTo(root, p.Dir)] = true
-				break
+	err = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" || d.Name() == "vendor") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, imp := range f.Imports {
+			if p, _ := strconv.Unquote(imp.Path.Value); p == "golang.org/x/exp/trace" {
+				importers[relTo(root, filepath.Dir(path))] = true
 			}
 		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	if len(importers) != 1 || !importers["tracex"] {
 		t.Errorf("golang.org/x/exp/trace importado por %v; want apenas tracex", importers)

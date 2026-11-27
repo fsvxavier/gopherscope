@@ -286,7 +286,8 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 	}
 }
 
-// endRange closes the range opened with the same name and scope. Ranges that are not GC ranges are not kept.
+// endRange closes the range opened with the same name and scope. Only the collection cycles, the stop-the-world pauses and the assists
+// are kept (RFC-0008 §5 R1): the background sweep runs on every processor and would fill the table, so it is not kept.
 func (a *accumulator) endRange(rg exptrace.Range, t exptrace.Time) {
 	key := rangeKey{rg.Name, rg.Scope}
 	start, ok := a.openRanges[key]
@@ -294,7 +295,7 @@ func (a *accumulator) endRange(rg exptrace.Range, t exptrace.Time) {
 		return
 	}
 	delete(a.openRanges, key)
-	if !strings.Contains(rg.Name, "GC") || len(a.gc) >= maxGCRanges {
+	if !gcRange(rg.Name) || len(a.gc) >= maxGCRanges {
 		return
 	}
 	a.gc = append(a.gc, Range{
@@ -303,6 +304,12 @@ func (a *accumulator) endRange(rg exptrace.Range, t exptrace.Time) {
 		End:    t.Sub(a.first),
 		Assist: rg.Name == "GC mark assist",
 	})
+}
+
+// gcRange reports whether a range of this name is kept in GCRanges: the concurrent mark phase, the assists and the stop-the-world
+// pauses of the collector. The names are the ones the Go 1.26 and 1.27 traces record (RFC-0008 §10.1).
+func gcRange(name string) bool {
+	return name == "GC concurrent mark phase" || name == "GC mark assist" || strings.HasPrefix(name, "stop-the-world (GC ")
 }
 
 // addWait adds a wait of duration d to its key, which is the reason and the stack. When the table is full, it keeps the longest

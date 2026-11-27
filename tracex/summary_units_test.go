@@ -153,6 +153,13 @@ func TestAccumulatorRanges(t *testing.T) {
 	if len(a.gc) != 1 || !a.gc[0].Assist || a.gc[0].Start != 20 || a.gc[0].End != 50 {
 		t.Errorf("gc = %+v; want one assist range 20..50", a.gc)
 	}
+	a.openRanges[rangeKey{"GC incremental sweep", exptrace.ResourceID{}}] = 30
+	a.endRange(exptrace.Range{Name: "GC incremental sweep"}, 40)
+	a.openRanges[rangeKey{"stop-the-world (GC mark termination)", exptrace.ResourceID{}}] = 45
+	a.endRange(exptrace.Range{Name: "stop-the-world (GC mark termination)"}, 47)
+	if len(a.gc) != 2 {
+		t.Errorf("gc = %+v; want the assist and the stop-the-world pause, without the background sweep", a.gc)
+	}
 	a.gc = make([]Range, maxGCRanges)
 	a.openRanges[rangeKey{"GC concurrent mark phase", exptrace.ResourceID{}}] = 60
 	a.endRange(exptrace.Range{Name: "GC concurrent mark phase"}, 70)
