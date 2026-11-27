@@ -67,3 +67,14 @@ func TestHasFindingSuffixes(t *testing.T) {
 		t.Error("HasFinding or CountCode counted a finding of another code")
 	}
 }
+
+// TestWhere proves the place text of a finding: function, base name of the file and line, or "(process)" when there is no file.
+func TestWhere(t *testing.T) {
+	f := report.Finding{Location: report.Location{Function: "main.f", File: "/a/b/main.go", Line: 7}}
+	if got := Where(f); got != "main.f main.go:7" {
+		t.Fatalf("Where = %q", got)
+	}
+	if got := Where(report.Finding{}); got != "(process)" {
+		t.Fatalf("Where of a finding with no file = %q", got)
+	}
+}

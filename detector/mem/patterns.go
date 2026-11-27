@@ -54,8 +54,8 @@ func init() {
 	detector.DeclareThreshold(thKindMinSamples, 4, "count", detector.Domain{Min: 0, Max: math.Inf(1)})
 	// shortcut: the names are exact functions, as in mem.leak (detector.SymbolEntry matches prefixes only by package). A new
 	// function of these in a later Go version is added here (PRJ-12 §2 V9).
-	// The reading function is the first non-runtime frame of the stack (readOwner): os.readFileContents is the loop of os.ReadFile from Go
-	// 1.27, and the grow functions of bytes.Buffer are the ones that allocate for ReadFrom (BE-F1-017, RFC-0005 §10.1).
+	// The reading function is the first non-runtime frame of the stack (readOwner): os.readFileContents is the loop of os.ReadFile (present since Go
+	// 1.26.0), and the grow functions of bytes.Buffer are the ones that allocate for ReadFrom (BE-F1-017, RFC-0005 §10.1).
 	detector.DeclareSymbols("mem.readall",
 		detector.SymbolEntry{Exact: "io.ReadAll"},
 		detector.SymbolEntry{Exact: "os.ReadFile"},
