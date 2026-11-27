@@ -166,3 +166,15 @@ func TestAuthorizerNilAndZeroLimits(t *testing.T) {
 		t.Errorf("WithLimits(Limits{}) = %+v, want the defaults", s.cfg.limits)
 	}
 }
+
+// TestWithLangLanguages checks that WithLang takes each of the three languages of ADR-0025 and refuses another one.
+func TestWithLangLanguages(t *testing.T) {
+	for _, lang := range []string{"pt-BR", "en-US", "es-ES"} {
+		if _, err := New(WithLang(lang)); err != nil {
+			t.Errorf("WithLang(%q): %v", lang, err)
+		}
+	}
+	if _, err := New(WithLang("fr-FR")); err == nil {
+		t.Error("WithLang(fr-FR) is accepted, want an error")
+	}
+}

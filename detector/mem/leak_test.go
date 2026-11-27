@@ -366,13 +366,13 @@ func TestSingleSnapshotText(t *testing.T) {
 	if len(fs) != 1 {
 		t.Fatalf("quer 1 achado, veio %d", len(fs))
 	}
-	for _, lang := range []string{"pt-BR", "en-US"} {
+	for _, lang := range report.Langs() {
 		tx, err := report.RenderText(fs[0], lang)
 		if err != nil {
 			t.Fatalf("%s: %v", lang, err)
 		}
 		all := tx.Title + " " + tx.Why + " " + tx.Fix
-		for _, w := range []string{"cresc", "grow", "a mais", "more between"} {
+		for _, w := range []string{"cresc", "grow", "a mais", "more between", "crec", "de más"} {
 			if strings.Contains(all, w) {
 				t.Errorf("%s: o texto de um retrato contém %q: %q", lang, w, all)
 			}

@@ -1,0 +1,4 @@
+Las asignaciones genéricas suman 150 MiB con poca memoria retenida
+Este punto del código asigna 150 MiB en total y retiene poco, en memoria asignada en la ventana de la medición (alloc_space), y la pila de llamadas no tiene crecimiento de slice ni conversión entre string y []byte: la asignación es genérica. Esa memoria pasa por el recolector de basura (GC) y cuesta CPU y latencia de cola.
+Reutilice el objeto con sync.Pool cuando es corto y se asigna con frecuencia; confirme antes con el perfil de asignaciones que el punto está en el camino caliente.
+mem-alloc-churn

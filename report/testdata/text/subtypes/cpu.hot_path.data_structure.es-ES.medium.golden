@@ -1,0 +1,4 @@
+La estructura de datos consume el 35% de la CPU
+Probablemente este punto del código gasta el 35% del tiempo de CPU en operaciones de mapa, hash, comparación o copia de memoria hechas por el código del servicio. Cada solicitud que pasa por aquí espera ese trabajo; con más tráfico, la latencia sube junto.
+Revise si esas operaciones se repiten sobre la misma colección; cambie la búsqueda lineal por un mapa o índice armado una sola vez, y saque del bucle la copia que no cambia. La guía muestra cómo confirmarlo con un benchmark.
+cpu-hot-path

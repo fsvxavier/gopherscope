@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -58,7 +59,7 @@ func body(page string) string {
 
 // TestGolden is T1: the page of the fixed Report matches the golden file of each language (-update rewrites them).
 func TestGolden(t *testing.T) {
-	for _, lang := range []string{"pt-BR", "en-US"} {
+	for _, lang := range Langs() {
 		got := render(t, fullReport(t), lang)
 		path := filepath.Join("testdata", "report_full."+lang+".golden.html")
 		if *update {
@@ -292,6 +293,9 @@ func TestReadableWithoutScript(t *testing.T) {
 
 // TestCatalogsEqual is T5: both catalogs have the same keys and no empty value (R6).
 func TestCatalogsEqual(t *testing.T) {
+	if !slices.Equal(Langs(), report.Langs()) {
+		t.Fatalf("html.Langs() %v differs from report.Langs() %v", Langs(), report.Langs())
+	}
 	load := func(lang string) map[string]string {
 		data, err := os.ReadFile(filepath.Join("i18n", lang+".json"))
 		if err != nil {
@@ -303,16 +307,22 @@ func TestCatalogsEqual(t *testing.T) {
 		}
 		return m
 	}
-	pt, en := load("pt-BR"), load("en-US")
-	if len(pt) == 0 || len(pt) != len(en) {
-		t.Fatalf("catalog sizes differ: pt-BR %d, en-US %d", len(pt), len(en))
+	def := load(Langs()[0])
+	if len(def) == 0 {
+		t.Fatal("the default catalog is empty")
 	}
-	for k, v := range pt {
-		if _, ok := en[k]; !ok {
-			t.Errorf("key %s is missing in en-US", k)
+	for _, lang := range Langs()[1:] {
+		other := load(lang)
+		if len(def) != len(other) {
+			t.Fatalf("catalog sizes differ: %s %d, %s %d", Langs()[0], len(def), lang, len(other))
 		}
-		if strings.TrimSpace(v) == "" || strings.TrimSpace(en[k]) == "" {
-			t.Errorf("key %s has an empty value", k)
+		for k, v := range def {
+			if _, ok := other[k]; !ok {
+				t.Errorf("key %s is missing in %s", k, lang)
+			}
+			if strings.TrimSpace(v) == "" || strings.TrimSpace(other[k]) == "" {
+				t.Errorf("key %s has an empty value in %s", k, lang)
+			}
 		}
 	}
 }
@@ -341,11 +351,14 @@ func TestUnknownLang(t *testing.T) {
 
 // TestLangs checks the list of languages and the translation lookup.
 func TestLangs(t *testing.T) {
-	if got := strings.Join(Langs(), ","); got != "pt-BR,en-US" {
+	if got := strings.Join(Langs(), ","); got != "pt-BR,en-US,es-ES" {
 		t.Errorf("Langs() = %s", got)
 	}
 	if T("en-US", "severity.critical") != "Critical" {
 		t.Errorf("T en-US severity.critical = %q", T("en-US", "severity.critical"))
+	}
+	if T("es-ES", "severity.critical") != "Crítica" {
+		t.Errorf("T es-ES severity.critical = %q", T("es-ES", "severity.critical"))
 	}
 	if T("pt-BR", "chave.inexistente") != "chave.inexistente" {
 		t.Error("a missing key must come back as the key")

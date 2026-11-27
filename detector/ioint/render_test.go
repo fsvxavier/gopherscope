@@ -34,7 +34,7 @@ func renderFindings(t *testing.T) []report.Finding {
 
 // TestRenderTexts renders the findings in both languages: every title, why and fix is filled, and none has a missing value.
 func TestRenderTexts(t *testing.T) {
-	for _, lang := range []string{"pt-BR", "en-US"} {
+	for _, lang := range report.Langs() {
 		for _, f := range renderFindings(t) {
 			r := report.Report{Findings: []report.Finding{f}}
 			r.Localize(lang)

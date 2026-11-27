@@ -16,6 +16,7 @@ import (
 
 	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/httpapi"
+	"github.com/fsvxavier/gopherscope/report"
 )
 
 // defaultMaxProfileBytes is the largest profile the analysis reads (RFC-0012 §5 R9, PRJ-09 §3).
@@ -54,10 +55,11 @@ func WithTrustProxy() Option {
 // Option configures a Scope. It returns an error when the value it was given is not valid, and New returns that error.
 type Option func(*config) error
 
-// WithLang sets the language of the humanized text: "pt-BR" (the default) or "en-US" (RFC-0015 §4.1).
+// WithLang sets the language of the humanized text: "pt-BR" (the default), "en-US" or "es-ES" (RFC-0015 §4.1, ADR-0025).
+// The languages are those of report.Langs.
 func WithLang(lang string) Option {
 	return func(c *config) error {
-		if lang != "pt-BR" && lang != "en-US" {
+		if !slices.Contains(report.Langs(), lang) {
 			return fmt.Errorf("gopherscope: option WithLang: unknown language %q", lang)
 		}
 		c.lang = lang

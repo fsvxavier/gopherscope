@@ -1,0 +1,4 @@
+La concatenación de strings en un bucle hace 5.000 asignaciones
+Este punto del código hace 5.000 asignaciones de string dentro de un bucle (runtime.concatstrings). Cada += crea un string nuevo y copia el anterior, así que el costo crece con el cuadrado del tamaño final.
+Use strings.Builder, con Grow cuando el tamaño es previsible, o strings.Join para unir una lista.
+mem-string-concat
