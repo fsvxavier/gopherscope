@@ -226,15 +226,17 @@ func ready(w http.ResponseWriter, e *Entry) bool {
 // renderReport writes the report page. It is a variable only so that a test can make the render fail (RFC-0009 §10.1).
 var renderReport = html.Render
 
-// reportPage handles GET /sessions/{id}/report (RFC-0009 §4.2): 200 with the HTML report once the session has ended; 409 not_ready
-// while it runs; 404 not_found when it ended without a report, as a canceled session or a failed one that has none.
+// reportPage handles GET /sessions/{id}/report (RFC-0009 §4.2, §10.1): 200 with the HTML report once the session has ended; while it
+// runs, 200 with the waiting page for a client that accepts HTML and 409 not_ready for any other; 200 with the page of the error for
+// a failed session that has no report; 404 not_found when a canceled session has none.
 func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
 		return
 	}
-	// A client that asks for JSON keeps the 409 of §4.2 while the session runs; a page asks again, so it gets the waiting page (R4).
-	if wantsJSON(r) && !ready(w, e) {
+	// A client that does not accept HTML keeps the 409 of §4.2 while the session runs (RFC-0009 §10.1); a page asks again, so it gets
+	// the waiting page (R4).
+	if !wantsHTML(r) && !ready(w, e) {
 		return
 	}
 	opts := html.Options{Lang: a.lang(r), BasePath: a.cfg.BasePath, Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
@@ -385,12 +387,6 @@ func isForm(r *http.Request) bool {
 // wantsHTML reports whether the client accepts HTML.
 func wantsHTML(r *http.Request) bool {
 	return strings.Contains(r.Header.Get("Accept"), "text/html")
-}
-
-// wantsJSON reports whether the client asks for JSON and not for HTML.
-func wantsJSON(r *http.Request) bool {
-	accept := r.Header.Get("Accept")
-	return strings.Contains(accept, "application/json") && !strings.Contains(accept, "text/html")
 }
 
 // export handles GET /sessions/{id}/{file} for file report.{json,csv,docx,pdf} (RFC-0009 §4.2). The body is the report in that format,

@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -149,5 +151,79 @@ func TestFailedPageCollected(t *testing.T) {
 	}
 	if rec := do(h, http.MethodGet, "/sessions/"+id+"/report.json", "", nil); rec.Code != http.StatusNotFound {
 		t.Errorf("report.json of a failed session without a report: status %d, want 404", rec.Code)
+	}
+}
+
+// TestCreateFormRefusals is RFC-0012 §5 R1 and R7 for the form of the home page: a form from another site is 403 and starts no
+// session, and an authorizer that refuses gets the generic 403 before the body is read, so an invalid form is not 400 and a busy API
+// is not 409.
+func TestCreateFormRefusals(t *testing.T) {
+	calls := 0
+	svc := fakeSvc{fn: func(_ context.Context, rc collector.Recipe, meta Meta) Result {
+		calls++
+		return Result{Report: doneReport(rc, meta)}
+	}}
+	h := New(svc, testCfg())
+	for _, hdr := range []map[string]string{{"Sec-Fetch-Site": "cross-site"}, {"Origin": "https://evil.example"}} {
+		merged := map[string]string{"Content-Type": formHeaders["Content-Type"], "Accept": "text/html"}
+		for k, v := range hdr {
+			merged[k] = v
+		}
+		rec := do(h, http.MethodPost, "/sessions", "recipe=cpu-high&window=1s", merged)
+		if rec.Code != http.StatusForbidden || rec.Header().Get("Location") != "" {
+			t.Errorf("cross-origin form %v: status %d, location %q, want 403 and none", hdr, rec.Code, rec.Header().Get("Location"))
+		}
+	}
+	cfg := testCfg()
+	cfg.Authorize = deny("not allowed")
+	denied := New(svc, cfg)
+	for _, body := range []string{"recipe=cpu-high&window=1s", "recipe=nope", "recipe=%zz"} {
+		rec := do(denied, http.MethodPost, "/sessions", body, formHeaders)
+		if rec.Code != http.StatusForbidden || rec.Header().Get("Location") != "" {
+			t.Errorf("refused form %.20s: status %d, want 403", body, rec.Code)
+		}
+	}
+	if calls != 0 {
+		t.Errorf("the Service ran %d time(s) for a refused form", calls)
+	}
+}
+
+// TestFormRedirectUnderPrefix is RFC-0010 §5 R2 with RFC-0009 §5 R3: the form of the home page and the 303 Location, both relative,
+// resolve under BasePath to the routes of §4.2.
+func TestFormRedirectUnderPrefix(t *testing.T) {
+	const prefix = "/debug/gopherscope"
+	cfg := testCfg()
+	cfg.BasePath = prefix
+	h := New(fakeSvc{}, cfg)
+	home := do(h, http.MethodGet, "/", "", nil).Body.String()
+	m := regexp.MustCompile(`<form method="post" action="([^"]*)"`).FindStringSubmatch(home)
+	if m == nil {
+		t.Fatal("the home page has no form")
+	}
+	post, _ := url.Parse("http://host" + prefix + "/")
+	action, _ := url.Parse(m[1])
+	if got := post.ResolveReference(action).Path; got != prefix+"/sessions" {
+		t.Errorf("form action resolves to %s, want %s/sessions", got, prefix)
+	}
+	rec := do(h, http.MethodPost, "/sessions", "recipe=cpu-high&window=1s", formHeaders)
+	loc, _ := url.Parse(rec.Header().Get("Location"))
+	from, _ := url.Parse("http://host" + prefix + "/sessions")
+	id := strings.TrimSuffix(strings.TrimPrefix(loc.Path, "sessions/"), "/report")
+	if got, want := from.ResolveReference(loc).Path, prefix+"/sessions/"+id+"/report"; got != want {
+		t.Errorf("Location resolves to %s, want %s", got, want)
+	}
+	waitState(t, h, id, "done")
+}
+
+// TestCostWarningEachKind is PRJ-09 §2: each of block, mutex, trace and goroutineleak alone makes a recipe costly, and cpu and heap
+// do not.
+func TestCostWarningEachKind(t *testing.T) {
+	for kind, want := range map[report.Kind]bool{
+		report.KindBlock: true, report.KindMutex: true, report.KindTrace: true, report.KindGoroutineLeak: true,
+		report.KindCPU: false, report.KindHeap: false,
+	} {
+		if got := costly(collector.Recipe{Kinds: []report.Kind{report.KindCPU, kind}}); got != want {
+			t.Errorf("costly with %s = %v, want %v", kind, got, want)
+		}
 	}
 }

@@ -157,11 +157,14 @@ func TestReportReadiness(t *testing.T) {
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<meta http-equiv="refresh" content="2">`) {
 		t.Fatalf("report page while running: status %d, want 200 with the waiting page", rec.Code)
 	}
-	rec = do(h, http.MethodGet, "/sessions/"+id+"/report", "", map[string]string{"Accept": "application/json"})
-	if rec.Code != http.StatusConflict {
-		t.Fatalf("report JSON while running: status %d, want 409", rec.Code)
+	// Accept without text/html, or no Accept at all, keeps the 409 (RFC-0009 §10.1, BE-F2-005 item 3).
+	for _, hdr := range []map[string]string{{"Accept": "application/json"}, {"Accept": "*/*"}, nil} {
+		rec = do(h, http.MethodGet, "/sessions/"+id+"/report", "", hdr)
+		if rec.Code != http.StatusConflict {
+			t.Fatalf("report while running with Accept %v: status %d, want 409", hdr, rec.Code)
+		}
+		checkErrCode(t, rec, "not_ready")
 	}
-	checkErrCode(t, rec, "not_ready")
 	close(release)
 	waitState(t, h, id, "failed")
 	if rec := do(h, http.MethodGet, "/sessions/"+id+"/report", "", nil); rec.Code != http.StatusOK {
