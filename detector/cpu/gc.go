@@ -1,12 +1,13 @@
 // File gc.go holds the rule cpu.gc_pressure (RFC-0004 §5 R4): the CPU that the process spends in the collector and in allocation. The
 // problem belongs to the process, so the finding has no primary location; its evidence names the user sites that allocate most, and
-// the allocation sites of allocs when the session has that profile.
+// the top sites of alloc_space as a hint of where to look, taken from allocs or from the heap when one of them is in the session.
 
 package cpu
 
 import (
 	"context"
 	"fmt"
+	"math"
 	"slices"
 
 	"github.com/fsvxavier/gopherscope/analysis"
@@ -17,8 +18,12 @@ import (
 // gcAllocators is how many user sites under runtime.mallocgc the evidence lists, the five largest (RFC-0004 §5 R4).
 const gcAllocators = 5
 
-// allocSpaceTop is how many alloc_space sites the evidence cites when the session has allocs (RFC-0004 §5 R4, RFC-0005 §5 R2).
-const allocSpaceTop = 3
+// thHintTop names the threshold of how many user sites of alloc_space the hint lists (RFC-0004 §5 R4, ADR-0013). Its default is 3.
+const thHintTop = "cpu.gc_pressure_hint_top"
+
+// noAllocsNote is the note of gc_share when the session has no alloc_space to point at the allocator; it is the note of rt.gc_latency
+// (RFC-0008 §5 R1), in English as RFC-0004 §10.1 fixes for every evidence note.
+const noAllocsNote = "collect allocs in the same session to point at the allocator"
 
 // gcPressure is the rule cpu.gc_pressure (RFC-0004 §5 R4). It implements detector.Detector.
 type gcPressure struct{}
@@ -26,6 +31,7 @@ type gcPressure struct{}
 // init declares the threshold of R4 (ADR-0013); its default is the one of the table of RFC-0004 §5, and the rule is registered here.
 func init() {
 	detector.DeclareThreshold("cpu.gc_share", 0.25, "ratio", ratio)
+	detector.DeclareThreshold(thHintTop, 3, "count", detector.Domain{Min: 1, Max: math.Inf(1)})
 	detector.Register(gcPressure{})
 }
 
@@ -55,6 +61,8 @@ func (gcPressure) Detect(_ context.Context, b *analysis.Bundle, t detector.Thres
 // gcCharge applies R4 to the samples of b that cl does not hold. The share is the value of the union of the samples of the gc catalog
 // over T, so a sample with two collector frames counts once (RFC-0004 §5 R4). The rule reports when the share passes cpu.gc_share, with
 // the malloc share kept apart, and it marks in cl the collector samples it reports, so that the rules after it in Order skip them (R7).
+// The hint lists cpu.gc_pressure_hint_top sites of alloc_space (default 3, ADR-0013); without any alloc_space, gc_share carries the note
+// that says collecting allocs points at the allocator.
 // Example: 1.8 s in gcBgMarkWorker and 0.9 s in gcAssistAlloc over a T of 10 s give 0.27, above 0.25 (RFC-0004 §5 R4); the malloc share
 // of 1.2 s in runtime.mallocgc is 0.12 and is not added to it. A sample with a collector assist under mallocgc counts in both shares,
 // because each sum tests the whole stack (TestMallocOverlapsGC). The allocators are the five largest user sites under mallocgc.
@@ -101,11 +109,10 @@ func gcCharge(b *analysis.Bundle, t detector.Thresholds, cl *claims) []report.Fi
 		ev = append(ev, report.Evidence{Metric: "allocator", Value: float64(st.Value) / float64(total), Unit: "ratio", WindowNS: windowNS,
 			Note: siteNote(st.Location)})
 	}
-	if av, ok := b.View(report.KindAllocs); ok {
-		for _, st := range topAllocators(av, "alloc_space", allSamples(av), allocSpaceTop) {
-			ev = append(ev, report.Evidence{Metric: "alloc_space_top", Value: float64(st.Value), Unit: "bytes", WindowNS: windowNS,
-				Note: siteNote(st.Location)})
-		}
+	if av, ok := allocProfile(b); ok {
+		ev = append(ev, allocHint(av, int(t.Get(thHintTop)), windowNS)...)
+	} else {
+		ev[0].Note = noAllocsNote
 	}
 	return []report.Finding{{
 		Code:        "cpu.gc_pressure",
@@ -116,6 +123,39 @@ func gcCharge(b *analysis.Bundle, t detector.Thresholds, cl *claims) []report.Fi
 		Evidence:    ev,
 		Runbook:     "cpu-gc-pressure",
 	}}
+}
+
+// allocProfile returns the profile that carries alloc_space for the hint: the allocs of the session, or else the heap when it has
+// alloc_space, because the two share their sample types (RFC-0004 §5 R4). A profile whose alloc_space total is zero does not count,
+// so it gives no hint and the note of gc_share stays. It returns false when neither has it.
+func allocProfile(b *analysis.Bundle) (*analysis.ProfileView, bool) {
+	for _, k := range []report.Kind{report.KindAllocs, report.KindHeap} {
+		if v, ok := b.View(k); ok {
+			if total, err := v.Total("alloc_space"); err == nil && total > 0 {
+				return v, true
+			}
+		}
+	}
+	return nil, false
+}
+
+// allocHint returns the hint of R4 for the n largest user sites of alloc_space in v: for each, alloc_space_top in bytes, and
+// alloc_space_top_share, its share of the whole alloc_space of v. The share is a ratio, so the catalog can write it as a percentage.
+// The shares are not of the cpu total: a site's allocation is measured against everything the session allocated.
+// Example: 5 MB of 15 MB allocated in all gives 0.3333 for the top site (RFC-0004 §5 R4).
+func allocHint(v *analysis.ProfileView, n int, windowNS int64) []report.Evidence {
+	total, err := v.Total("alloc_space")
+	if err != nil || total <= 0 {
+		return nil
+	}
+	var out []report.Evidence
+	for _, st := range topAllocators(v, "alloc_space", allSamples(v), n) {
+		out = append(out,
+			report.Evidence{Metric: "alloc_space_top", Value: float64(st.Value), Unit: "bytes", WindowNS: windowNS, Note: siteNote(st.Location)},
+			report.Evidence{Metric: "alloc_space_top_share", Value: float64(st.Value) / float64(total), Unit: "ratio", WindowNS: windowNS,
+				Note: siteNote(st.Location)})
+	}
+	return out
 }
 
 // topAllocators returns the n largest user sites of samples for value, in the order of ByUserFrame, which is by value from the highest.

@@ -22,7 +22,7 @@ With `-fixed` the command prints nothing.
 
 ## Expected output
 
-The defect prints `cpu.regex_compile` on the call of `regexp.MustCompile` in `main.go`. The same run also prints `cpu.gc_pressure (process)`: the compilations allocate, and the collector runs behind them (RFC-0004 §5 R4). That finding has no location, by design (RFC-0004 §10.1).
+The defect prints `cpu.regex_compile` on the call of `regexp.MustCompile` in `main.go`. Some runs also print `cpu.gc_pressure (process)`: the compilations allocate, and the collector share sits near the 25% limit (RFC-0004 §5 R4), so that finding comes and goes between runs. It has no location, by design (RFC-0004 §10.1). The recorded files below are of a run without it.
 
 The report of the defect is in [output/report.json](output/report.json), and the output of the commands is in
 [output/commands.txt](output/commands.txt).

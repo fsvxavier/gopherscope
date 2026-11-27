@@ -155,3 +155,4 @@ Uma linha por `Finding`, nesta ordem, com cabeçalho. A ordem e os nomes são co
 | `FuncStat` (linhas das tabelas de topo de `ProfileSummary`) | `function` | texto | nome completo da função |
 | | `value` | int | valor da função no tipo de valor escolhido (flat ou cum, conforme a tabela) |
 | | `origin` | texto | origem do quadro da função (`user`, `dependency`, `stdlib`, `runtime`); ausente quando o perfil não foi atribuído. Campo opcional (RFC-0010 §10.1, BE-F2-005) |
+- **2026-11-27 (fix/process-findings-hint), evidência nova de `cpu.gc_pressure`.** Uma métrica nova, sem renomear campo: `alloc_space_top_share` (`unit` ratio, fração do `alloc_space` total da fonte), uma por sítio do limiar `cpu.gc_pressure_hint_top`, com a nota `função arquivo:linha`. `alloc_space_top` segue em bytes. `gc_share` ganha `note` quando a sessão não tem `allocs` nem `alloc_space` no heap. O local continua vazio. Nenhum campo é renomeado. Ver RFC-0004 §10.1 da mesma data.

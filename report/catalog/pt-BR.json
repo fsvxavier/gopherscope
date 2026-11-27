@@ -67,7 +67,7 @@
   "cpu.gc_pressure": {
     "title": "Coleta de lixo (GC) consome {{value .Primary}} da CPU",
     "why": "{{if eq .Confidence \"high\"}}O processo{{else if eq .Confidence \"medium\"}}Provavelmente o processo{{else}}Há indício de que o processo{{end}} gasta {{value .Primary}} do tempo de CPU alocando e coletando memória (runtime.mallocgc e afins){{if eq .Confidence \"low\"}}; confira no código antes de mudar{{end}}.{{if eq .Confidence \"medium\"}} Pode ser o custo de um pico temporário de alocação, que some quando a carga cai{{if .Nearest}}, e esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{else}}.{{end}}{{else if .Nearest}} Esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha.{{end}} A CPU vai para o coletor em vez de trabalho útil, e a latência de cauda sobe quando as goroutines ajudam o coletor.",
-    "fix": "Corrija os maiores alocadores, reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida."
+    "fix": "{{if (index .Ev \"alloc_space_top_share\").Metric}}Comece pelo maior alocador listado na evidência, que responde por {{value (index .Ev \"alloc_space_top_share\")}} do alocado; reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida.{{else}}Corrija os maiores alocadores, reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida.{{end}}"
   },
   "cpu.hot_path": {
     "title": "Função consome {{value .Primary}} da CPU",
