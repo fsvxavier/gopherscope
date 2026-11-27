@@ -54,6 +54,7 @@ func authorizer(token string) gopherscope.Authorizer {
 // the handler the full request path, so HandlerAt strips the prefix itself, and answers the bare prefix with a redirect to the slash
 // (RFC-0009 §5 R3).
 func newService(token string) (http.Handler, *gopherscope.Scope, error) {
+	// Step 1: create the Scope, which keeps the sessions; the authorizer decides who may call the API.
 	s, err := gopherscope.New(
 		gopherscope.WithService("chi-example"),
 		gopherscope.WithLang("en-US"),
@@ -63,8 +64,10 @@ func newService(token string) (http.Handler, *gopherscope.Scope, error) {
 		return nil, nil, err
 	}
 	r := chi.NewRouter()
-	r.Get("/hello", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "hello") })
+	r.Get("/hello", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "hello") }) // the application's own route
+	// Step 2: mount the API under the prefix; the same prefix goes to HandlerAt.
 	r.Mount(mount, s.HandlerAt(mount))
+	// Step 3: the page opens at /debug/gopherscope/; its home page lists the recipes and the form that starts a session.
 	return r, s, nil
 }
 

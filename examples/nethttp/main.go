@@ -51,6 +51,7 @@ func authorizer(token string) gopherscope.Authorizer {
 // newService returns the handler of the example and its Scope: the application route, and the GopherScope under mount. The mux
 // forwards the prefix with its slash, and HandlerAt answers the bare prefix with a redirect to the slash (RFC-0009 §5 R3).
 func newService(token string) (http.Handler, *gopherscope.Scope, error) {
+	// Step 1: create the Scope, which keeps the sessions; the authorizer decides who may call the API.
 	s, err := gopherscope.New(
 		gopherscope.WithService("nethttp-example"),
 		gopherscope.WithLang("en-US"),
@@ -60,8 +61,10 @@ func newService(token string) (http.Handler, *gopherscope.Scope, error) {
 		return nil, nil, err
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "hello") })
+	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "hello") }) // the application's own route
+	// Step 2: mount the API under the prefix; the same prefix goes to HandlerAt.
 	mux.Handle(mount+"/", s.HandlerAt(mount))
+	// Step 3: the page opens at /debug/gopherscope/; its home page lists the recipes and the form that starts a session.
 	return mux, s, nil
 }
 
