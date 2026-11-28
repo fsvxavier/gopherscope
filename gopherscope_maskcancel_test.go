@@ -44,7 +44,7 @@ func TestMaskOnCanceledSession(t *testing.T) {
 	rc.Window = 3 * time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
 	defer cancel()
-	_, raws, err := s.session(ctx, rc, report.TriggerManual)
+	_, raws, err := s.session(ctx, rc, sessionMeta{trigger: report.TriggerManual, parent: ctx})
 	close(stop)
 	<-done
 	if err == nil {

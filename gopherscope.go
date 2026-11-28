@@ -60,6 +60,7 @@ func New(opts ...Option) (*Scope, error) {
 		limits:          DefaultLimits(),
 		maxProfileBytes: defaultMaxProfileBytes,
 		maskedKeys:      slices.Clone(analysis.DefaultMaskedKeys),
+		exemplarKeys:    []string{"trace_id", "span_id"},
 	}
 	for _, o := range opts {
 		if err := o(&cfg); err != nil {
@@ -91,6 +92,7 @@ func New(opts ...Option) (*Scope, error) {
 		MaxTraceWindow: cfg.limits.MaxTraceWindow,
 		TrustProxy:     cfg.trustProxy,
 		Exporters:      exporters,
+		OnDenied:       s.denied,
 	})
 	// The recorder is the last thing New starts: every option has been checked before it (RFC-0008 §5 R6).
 	if cfg.flight != nil {
@@ -116,14 +118,29 @@ func (s *Scope) Close() error {
 // Run collects the profiles of the recipe in one session, analyzes them and returns the report. The session is the only one that
 // runs in the process: a second call during it returns ErrBusy. Its own samples are excluded by the pprof label set here.
 func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, error) {
-	rep, _, err := s.session(ctx, rc, report.TriggerManual)
+	rep, _, err := s.session(ctx, rc, sessionMeta{trigger: report.TriggerManual, parent: ctx})
 	return rep, err
+}
+
+// sessionMeta is what a session is known by: its identifier and actor, its trigger, and the context of whoever asked for it (Event.Parent).
+type sessionMeta struct {
+	id      string
+	actor   string
+	trigger report.Trigger
+	parent  context.Context
 }
 
 // session collects the recipe, analyzes it and returns the report with the raw profiles it was made of. The raw profiles come back
 // even when the collection or the analysis fails, so the HTTP API keeps them for a failed session (BE-F2-002). A panic on this path
 // becomes the error of the session (RFC-0012 §5 R7). The raw profiles are masked before they are kept (R5).
-func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report.Trigger) (rep *report.Report, raws []collector.Raw, err error) {
+func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta) (rep *report.Report, raws []collector.Raw, err error) {
+	if m.id == "" {
+		m.id = newSessionID()
+	}
+	started := time.Now()
+	// Both defers run in reverse order: recoverPanic first turns a panic into err, then endEvent publishes the end of the session (RFC-0014 §5 R1).
+	var began bool
+	defer func() { s.endEvent(m, rc.Name, started, began, rep, err) }()
 	defer recoverPanic(&err)
 	// Close cancels the session: the goroutine below ends with the session, so it is not a permanent one (ADR-0006).
 	ctx, cancel := context.WithCancel(ctx)
@@ -135,10 +152,23 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 		case <-ctx.Done():
 		}
 	}()
-	started := time.Now()
-	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it.
-	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(ctx context.Context) {
-		raws, err = s.coll.Collect(ctx, rc)
+	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it. The hooks use the labelled context,
+	// so an observer called from a hook keeps the label, and Do restores the labels of the caller when it returns.
+	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(lctx context.Context) {
+		var hooks collector.Hooks
+		if len(s.cfg.observers) > 0 {
+			hooks = collector.Hooks{
+				Started: func() {
+					began = true
+					s.publish(lctx, Event{Kind: EventSessionStart, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent})
+				},
+				StepDone: func(st collector.StepDone) {
+					s.publish(lctx, Event{Kind: EventStepEnd, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger),
+						Parent: m.parent, Step: &StepInfo{Name: st.Name, Start: st.Start, End: st.End, Skipped: st.Skipped}})
+				},
+			}
+		}
+		raws, err = s.coll.CollectWith(lctx, rc, hooks)
 	})
 	// The raws are masked before the error is looked at: a cancelled or failed session keeps the profiles already taken, and a download
 	// serves them in any final state (RFC-0012 §5 R5).
@@ -151,7 +181,7 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, trigger report
 		// The trace goes in with its bytes: analysis keeps them for tracex and does not parse them as pprof (RFC-0008 §10.1, 2026-11-27).
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
-	rep, err = s.analyze(ctx, in, sessionOf(started, s.cfg.service, rc.Name, rc.Window, trigger), rc.Window)
+	rep, err = s.analyze(ctx, in, sessionOf(m, started, s.cfg.service, rc.Name, rc.Window), rc.Window)
 	return rep, raws, err
 }
 
@@ -194,7 +224,7 @@ func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Repor
 	for _, x := range in {
 		window = max(window, x.Duration)
 	}
-	return s.analyze(ctx, in, sessionOf(time.Now(), s.cfg.service, "", 0, report.TriggerManual), window)
+	return s.analyze(ctx, in, sessionOf(sessionMeta{id: newSessionID(), trigger: report.TriggerManual}, time.Now(), s.cfg.service, "", 0), window)
 }
 
 // Handler returns the web interface. It is closed until an authorizer is configured: with neither WithAuthorizer nor WithInsecureNoAuth,
@@ -210,6 +240,11 @@ func (s *Scope) Handler() http.Handler {
 // a programming error.
 func (s *Scope) HandlerAt(basePath string) http.Handler {
 	return httpapi.Prefixed(s.api, basePath)
+}
+
+// denied is the OnDenied of the API: it publishes EventDenied for a request the API refused, with no session identifier (RFC-0014 §4.1).
+func (s *Scope) denied(reason string, r *http.Request) {
+	s.publish(r.Context(), Event{Kind: EventDenied, Time: time.Now(), Parent: r.Context(), Reason: reason})
 }
 
 // authorize is the Authorize of the API (RFC-0012 §5 R1). With WithInsecureNoAuth it allows the request with no actor. With an
@@ -238,11 +273,7 @@ type scopeService struct {
 
 // Session implements httpapi.Service. The report carries the id and the actor that the HTTP layer gave the session.
 func (ss scopeService) Session(ctx context.Context, rc collector.Recipe, meta httpapi.Meta) httpapi.Result {
-	rep, raws, err := ss.s.session(ctx, rc, report.Trigger(meta.Trigger))
-	if rep != nil {
-		rep.Session.ID = meta.ID
-		rep.Session.Actor = meta.Actor
-	}
+	rep, raws, err := ss.s.session(ctx, rc, sessionMeta{id: meta.ID, actor: meta.Actor, trigger: report.Trigger(meta.Trigger), parent: meta.Parent})
 	return httpapi.Result{Report: rep, Raw: raws, Err: err}
 }
 
@@ -318,18 +349,23 @@ func summarize(fs []report.Finding) report.Summary {
 	return sum
 }
 
-// sessionOf describes a session: its ID, its service, its instants, its recipe and its trigger. The ID is 128 random bits in hexadecimal, as
-// DER-01 §1 item 6 requires.
-func sessionOf(started time.Time, service, recipe string, window time.Duration, trigger report.Trigger) report.Session {
+// newSessionID returns a session identifier: 128 random bits in hexadecimal, as DER-01 §1 item 6 requires.
+func newSessionID() string {
 	id := make([]byte, 16)
 	_, _ = rand.Read(id)
+	return hex.EncodeToString(id)
+}
+
+// sessionOf describes a session: its identifier and actor, its service, its instants, its recipe and its trigger.
+func sessionOf(m sessionMeta, started time.Time, service, recipe string, window time.Duration) report.Session {
 	host, _ := os.Hostname()
 	return report.Session{
-		ID:         hex.EncodeToString(id),
+		ID:         m.id,
+		Actor:      m.actor,
 		State:      report.StateDone,
 		Service:    service,
 		Recipe:     recipe,
-		Trigger:    trigger,
+		Trigger:    m.trigger,
 		StartedAt:  started.UTC(),
 		FinishedAt: time.Now().UTC(),
 		Instance:   fmt.Sprintf("%s pid %d", host, os.Getpid()),
