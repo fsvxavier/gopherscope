@@ -41,15 +41,20 @@
         }
       ],
       "totals": {
-        "cpu": 10000000,
-        "samples": 1
+        "cpu": 20000000,
+        "samples": 2
       },
-      "samples": 1,
-      "stacks": 1,
+      "samples": 2,
+      "stacks": 2,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.interhash",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -57,6 +62,21 @@
       "top_cum": [
         {
           "function": "bufio.(*Writer).Flush",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "context.(*cancelCtx).cancel",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "context.WithCancelCause.func1",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "context.removeChild",
           "value": 10000000,
           "origin": "stdlib"
         },
@@ -69,6 +89,11 @@
           "function": "internal/poll.ignoringEINTRIO",
           "value": 10000000,
           "origin": "stdlib"
+        },
+        {
+          "function": "internal/runtime/maps.(*Map).Delete",
+          "value": 10000000,
+          "origin": "runtime"
         },
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
@@ -86,6 +111,16 @@
           "origin": "stdlib"
         },
         {
+          "function": "net/http.(*Transport).prepareTransportCancel.func1",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net/http.(*persistConn).readLoop",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
           "function": "net/http.(*persistConn).writeLoop",
           "value": 10000000,
           "origin": "stdlib"
@@ -94,6 +129,16 @@
           "function": "net/http.persistConnWriter.Write",
           "value": 10000000,
           "origin": "stdlib"
+        },
+        {
+          "function": "runtime.interhash",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mapdelete",
+          "value": 10000000,
+          "origin": "runtime"
         },
         {
           "function": "syscall.RawSyscall6",
@@ -119,8 +164,78 @@
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 10000000,
+        "value": 20000000,
         "children": [
+          {
+            "function": "net/http.(*persistConn).readLoop",
+            "file": "net/http/transport.go",
+            "line": 2648,
+            "origin": "stdlib",
+            "value": 10000000,
+            "children": [
+              {
+                "function": "net/http.(*Transport).prepareTransportCancel.func1",
+                "file": "net/http/transport.go",
+                "line": 998,
+                "origin": "stdlib",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "context.WithCancelCause.func1",
+                    "file": "context/context.go",
+                    "line": 271,
+                    "origin": "stdlib",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "context.(*cancelCtx).cancel",
+                        "file": "context/context.go",
+                        "line": 578,
+                        "origin": "stdlib",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "context.removeChild",
+                            "file": "context/context.go",
+                            "line": 411,
+                            "origin": "stdlib",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.mapdelete",
+                                "file": "runtime/map.go",
+                                "line": 149,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "internal/runtime/maps.(*Map).Delete",
+                                    "file": "internal/runtime/maps/map.go",
+                                    "line": 680,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.interhash",
+                                        "file": "runtime/alg.go",
+                                        "line": 159,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
           {
             "function": "net/http.(*persistConn).writeLoop",
             "file": "net/http/transport.go",
@@ -258,27 +373,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",

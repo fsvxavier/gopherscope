@@ -3,8 +3,8 @@ $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
       "code": "cpu.regex_compile",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
-      "title": "Garbage collector (GC) uses 28% of the CPU",
-      "title": "Regex compilation during warm-up uses 56% of the CPU",
+      "title": "Garbage collector (GC) uses 29% of the CPU",
+      "title": "Regex compilation during warm-up uses 60% of the CPU",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
       "location": {
@@ -33,6 +33,7 @@ $ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'cpu\
 0
 
 $ ./problem-cpu-regex-compile
+cpu.gc_pressure (process)
 cpu.regex_compile main.defect main.go:31
 
 $ ./problem-cpu-regex-compile -fixed

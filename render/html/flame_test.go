@@ -354,11 +354,28 @@ func TestInPage(t *testing.T) {
 		t.Fatalf("SVGs in the page = %d, want 1 for the one profile with a tree", n)
 	}
 	kind := string(r.Profiles[0].Kind)
-	if !strings.Contains(page, `<div class="gs-flame" data-kind="`+kind+`"><svg`) {
-		t.Fatalf("the SVG is not in the div of profile %s", kind)
+	if !strings.Contains(page, `<div class="gs-flame" data-kind="`+kind+`"><h4>`+T("en-US", "flame.title")+`</h4><svg`) {
+		t.Fatalf("the heading and the SVG are not in the div of profile %s", kind)
 	}
 	if len(r.Profiles) > 1 && !strings.Contains(page, `data-kind="`+string(r.Profiles[1].Kind)+`"></div>`) {
 		t.Fatal("a profile without a tree must have an empty div")
+	}
+}
+
+// TestRootRowAtBottom is the orientation of the classic flame graph: the outermost frames are in the lowest row, the callees up.
+func TestRootRowAtBottom(t *testing.T) {
+	d := flameDataOf(smallTree(), flameOpts{Width: 1000, RowHeight: 20, MinShare: 0, MaxDepth: 64, Lang: "en-US"})
+	var main, leaf *flameRect
+	for i := range d.Rects {
+		switch d.Rects[i].Function {
+		case "main":
+			main = &d.Rects[i]
+		case "b":
+			leaf = &d.Rects[i]
+		}
+	}
+	if main == nil || leaf == nil || main.Y+main.H != d.H || leaf.Y >= main.Y {
+		t.Fatalf("main %+v leaf %+v height %v: the outermost frame must be at the bottom", main, leaf, d.H)
 	}
 }
 

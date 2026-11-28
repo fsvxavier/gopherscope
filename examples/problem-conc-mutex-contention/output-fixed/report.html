@@ -149,10 +149,21 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-mutex">
 <h3><code>mutex</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>0 ns</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>18 µs</strong></p>
 
-<p>No table: the profile has no frames.</p>
-<div class="gs-flame" data-kind="mutex"></div>
+<h4>By flat</h4>
+<table class="top">
+<thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
+<tbody><tr><td><code>runtime.unlock</code></td><td>18 µs</td><td>100%</td><td>runtime</td></tr></tbody>
+</table>
+<h4>By cumulative</h4>
+<table class="top">
+<thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
+<tbody><tr><td><code>runtime.unlock</code></td><td>18 µs</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.mstart</code></td><td>18 µs</td><td>99%</td><td>runtime</td></tr><tr><td><code>runtime.mstart0</code></td><td>18 µs</td><td>99%</td><td>runtime</td></tr><tr><td><code>runtime.mstart1</code></td><td>18 µs</td><td>99%</td><td>runtime</td></tr><tr><td><code>runtime.sysmon</code></td><td>18 µs</td><td>99%</td><td>runtime</td></tr><tr><td><code>runtime.(*timer).unlockAndRun</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.(*timers).check</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.(*timers).run</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.(*timers).unlock</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.findRunnable</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.mcall</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.park_m</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>149 ns</td><td>0.8%</td><td>runtime</td></tr></tbody>
+</table>
+
+<div class="gs-flame" data-kind="mutex"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 180" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-runtime"><title>runtime.mstart (runtime/asm_amd64.s:393) — 18 µs, 99% — Go runtime</title><rect x="0" y="160" width="1190" height="20"/><text x="3" y="174">runtime.mstart</text></g><g class="gs-f-runtime"><title>runtime.mcall (runtime/asm_amd64.s:463) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="160" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.mstart0 (runtime/proc.go:1901) — 18 µs, 99% — Go runtime</title><rect x="0" y="140" width="1190" height="20"/><text x="3" y="154">runtime.mstart0</text></g><g class="gs-f-runtime"><title>runtime.park_m (runtime/proc.go:4319) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="140" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.mstart1 (runtime/proc.go:1948) — 18 µs, 99% — Go runtime</title><rect x="0" y="120" width="1190" height="20"/><text x="3" y="134">runtime.mstart1</text></g><g class="gs-f-runtime"><title>runtime.schedule (runtime/proc.go:4179) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="120" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.sysmon (runtime/proc.go:6606) — 18 µs, 99% — Go runtime</title><rect x="0" y="100" width="1190" height="20"/><text x="3" y="114">runtime.sysmon</text></g><g class="gs-f-runtime"><title>runtime.findRunnable (runtime/proc.go:3430) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="100" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.unlock (runtime/lock_spinbit.go:270) — 18 µs, 99% — Go runtime</title><rect x="0" y="80" width="1190" height="20"/><text x="3" y="94">runtime.unlock</text></g><g class="gs-f-runtime"><title>runtime.(*timers).check (runtime/time.go:1015) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="80" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.(*timers).run (runtime/time.go:1081) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="60" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.(*timer).unlockAndRun (runtime/time.go:1157) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="40" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.(*timers).unlock (runtime/time.go:201) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="20" width="10" height="20"/></g><g class="gs-f-runtime"><title>runtime.unlock (runtime/lock_spinbit.go:270) — 149 ns, 0.8% — Go runtime</title><rect x="1190" y="0" width="10" height="20"/></g></svg>
+</div>
 </section>
 </section>
 

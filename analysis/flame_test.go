@@ -193,3 +193,20 @@ func TestChildrenTieBreakFileLine(t *testing.T) {
 		t.Fatalf("children order = %v, want a.go:1 a.go:2 b.go:1", got)
 	}
 }
+
+// TestBuildFlameManySamples builds the tree of 100 000 samples of 20 frames, with 50 distinct stacks, and checks that the
+// total is kept and that it runs inside the 30 s of the suite (performance of RFC-0010 §5 R9; it is a bound, not a benchmark).
+func TestBuildFlameManySamples(t *testing.T) {
+	var ss []StackSample
+	for i := range 100000 {
+		fns := make([]string, 20)
+		for j := range fns {
+			fns[j] = "f" + strconv.Itoa(j+i%50)
+		}
+		ss = append(ss, flameSample([]int64{1}, fns...))
+	}
+	root := BuildFlame(flameView(ss...), 64)
+	if root == nil || root.Value != 100000 {
+		t.Fatalf("root = %+v, want value 100000", root)
+	}
+}

@@ -72,19 +72,29 @@
         }
       ],
       "totals": {
-        "alloc_objects": 5717,
-        "alloc_space": 1049648,
-        "inuse_objects": 5717,
-        "inuse_space": 1049648
+        "alloc_objects": 8245,
+        "alloc_space": 2136055,
+        "inuse_objects": 8245,
+        "inuse_space": 2136055
       },
-      "samples": 3,
-      "stacks": 3,
-      "user_attributed_ratio": 0,
+      "samples": 7,
+      "stacks": 7,
+      "user_attributed_ratio": 0.2631,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
           "value": 1049648,
           "origin": "runtime"
+        },
+        {
+          "function": "main.corrected",
+          "value": 562015,
+          "origin": "user"
+        },
+        {
+          "function": "crypto/x509.map.init.0",
+          "value": 524392,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
@@ -97,6 +107,11 @@
           "function": "runtime.newobject",
           "value": 1049648,
           "origin": "runtime"
+        },
+        {
+          "function": "main.corrected",
+          "value": 562015,
+          "origin": "user"
         },
         {
           "function": "runtime.allocm",
@@ -144,6 +159,31 @@
           "origin": "runtime"
         },
         {
+          "function": "crypto/x509.init",
+          "value": 524392,
+          "origin": "stdlib"
+        },
+        {
+          "function": "crypto/x509.map.init.0",
+          "value": 524392,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 524392,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 524392,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 524392,
+          "origin": "runtime"
+        },
+        {
           "function": "runtime.(*scavengerState).init",
           "value": 524336,
           "origin": "runtime"
@@ -157,8 +197,15 @@
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 1049648,
+        "value": 2136055,
         "children": [
+          {
+            "function": "main.corrected",
+            "file": "main.go",
+            "line": 45,
+            "origin": "user",
+            "value": 562015
+          },
           {
             "function": "runtime.mstart",
             "file": "runtime/asm_amd64.s",
@@ -247,6 +294,49 @@
                                 ]
                               }
                             ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.main",
+            "file": "runtime/proc.go",
+            "line": 269,
+            "origin": "runtime",
+            "value": 524392,
+            "children": [
+              {
+                "function": "runtime.doInit",
+                "file": "runtime/proc.go",
+                "line": 8121,
+                "origin": "runtime",
+                "value": 524392,
+                "children": [
+                  {
+                    "function": "runtime.doInit1",
+                    "file": "runtime/proc.go",
+                    "line": 8154,
+                    "origin": "runtime",
+                    "value": 524392,
+                    "children": [
+                      {
+                        "function": "crypto/x509.init",
+                        "file": "crypto/x509/verify.go",
+                        "line": 1417,
+                        "origin": "stdlib",
+                        "value": 524392,
+                        "children": [
+                          {
+                            "function": "crypto/x509.map.init.0",
+                            "file": "crypto/x509/verify.go",
+                            "line": 1418,
+                            "origin": "stdlib",
+                            "value": 524392
                           }
                         ]
                       }

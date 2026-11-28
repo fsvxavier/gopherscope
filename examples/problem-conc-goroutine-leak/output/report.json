@@ -44,10 +44,10 @@
       "evidence": [
         {
           "metric": "growth",
-          "value": 191,
+          "value": 193,
           "unit": "count",
           "threshold": 50,
-          "window_ns": 1000531286,
+          "window_ns": 1000054813,
           "note": "runtime leak profile not available"
         },
         {
@@ -58,14 +58,14 @@
         },
         {
           "metric": "goroutines_second",
-          "value": 192,
+          "value": 194,
           "unit": "count",
           "threshold": 0
         }
       ],
       "stack": null,
-      "title": "Goroutines pile up: 191 more between snapshots",
-      "why": "Probably the process has 191 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.",
+      "title": "Goroutines pile up: 193 more between snapshots",
+      "why": "Probably the process has 193 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.",
       "fix": "Give every goroutine a way out: a cancellable context in each select, and the sender closes the channel. Location: main.send (main.go:27).",
       "runbook": "conc-goroutine-leak"
     }
@@ -81,7 +81,7 @@
         }
       ],
       "totals": {
-        "goroutine": 193
+        "goroutine": 195
       },
       "samples": 2,
       "stacks": 2,
@@ -89,29 +89,29 @@
       "top_flat": [
         {
           "function": "runtime.gopark",
-          "value": 193,
+          "value": 195,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.gopark",
-          "value": 193,
+          "value": 195,
           "origin": "runtime"
         },
         {
           "function": "main.send",
-          "value": 192,
+          "value": 194,
           "origin": "user"
         },
         {
           "function": "runtime.chansend",
-          "value": 192,
+          "value": 194,
           "origin": "runtime"
         },
         {
           "function": "runtime.chansend1",
-          "value": 192,
+          "value": 194,
           "origin": "runtime"
         },
         {
@@ -133,35 +133,35 @@
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 193,
+        "value": 195,
         "children": [
           {
             "function": "main.send",
             "file": "main.go",
             "line": 27,
             "origin": "user",
-            "value": 192,
+            "value": 194,
             "children": [
               {
                 "function": "runtime.chansend1",
                 "file": "runtime/chan.go",
                 "line": 161,
                 "origin": "runtime",
-                "value": 192,
+                "value": 194,
                 "children": [
                   {
                     "function": "runtime.chansend",
                     "file": "runtime/chan.go",
                     "line": 283,
                     "origin": "runtime",
-                    "value": 192,
+                    "value": 194,
                     "children": [
                       {
                         "function": "runtime.gopark",
                         "file": "runtime/proc.go",
                         "line": 474,
                         "origin": "runtime",
-                        "value": 192
+                        "value": 194
                       }
                     ]
                   }

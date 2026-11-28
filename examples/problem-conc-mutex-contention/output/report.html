@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Mutex waiting adds up to 30 s in the window</a> <code>conc.mutex_contention</code></li></ol>
+<ol><li><a href="#gs-f0">Mutex waiting adds up to 31 s in the window</a> <code>conc.mutex_contention</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>mutex</code> </p>
 <h3>Skipped profiles</h3>
@@ -143,16 +143,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Mutex waiting adds up to 30 s in the window</h3>
+<h3>Mutex waiting adds up to 31 s in the window</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">high confidence</span>
 
 <code class="code">conc.mutex_contention</code>
 </header>
-<p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>30 s</strong>; <span class="label">threshold</span> 0 ns</p>
+<p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>31 s</strong>; <span class="label">threshold</span> 0 ns</p>
 <p class="note"><span class="label">delay</span>: line of Unlock; the critical section ends here</p>
 <p class="where"><span class="label">Function</span> <code>main.critical</code><br><span class="label">File:line</span> <code>main.go:37</code></p>
-<p class="why"><span class="label">Why it matters</span> This point in the code accumulates waiting for a lock (mutex) equal to 1,504% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.</p>
+<p class="why"><span class="label">Why it matters</span> This point in the code accumulates waiting for a lock (mutex) equal to 1,543% of the window, 31 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.</p>
 <p class="fix"><span class="label">How to fix</span> Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags. Location: main.critical (main.go:37).</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-mutex-contention</code></p>
 
@@ -165,20 +165,20 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-mutex">
 <h3><code>mutex</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>30 s</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>31 s</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>sync.(*Mutex).Unlock</code></td><td>30 s</td><td>100%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>sync.(*Mutex).Unlock</code></td><td>31 s</td><td>100%</td><td>stdlib</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.critical</code></td><td>30 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>30 s</td><td>100%</td><td>user</td></tr><tr><td><code>sync.(*Mutex).Unlock</code></td><td>30 s</td><td>100%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.critical</code></td><td>31 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>31 s</td><td>100%</td><td>user</td></tr><tr><td><code>sync.(*Mutex).Unlock</code></td><td>31 s</td><td>100%</td><td>stdlib</td></tr></tbody>
 </table>
 
-<div class="gs-flame" data-kind="mutex"><svg viewBox="0 0 1200 60" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.scenario.func1 (main.go:76) — 30 s, 100% — user code</title><rect x="0" y="0" width="1200" height="20"/><text x="3" y="14">main.scenario.func1</text></g><g class="gs-f-user"><title>main.critical (main.go:37) — 30 s, 100% — user code</title><rect x="0" y="20" width="1200" height="20"/><text x="3" y="34">main.critical</text></g><g class="gs-f-stdlib"><title>sync.(*Mutex).Unlock (sync/mutex.go:65) — 30 s, 100% — standard library</title><rect x="0" y="40" width="1200" height="20"/><text x="3" y="54">sync.(*Mutex).Unlock</text></g></svg>
+<div class="gs-flame" data-kind="mutex"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 60" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.scenario.func1 (main.go:76) — 31 s, 100% — user code</title><rect x="0" y="40" width="1200" height="20"/><text x="3" y="54">main.scenario.func1</text></g><g class="gs-f-user"><title>main.critical (main.go:37) — 31 s, 100% — user code</title><rect x="0" y="20" width="1200" height="20"/><text x="3" y="34">main.critical</text></g><g class="gs-f-stdlib"><title>sync.(*Mutex).Unlock (sync/mutex.go:65) — 31 s, 100% — standard library</title><rect x="0" y="0" width="1200" height="20"/><text x="3" y="14">sync.(*Mutex).Unlock</text></g></svg>
 </div>
 </section>
 </section>

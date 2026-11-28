@@ -209,7 +209,13 @@ func flameDataOf(root *report.FlameNode, o flameOpts) *flameData {
 	for _, r := range rects {
 		rows = max(rows, int(r.Y)/o.RowHeight+1)
 	}
-	return &flameData{W: float64(o.Width), H: float64(rows * o.RowHeight), Label: T(o.Lang, "flame.title"), Rects: rects}
+	// Classic orientation (Gregg): the root row at the bottom, the leaves up. flameLayout puts the root row at y 0.
+	h := float64(rows * o.RowHeight)
+	for i := range rects {
+		rects[i].Y = h - rects[i].Y - float64(o.RowHeight)
+		rects[i].LabelY = rects[i].Y + float64(o.RowHeight) - 6
+	}
+	return &flameData{W: float64(o.Width), H: h, Label: T(o.Lang, "flame.title"), Rects: rects}
 }
 
 // flameSVG writes the SVG of the graph of root to w, from the template flame.svg.tmpl. A tree with nothing to draw writes

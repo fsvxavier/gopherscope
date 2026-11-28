@@ -44,7 +44,7 @@
       "evidence": [
         {
           "metric": "threadcreate_total",
-          "value": 170,
+          "value": 205,
           "unit": "count",
           "threshold": 80
         },
@@ -56,8 +56,8 @@
         }
       ],
       "stack": null,
-      "title": "System threads add up to 170, above the expected",
-      "why": "Probably the process has 170 system threads, far above GOMAXPROCS. It may be cgo or blocking I/O under seasonal load, which creates threads only at peak, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack. Each thread takes memory, adds context switches and can hit the operating system limit.",
+      "title": "System threads add up to 205, above the expected",
+      "why": "Probably the process has 205 system threads, far above GOMAXPROCS. It may be cgo or blocking I/O under seasonal load, which creates threads only at peak, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack. Each thread takes memory, adds context switches and can hit the operating system limit.",
       "fix": "Put a semaphore around cgo calls and bulk file I/O, and review the use of runtime.LockOSThread.",
       "runbook": "conc-thread-creation"
     }
@@ -73,7 +73,7 @@
         }
       ],
       "totals": {
-        "threadcreate": 170
+        "threadcreate": 205
       },
       "samples": 2,
       "stacks": 2,
@@ -81,7 +81,7 @@
       "top_flat": [
         {
           "function": "",
-          "value": 169,
+          "value": 204,
           "origin": "stdlib"
         },
         {
@@ -93,7 +93,7 @@
       "top_cum": [
         {
           "function": "",
-          "value": 170,
+          "value": 205,
           "origin": "stdlib"
         },
         {
@@ -120,167 +120,167 @@
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 170,
+        "value": 205,
         "children": [
           {
             "function": "",
             "origin": "stdlib",
-            "value": 170,
+            "value": 205,
             "children": [
               {
                 "function": "",
                 "origin": "stdlib",
-                "value": 170,
+                "value": 205,
                 "children": [
                   {
                     "function": "",
                     "origin": "stdlib",
-                    "value": 170,
+                    "value": 205,
                     "children": [
                       {
                         "function": "",
                         "origin": "stdlib",
-                        "value": 170,
+                        "value": 205,
                         "children": [
                           {
                             "function": "",
                             "origin": "stdlib",
-                            "value": 170,
+                            "value": 205,
                             "children": [
                               {
                                 "function": "",
                                 "origin": "stdlib",
-                                "value": 170,
+                                "value": 205,
                                 "children": [
                                   {
                                     "function": "",
                                     "origin": "stdlib",
-                                    "value": 170,
+                                    "value": 205,
                                     "children": [
                                       {
                                         "function": "",
                                         "origin": "stdlib",
-                                        "value": 170,
+                                        "value": 205,
                                         "children": [
                                           {
                                             "function": "",
                                             "origin": "stdlib",
-                                            "value": 170,
+                                            "value": 205,
                                             "children": [
                                               {
                                                 "function": "",
                                                 "origin": "stdlib",
-                                                "value": 170,
+                                                "value": 205,
                                                 "children": [
                                                   {
                                                     "function": "",
                                                     "origin": "stdlib",
-                                                    "value": 170,
+                                                    "value": 205,
                                                     "children": [
                                                       {
                                                         "function": "",
                                                         "origin": "stdlib",
-                                                        "value": 170,
+                                                        "value": 205,
                                                         "children": [
                                                           {
                                                             "function": "",
                                                             "origin": "stdlib",
-                                                            "value": 170,
+                                                            "value": 205,
                                                             "children": [
                                                               {
                                                                 "function": "",
                                                                 "origin": "stdlib",
-                                                                "value": 170,
+                                                                "value": 205,
                                                                 "children": [
                                                                   {
                                                                     "function": "",
                                                                     "origin": "stdlib",
-                                                                    "value": 170,
+                                                                    "value": 205,
                                                                     "children": [
                                                                       {
                                                                         "function": "",
                                                                         "origin": "stdlib",
-                                                                        "value": 170,
+                                                                        "value": 205,
                                                                         "children": [
                                                                           {
                                                                             "function": "",
                                                                             "origin": "stdlib",
-                                                                            "value": 170,
+                                                                            "value": 205,
                                                                             "children": [
                                                                               {
                                                                                 "function": "",
                                                                                 "origin": "stdlib",
-                                                                                "value": 170,
+                                                                                "value": 205,
                                                                                 "children": [
                                                                                   {
                                                                                     "function": "",
                                                                                     "origin": "stdlib",
-                                                                                    "value": 170,
+                                                                                    "value": 205,
                                                                                     "children": [
                                                                                       {
                                                                                         "function": "",
                                                                                         "origin": "stdlib",
-                                                                                        "value": 170,
+                                                                                        "value": 205,
                                                                                         "children": [
                                                                                           {
                                                                                             "function": "",
                                                                                             "origin": "stdlib",
-                                                                                            "value": 170,
+                                                                                            "value": 205,
                                                                                             "children": [
                                                                                               {
                                                                                                 "function": "",
                                                                                                 "origin": "stdlib",
-                                                                                                "value": 170,
+                                                                                                "value": 205,
                                                                                                 "children": [
                                                                                                   {
                                                                                                     "function": "",
                                                                                                     "origin": "stdlib",
-                                                                                                    "value": 170,
+                                                                                                    "value": 205,
                                                                                                     "children": [
                                                                                                       {
                                                                                                         "function": "",
                                                                                                         "origin": "stdlib",
-                                                                                                        "value": 170,
+                                                                                                        "value": 205,
                                                                                                         "children": [
                                                                                                           {
                                                                                                             "function": "",
                                                                                                             "origin": "stdlib",
-                                                                                                            "value": 170,
+                                                                                                            "value": 205,
                                                                                                             "children": [
                                                                                                               {
                                                                                                                 "function": "",
                                                                                                                 "origin": "stdlib",
-                                                                                                                "value": 170,
+                                                                                                                "value": 205,
                                                                                                                 "children": [
                                                                                                                   {
                                                                                                                     "function": "",
                                                                                                                     "origin": "stdlib",
-                                                                                                                    "value": 170,
+                                                                                                                    "value": 205,
                                                                                                                     "children": [
                                                                                                                       {
                                                                                                                         "function": "",
                                                                                                                         "origin": "stdlib",
-                                                                                                                        "value": 169,
+                                                                                                                        "value": 204,
                                                                                                                         "children": [
                                                                                                                           {
                                                                                                                             "function": "",
                                                                                                                             "origin": "stdlib",
-                                                                                                                            "value": 169,
+                                                                                                                            "value": 204,
                                                                                                                             "children": [
                                                                                                                               {
                                                                                                                                 "function": "",
                                                                                                                                 "origin": "stdlib",
-                                                                                                                                "value": 169,
+                                                                                                                                "value": 204,
                                                                                                                                 "children": [
                                                                                                                                   {
                                                                                                                                     "function": "",
                                                                                                                                     "origin": "stdlib",
-                                                                                                                                    "value": 169,
+                                                                                                                                    "value": 204,
                                                                                                                                     "children": [
                                                                                                                                       {
                                                                                                                                         "function": "",
                                                                                                                                         "origin": "stdlib",
-                                                                                                                                        "value": 169
+                                                                                                                                        "value": 204
                                                                                                                                       }
                                                                                                                                     ]
                                                                                                                                   }

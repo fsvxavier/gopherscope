@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Busy loop with no blocking uses 617% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
+<ol><li><a href="#gs-f0">Busy loop with no blocking uses 757% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>cpu</code> </p>
 <h3>Skipped profiles</h3>
@@ -143,16 +143,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Busy loop with no blocking uses 617% of the CPU</h3>
+<h3>Busy loop with no blocking uses 757% of the CPU</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">cpu.busy_loop</code>
 </header>
-<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>617%</strong>; <span class="label">threshold</span> 90%</p>
+<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>757%</strong>; <span class="label">threshold</span> 90%</p>
 
 <p class="where"><span class="label">Function</span> <code>main.spin</code><br><span class="label">File:line</span> <code>main.go:28</code></p>
-<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 617% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 757% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
 <p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:28).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-busy-loop</code></p>
 
@@ -165,20 +165,20 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-cpu">
 <h3><code>cpu</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>13 s</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>15 s</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.spin</code></td><td>12 s</td><td>97%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>400 ms</td><td>3.1%</td><td>runtime</td></tr><tr><td><code>context.(*cancelCtx).Err</code></td><td>10 ms</td><td>&lt; 0.1%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.spin</code></td><td>15 s</td><td>99%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>120 ms</td><td>0.8%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.spin</code></td><td>13 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>400 ms</td><td>3.1%</td><td>runtime</td></tr><tr><td><code>context.(*cancelCtx).Err</code></td><td>10 ms</td><td>&lt; 0.1%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.spin</code></td><td>15 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>120 ms</td><td>0.8%</td><td>runtime</td></tr></tbody>
 </table>
 
-<div class="gs-flame" data-kind="cpu"><svg viewBox="0 0 1200 40" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.spin (main.go:28) — 8.5 s, 67% — user code</title><rect x="0" y="0" width="801" height="20"/><text x="3" y="14">main.spin</text></g><g class="gs-f-user"><title>main.spin (main.go:27) — 4.2 s, 33% — user code</title><rect x="801" y="0" width="398" height="20"/><text x="804" y="14">main.spin</text></g><g class="gs-f-runtime"><title>runtime.asyncPreempt (runtime/preempt_amd64.s:9) — 260 ms, 2% — Go runtime</title><rect x="0" y="20" width="24" height="20"/><text x="3" y="34">r…</text></g><g class="gs-f-runtime"><title>runtime.asyncPreempt (runtime/preempt_amd64.s:9) — 140 ms, 1.1% — Go runtime</title><rect x="801" y="20" width="13" height="20"/></g></svg>
+<div class="gs-flame" data-kind="cpu"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 20" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.spin (main.go:28) — 10 s, 66% — user code</title><rect x="0" y="0" width="794" height="20"/><text x="3" y="14">main.spin</text></g><g class="gs-f-user"><title>main.spin (main.go:27) — 5.2 s, 34% — user code</title><rect x="794" y="0" width="406" height="20"/><text x="797" y="14">main.spin</text></g></svg>
 </div>
 </section>
 </section>

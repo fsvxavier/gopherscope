@@ -41,15 +41,215 @@
         }
       ],
       "totals": {
-        "contentions": 0,
-        "delay": 0
+        "contentions": 2,
+        "delay": 17702
       },
-      "samples": 0,
-      "stacks": 0,
+      "samples": 2,
+      "stacks": 2,
       "user_attributed_ratio": 0,
-      "top_flat": [],
-      "top_cum": [],
-      "is_delta": false
+      "top_flat": [
+        {
+          "function": "runtime.unlock",
+          "value": 17702,
+          "origin": "runtime"
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "runtime.unlock",
+          "value": 17702,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart",
+          "value": 17553,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 17553,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 17553,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.sysmon",
+          "value": 17553,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timer).unlockAndRun",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).check",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).run",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).unlock",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 149,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 149,
+          "origin": "runtime"
+        }
+      ],
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 17702,
+        "children": [
+          {
+            "function": "runtime.mstart",
+            "file": "runtime/asm_amd64.s",
+            "line": 393,
+            "origin": "runtime",
+            "value": 17553,
+            "children": [
+              {
+                "function": "runtime.mstart0",
+                "file": "runtime/proc.go",
+                "line": 1901,
+                "origin": "runtime",
+                "value": 17553,
+                "children": [
+                  {
+                    "function": "runtime.mstart1",
+                    "file": "runtime/proc.go",
+                    "line": 1948,
+                    "origin": "runtime",
+                    "value": 17553,
+                    "children": [
+                      {
+                        "function": "runtime.sysmon",
+                        "file": "runtime/proc.go",
+                        "line": 6606,
+                        "origin": "runtime",
+                        "value": 17553,
+                        "children": [
+                          {
+                            "function": "runtime.unlock",
+                            "file": "runtime/lock_spinbit.go",
+                            "line": 270,
+                            "origin": "runtime",
+                            "value": 17553
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 149,
+            "children": [
+              {
+                "function": "runtime.park_m",
+                "file": "runtime/proc.go",
+                "line": 4319,
+                "origin": "runtime",
+                "value": 149,
+                "children": [
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4179,
+                    "origin": "runtime",
+                    "value": 149,
+                    "children": [
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3430,
+                        "origin": "runtime",
+                        "value": 149,
+                        "children": [
+                          {
+                            "function": "runtime.(*timers).check",
+                            "file": "runtime/time.go",
+                            "line": 1015,
+                            "origin": "runtime",
+                            "value": 149,
+                            "children": [
+                              {
+                                "function": "runtime.(*timers).run",
+                                "file": "runtime/time.go",
+                                "line": 1081,
+                                "origin": "runtime",
+                                "value": 149,
+                                "children": [
+                                  {
+                                    "function": "runtime.(*timer).unlockAndRun",
+                                    "file": "runtime/time.go",
+                                    "line": 1157,
+                                    "origin": "runtime",
+                                    "value": 149,
+                                    "children": [
+                                      {
+                                        "function": "runtime.(*timers).unlock",
+                                        "file": "runtime/time.go",
+                                        "line": 201,
+                                        "origin": "runtime",
+                                        "value": 149,
+                                        "children": [
+                                          {
+                                            "function": "runtime.unlock",
+                                            "file": "runtime/lock_spinbit.go",
+                                            "line": 270,
+                                            "origin": "runtime",
+                                            "value": 149
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [

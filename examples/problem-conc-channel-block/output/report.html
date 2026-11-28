@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Channel send waits 8.1 s in total</a> <code>conc.channel_block</code></li></ol>
+<ol><li><a href="#gs-f0">Channel send waits 7.9 s in total</a> <code>conc.channel_block</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>block</code> </p>
 <h3>Skipped profiles</h3>
@@ -143,16 +143,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Channel send waits 8.1 s in total</h3>
+<h3>Channel send waits 7.9 s in total</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">conc.channel_block</code>
 </header>
-<p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>8.1 s</strong>; <span class="label">threshold</span> 0 ns</p>
+<p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>7.9 s</strong>; <span class="label">threshold</span> 0 ns</p>
 
 <p class="where"><span class="label">Function</span> <code>main.produce</code><br><span class="label">File:line</span> <code>main.go:35</code></p>
-<p class="why"><span class="label">Why it matters</span> Probably this send stays blocked waiting for the receiver: the waiting adds up to 8.1 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.</p>
+<p class="why"><span class="label">Why it matters</span> Probably this send stays blocked waiting for the receiver: the waiting adds up to 7.9 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.</p>
 <p class="fix"><span class="label">How to fix</span> Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure. Location: main.produce (main.go:35).</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-channel-block</code></p>
 
@@ -165,20 +165,20 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-block">
 <h3><code>block</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>8.1 s</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>7.9 s</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>runtime.chansend1</code></td><td>8.1 s</td><td>100%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>runtime.chansend1</code></td><td>7.9 s</td><td>100%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.produce</code></td><td>8.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>8.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.chansend1</code></td><td>8.1 s</td><td>100%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>main.produce</code></td><td>7.9 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>7.9 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.chansend1</code></td><td>7.9 s</td><td>100%</td><td>runtime</td></tr></tbody>
 </table>
 
-<div class="gs-flame" data-kind="block"><svg viewBox="0 0 1200 60" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.scenario.func1 (main.go:83) — 8.1 s, 100% — user code</title><rect x="0" y="0" width="1200" height="20"/><text x="3" y="14">main.scenario.func1</text></g><g class="gs-f-user"><title>main.produce (main.go:35) — 8.1 s, 100% — user code</title><rect x="0" y="20" width="1200" height="20"/><text x="3" y="34">main.produce</text></g><g class="gs-f-runtime"><title>runtime.chansend1 (runtime/chan.go:161) — 8.1 s, 100% — Go runtime</title><rect x="0" y="40" width="1200" height="20"/><text x="3" y="54">runtime.chansend1</text></g></svg>
+<div class="gs-flame" data-kind="block"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 60" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.scenario.func1 (main.go:83) — 7.9 s, 100% — user code</title><rect x="0" y="40" width="1200" height="20"/><text x="3" y="54">main.scenario.func1</text></g><g class="gs-f-user"><title>main.produce (main.go:35) — 7.9 s, 100% — user code</title><rect x="0" y="20" width="1200" height="20"/><text x="3" y="34">main.produce</text></g><g class="gs-f-runtime"><title>runtime.chansend1 (runtime/chan.go:161) — 7.9 s, 100% — Go runtime</title><rect x="0" y="0" width="1200" height="20"/><text x="3" y="14">runtime.chansend1</text></g></svg>
 </div>
 </section>
 </section>
