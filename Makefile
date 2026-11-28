@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live lint archtest tidy-check examples examples-record coverage-check acervo-check doc-check rbcheck record
+.PHONY: build test integration live lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record
 
 build:
 	go build ./...
@@ -51,6 +51,10 @@ examples: tidy-check
 		(cd $$d && go build -o ../../bin/examples/$$n . && go vet ./... && go test -race -timeout 30s ./...) || { echo "exemplo $$n falhou"; exit 1; }; \
 	done
 	go test -race -timeout 30s ./tools/examples/...
+
+# Teste ponta a ponta por framework (BE-F2-010, RFC-0009 §9 T7): sobe os binários que examples compila em bin/examples/.
+e2e: examples
+	go test -tags=e2e -race -timeout 30s -count=1 ./tools/e2e/...
 
 # Regrava output/ e output-fixed/ dos exemplos (RFC-0016 §5 R5). EXAMPLE=<nome> regrava um só; sem ele, todos. Não roda no CI.
 examples-record:
