@@ -48,9 +48,10 @@ type config struct {
 
 // WithObserver registers fn to receive the events of every session and of every request the API refuses: the start and the end of each
 // session, the end of each step, and EventDenied (RFC-0014 §4.1, §5 R1). It can be given more than once; the observers are called in the
-// order they were registered, and a panic in one of them does not stop the others or the session. fn runs in the goroutine of the session,
-// with the label gopherscope=1, so it must return quickly: nothing bounds how long it takes, and it must not block on the session. A
-// nil fn is an error.
+// order they were registered, and a panic in one of them does not stop the others or the session. fn runs in the goroutine of the session
+// (EventDenied: in the goroutine of the refused request, so several calls can run at once and fn must be safe for concurrent use), with
+// the label gopherscope=1, so it must return quickly: nothing bounds how long it takes, a slow fn delays the session or the refusal, and
+// it must not block on the session. A nil fn is an error.
 func WithObserver(fn func(Event)) Option {
 	return func(c *config) error {
 		if fn == nil {

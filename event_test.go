@@ -97,6 +97,9 @@ func TestEventOrder(t *testing.T) {
 			}
 		}
 	}
+	if n := len(evs); evs[n-2].Kind != EventStepEnd || evs[n-2].Step.Name != "analyze" {
+		t.Errorf("the event before the end is %v, want StepEnd(analyze)", evs[n-2])
+	}
 	if ends != 1 || steps == 0 || !cpuStep {
 		t.Errorf("ends=%d steps=%d cpu=%v; want one end, steps, and collect:cpu", ends, steps, cpuStep)
 	}
@@ -389,4 +392,30 @@ func TestDeniedBusyAndRateLimited(t *testing.T) {
 	if !reflect.DeepEqual(reasons, []string{"busy", "rate_limited"}) {
 		t.Errorf("denied reasons = %v, want [busy rate_limited]", reasons)
 	}
+}
+
+// TestStepInfo: a step that did not collect its profile still ends with a StepEnd, with Skipped giving the reason; Start is not after End.
+func TestStepInfo(t *testing.T) {
+	var rec recorder
+	s, err := New(WithObserver(rec.observe))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rc := collector.Recipe{Name: "trace-only", Window: 200 * time.Millisecond, Kinds: []report.Kind{report.KindTrace}, RecentTrace: true}
+	if _, err := s.Run(context.Background(), rc); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	for _, ev := range rec.events {
+		if ev.Kind != EventStepEnd || ev.Step.Name != "collect:trace" {
+			continue
+		}
+		if ev.Step.Skipped == "" {
+			t.Errorf("collect:trace without a flight recorder has no Skipped reason: %+v", ev.Step)
+		}
+		if ev.Step.Start.After(ev.Step.End) {
+			t.Errorf("Start %v after End %v", ev.Step.Start, ev.Step.End)
+		}
+		return
+	}
+	t.Fatalf("no StepEnd for collect:trace; events = %v", rec.kinds())
 }

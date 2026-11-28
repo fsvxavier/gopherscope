@@ -188,7 +188,13 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 		// The trace goes in with its bytes: analysis keeps them for tracex and does not parse them as pprof (RFC-0008 §10.1, 2026-11-27).
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
+	analysisStart := time.Now()
 	rep, err = s.analyze(ctx, in, sessionOf(m, started, s.cfg.service, rc.Name, rc.Window), rc.Window)
+	if err == nil && len(s.cfg.observers) > 0 {
+		// The analysis is the last step: its end comes before the end of the session (RFC-0014 §4.1, §5 R1).
+		s.publish(ctx, Event{Kind: EventStepEnd, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent,
+			Step: &StepInfo{Name: "analyze", Start: analysisStart, End: time.Now()}})
+	}
 	return rep, raws, err
 }
 
