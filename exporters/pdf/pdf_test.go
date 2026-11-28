@@ -11,6 +11,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"math"
@@ -741,5 +742,38 @@ func TestLongTextTime(t *testing.T) {
 	export(t, sample(f), "")
 	if d := time.Since(start); d > 10*time.Second {
 		t.Errorf("export of a 1 MiB name took %v", d)
+	}
+}
+
+// update regrava testdata/sample.pdf: go test -count=1 -run TestWriteSample . -args -update. Sem a flag o teste não faz nada.
+var update = flag.Bool("update", false, "regrava testdata/sample.pdf")
+
+// TestWriteSample writes testdata/sample.pdf for the manual check T7 (RFC-0011 §9): pt-BR, accents, several problems, a top table with
+// the own and the cumulative values, and a function name of more than 300 characters. It only runs with -update.
+func TestWriteSample(t *testing.T) {
+	if !*update {
+		t.Skip("sem -update: testdata/sample.pdf não é regravado")
+	}
+	fs := []report.Finding{finding()}
+	long := finding()
+	long.Title = "Contenção em função com nome muito longo"
+	long.Location.Function = strings.Repeat("github.com/fsvxavier/gopherscope/exemplo.", 8) + "Calcular"
+	fs = append(fs, long)
+	for i := range 12 {
+		f := finding()
+		f.Title = fmt.Sprintf("Alocação excessiva em função crítica %d", i+1)
+		fs = append(fs, f)
+	}
+	r := sample(fs...)
+	r.Profiles[0].TopFlat = append(r.Profiles[0].TopFlat,
+		report.FuncStat{Function: "pedidos.Validar", Value: 250, Origin: report.OriginUser},
+		report.FuncStat{Function: "encoding/json.Marshal", Value: 90, Origin: report.OriginStdlib})
+	r.Profiles[0].TopCum = append(r.Profiles[0].TopCum, report.FuncStat{Function: "pedidos.Validar", Value: 300, Origin: report.OriginUser})
+	var buf bytes.Buffer
+	if err := New().Export(context.Background(), &buf, r, report.ExportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile("testdata/sample.pdf", buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
