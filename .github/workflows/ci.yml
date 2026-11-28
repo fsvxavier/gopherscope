@@ -66,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [adapters/gin, adapters/echo, adapters/echov4, adapters/fiber, adapters/fiberv2, adapters/fasthttp, examples/gin, examples/echo, examples/echov4, examples/fiber, examples/fiberv2, examples/fasthttp]
+        module: [integrations/otel, adapters/gin, adapters/echo, adapters/echov4, adapters/fiber, adapters/fiberv2, adapters/fasthttp, examples/gin, examples/echo, examples/echov4, examples/fiber, examples/fiberv2, examples/fasthttp]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.1.0
@@ -81,6 +81,10 @@ jobs:
           test -z "$(gofmt -l .)"
           golangci-lint run ./...
           go test -race -timeout 30s ./...
+      - name: Testes ao vivo do módulo OpenTelemetry (tag integration, BE-F3-010)
+        if: matrix.module == 'integrations/otel'
+        working-directory: ${{ matrix.module }}
+        run: go test -tags=integration -race -timeout 30s -run TestEndToEndExemplar ./...
       - name: Módulo sem diferença
         working-directory: ${{ matrix.module }}
         run: |
