@@ -107,3 +107,16 @@ func TestReportFile(t *testing.T) {
 func TestReadmeCommands(t *testing.T) {
 	exampletest.RunReadme(t)
 }
+
+// TestAuthorizerLoopbackWithoutToken checks the branch without a token: only 127.0.0.1 passes (RFC-0016 §5 R3, ADR-0011; PR #62
+// review B1).
+func TestAuthorizerLoopbackWithoutToken(t *testing.T) {
+	auth := authorizer("")
+	for addr, ok := range map[string]bool{"127.0.0.1:5000": true, "10.0.0.5:5000": false, "[::1]:5000": false, "bad": false} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.RemoteAddr = addr
+		if err := auth(r); (err == nil) != ok {
+			t.Errorf("authorizer(\"\") with RemoteAddr %q: err = %v, want pass = %v", addr, err, ok)
+		}
+	}
+}
