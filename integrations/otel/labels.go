@@ -104,8 +104,12 @@ func (s *span) End(options ...trace.SpanEndOption) {
 // the stack, "goroutine N [". Upgrade it when the runtime offers one.
 func goid() uint64 {
 	var buf [64]byte
-	n := runtime.Stack(buf[:], false)
-	fields := bytes.Fields(buf[:n])
+	return parseGoid(buf[:runtime.Stack(buf[:], false)])
+}
+
+// parseGoid reads N from a stack that starts with "goroutine N [", and returns 0 when the stack has another shape.
+func parseGoid(stack []byte) uint64 {
+	fields := bytes.Fields(stack)
 	if len(fields) < 2 {
 		return 0
 	}
