@@ -1,0 +1,399 @@
+// File content.go lays the Report out on A4 pages: the header with the notice on each page, the footer with the service, the date and
+// "página N de M", and the blocks of the DOCX in the same order (RFC-0011 §5 R5, R6, R4 for the content).
+
+package pdf
+
+import (
+	"context"
+	"fmt"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/fsvxavier/gopherscope/report"
+	"github.com/signintech/gopdf"
+)
+
+// Geometry of the A4 page, in points: 40 pt of margin on each side, the body between the header and the footer.
+const (
+	pageW   = 595.0
+	pageH   = 842.0
+	marginX = 40.0
+	textW   = pageW - 2*marginX
+	top     = 64.0  // first baseline of the body, below the header
+	bottom  = 780.0 // the body stops here; the footer sits below it
+	footerY = pageH - 30
+	smallSz = 8.0
+)
+
+// topRows is how many functions a top table lists (RFC-0010 §5 R5).
+const topRows = 20
+
+// tableCols are the widths of the top table, which add up to textW: the function, then five numeric columns.
+var tableCols = [6]float64{205, 62, 62, 62, 62, 62}
+
+// severities are the levels in the order of the summary.
+var severities = []string{"critical", "high", "medium", "low", "info"}
+
+// style chooses the font of a line: the body, bold, or the monospaced font of the stack.
+type style int
+
+const (
+	styleBody style = iota
+	styleBold
+	styleCode
+)
+
+// document is one layout of a report: the pages written so far, the cursor on the current page and the counters.
+type document struct {
+	pdf     gopdf.GoPdf
+	lab     map[string]string
+	code    string // language code for the numbers, as the DOCX uses it
+	total   int    // pages of the document, known from the first pass
+	page    int    // number of the current page
+	missing int    // glyphs that the font did not have
+	y       float64
+	service string
+	date    string
+	notice  string
+}
+
+// newDocument starts a document with the fonts of cfg; each glyph the fonts lack is counted in missing (RFC-0011 §5 R5). total is the
+// number of pages for the footers, 0 on the first pass.
+func newDocument(cfg config, lang string, total int) (*document, error) {
+	d := &document{lab: labelsOf(lang), code: resolve(lang), total: total}
+	d.pdf.Start(gopdf.Config{PageSize: *gopdf.PageSizeA4})
+	opt := gopdf.TtfOption{OnGlyphNotFound: func(rune) { d.missing++ }}
+	if err := d.pdf.AddTTFFontDataWithOption("regular", cfg.regular, opt); err != nil {
+		return nil, fmt.Errorf("pdf: regular font: %w", err)
+	}
+	bold := opt
+	bold.Style = gopdf.Bold
+	if err := d.pdf.AddTTFFontDataWithOption("regular", cfg.bold, bold); err != nil {
+		return nil, fmt.Errorf("pdf: bold font: %w", err)
+	}
+	if err := d.pdf.AddTTFFontDataWithOption("mono", cfg.mono, opt); err != nil {
+		return nil, fmt.Errorf("pdf: monospaced font: %w", err)
+	}
+	return d, nil
+}
+
+// use sets the font of style s at size, for the text written next.
+func (d *document) use(s style, size float64) error {
+	family, sty := "regular", ""
+	switch s {
+	case styleBold:
+		sty = "B"
+	case styleCode:
+		family = "mono"
+	}
+	return d.pdf.SetFont(family, sty, size)
+}
+
+// wrap breaks text into lines of at most width points in the current font; a word longer than the width is broken inside (R5).
+func (d *document) wrap(text string, width float64) ([]string, error) {
+	return d.pdf.SplitTextWithWordWrap(text, width)
+}
+
+// newPage starts a page, draws the notice in its header (R6) and the service, the date and the page number in its footer (R5).
+func (d *document) newPage() error {
+	d.pdf.AddPage()
+	d.page++
+	d.y = top
+	if err := d.use(styleBody, smallSz); err != nil {
+		return err
+	}
+	lines, err := d.wrap(d.notice, textW)
+	if err != nil {
+		return err
+	}
+	for i, l := range lines {
+		d.pdf.SetXY(marginX, 22+float64(i)*10)
+		if err := d.pdf.Cell(nil, l); err != nil {
+			return err
+		}
+	}
+	right := fmt.Sprintf(d.lab["page"], d.page, d.total)
+	rw, err := d.pdf.MeasureTextWidth(right)
+	if err != nil {
+		return err
+	}
+	d.pdf.SetXY(pageW-marginX-rw, footerY)
+	if err := d.pdf.Cell(nil, right); err != nil {
+		return err
+	}
+	left, err := d.wrap(d.service+" · "+d.date, textW-rw-12)
+	if err != nil {
+		return err
+	}
+	if len(left) > 0 {
+		d.pdf.SetXY(marginX, footerY)
+		return d.pdf.Cell(nil, left[0])
+	}
+	return nil
+}
+
+// place draws one line of the body at x, on a new page when the body is full, and moves the cursor down by lh.
+func (d *document) place(text string, x, lh float64) error {
+	if d.y+lh > bottom {
+		if err := d.newPage(); err != nil {
+			return err
+		}
+	}
+	d.pdf.SetXY(x, d.y)
+	if err := d.pdf.Cell(nil, text); err != nil {
+		return err
+	}
+	d.y += lh
+	return nil
+}
+
+// paragraph writes text in style s at size from the left margin, wrapped to the text width, and leaves a gap after it.
+func (d *document) paragraph(s style, size float64, text string) error {
+	if err := d.use(s, size); err != nil {
+		return err
+	}
+	lines, err := d.wrap(clean(text), textW)
+	if err != nil {
+		return err
+	}
+	for _, l := range lines {
+		if err := d.place(l, marginX, size*1.45); err != nil {
+			return err
+		}
+	}
+	d.y += 4
+	return nil
+}
+
+// build writes the whole document: the title, the summary, one block per problem, and the profiles with their top tables. It stops with
+// the error of ctx when the context is done between two problems.
+func (d *document) build(ctx context.Context, r *report.Report) error {
+	c := d.lab
+	d.service = clean(r.Session.Service)
+	d.date = r.Session.FinishedAt.UTC().Format("2006-01-02 15:04 UTC")
+	d.notice = clean(c["notice"])
+	if err := d.newPage(); err != nil {
+		return err
+	}
+	steps := []func() error{
+		func() error { return d.paragraph(styleBold, 16, c["report"]+": "+r.Session.Service) },
+		func() error {
+			return d.paragraph(styleBody, 10, c["service"]+": "+r.Session.Service+" · "+c["date"]+": "+d.date)
+		},
+		func() error { return d.paragraph(styleBold, 12, c["summary"]) },
+		func() error { return d.paragraph(styleBody, 10, c["counts"]) },
+	}
+	for _, s := range severities {
+		steps = append(steps, func() error {
+			return d.paragraph(styleBody, 10, c["severity."+s]+": "+strconv.FormatInt(r.Summary.Counts[s], 10))
+		})
+	}
+	steps = append(steps, func() error { return d.paragraph(styleBold, 12, c["findings"]) })
+	if len(r.Findings) == 0 {
+		steps = append(steps, func() error { return d.paragraph(styleBody, 10, c["empty"]) })
+	}
+	for _, step := range steps {
+		if err := step(); err != nil {
+			return err
+		}
+	}
+	for i := range r.Findings {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if err := d.finding(&r.Findings[i]); err != nil {
+			return err
+		}
+	}
+	if err := d.paragraph(styleBold, 12, c["profiles"]); err != nil {
+		return err
+	}
+	if len(r.Profiles) == 0 {
+		return d.paragraph(styleBody, 10, c["profiles_none"])
+	}
+	for _, ps := range r.Profiles {
+		if err := d.paragraph(styleBold, 11, string(ps.Kind)); err != nil {
+			return err
+		}
+		if len(ps.TopFlat) == 0 {
+			if err := d.paragraph(styleBody, 10, c["no_table"]); err != nil {
+				return err
+			}
+			continue
+		}
+		if err := d.table([]string{c["function"], c["own"], c["own_pct"], c["cum"], c["cum_pct"], c["origin"]}, topRowsOf(ps)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// finding writes the block of one problem: title, code, severity, confidence, function, file and line, evidence, why, fix and stack.
+// It fails when an evidence value has no format in the language (RFC-0015 §5 R3).
+func (d *document) finding(f *report.Finding) error {
+	c := d.lab
+	lines := []struct {
+		s    style
+		size float64
+		text string
+	}{
+		{styleBold, 12, f.Title},
+		{styleBody, 10, c["code"] + ": " + f.Code},
+		{styleBody, 10, c["severity"] + ": " + c["severity."+string(f.Severity)] + " · " + c["confidence"] + ": " + c["confidence."+string(f.Confidence)]},
+		{styleBody, 10, c["function"] + ": " + f.Location.Function},
+		{styleBody, 10, c["location"] + ": " + f.Location.File + ":" + strconv.Itoa(f.Location.Line)},
+	}
+	for _, l := range lines {
+		if err := d.paragraph(l.s, l.size, l.text); err != nil {
+			return err
+		}
+	}
+	for _, e := range f.Evidence {
+		v, err := report.FormatValue(d.code, e)
+		if err != nil {
+			return err
+		}
+		th := e
+		th.Value = e.Threshold
+		t, err := report.FormatValue(d.code, th)
+		if err != nil {
+			return err
+		}
+		if err := d.paragraph(styleBody, 10, c["evidence"]+": "+e.Metric+" = "+v+" · "+c["threshold"]+": "+t); err != nil {
+			return err
+		}
+	}
+	if err := d.paragraph(styleBody, 10, c["why"]+": "+f.Why); err != nil {
+		return err
+	}
+	if err := d.paragraph(styleBody, 10, c["fix"]+": "+f.Fix); err != nil {
+		return err
+	}
+	if len(f.Stack) == 0 {
+		return nil
+	}
+	if err := d.paragraph(styleBold, 10, c["stack"]); err != nil {
+		return err
+	}
+	for _, fr := range f.Stack {
+		if err := d.paragraph(styleCode, 8, fmt.Sprintf("%s  %s:%d", fr.Function, fr.File, fr.Line)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// table writes the header and the rows of a top table; a row that does not fit goes to the next page, and the cells wrap inside
+// their column.
+func (d *document) table(headers []string, rows [][]string) error {
+	if err := d.row(headers, styleBold); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		if err := d.row(r, styleBody); err != nil {
+			return err
+		}
+	}
+	d.y += 6
+	return nil
+}
+
+// row writes the cells of one table row in style s, at the size of the table, with the height of its longest cell.
+func (d *document) row(cells []string, s style) error {
+	const size, lh = 8.0, 11.0
+	if err := d.use(s, size); err != nil {
+		return err
+	}
+	wrapped := make([][]string, len(cells))
+	most := 1
+	for i, c := range cells {
+		lines, err := d.wrap(clean(c), tableCols[i]-6)
+		if err != nil {
+			return err
+		}
+		wrapped[i] = lines
+		most = max(most, len(lines))
+	}
+	h := float64(most)*lh + 4
+	if d.y+h > bottom {
+		if err := d.newPage(); err != nil {
+			return err
+		}
+		if err := d.use(s, size); err != nil {
+			return err
+		}
+	}
+	x := marginX
+	for i := range cells {
+		for j, l := range wrapped[i] {
+			d.pdf.SetXY(x+3, d.y+2+float64(j)*lh)
+			if err := d.pdf.Cell(nil, l); err != nil {
+				return err
+			}
+		}
+		x += tableCols[i]
+	}
+	d.y += h
+	return nil
+}
+
+// topRowsOf returns the rows of the top table of ps: the first functions by their own value, with the cumulative value of each one
+// when it is in TopCum (RFC-0011 §5 R2, RFC-0010 §5 R5).
+func topRowsOf(ps report.ProfileSummary) [][]string {
+	total := sampleTotal(ps)
+	cum := make(map[string]report.FuncStat, len(ps.TopCum))
+	for _, x := range ps.TopCum {
+		if _, ok := cum[x.Function]; !ok {
+			cum[x.Function] = x
+		}
+	}
+	rows := make([][]string, 0, topRows)
+	for _, f := range ps.TopFlat[:min(len(ps.TopFlat), topRows)] {
+		cv, cp := "", ""
+		if x, ok := cum[f.Function]; ok {
+			cv, cp = strconv.FormatInt(x.Value, 10), pct(x.Value, total)
+		}
+		rows = append(rows, []string{f.Function, strconv.FormatInt(f.Value, 10), pct(f.Value, total), cv, cp, string(f.Origin)})
+	}
+	return rows
+}
+
+// pct returns v as a percentage of total with two decimals; a total that is not positive gives "0.00".
+func pct(v, total int64) string {
+	if total <= 0 {
+		return "0.00"
+	}
+	return strconv.FormatFloat(100*float64(v)/float64(total), 'f', 2, 64)
+}
+
+// sampleTotal returns the total of the default sample type of ps, which is the last one (the analysis ranks by it).
+func sampleTotal(ps report.ProfileSummary) int64 {
+	if len(ps.SampleTypes) == 0 {
+		return 0
+	}
+	def := ps.SampleTypes[len(ps.SampleTypes)-1]
+	if t, ok := ps.Totals[def.Name]; ok {
+		return t
+	}
+	return ps.Totals[def.Name+"/"+def.Unit]
+}
+
+// maxRunes bounds the text of one field. shortcut: gopdf measures every prefix of a text when it wraps it, so the time grows with the
+// square of the length; a 1 MiB name took 28 s in a test. Upgrade when SplitTextWithWordWrap of gopdf stops being quadratic.
+const maxRunes = 2000
+
+// clean turns control characters into spaces, so that a line break in a name does not split a cell, and cuts a text longer than
+// maxRunes with "...".
+func clean(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, s)
+	if utf8.RuneCountInString(s) > maxRunes {
+		return string([]rune(s)[:maxRunes]) + "..."
+	}
+	return s
+}
