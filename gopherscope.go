@@ -28,6 +28,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/detector/mem"
 	_ "github.com/fsvxavier/gopherscope/detector/rt"
 	"github.com/fsvxavier/gopherscope/httpapi"
+	"github.com/fsvxavier/gopherscope/render/csv"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -68,6 +69,10 @@ func New(opts ...Option) (*Scope, error) {
 	if cfg.insecure && cfg.authorizer != nil {
 		return nil, fmt.Errorf("gopherscope: options WithAuthorizer and WithInsecureNoAuth cannot be given together")
 	}
+	exporters, err := exporterSet(cfg.exporters)
+	if err != nil {
+		return nil, err
+	}
 	if cfg.store == nil {
 		cfg.store = httpapi.NewMemStore(cfg.limits.MaxSessions, cfg.limits.MaxStoreBytes)
 	}
@@ -85,6 +90,7 @@ func New(opts ...Option) (*Scope, error) {
 		MaxCPUWindow:   cfg.limits.MaxCPUWindow,
 		MaxTraceWindow: cfg.limits.MaxTraceWindow,
 		TrustProxy:     cfg.trustProxy,
+		Exporters:      exporters,
 	})
 	// The recorder is the last thing New starts: every option has been checked before it (RFC-0008 §5 R6).
 	if cfg.flight != nil {
@@ -332,4 +338,20 @@ func sessionOf(started time.Time, service, recipe string, window time.Duration, 
 		NumCPU:     runtime.NumCPU(),
 		UptimeNS:   int64(time.Since(startedAt)),
 	}
+}
+
+// exporterSet returns the exporters of the API by format. The CSV exporter is there by default, and a WithExporter of the same format
+// replaces it; two WithExporter options of one format are an error (RFC-0011 §4.1, §10.1).
+func exporterSet(opts []report.Exporter) (map[string]report.Exporter, error) {
+	set := map[string]report.Exporter{"csv": csv.New()}
+	seen := map[string]bool{}
+	for _, e := range opts {
+		f := e.Format()
+		if seen[f] {
+			return nil, fmt.Errorf("gopherscope: option WithExporter: two exporters with format %q", f)
+		}
+		seen[f] = true
+		set[f] = e
+	}
+	return set, nil
 }

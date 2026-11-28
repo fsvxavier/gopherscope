@@ -13,6 +13,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -20,6 +21,7 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/httpapi"
+	"github.com/fsvxavier/gopherscope/render/csv"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -299,4 +301,103 @@ func waitReportReady(t *testing.T, srv *httptest.Server, id string) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Fatalf("session %s did not end", id)
+}
+
+// TestCSVRouteWired serves the CSV of a session of the Scope through its public handler (RFC-0011 §5 R2, R7): 200, the media type, the
+// BOM, the header of DER-02 §5 and the attachment name; the top table of the cpu profile answers 200 too.
+func TestCSVRouteWired(t *testing.T) {
+	s, err := New(WithService("checkout"), WithInsecureNoAuth())
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	id := startAndWait(t, srv)
+
+	resp, err := srv.Client().Get(srv.URL + "/sessions/" + id + "/report.csv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("report.csv: status %d, read error %v", resp.StatusCode, err)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "text/csv; charset=utf-8" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	if cd := resp.Header.Get("Content-Disposition"); !regexp.MustCompile(`^attachment; filename="gopherscope-checkout-\d{8}-\d{6}-INTERNO\.csv"$`).MatchString(cd) {
+		t.Errorf("Content-Disposition = %q", cd)
+	}
+	if !bytes.HasPrefix(body, []byte("\xEF\xBB\xBF")) {
+		t.Fatalf("body does not start with the BOM")
+	}
+	header := strings.SplitN(string(bytes.TrimPrefix(body, []byte("\xEF\xBB\xBF"))), "\n", 2)[0]
+	if want := strings.Join(csv.Columns[:], ","); strings.TrimRight(header, "\r") != want {
+		t.Errorf("header = %q, want %q", header, want)
+	}
+
+	top, err := srv.Client().Get(srv.URL + "/sessions/" + id + "/report.csv?table=top&profile=cpu")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = top.Body.Close()
+	if top.StatusCode != http.StatusOK {
+		t.Errorf("top table of cpu: status %d, want 200", top.StatusCode)
+	}
+}
+
+// fileExporter is a report.Exporter for the options tests: it has a format and writes its own text.
+type fileExporter struct {
+	format, text string
+}
+
+// Format implements report.Exporter.
+func (f fileExporter) Format() string { return f.format }
+
+// ContentType implements report.Exporter.
+func (f fileExporter) ContentType() string { return "text/plain" }
+
+// Export implements report.Exporter by writing the text.
+func (f fileExporter) Export(_ context.Context, w io.Writer, _ *report.Report, _ report.ExportOptions) error {
+	_, err := io.WriteString(w, f.text)
+	return err
+}
+
+// TestWithExporterOptions is the contract of WithExporter (RFC-0011 §4.1, RFC-0001): a nil exporter, json and an unknown format are
+// refused; two exporters of one format make New fail, naming WithExporter; a WithExporter of "pdf" is served, and one of "csv" replaces
+// the default CSV exporter.
+func TestWithExporterOptions(t *testing.T) {
+	if _, err := New(WithExporter(nil)); err == nil {
+		t.Error("nil exporter: no error")
+	}
+	if _, err := New(WithExporter(fileExporter{format: "json"})); err == nil {
+		t.Error("json exporter: no error (json cannot be replaced)")
+	}
+	if _, err := New(WithExporter(fileExporter{format: "xlsx"})); err == nil {
+		t.Error("unknown format: no error")
+	}
+	_, err := New(WithExporter(fileExporter{format: "pdf", text: "a"}), WithExporter(fileExporter{format: "pdf", text: "b"}))
+	if err == nil || !strings.Contains(err.Error(), "WithExporter") {
+		t.Errorf("two exporters of one format: error %v, want one that names WithExporter", err)
+	}
+
+	s, err := New(WithInsecureNoAuth(), WithExporter(fileExporter{format: "pdf", text: "%PDF-fake"}), WithExporter(fileExporter{format: "csv", text: "replaced"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	id := startAndWait(t, srv)
+	for ext, want := range map[string]string{"pdf": "%PDF-fake", "csv": "replaced"} {
+		resp, err := srv.Client().Get(srv.URL + "/sessions/" + id + "/report." + ext)
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || string(body) != want {
+			t.Errorf("report.%s: status %d, body %q, want 200 and %q", ext, resp.StatusCode, body, want)
+		}
+	}
 }
