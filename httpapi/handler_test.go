@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -268,7 +269,7 @@ func TestExporters(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "text/csv" {
 		t.Errorf("csv Content-Type = %q, want text/csv", ct)
 	}
-	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="gopherscope-`+running+`.csv"` {
+	if cd := rec.Header().Get("Content-Disposition"); !fileNameOK(cd, "csv") {
 		t.Errorf("csv Content-Disposition = %q", cd)
 	}
 	if rec.Body.String() != "kind,value\n" {
@@ -296,7 +297,7 @@ func TestJSONDownload(t *testing.T) {
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
 	waitState(t, h, id, "done")
 	rec := do(h, http.MethodGet, "/sessions/"+id+"/report.json", "", nil)
-	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="gopherscope-`+id+`.json"` {
+	if cd := rec.Header().Get("Content-Disposition"); !fileNameOK(cd, "json") {
 		t.Errorf("Content-Disposition = %q", cd)
 	}
 	back, err := report.Decode(rec.Body.Bytes())
@@ -380,4 +381,9 @@ func TestSessionViewFields(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"service":"checkout"`) {
 		t.Errorf("finished session does not carry the report's session fields: %s", rec.Body)
 	}
+}
+
+// fileNameOK reports whether cd is the attachment name of RFC-0011 R7 for ext: gopherscope-<service>-<AAAAMMDD-HHMMSS>-INTERNO.<ext>.
+func fileNameOK(cd, ext string) bool {
+	return regexp.MustCompile(`^attachment; filename="gopherscope-[a-z0-9-]+-\d{8}-\d{6}-INTERNO\.` + ext + `"$`).MatchString(cd)
 }
