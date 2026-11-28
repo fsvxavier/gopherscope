@@ -21,6 +21,7 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/detector"
+	"github.com/fsvxavier/gopherscope/render/csv"
 	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -145,6 +146,20 @@ func TestMaskEverywhere(t *testing.T) {
 	}
 	if bytes.Contains(page.Bytes(), []byte(secret)) {
 		t.Errorf("the HTML page carries the value of user_id")
+	}
+
+	// The CSV is one more output of the report: the findings and the top tables carry no value either (RFC-0011 R2, T5).
+	var file bytes.Buffer
+	if err := csv.New().Export(context.Background(), &file, rep, report.ExportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	for _, ps := range rep.Profiles {
+		if err := csv.WriteTop(&file, ps); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if bytes.Contains(file.Bytes(), []byte(secret)) {
+		t.Errorf("the CSV carries the value of user_id")
 	}
 
 	// The raw profile is gzip-compressed protobuf, and its string table holds the label values in plain text. The root package does not

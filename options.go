@@ -40,6 +40,7 @@ type config struct {
 	maxProfileBytes int64
 	maskedKeys      []string
 	flight          *trace.FlightRecorderConfig // nil when WithFlightRecorder is not given (RFC-0008 §5 R6)
+	exporters       []report.Exporter           // WithExporter, in order; New keeps one per format (RFC-0011 §4.1)
 	trustProxy      bool                        // set by WithTrustProxy: the API reads X-Forwarded-Prefix (RFC-0009 §5 R3)
 }
 
@@ -269,6 +270,25 @@ func WithFlightRecorder(cfg trace.FlightRecorderConfig) Option {
 			return fmt.Errorf("gopherscope: option WithFlightRecorder: negative MinAge %v", cfg.MinAge)
 		}
 		c.flight = &cfg
+		return nil
+	}
+}
+
+// WithExporter adds a report format to the API, beyond the JSON that is always served (RFC-0011 §4.1, ADR-0010). Its Format is the
+// extension of the route: "csv", "docx" or "pdf". The CSV exporter is registered by default; a WithExporter of the same format replaces
+// it (RFC-0011 §10.1). Two WithExporter options of the same format make New fail. A nil exporter, a format that is not one of the three,
+// and json are errors: json is served by the library and cannot be replaced.
+func WithExporter(e report.Exporter) Option {
+	return func(c *config) error {
+		if e == nil {
+			return fmt.Errorf("gopherscope: option WithExporter: nil exporter")
+		}
+		switch f := e.Format(); f {
+		case "csv", "docx", "pdf":
+			c.exporters = append(c.exporters, e)
+		default:
+			return fmt.Errorf("gopherscope: option WithExporter: format %q is not served; the formats are csv, docx and pdf (json is always served)", f)
+		}
 		return nil
 	}
 }

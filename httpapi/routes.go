@@ -7,7 +7,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"slices"
@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/render/csv"
 	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -419,9 +420,10 @@ func wantsHTML(r *http.Request) bool {
 }
 
 // export handles GET /sessions/{id}/{file} for file report.{json,csv,docx,pdf} (RFC-0009 §4.2). The body is the report in that format,
-// as an attachment named gopherscope-{id}.{ext}. Responses: 404 not_found for an unknown session or extension; 404
-// exporter_unavailable for a known format with no exporter registered; 409 not_ready while the session runs; 500 internal when the
-// exporter or the JSON encoder fails.
+// as an attachment named by report.FileName (RFC-0011 R7). The exporter writes into the response as it goes (R8); the table of one
+// profile is the csv variant ?table=top&profile=<kind> (RFC-0011 R2). Responses: 404 not_found for an unknown session, extension, table
+// or profile; 404 exporter_unavailable for a known format with no exporter registered; 409 not_ready while the session runs; 500
+// internal when the exporter or the JSON encoder fails before its first byte.
 func (a *api) export(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
@@ -446,27 +448,76 @@ func (a *api) export(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, codeNotFound, "the session has no report")
 		return
 	}
-	var body []byte
-	var ctype string
+	name := report.FileName(e.Report, ext)
 	if exp == nil {
 		b, err := e.Report.MarshalJSON()
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, codeInternal, "the report could not be encoded")
 			return
 		}
-		body, ctype = b, "application/json"
-	} else {
-		var buf bytes.Buffer
-		// shortcut: Lang is left empty; the report is already localized by the Scope, and RFC-0011 sets the exporter options (BE-F3).
-		if err := exp.Export(r.Context(), &buf, e.Report, report.ExportOptions{}); err != nil {
+		attach(w, "application/json", name)
+		_, _ = w.Write(b)
+		return
+	}
+	if ext == "csv" && r.URL.Query().Has("table") {
+		a.topTable(w, r, e.Report, name)
+		return
+	}
+	cw := &countingWriter{w: w}
+	attach(w, exp.ContentType(), name)
+	// shortcut: the exporter gets the language of the request, so its texts follow ?lang= (RFC-0015 §3.1); the JSON keeps the texts stored.
+	if err := exp.Export(r.Context(), cw, e.Report, report.ExportOptions{Lang: a.lang(r)}); err != nil {
+		if cw.n == 0 {
+			w.Header().Del("Content-Disposition")
 			writeError(w, http.StatusInternalServerError, codeInternal, "the report could not be exported")
 			return
 		}
-		body, ctype = buf.Bytes(), exp.ContentType()
+		// The status and the headers are out: the body is cut short, and the record is the only place that says so.
+		a.cfg.Logger.Warn("gopherscope.export_failed", "format", ext, "err", err.Error())
 	}
-	w.Header().Set("Content-Type", ctype)
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="gopherscope-%s.%s"`, e.ID, ext))
-	_, _ = w.Write(body)
+}
+
+// topTable writes the top table of the profile named by ?profile= as CSV (RFC-0011 §5 R2). 404 not_found when the table is not "top",
+// or when the session did not take that profile.
+func (a *api) topTable(w http.ResponseWriter, r *http.Request, rep *report.Report, name string) {
+	q := r.URL.Query()
+	if q.Get("table") != "top" {
+		writeError(w, http.StatusNotFound, codeNotFound, "no such table")
+		return
+	}
+	i := slices.IndexFunc(rep.Profiles, func(p report.ProfileSummary) bool { return string(p.Kind) == q.Get("profile") })
+	if i < 0 {
+		writeError(w, http.StatusNotFound, codeNotFound, "no such profile in this session")
+		return
+	}
+	var buf bytes.Buffer
+	if err := csv.WriteTop(&buf, rep.Profiles[i]); err != nil {
+		writeError(w, http.StatusInternalServerError, codeInternal, "the table could not be exported")
+		return
+	}
+	attach(w, "text/csv; charset=utf-8", name)
+	_, _ = w.Write(buf.Bytes())
+}
+
+// attach sets the media type and the attachment name of a download. The name has only the characters of report.FileName, so it needs no
+// escaping inside the quotes (RFC-0011 R7).
+func attach(w http.ResponseWriter, ctype, name string) {
+	h := w.Header()
+	h.Set("Content-Type", ctype)
+	h.Set("Content-Disposition", `attachment; filename="`+name+`"`)
+}
+
+// countingWriter passes the writes to w and counts the bytes, so that export knows whether a failure came before the first byte.
+type countingWriter struct {
+	w io.Writer
+	n int64
+}
+
+// Write implements io.Writer by writing to the response and counting the bytes that went out.
+func (c *countingWriter) Write(p []byte) (int, error) {
+	n, err := c.w.Write(p)
+	c.n += int64(n)
+	return n, err
 }
 
 // profile handles GET /sessions/{id}/profiles/{kind} (RFC-0009 §4.2): the raw pprof profile of kind as application/octet-stream, the

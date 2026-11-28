@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -75,6 +76,7 @@ func TestCrossOriginAfterAuthorizer(t *testing.T) {
 type fakeExp struct {
 	format string
 	fail   bool
+	late   bool // writes a first part and then fails, as an exporter that breaks after the first byte
 }
 
 // Format implements report.Exporter.
@@ -86,6 +88,10 @@ func (e fakeExp) ContentType() string { return "text/" + e.format }
 // Export implements report.Exporter.
 func (e fakeExp) Export(_ context.Context, w io.Writer, _ *report.Report, _ report.ExportOptions) error {
 	if e.fail {
+		return errStub
+	}
+	if e.late {
+		_, _ = io.WriteString(w, "kind,value\n")
 		return errStub
 	}
 	_, err := io.WriteString(w, "kind,value\n")
@@ -268,7 +274,7 @@ func TestExporters(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "text/csv" {
 		t.Errorf("csv Content-Type = %q, want text/csv", ct)
 	}
-	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="gopherscope-`+running+`.csv"` {
+	if cd := rec.Header().Get("Content-Disposition"); !fileNameOK(cd, "csv") {
 		t.Errorf("csv Content-Disposition = %q", cd)
 	}
 	if rec.Body.String() != "kind,value\n" {
@@ -296,7 +302,7 @@ func TestJSONDownload(t *testing.T) {
 	id := startSession(t, h, `{"recipe":"cpu-high"}`)
 	waitState(t, h, id, "done")
 	rec := do(h, http.MethodGet, "/sessions/"+id+"/report.json", "", nil)
-	if cd := rec.Header().Get("Content-Disposition"); cd != `attachment; filename="gopherscope-`+id+`.json"` {
+	if cd := rec.Header().Get("Content-Disposition"); !fileNameOK(cd, "json") {
 		t.Errorf("Content-Disposition = %q", cd)
 	}
 	back, err := report.Decode(rec.Body.Bytes())
@@ -379,5 +385,31 @@ func TestSessionViewFields(t *testing.T) {
 	rec = do(h, http.MethodGet, "/sessions/"+id, "", nil)
 	if !strings.Contains(rec.Body.String(), `"service":"checkout"`) {
 		t.Errorf("finished session does not carry the report's session fields: %s", rec.Body)
+	}
+}
+
+// fileNameOK reports whether cd is the attachment name of RFC-0011 R7 for ext: gopherscope-<service>-<AAAAMMDD-HHMMSS>-INTERNO.<ext>.
+func fileNameOK(cd, ext string) bool {
+	return regexp.MustCompile(`^attachment; filename="gopherscope-[a-z0-9-]+-\d{8}-\d{6}-INTERNO\.` + ext + `"$`).MatchString(cd)
+}
+
+// TestExportFailsAfterFirstByte is RFC-0011 §10.1 (h): when the exporter fails after it wrote, the status stays 200, the body is the part
+// that went out, and the only trace is the gopherscope.export_failed record; the security headers are the ones of every route.
+func TestExportFailsAfterFirstByte(t *testing.T) {
+	var logs syncBuf
+	cfg := Config{Store: NewMemStore(5, 64<<20), Authorize: allowAll, Logger: slog.New(slog.NewJSONHandler(&logs, nil)),
+		Exporters: map[string]report.Exporter{"csv": fakeExp{format: "csv", late: true}}}
+	h := New(fakeSvc{}, cfg)
+	id := startSession(t, h, `{"recipe":"cpu-high"}`)
+	waitState(t, h, id, "done")
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report.csv", "", nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != "kind,value\n" {
+		t.Errorf("late failure: status %d body %q, want 200 and the part written", rec.Code, rec.Body)
+	}
+	if rec.Header().Get("X-Content-Type-Options") != "nosniff" || rec.Header().Get("Cache-Control") != "no-store" {
+		t.Errorf("late failure: security headers missing: %v", rec.Header())
+	}
+	if !strings.Contains(logs.String(), "gopherscope.export_failed") {
+		t.Errorf("log = %q, want gopherscope.export_failed", logs.String())
 	}
 }
