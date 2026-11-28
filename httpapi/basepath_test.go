@@ -193,3 +193,61 @@ func TestForwardedPrefixInLocation(t *testing.T) {
 		}
 	}
 }
+
+// bareMount gets the bare mount /internal/gs under Prefixed, with the given query and X-Forwarded-Prefix, and returns the response.
+func bareMount(cfg Config, query, header string) *httptest.ResponseRecorder {
+	h := Prefixed(New(fakeSvc{}, cfg), "/internal/gs")
+	return do(h, http.MethodGet, "/internal/gs"+query, "", map[string]string{"X-Forwarded-Prefix": header})
+}
+
+// TestMountRedirectUsesPublicPrefix is the regression of finding B1 of PR #57: behind a trusted proxy the 308 of the bare mount goes to
+// the public prefix, with the query kept, and not to the internal mount.
+func TestMountRedirectUsesPublicPrefix(t *testing.T) {
+	cfg := testCfg()
+	cfg.TrustProxy = true
+	rec := bareMount(cfg, "?q=1", "/svc/gs")
+	if rec.Code != http.StatusPermanentRedirect {
+		t.Fatalf("GET bare mount: status %d, want 308", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/svc/gs/?q=1" {
+		t.Errorf("Location = %q, want /svc/gs/?q=1", loc)
+	}
+}
+
+// TestMountRedirectIgnoresForgedHeader is the negative proof of the trust for the 308: without WithTrustProxy the header is ignored and
+// the redirect goes to the mount.
+func TestMountRedirectIgnoresForgedHeader(t *testing.T) {
+	rec := bareMount(testCfg(), "", "/forged")
+	if loc := rec.Header().Get("Location"); loc != "/internal/gs/" {
+		t.Errorf("Location = %q, want the mount /internal/gs/", loc)
+	}
+}
+
+// TestMountRedirectInvalidHeader checks that, behind a trusted proxy, a header that is not a clean prefix is ignored and logged once, and
+// the 308 goes to the mount. The target never comes from the raw header, so no open redirect is possible.
+func TestMountRedirectInvalidHeader(t *testing.T) {
+	for _, bad := range []string{"//evil.example", "/\t/evil.example"} {
+		var buf syncBuf
+		cfg := testCfg()
+		cfg.TrustProxy = true
+		cfg.Logger = slog.New(slog.NewJSONHandler(&buf, nil))
+		rec := bareMount(cfg, "", bad)
+		if loc := rec.Header().Get("Location"); loc != "/internal/gs/" {
+			t.Errorf("header %q: Location = %q, want the mount /internal/gs/", bad, loc)
+		}
+		if recs := logRecords(t, buf.String(), "httpapi.prefix.ignored"); len(recs) != 1 {
+			t.Errorf("header %q: %d httpapi.prefix.ignored records, want 1", bad, len(recs))
+		}
+	}
+}
+
+// TestMountRedirectExplicitBasePath checks that Config.BasePath wins over the header and the mount for the 308 too.
+func TestMountRedirectExplicitBasePath(t *testing.T) {
+	cfg := testCfg()
+	cfg.BasePath = "/x"
+	cfg.TrustProxy = true
+	rec := bareMount(cfg, "", "/svc/gs")
+	if loc := rec.Header().Get("Location"); loc != "/x/" {
+		t.Errorf("Config.BasePath: Location = %q, want /x/", loc)
+	}
+}

@@ -91,7 +91,9 @@ func Prefixed(h http.Handler, basePath string) http.Handler {
 }
 
 // enter strips the mount of the request, if it has one, and records the public prefix of it for the links and the Location headers.
-// The bare mount gets 308 to the mount with a slash, which the relative links of the page need. It reports false when it has answered.
+// The bare mount gets 308 to the public prefix with a slash, which the relative links of the page need: behind a proxy that sends
+// X-Forwarded-Prefix, the redirect goes to that public path and not to the mount (RFC-0009 §5 R3). The target comes only from basePath,
+// so it is a clean prefix, never an open redirect. It reports false when it has answered.
 // The mount is the one Prefixed gave, or Config.BasePath. It is passed to basePath apart from Config.BasePath: copying it there would
 // make the mount the public prefix, and X-Forwarded-Prefix would never be read under HandlerAt (finding M1 of PR #54).
 func (a *api) enter(w http.ResponseWriter, r *http.Request) (*http.Request, bool) {
@@ -101,7 +103,8 @@ func (a *api) enter(w http.ResponseWriter, r *http.Request) (*http.Request, bool
 	}
 	if mount != "" {
 		if r.URL.Path == mount {
-			target := mount + "/"
+			// mount is non-empty, so basePath returns a non-empty prefix (Config.BasePath, a clean header, or the mount itself).
+			target := basePath(r, a.cfg, mount, r.URL.Path) + "/"
 			if r.URL.RawQuery != "" {
 				target += "?" + r.URL.RawQuery
 			}
