@@ -614,3 +614,14 @@ func TestSatelliteSwept(t *testing.T) {
 	}
 	t.Errorf("r6 não alcançou o satélite tests/live")
 }
+
+// TestNoOTelInRoot is the explicit check of ADR-0016 for BE-F3-009: the root module imports no go.opentelemetry.io package, so the
+// events of WithObserver are the only bridge to OpenTelemetry. The rule r2 of checkRules reports it; this test names the case.
+func TestNoOTelInRoot(t *testing.T) {
+	t.Parallel()
+	for _, line := range checkRules(t, "../..") {
+		if strings.Contains(line, "go.opentelemetry.io") {
+			t.Errorf("root module imports OpenTelemetry: %s", line)
+		}
+	}
+}

@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
 	"runtime"
@@ -31,6 +32,12 @@ import (
 	"github.com/fsvxavier/gopherscope/render/csv"
 	"github.com/fsvxavier/gopherscope/report"
 )
+
+// The thresholds of the exemplars (RFC-0014 §5 R10, R13): how many identifiers a finding keeps and the least share an identifier needs.
+func init() {
+	detector.DeclareThreshold("analysis.max_exemplars", 5, "count", detector.Domain{Min: 1, Max: math.Inf(1)})
+	detector.DeclareThreshold("analysis.min_exemplar_share", 0.01, "ratio", detector.Domain{Min: 0, Max: 1})
+}
 
 // selfModule is the import path of this module. Its frames are the session itself and leave the analysis (RFC-0003 §5 R7).
 const selfModule = "github.com/fsvxavier/gopherscope"
@@ -310,6 +317,11 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	}
 	fs := fuse(detector.Merge(found))
 	warnings := b.Warnings()
+	if s.attachExemplars(b.View, fs) {
+		if msg, err := report.Message(s.cfg.lang, "exemplars_unavailable"); err == nil {
+			warnings = append(warnings, msg)
+		}
+	}
 	if v, ok := b.View(report.KindGoroutineLeak); ok && len(v.Match(func(analysis.StackSample) bool { return true })) == 0 {
 		if msg, err := report.Message(s.cfg.lang, "goroutineleak_empty"); err == nil {
 			warnings = append(warnings, msg)
@@ -327,6 +339,25 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	}
 	r.Localize(s.cfg.lang)
 	return r, nil
+}
+
+// attachExemplars fills Finding.Exemplars for each finding, after the fusion, so the list is the one of the report (RFC-0014 §5 R10, R11).
+// A finding of a profile that carries no labels gets no exemplars, and the result is true: the report then says once that the correlation
+// with a trace does not exist for those profiles. The view lookup is the Bundle's View; a profile without a view gets nothing.
+func (s *Scope) attachExemplars(view func(report.Kind) (*analysis.ProfileView, bool), fs []report.Finding) (noCorrelation bool) {
+	limit := int(s.cfg.thresholds.Get("analysis.max_exemplars"))
+	minShare := s.cfg.thresholds.Get("analysis.min_exemplar_share")
+	for i := range fs {
+		k := report.Kind(fs[i].Profile)
+		if !analysis.CarriesLabels(k) {
+			noCorrelation = true
+			continue
+		}
+		if v, ok := view(k); ok {
+			fs[i].Exemplars = analysis.Exemplars(v, fs[i].Location, s.cfg.exemplarKeys, limit, minShare)
+		}
+	}
+	return noCorrelation
 }
 
 // recoverPanic turns a panic of the function that defers it into an error in *err, so a failure in the analysis or in the report never
