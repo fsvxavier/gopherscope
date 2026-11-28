@@ -12,6 +12,48 @@ loop (RFC-0004 §5 R1), with the function and the line of the profile.
 The duration of the profile is not in the file, so the example states it (two seconds): `Analyze` gives the cpu rules the longest duration
 of its inputs (RFC-0004 §5 R6).
 
+## Read the report
+
+The profile of this example has one finding, the hot loop of `main.Hot`. The report written by `-record` has it in `output/report.json`;
+the commands below read the `findings` array only.
+
+<!-- verify expect="cpu\.hot_path" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+A finding has four parts that a junior developer can act on.
+
+**Title.** The title gives the share of the CPU that the function takes: 99%.
+
+<!-- verify expect="Function uses [0-9]+% of the CPU" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+```
+
+**Where.** `location` gives the function `main.Hot`, the file `main.go` and the line 39, which is the arithmetic of the hot loop:
+
+<!-- verify expect="main\.Hot" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+```
+
+<!-- verify expect="x = x\*6364136223846793005" -->
+```sh
+sed -n '39p' main.go
+```
+
+**Evidence.** `flat_share` is 0.9907 against the threshold of 0.15: the time is spent in the function's own code, not in the functions it
+calls. The profile is read from `input/cpu.pb.gz`; nothing was collected.
+
+<!-- verify expect="metric.{1,5}flat_share" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+```
+
+**Fix.** The fix looks for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a
+benchmark. This example has no corrected version, so it has no `output-fixed/`.
+
 ## Run
 
 <!-- verify expect="cpu\.hot_path main\.Hot main\.go:[0-9]+" -->

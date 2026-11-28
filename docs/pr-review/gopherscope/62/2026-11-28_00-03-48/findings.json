@@ -1,0 +1,59 @@
+{
+  "pr": {
+    "numero": 62,
+    "titulo": "BE-F2-012: exemplos de worker e gRPC e READMEs para júnior",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/62",
+    "base": "develop",
+    "head": "feat/BE-F2-012"
+  },
+  "execution": {
+    "agent": "Claude Code (subagente reviewer)",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Caminho sem token (loopback) da porta de diagnóstico não tem teste",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: ADR-0011 / TestForbiddenWithoutToken",
+      "area": "examples/worker/example_test.go:57-79 · examples/grpc/example_test.go:111-137",
+      "descricao": "TestForbiddenWithoutToken só exercita newDiag/newService com token (\"s3cret\"): sem cabeçalho 403, com cabeçalho 200. O ramo sem token do authorizer (só 127.0.0.1 passa; outro endereço recebe 403), que o README descreve, não tem teste.",
+      "impacto": "Uma regressão no ramo de loopback (por exemplo aceitar qualquer origem sem token) deixaria a porta aberta por padrão (ADR-0011) sem que o teste falhe. O código atual está correto (host != \"127.0.0.1\" recusa).",
+      "como_reproduzir": "Trocar o ramo sem token de authorizer() por return nil: todos os testes dos dois exemplos continuam verdes.",
+      "exemplo_correcao": "Chamar authorizer(\"\") com *http.Request{RemoteAddr: \"10.0.0.5:1234\"} (espera erro) e RemoteAddr \"127.0.0.1:1234\" (espera nil).",
+      "testes_regressao": "TestAuthorizerLoopback com os dois endereços, nos dois exemplos.",
+      "validacao": "Leitura de main.go (worker 121-135, grpc 88-103) e dos testes; o ramo não é coberto por nenhum teste."
+    },
+    {
+      "id": "B2",
+      "titulo": "Margem estreita do timeout de 30 s nos testes dos exemplos worker e grpc",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: testes estáveis, -count=5",
+      "area": "examples/worker/example_test.go:108 · examples/grpc/example_test.go:139",
+      "descricao": "TestReadmeCommands roda sessões de 2 s e vários comandos do README; o pacote leva 19 a 24 s sob -race (medido em 10 execuções: worker 20,8 a 24,0 s; grpc 19,0 a 20,6 s). Com -count=5 o binário estoura os 30 s por soma, não por defeito.",
+      "impacto": "Em CI mais lento o pacote pode passar de 30 s e falhar de forma intermitente. Fora do CI atual (make examples verde, 35 pacotes).",
+      "como_reproduzir": "go test -race -timeout 30s -count=5 em examples/worker: panic de timeout aos 30 s; com -count=1 passa.",
+      "exemplo_correcao": "Reduzir o número de sessões de 2 s no README (reaproveitar uma) ou registrar a medição na entrega; o padrão dos demais exemplos (echov4 20,8 s) é parecido.",
+      "testes_regressao": "Rodar o pacote 5 vezes com -count=1 e acompanhar o tempo.",
+      "validacao": "Tempos medidos acima; o mesmo perfil já existe nos exemplos anteriores, então fica como ressalva, não como bloqueio."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Integração em helper (newDiag/newService) e não em main()",
+      "area": "examples/worker/main.go:127-145 · examples/grpc/main.go:106-126",
+      "motivo": "O helper está no próprio main.go, com comentários Step 1..3 que o README cita; é o mesmo padrão do nethttp (newService, linhas 55-72). ADR-0024 item 6 pede integração visível em main.go, sem helper escondido em outro arquivo ou pacote: atendido."
+    },
+    {
+      "id": "D2",
+      "titulo": "healthy e analyze-offline fora de Integrate in 3 steps",
+      "area": "tools/examples/layout_test.go:30-34",
+      "motivo": "RFC-0016 §10.1 (ADR-0024) lista os exemplos de integração como frameworks, library, worker e grpc; healthy e analyze-offline não integram serviço, e os problem-* só ganham Read the report. Coerente."
+    }
+  ]
+}

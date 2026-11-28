@@ -17,8 +17,22 @@ import (
 // nameRE is the rule of RFC-0016 §5 R1 for the name of an example folder.
 var nameRE = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 
-// readmeSections are the headings of RFC-0016 §5 R2, in order; the first one is the title, which carries the name of the example.
-var readmeSections = []string{"## What it shows", "## Run", "## Expected output", "## Regenerate"}
+// readmeSections returns the headings of RFC-0016 §5 R2 for the example name, in order (RFC-0016 §10.1, ADR-0024 item 5): after
+// "## What it shows" come "## Integrate in 3 steps", only in the integration examples, and "## Read the report", in all of them.
+// The examples without integration are the problem-* folders, and the success and offline examples healthy and analyze-offline.
+func readmeSections(name string) []string {
+	sections := []string{"## What it shows"}
+	if integrationExample(name) {
+		sections = append(sections, "## Integrate in 3 steps")
+	}
+	return append(sections, "## Read the report", "## Run", "## Expected output", "## Regenerate")
+}
+
+// integrationExample reports whether the example shows an integration (ADR-0024 item 5): every example except the problem-* folders
+// and the two that do not integrate a service (healthy, analyze-offline).
+func integrationExample(name string) bool {
+	return !strings.HasPrefix(name, "problem-") && name != "healthy" && name != "analyze-offline"
+}
 
 // examplesDirs returns the folders of examples/, relative to this package, and fails the test when there is none.
 func examplesDirs(t *testing.T) []string {
@@ -84,7 +98,8 @@ func TestExampleLayout(t *testing.T) {
 	}
 }
 
-// TestReadmeSections (T2) checks that the README of every example has the title and the four sections of R2, in this order.
+// TestReadmeSections (T2) checks that the README of every example has the title and the sections of R2 and ADR-0024 item 5, in this
+// order: "## Integrate in 3 steps" only where integrationExample says so, and "## Read the report" everywhere.
 func TestReadmeSections(t *testing.T) {
 	for _, dir := range examplesDirs(t) {
 		name := filepath.Base(dir)
@@ -94,7 +109,7 @@ func TestReadmeSections(t *testing.T) {
 				t.Fatalf("first line = %q, want %q", first(lines), "# "+name)
 			}
 			at := 0
-			for _, want := range readmeSections {
+			for _, want := range readmeSections(name) {
 				found := -1
 				for i := at; i < len(lines); i++ {
 					if lines[i] == want {
