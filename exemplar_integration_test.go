@@ -9,6 +9,7 @@ import (
 	"context"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	"github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
@@ -41,7 +42,7 @@ func TestExemplarsIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, _ := testprog.Get("hotpath-trace")
-	r, err := s.Analyze(context.Background(), testprog.Collect(t, p, false, liveCapture))
+	r, err := s.Analyze(context.Background(), testprog.Collect(t, p, false, testprog.Capture{Kinds: liveCapture.Kinds, Window: time.Second}))
 	if err != nil {
 		t.Fatalf("Analyze: %v", err)
 	}
