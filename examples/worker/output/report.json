@@ -1,0 +1,401 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "example",
+    "state": "done",
+    "recipe": "worker",
+    "trigger": "manual",
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:00Z",
+    "service": "worker-example",
+    "instance": "example",
+    "go_version": "go1.27.4",
+    "main_module": "",
+    "gomaxprocs": 8,
+    "num_cpu": 8,
+    "uptime_ns": 0,
+    "warmup": false,
+    "steps": null,
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 0
+    }
+  },
+  "summary": {
+    "counts": {
+      "medium": 1
+    },
+    "max_severity": "medium"
+  },
+  "findings": [
+    {
+      "code": "cpu.regex_compile",
+      "subtype": "warmup",
+      "severity": "medium",
+      "confidence": "low",
+      "location": {
+        "function": "main.compileRule",
+        "package": "main",
+        "file": "main.go",
+        "line": 51
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "share",
+          "value": 0.7233,
+          "unit": "ratio",
+          "threshold": 0.02,
+          "window_ns": 2000000000
+        }
+      ],
+      "stack": null,
+      "title": "Regex compilation during warm-up uses 72% of the CPU",
+      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 72% shows here; check whether the same compilation repeats in steady state before changing anything.",
+      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is. Location: main.compileRule (main.go:51).",
+      "runbook": "cpu-regex-compile"
+    }
+  ],
+  "suppressed": null,
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [
+        {
+          "name": "samples",
+          "unit": "count"
+        },
+        {
+          "name": "cpu",
+          "unit": "nanoseconds"
+        }
+      ],
+      "totals": {
+        "cpu": 5890000000,
+        "samples": 589
+      },
+      "samples": 493,
+      "stacks": 396,
+      "user_attributed_ratio": 0.7572,
+      "top_flat": [
+        {
+          "function": "runtime.heapSetTypeSmallHeader",
+          "value": 360000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 320000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
+          "value": 180000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 170000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp.(*Regexp).tryBacktrack",
+          "value": 150000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.madvise",
+          "value": 130000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 130000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp.onePassCopy",
+          "value": 120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.typePointers.next",
+          "value": 120000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).compile",
+          "value": 110000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 110000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*parser).checkSize",
+          "value": 110000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.gcmarknewobject",
+          "value": 110000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wbBufFlush1",
+          "value": 110000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 100000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "gcWriteBarrier",
+          "value": 80000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.bulkBarrierPreWrite",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanSlowPath",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.nextFreeFast",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.osyield",
+          "value": 80000000,
+          "origin": "runtime"
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "main.check",
+          "value": 4460000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.compileRule",
+          "value": 4460000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.startLoop.func1",
+          "value": 4460000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.work",
+          "value": 4460000000,
+          "origin": "user"
+        },
+        {
+          "function": "regexp.Compile",
+          "value": 4260000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.MustCompile",
+          "value": 4260000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.compile",
+          "value": 4260000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1930000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.Parse",
+          "value": 1640000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.parse",
+          "value": 1640000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.systemstack",
+          "value": 1430000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 1250000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.Compile",
+          "value": 1140000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.compileOnePass",
+          "value": 1100000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).compile",
+          "value": 1090000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 930000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgcSmallScanHeader",
+          "value": 870000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.(*compiler).rune",
+          "value": 830000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.onePassCopy",
+          "value": 570000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.gcBgMarkWorker",
+          "value": 540000000,
+          "origin": "runtime"
+        }
+      ],
+      "is_delta": false
+    }
+  ],
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "mem.alloc_churn",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.heap_escape",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.leak",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.read_all",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.string_concat",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
+    }
+  ],
+  "warnings": null,
+  "thresholds": {
+    "conc.chan_wait_ratio": 1,
+    "conc.leak_high_count": 100,
+    "conc.leak_min_count": 100,
+    "conc.leak_min_growth": 50,
+    "conc.leak_single_count": 1000,
+    "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
+    "conc.stuck_fraction": 0.5,
+    "conc.stuck_group_count": 100,
+    "conc.stuck_min_minutes": 1,
+    "conc.threads_factor": 10,
+    "conc.threads_min": 100,
+    "cpu.busy_core_fraction": 0.9,
+    "cpu.busy_max_depth": 4,
+    "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
+    "cpu.gc_share": 0.25,
+    "cpu.hot_cum_share": 0.3,
+    "cpu.hot_flat_share": 0.15,
+    "cpu.hot_high_share": 0.4,
+    "cpu.logging_share": 0.1,
+    "cpu.min_cpu_total": 1000000000,
+    "cpu.regex_share": 0.02,
+    "cpu.serialization_share": 0.15,
+    "html.max_html_bytes": 5242880,
+    "io.extcall_min_goroutines": 50,
+    "io.extcall_min_minutes": 1,
+    "io.nplus_min_share": 0.1,
+    "io.nplus_share": 0.6,
+    "io.pool_min_waiters": 10,
+    "mem.churn_min_bytes": 16777216,
+    "mem.churn_retained_ratio": 0.05,
+    "mem.churn_share": 0.1,
+    "mem.concat_min_objects": 100000,
+    "mem.escape_max_object_bytes": 128,
+    "mem.escape_min_objects": 1000000,
+    "mem.kind_min_cpu_samples": 4,
+    "mem.leak_critical_bytes_per_hour": 1073741824,
+    "mem.leak_min_growth_bytes": 8388608,
+    "mem.leak_min_growth_ratio": 0.2,
+    "mem.readall_avg_object_bytes": 1048576,
+    "mem.readall_min_bytes": 33554432,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
+  }
+}
