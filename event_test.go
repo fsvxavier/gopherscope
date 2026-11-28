@@ -312,9 +312,10 @@ func TestStepEndAfterStep(t *testing.T) {
 	}
 }
 
-// TestObserverLabeled (R2): an observer that burns CPU for 500 ms at the start of a session does not show in that session's cpu profile.
-// The observer runs with gopherscope=1 and the analysis drops the samples that carry it. busyloop is an exempt package (RFC-0003 §5 R7),
-// so only the label keeps its frames out: without the label its Spin would be a finding.
+// TestObserverLabeled (R2), partial: an observer that burns CPU for 500 ms at the start of a session leaves no finding of busyloop.
+// Limit found by the negative proof (removing the gopherscope=1 label still passes): the observers run before the cpu window (Started)
+// or after it (StepDone), never inside it, so their samples cannot reach the window's profile. The label is defence in depth, and this
+// test does not prove it. busyloop is an exempt package (RFC-0003 §5 R7), so the frame filter does not hide it.
 func TestObserverLabeled(t *testing.T) {
 	burned := false
 	s := newScope(t)
