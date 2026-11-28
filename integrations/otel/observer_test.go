@@ -20,6 +20,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
 	"github.com/fsvxavier/gopherscope"
+	"github.com/fsvxavier/gopherscope/integrations/otel/otelscopetest"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -467,7 +468,7 @@ func TestCatalogClosed(t *testing.T) {
 			return true
 		})
 	}
-	for _, name := range append(append(spans, metrics...), logs...) {
+	for _, name := range otelscopetest.Names(spans, metrics, logs) {
 		if !catalogNames[name] {
 			t.Errorf("name %q is outside the catalogue of RFC-0014 §3", name)
 		}
