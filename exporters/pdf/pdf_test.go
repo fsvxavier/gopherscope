@@ -821,3 +821,30 @@ func TestWriteSample(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestFindingMovesTitleToNewPage (R5): a problem whose title, gap and first field line do not fit at the foot of the page starts the
+// next page, so no title is left alone there; with room to spare it stays on the page.
+func TestFindingMovesTitleToNewPage(t *testing.T) {
+	d, err := newDocument(defaultConfig(), "pt-BR", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.newPage(); err != nil {
+		t.Fatal(err)
+	}
+	f := finding()
+	d.y = bottom - 20
+	if err := d.finding(&f, true); err != nil {
+		t.Fatal(err)
+	}
+	if d.page != 2 {
+		t.Errorf("title at the foot of page 1: the document has page %d, want 2", d.page)
+	}
+	d.y = top
+	if err := d.finding(&f, true); err != nil {
+		t.Fatal(err)
+	}
+	if d.page != 2 {
+		t.Errorf("problem with room on page 2: the document has page %d, want 2", d.page)
+	}
+}
