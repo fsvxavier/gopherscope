@@ -57,6 +57,9 @@ levam esse prefixo, então a página funciona em subcaminho.
 - Atrás de um proxy que envia `X-Forwarded-Prefix`, o prefixo público vem desse cabeçalho, desde que a opção `WithTrustProxy()` esteja
   ligada. Sem a opção, o cabeçalho é ignorado. Um valor que não é um prefixo limpo também é ignorado e registrado como
   `httpapi.prefix.ignored`.
+- Precedência do prefixo público (`httpapi/basepath.go`): `Config.BasePath` (opção do pacote `httpapi`, não do `gopherscope`); depois o
+  cabeçalho `X-Forwarded-Prefix`, só com `WithTrustProxy()`; depois o prefixo de montagem de `HandlerAt` e dos `Mount`; por fim, o trecho
+  do caminho que antecede a rota interna. Quem usa `Handler`/`HandlerAt` pelo módulo raiz só tem as três últimas formas.
 - Ligue `WithTrustProxy()` só atrás de um proxy que defina o cabeçalho por conta própria: sem ele, qualquer cliente pode enviá-lo.
 
 ## Exemplos por framework

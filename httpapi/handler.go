@@ -30,7 +30,7 @@ type Config struct {
 	Exporters map[string]report.Exporter
 	Logger    *slog.Logger
 	Busy      func() bool
-	// Lang is the language of the report page (RFC-0010 R6): "pt-BR" or "en-US"; empty means pt-BR.
+	// Lang is the language of the report page (RFC-0010 R6): "pt-BR", "en-US" or "es-ES" (html.Langs); empty means pt-BR.
 	Lang string
 
 	// TrustProxy lets basePath read X-Forwarded-Prefix (RFC-0009 §5 R3). It is off by default: without a proxy in front of the API the

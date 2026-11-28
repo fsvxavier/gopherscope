@@ -202,6 +202,9 @@ func errorCode(t *testing.T, body []byte) string {
 
 // TestFrameworks runs the same flow on each example: the authorizer, the home page, a session of the cpu-high recipe with a one-second
 // window, its report in HTML and JSON, its CPU profile, and an unknown path. The examples run in parallel (t.Parallel).
+// externalURL matches an attribute that loads a resource from an absolute or protocol-relative URL (the rule of render/html T2).
+var externalURL = regexp.MustCompile(`(?i)\b(src|href|action|poster|data|srcset)\s*=\s*["']?\s*(https?:)?//`)
+
 func TestFrameworks(t *testing.T) {
 	for _, name := range examples {
 		t.Run(name, func(t *testing.T) {
@@ -240,6 +243,10 @@ func TestFrameworks(t *testing.T) {
 			page := call(t, http.MethodGet, root+"/sessions/"+c.ID+"/report", token, nil)
 			if page.status != http.StatusOK || !bytes.Contains(page.body, []byte(`id="gs-findings"`)) {
 				t.Fatalf("GET report: status %d, want 200 with id=\"gs-findings\"", page.status)
+			}
+			// The page loads nothing from outside the process (ADR-0009, gate of F2).
+			if m := externalURL.Find(page.body); m != nil {
+				t.Fatalf("GET report: the page refers to an external resource: %s", m)
 			}
 			js := call(t, http.MethodGet, root+"/sessions/"+c.ID+"/report.json", token, nil)
 			if js.status != http.StatusOK {
