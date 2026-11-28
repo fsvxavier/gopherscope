@@ -6,6 +6,50 @@ Four producers send on an unbuffered channel to one slow consumer, so each send 
 
 The symptom is latency at a hand-off between two stages: the producers are idle in a send, and the consumer is the slow one. The planted code is `produce` in [main.go](main.go): a send on an unbuffered channel, whose line the report points to, while `consume` takes 5 ms an item. The library reads the delta of the block profile over the window and reports `conc.channel_block` for each place where the accumulated wait per second of window passes `chan_wait_ratio` (RFC-0006 §5 R5, ADR-0013). The send is the subtype "slow consumer or unbuffered channel".
 
+## Read the report
+
+The defect of this example is planted in `main.produce`. The report written by `-record` has its finding in `output/report.json`; the commands below read its `findings` array only.
+
+<!-- verify expect="conc\.channel_block" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+A finding has four parts that a junior developer can act on.
+
+**Title.** The title names the wait: the sends on the channel add up to 7.9 s in the window of 2 s.
+
+<!-- verify expect="Channel send waits [0-9.]+ s in total" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+```
+
+**Where.** `location` gives the function `main.produce`, the file `main.go` and the line 35, which is the line that sends one value on the channel with no `select` on a context:
+
+<!-- verify expect="main\.produce" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+```
+
+<!-- verify expect="ch <- i" -->
+```sh
+sed -n '35p' main.go
+```
+
+**Evidence.** `wait_ratio` is 3.96 against the threshold of 1, and `delay` is the total time the sends waited. The numbers are measured; the page only rounds them.
+
+<!-- verify expect="metric.{1,5}wait_ratio" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+```
+
+**Fix.** The catalog suggests that the fix sends inside a `select` with `ctx.Done()`, sizes the consumer by the real bottleneck and bounds the queue. `output-fixed/report.json` has no finding of this code:
+
+<!-- verify expect="(?m)^0$" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'conc.channel_block' || true
+```
+
 ## Run
 
 <!-- verify expect="conc\.channel_block main\.produce main\.go:[0-9]+" -->

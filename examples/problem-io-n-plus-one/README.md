@@ -6,6 +6,50 @@ A list makes one query for each of its fifty items, in a loop, where one query f
 
 The symptom is a request whose database time grows with the number of rows it lists: each row costs a round trip. The planted code is `listOrders` in [main.go](main.go): a loop that calls `getItem`, the data-access entry point, once for each item. The database is an in-process driver of `pkg/sqltest` that spends 1 ms of CPU in each query, so the cost shows in the CPU profile, and no network leaves the process (ADR-0021 item 5). The library reads the CPU profile and reports `io.n_plus_one` on the line of the loop's call to `getItem`, when that line takes more than `nplus_share` of the samples that run through `database/sql` and those samples pass `nplus_min_share` of the profile (RFC-0007 §5 R3, ADR-0013). The confidence of this rule is always `low`: the profile shows the concentration, and the README of the finding tells the reader to check that the call is inside a loop.
 
+## Read the report
+
+The defect of this example is planted in `main.listOrders`. The report written by `-record` has its finding in `output/report.json`; the commands below read its `findings` array only.
+
+<!-- verify expect="io\.n_plus_one" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+A finding has four parts that a junior developer can act on.
+
+**Title.** The title says one line takes all the samples of the database calls: 100%.
+
+<!-- verify expect="One line accounts for [0-9]+% of the CPU samples in database calls" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+```
+
+**Where.** `location` gives the function `main.listOrders`, the file `main.go` and the line 66, which is the line that calls the database once for each order, inside the loop:
+
+<!-- verify expect="main\.listOrders" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+```
+
+<!-- verify expect="getItem\(ctx, db, id\)" -->
+```sh
+sed -n '66p' main.go
+```
+
+**Evidence.** `sql_share` is 0.995 against the threshold of 0.6, and `sql_total_share` is 0.8739 against 0.1: the database calls of this line are most of the work.
+
+<!-- verify expect="metric.{1,5}sql_share" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+```
+
+**Fix.** The catalog suggests that the fix fetches everything at once with `WHERE id = ANY($1)` or a `JOIN`, and loads in batches. `output-fixed/report.json` has no finding of this code:
+
+<!-- verify expect="(?m)^0$" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.n_plus_one' || true
+```
+
 ## Run
 
 <!-- verify expect="io\.n_plus_one main\.listOrders main\.go:[0-9]+" -->

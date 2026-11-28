@@ -6,6 +6,50 @@ Two goroutines take two mutexes in opposite orders and stay blocked on each othe
 
 The symptom is a set of requests that never finish while the process is up, all waiting on the same lock. The planted code is in [main.go](main.go): `deadlock` starts one goroutine that takes `a` then `b` and another that takes `b` then `a`, so each holds the mutex the other needs. Fifty goroutines started by `deadlock` wait for `a` in `wait`. The library reads the goroutine dump and reports `conc.deadlock` for the group that waits longest, when the share of application goroutines in a synchronization wait passes `stuck_fraction` (RFC-0006 §5 R3, ADR-0013).
 
+## Read the report
+
+The defect of this example is planted in `main.wait`. The report written by `-record` has its finding in `output/report.json`; the commands below read its `findings` array only.
+
+<!-- verify expect="conc\.deadlock" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+A finding has four parts that a junior developer can act on.
+
+**Title.** The title says every goroutine of the program is stuck waiting on a lock.
+
+<!-- verify expect="100% of the goroutines are stuck waiting" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+```
+
+**Where.** `location` gives the function `main.wait`, the file `main.go` and the line 32, which is the line that takes the first lock of a pair, the wait that never returns:
+
+<!-- verify expect="main\.wait" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+```
+
+<!-- verify expect="a\.Lock\(\)" -->
+```sh
+sed -n '32p' main.go
+```
+
+**Evidence.** `stuck_fraction` is 1 against the threshold of 0.5: all the goroutines of the snapshot are parked on a lock.
+
+<!-- verify expect="metric.{1,5}stuck_fraction" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+```
+
+**Fix.** The catalog suggests that the fix takes the locks in one order, defers each `Unlock` right after its `Lock`, and does no I/O while a lock is held. `output-fixed/report.json` has no finding of this code:
+
+<!-- verify expect="(?m)^0$" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'conc\.deadlock' || true
+```
+
 ## Run
 
 <!-- verify expect="conc\.deadlock main\.wait main\.go:[0-9]+" -->

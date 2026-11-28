@@ -1,0 +1,46 @@
+$ grep 'google.golang.org/grpc ' go.mod
+	google.golang.org/grpc v1.85.0
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "cpu.regex_compile",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Regex compilation during warm-up uses 12% of the CPU",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.compileService",
+        "package": "main",
+        "file": "main.go",
+        "line": 55
+
+$ sed -n '55p' main.go
+	return regexp.MustCompile(servicePattern).MatchString(name)
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"threshold"'
+          "threshold": 0.02,
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c '"code"' || true
+0
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"subtype"'
+      "subtype": "warmup",
+
+$ timeout 2 ./grpc -addr 127.0.0.1:0 -grpc-addr 127.0.0.1:0 || [ $? -eq 124 ]
+listening on 127.0.0.1:34983
+grpc on 127.0.0.1:44329
+
+$ log=$(mktemp); ./grpc -addr 127.0.0.1:0 -grpc-addr 127.0.0.1:0 >"$log" 2>&1 &
+pid=$!; trap 'kill $pid' EXIT
+for i in $(seq 1 50); do grep -q '^listening on' "$log" && break; sleep 0.1; done
+base="http://$(sed -n 's/^listening on //p' "$log")/debug/gopherscope"
+# 1. POST /sessions starts the session and answers 202 with its id
+id=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"recipe":"cpu-high","window":"2s"}' "$base/sessions" | sed 's/.*"id":"\([0-9a-f]*\)".*/\1/')
+# 2. GET /sessions/{id} until the state is done
+for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"' && break; sleep 0.2; done
+echo "session $id done"
+# 3. the report page of the session opens
+curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
+session 98de92a6d8a8fd1e500df14d831debb5 done
+report page: 200
+

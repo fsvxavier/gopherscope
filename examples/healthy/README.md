@@ -12,6 +12,19 @@ parked in a channel operation is charged to the block profile, and the rule `con
 `cpu`, `heap`, `allocs`, `goroutine`, `block` and `mutex`. The heap profile is taken twice, 1 s apart, so `mem.leak` compares two
 portraits (RFC-0005 §5 R1). None of the rules of PRJ-04 §3 applies to this program, so the report must be empty.
 
+## Read the report
+
+This example has no finding, and that is its expected result: the report is valid and its `findings` array is empty. The commands
+below read it from `output/report.json`.
+
+<!-- verify expect="findings.{1,3}\[\]" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json
+```
+
+To read a finding with the same commands, open the section "Read the report" of
+[problem-cpu-hot-path](../problem-cpu-hot-path/README.md): its report has one finding, with a code, a title, a location and evidence.
+
 ## Run
 
 <!-- verify expect="^no findings\n$" -->

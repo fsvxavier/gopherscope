@@ -8,6 +8,45 @@ The symptom is a process whose thread count grows with the number of blocking ca
 
 This finding has no location. The stacks of the `threadcreate` profile are empty (every frame is `0x0`), so the library reports the process as a whole, with the place `(process)`. The check of the example is therefore by code, as `cpu.gc_pressure` is (RFC-0016 §10.1, 2026-11-27 item 1, and RFC-0004 §10.1).
 
+## Read the report
+
+The report written by `-record` has its finding in `output/report.json`; the commands below read its `findings` array only.
+
+<!-- verify expect="conc\.thread_creation" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+A finding has four parts that a junior developer can act on.
+
+**Title.** The title counts the operating system threads the program created: 169, above the expected.
+
+<!-- verify expect="System threads add up to [0-9]+, above the expected" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+```
+
+**Where.** this code has no function in its `location`: the rule reads the runtime's thread count, not a frame of your code. The evidence below is the measure that the rule used.
+
+<!-- verify expect="function.{1,4}\x22\x22" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+```
+
+**Evidence.** `threadcreate_total` is 169 against the threshold of 80, with `gomaxprocs` at 8. The threads come from blocking calls that leave the Go scheduler, so the code to read is the one that makes them.
+
+<!-- verify expect="metric.{1,5}threadcreate_total" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+```
+
+**Fix.** The catalog suggests that the fix puts a semaphore around the cgo calls and the bulk file I/O, and reviews the use of `runtime.LockOSThread`. `output-fixed/report.json` has no finding of this code:
+
+<!-- verify expect="(?m)^0$" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'conc\.thread_creation' || true
+```
+
 ## Run
 
 <!-- verify expect="conc\.thread_creation \(process\)" -->

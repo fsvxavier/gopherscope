@@ -6,6 +6,50 @@ Eighty goroutines call a server that answers late, with no deadline, so each one
 
 The symptom is a request handler that waits on an outside service: many goroutines pile up in the network wait, and they stay there for as long as the service is slow. The planted code is `fetch` in [main.go](main.go): one round trip through an `http.Transport` with no deadline, whose line the report points to. The library reads the goroutine profile and reports `io.slow_external_call` for the group of goroutines that wait in that call, when there are more than `extcall_min_goroutines` of them (RFC-0007 §5 R1, ADR-0013). The server is a local `net/http/httptest` server, so no network leaves the process (ADR-0021 item 5).
 
+## Read the report
+
+The defect of this example is planted in `main.fetch`. The report written by `-record` has its finding in `output/report.json`; the commands below read its `findings` array only.
+
+<!-- verify expect="io\.slow_external_call" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+A finding has four parts that a junior developer can act on.
+
+**Title.** The title counts the goroutines that wait on a slow external call: 80.
+
+<!-- verify expect="[0-9]+ goroutines wait on a slow external call" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+```
+
+**Where.** `location` gives the function `main.fetch`, the file `main.go` and the line 49, which is the line that waits for the response of an external service without a timeout:
+
+<!-- verify expect="main\.fetch" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+```
+
+<!-- verify expect="tr\.RoundTrip\(req\)" -->
+```sh
+sed -n '49p' main.go
+```
+
+**Evidence.** `waiting_goroutines` is 80 against the threshold of 50: the goroutines wait on the same call at the same time.
+
+<!-- verify expect="metric.{1,5}waiting_goroutines" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+```
+
+**Fix.** The catalog suggests that the fix puts `context.WithTimeout` on every external call, sets `Timeout` on the `http.Client`, and uses `QueryContext` for queries. `output-fixed/report.json` has no finding of this code:
+
+<!-- verify expect="(?m)^0$" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.slow_external_call' || true
+```
+
 ## Run
 
 <!-- verify expect="io\.slow_external_call main\.fetch main\.go:[0-9]+" -->
