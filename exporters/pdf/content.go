@@ -54,6 +54,8 @@ type document struct {
 	page    int    // number of the current page
 	missing int    // glyphs that the font did not have
 	y       float64
+	font    style   // style of the text written last, restored after a page break
+	size    float64 // size of the text written last
 	service string
 	date    string
 	notice  string
@@ -81,6 +83,7 @@ func newDocument(cfg config, lang string, total int) (*document, error) {
 
 // use sets the font of style s at size, for the text written next.
 func (d *document) use(s style, size float64) error {
+	d.font, d.size = s, size
 	family, sty := "regular", ""
 	switch s {
 	case styleBold:
@@ -101,6 +104,7 @@ func (d *document) wrap(text string, width float64) ([]string, error) {
 
 // newPage starts a page, draws the notice in its header (R6) and the service, the date and the page number in its footer (R5).
 func (d *document) newPage() error {
+	font, size := d.font, d.size
 	d.pdf.AddPage()
 	d.page++
 	d.y = top
@@ -132,9 +136,15 @@ func (d *document) newPage() error {
 	}
 	if len(left) > 0 {
 		d.pdf.SetXY(marginX, footerY)
-		return d.pdf.Cell(nil, left[0])
+		if err := d.pdf.Cell(nil, left[0]); err != nil {
+			return err
+		}
 	}
-	return nil
+	if size == 0 {
+		return nil // first page: the body sets its own font
+	}
+	// The header and the footer changed the font; the body that goes on this page needs the one it had (BUG: body line in 8 pt).
+	return d.use(font, size)
 }
 
 // place draws one line of the body at x, on a new page when the body is full, and moves the cursor down by lh.
@@ -244,7 +254,8 @@ func (d *document) finding(f *report.Finding) error {
 	}{
 		{styleBold, 12, f.Title},
 		{styleBody, 10, c["code"] + ": " + f.Code},
-		{styleBody, 10, c["severity"] + ": " + c["severity."+string(f.Severity)] + " · " + c["confidence"] + ": " + c["confidence."+string(f.Confidence)]},
+		// The page shows the confidence as its value alone (render/html finding.tmpl, ConfLabel), without a prefix.
+		{styleBody, 10, c["severity"] + ": " + c["severity."+string(f.Severity)] + " · " + c["confidence."+string(f.Confidence)]},
 		{styleBody, 10, c["function"] + ": " + f.Location.Function},
 		{styleBody, 10, c["location"] + ": " + f.Location.File + ":" + strconv.Itoa(f.Location.Line)},
 	}

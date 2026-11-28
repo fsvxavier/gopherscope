@@ -19,6 +19,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -138,6 +139,7 @@ type pdfFile struct{ pages []pdfPage }
 type pdfPage struct {
 	box   []float64
 	lines []string
+	sizes []float64 // font size of each line, from the Tf in force when its first glyph was written
 }
 
 // text joins the lines of every page, one per line.
@@ -162,7 +164,7 @@ var (
 	toUniRe = regexp.MustCompile(`/ToUnicode\s+(\d+) 0 R`)
 	mboxRe  = regexp.MustCompile(`/MediaBox\s*\[\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\]`)
 	bfRe    = regexp.MustCompile(`<([0-9A-Fa-f]{4})><([0-9A-Fa-f]{4})><([0-9A-Fa-f]+)>`)
-	opRe    = regexp.MustCompile(`(?s)/(F\d+)\s+[\d.]+\s+Tf|(BT)|\[([^\]]*)\]\s*TJ|<([0-9A-Fa-f]+)>\s*Tj`)
+	opRe    = regexp.MustCompile(`(?s)/(F\d+)\s+([\d.]+)\s+Tf|(BT)|\[([^\]]*)\]\s*TJ|<([0-9A-Fa-f]+)>\s*Tj`)
 	hexRe   = regexp.MustCompile(`<([0-9A-Fa-f]*)>`)
 )
 
@@ -245,7 +247,7 @@ func readPDF(t *testing.T, data []byte) pdfFile {
 			t.Fatal("page without /Contents")
 		}
 		cid, _ := strconv.Atoi(cm[1])
-		pg.lines = contentLines(objs[cid].data, fonts)
+		pg.lines, pg.sizes = contentLines(objs[cid].data, fonts)
 		f.pages = append(f.pages, pg)
 	}
 	return f
@@ -274,13 +276,16 @@ func parseCMap(data []byte) map[uint16]rune {
 }
 
 // contentLines returns the text of a content stream, one line per BT, decoding every glyph with the table of its font.
-func contentLines(content []byte, fonts map[string]map[uint16]rune) []string {
+func contentLines(content []byte, fonts map[string]map[uint16]rune) ([]string, []float64) {
 	var lines []string
+	var sizes []float64
 	var cur strings.Builder
 	var font map[uint16]rune
+	var size, lineSize float64
 	flush := func() {
 		if cur.Len() > 0 {
 			lines = append(lines, cur.String())
+			sizes = append(sizes, lineSize)
 			cur.Reset()
 		}
 	}
@@ -288,18 +293,25 @@ func contentLines(content []byte, fonts map[string]map[uint16]rune) []string {
 		switch {
 		case m[1] != nil:
 			font = fonts[string(m[1])]
-		case m[2] != nil:
-			flush()
+			size, _ = strconv.ParseFloat(string(m[2]), 64)
 		case m[3] != nil:
-			for _, g := range hexRe.FindAllSubmatch(m[3], -1) {
+			flush()
+		case m[4] != nil:
+			if cur.Len() == 0 {
+				lineSize = size
+			}
+			for _, g := range hexRe.FindAllSubmatch(m[4], -1) {
 				decodeGlyphs(&cur, font, g[1])
 			}
-		case m[4] != nil:
-			decodeGlyphs(&cur, font, m[4])
+		case m[5] != nil:
+			if cur.Len() == 0 {
+				lineSize = size
+			}
+			decodeGlyphs(&cur, font, m[5])
 		}
 	}
 	flush()
-	return lines
+	return lines, sizes
 }
 
 // decodeGlyphs appends the text of the glyph codes in hex, four digits each.
@@ -417,6 +429,37 @@ func TestHeaderFooter(t *testing.T) {
 				t.Errorf("page %d/%d: %q not in the page", i+1, n, want)
 			}
 		}
+	}
+}
+
+// TestPageBreakKeepsBodyFont (R5): after the header and the footer of a new page, the body goes on at its own size. The first body line
+// of every page after the first is at the size of a body style (16, 12, 11 or 10 pt); the header and the footer are 8 pt. It also checks that the confidence
+// is shown as its value alone, as the page does (render/html finding.tmpl).
+func TestPageBreakKeepsBodyFont(t *testing.T) {
+	fs := make([]report.Finding, 40)
+	for i := range fs {
+		fs[i] = finding()
+	}
+	pdf := readPDF(t, export(t, sample(fs...), ""))
+	c := labelsOf("pt-BR")
+	if len(pdf.pages) < 2 {
+		t.Fatalf("pages = %d, want at least 2", len(pdf.pages))
+	}
+	for i, p := range pdf.pages[1:] {
+		for j, l := range p.lines {
+			if l == c["notice"] || strings.Contains(l, "página ") || strings.Contains(l, testService+" · ") {
+				continue // header and footer
+			}
+			// the first body line is a title (16 pt), a heading (12 or 11 pt) or a paragraph (10 pt); 8 pt is the header and footer size
+			if !slices.Contains([]float64{10, 11, 12, 16}, p.sizes[j]) {
+				t.Errorf("page %d: first body line %q is at %.0f pt, the header and footer size", i+2, l, p.sizes[j])
+			}
+			break
+		}
+	}
+	text := pdf.text()
+	if !strings.Contains(text, "confiança alta") || strings.Contains(text, "Confiança: confiança") {
+		t.Errorf("confidence is not shown as its value alone")
 	}
 }
 
@@ -765,6 +808,7 @@ func TestWriteSample(t *testing.T) {
 		fs = append(fs, f)
 	}
 	r := sample(fs...)
+	r.Summary = report.Summary{Counts: map[string]int64{"high": int64(len(fs))}, MaxSeverity: report.SeverityHigh}
 	r.Profiles[0].TopFlat = append(r.Profiles[0].TopFlat,
 		report.FuncStat{Function: "pedidos.Validar", Value: 250, Origin: report.OriginUser},
 		report.FuncStat{Function: "encoding/json.Marshal", Value: 90, Origin: report.OriginStdlib})
