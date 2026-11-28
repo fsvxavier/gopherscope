@@ -44,7 +44,7 @@
       "evidence": [
         {
           "metric": "flat_share",
-          "value": 0.9907,
+          "value": 0.9862,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
@@ -72,107 +72,312 @@
         }
       ],
       "totals": {
-        "cpu": 2150000000,
-        "samples": 215
+        "cpu": 2180000000,
+        "samples": 218
       },
-      "samples": 5,
+      "samples": 10,
       "stacks": 3,
-      "user_attributed_ratio": 0.9953,
+      "user_attributed_ratio": 0.9908,
       "top_flat": [
         {
           "function": "main.Hot",
-          "value": 2130000000,
+          "value": 2150000000,
           "origin": "user"
         },
         {
-          "function": "runtime.asyncPreempt",
-          "value": 10000000,
+          "function": "runtime.futex",
+          "value": 20000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.futex",
+          "function": "context.(*timerCtx).Err",
           "value": 10000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.Hot",
-          "value": 2140000000,
+          "value": 2160000000,
           "origin": "user"
         },
         {
           "function": "main.collect",
-          "value": 2140000000,
+          "value": 2160000000,
           "origin": "user"
         },
         {
           "function": "main.deep",
-          "value": 2140000000,
+          "value": 2160000000,
           "origin": "user"
         },
         {
           "function": "main.main",
-          "value": 2140000000,
+          "value": 2160000000,
           "origin": "user"
         },
         {
           "function": "runtime.main",
-          "value": 2140000000,
+          "value": 2160000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.asyncPreempt",
-          "value": 10000000,
+          "function": "runtime.asyncPreempt2.func1",
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futexwakeup",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.gopreempt_m",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.goschedImpl",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.morestack",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newstack",
-          "value": 10000000,
+          "function": "runtime.mcall",
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.notewakeup",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.startm",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.wakep",
-          "value": 10000000,
+          "value": 20000000,
           "origin": "runtime"
+        },
+        {
+          "function": "context.(*timerCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 2180000000,
+        "children": [
+          {
+            "function": "runtime.main",
+            "file": "runtime/proc.go",
+            "line": 302,
+            "origin": "runtime",
+            "value": 2160000000,
+            "children": [
+              {
+                "function": "main.main",
+                "file": "main.go",
+                "line": 97,
+                "origin": "user",
+                "value": 2160000000,
+                "children": [
+                  {
+                    "function": "main.collect",
+                    "file": "main.go",
+                    "line": 74,
+                    "origin": "user",
+                    "value": 2160000000,
+                    "children": [
+                      {
+                        "function": "main.deep",
+                        "file": "main.go",
+                        "line": 56,
+                        "origin": "user",
+                        "value": 2160000000,
+                        "children": [
+                          {
+                            "function": "main.deep",
+                            "file": "main.go",
+                            "line": 56,
+                            "origin": "user",
+                            "value": 2160000000,
+                            "children": [
+                              {
+                                "function": "main.deep",
+                                "file": "main.go",
+                                "line": 56,
+                                "origin": "user",
+                                "value": 2160000000,
+                                "children": [
+                                  {
+                                    "function": "main.deep",
+                                    "file": "main.go",
+                                    "line": 56,
+                                    "origin": "user",
+                                    "value": 2160000000,
+                                    "children": [
+                                      {
+                                        "function": "main.deep",
+                                        "file": "main.go",
+                                        "line": 56,
+                                        "origin": "user",
+                                        "value": 2160000000,
+                                        "children": [
+                                          {
+                                            "function": "main.deep",
+                                            "file": "main.go",
+                                            "line": 56,
+                                            "origin": "user",
+                                            "value": 2160000000,
+                                            "children": [
+                                              {
+                                                "function": "main.deep",
+                                                "file": "main.go",
+                                                "line": 54,
+                                                "origin": "user",
+                                                "value": 2160000000,
+                                                "children": [
+                                                  {
+                                                    "function": "main.Hot",
+                                                    "file": "main.go",
+                                                    "line": 39,
+                                                    "origin": "user",
+                                                    "value": 1540000000
+                                                  },
+                                                  {
+                                                    "function": "main.Hot",
+                                                    "file": "main.go",
+                                                    "line": 38,
+                                                    "origin": "user",
+                                                    "value": 590000000
+                                                  },
+                                                  {
+                                                    "function": "main.Hot",
+                                                    "file": "main.go",
+                                                    "line": 37,
+                                                    "origin": "user",
+                                                    "value": 30000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "context.(*timerCtx).Err",
+                                                        "file": "\u003cautogenerated\u003e",
+                                                        "line": 1,
+                                                        "origin": "stdlib",
+                                                        "value": 10000000
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 20000000,
+            "children": [
+              {
+                "function": "runtime.asyncPreempt2.func1",
+                "file": "runtime/preempt.go",
+                "line": 330,
+                "origin": "runtime",
+                "value": 20000000,
+                "children": [
+                  {
+                    "function": "runtime.gopreempt_m",
+                    "file": "runtime/proc.go",
+                    "line": 4377,
+                    "origin": "runtime",
+                    "value": 20000000,
+                    "children": [
+                      {
+                        "function": "runtime.goschedImpl",
+                        "file": "runtime/proc.go",
+                        "line": 4357,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 20000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 20000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -264,6 +469,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

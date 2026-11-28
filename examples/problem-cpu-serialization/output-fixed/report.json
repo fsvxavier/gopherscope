@@ -41,63 +41,38 @@
         }
       ],
       "totals": {
-        "cpu": 2150000000,
-        "samples": 215
+        "cpu": 2080000000,
+        "samples": 208
       },
-      "samples": 15,
-      "stacks": 6,
+      "samples": 11,
+      "stacks": 3,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 1350000000,
+          "value": 1380000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 730000000,
+          "value": 690000000,
           "origin": "stdlib"
         },
         {
-          "function": "slices.pdqsortOrdered[go.shape.int]",
-          "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "main.corrected",
-          "value": 20000000,
-          "origin": "user"
-        },
-        {
-          "function": "context.(*cancelCtx).Err",
+          "function": "runtime.asyncPreempt",
           "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "slices.medianAdjacentOrdered[go.shape.int]",
-          "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2150000000,
+          "value": 2080000000,
           "origin": "user"
         },
         {
           "function": "slices.Sort[go.shape.[]int,go.shape.int]",
-          "value": 2120000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "slices.pdqsortOrdered[go.shape.int]",
-          "value": 2120000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "sort.Ints",
-          "value": 2120000000,
+          "value": 2080000000,
           "origin": "stdlib"
         },
         {
@@ -106,27 +81,99 @@
           "origin": "stdlib"
         },
         {
+          "function": "slices.pdqsortOrdered[go.shape.int]",
+          "value": 2080000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sort.Ints",
+          "value": 2080000000,
+          "origin": "stdlib"
+        },
+        {
           "function": "cmp.Less[go.shape.int]",
-          "value": 730000000,
+          "value": 690000000,
           "origin": "stdlib"
         },
         {
-          "function": "context.(*cancelCtx).Err",
+          "function": "runtime.asyncPreempt",
           "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "slices.choosePivotOrdered[go.shape.int]",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "slices.medianAdjacentOrdered[go.shape.int]",
-          "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 2080000000,
+        "children": [
+          {
+            "function": "main.corrected",
+            "file": "main.go",
+            "line": 64,
+            "origin": "user",
+            "value": 2080000000,
+            "children": [
+              {
+                "function": "sort.Ints",
+                "file": "sort/sort.go",
+                "line": 170,
+                "origin": "stdlib",
+                "value": 2080000000,
+                "children": [
+                  {
+                    "function": "slices.Sort[go.shape.[]int,go.shape.int]",
+                    "file": "slices/sort.go",
+                    "line": 18,
+                    "origin": "stdlib",
+                    "value": 2080000000,
+                    "children": [
+                      {
+                        "function": "slices.pdqsortOrdered[go.shape.int]",
+                        "file": "slices/zsortordered.go",
+                        "line": 103,
+                        "origin": "stdlib",
+                        "value": 2080000000,
+                        "children": [
+                          {
+                            "function": "slices.partialInsertionSortOrdered[go.shape.int]",
+                            "file": "slices/zsortordered.go",
+                            "line": 204,
+                            "origin": "stdlib",
+                            "value": 1960000000,
+                            "children": [
+                              {
+                                "function": "cmp.Less[go.shape.int]",
+                                "file": "cmp/cmp.go",
+                                "line": 29,
+                                "origin": "stdlib",
+                                "value": 690000000
+                              },
+                              {
+                                "function": "runtime.asyncPreempt",
+                                "file": "runtime/preempt_amd64.s",
+                                "line": 9,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "slices.partialInsertionSortOrdered[go.shape.int]",
+                            "file": "slices/zsortordered.go",
+                            "line": 205,
+                            "origin": "stdlib",
+                            "value": 120000000
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -218,6 +265,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

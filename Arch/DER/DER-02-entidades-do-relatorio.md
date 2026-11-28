@@ -112,6 +112,7 @@ O que é e para que serve: um problema encontrado; a unidade que a pessoa lê, e
 | `user_attributed_ratio` | fração | amostras com quadro do usuário (RFC-0003 §8). Nota de 2026-11-26 (BE-F0-005): a fração é do valor, ponderada pelo valor e limitada a [0,1], atribuída a quadro do usuário; baixa indica prefixo errado. Ver RFC-0003 §10.1 |
 | `top_flat`, `top_cum` | lista | vinte primeiras funções por valor padrão |
 | `is_delta` | bool | resultado de diferença entre retratos |
+| `flame` | árvore | árvore agregada do tipo de amostra padrão para o flame graph (RFC-0010 §5 R4): `function`, `file`, `line`, `origin`, `value` e `children`, com `origin` de `user`, `dependency`, `stdlib` ou `runtime` e o nó `…` para a pilha cortada em 64 quadros. Ausente quando o perfil não tem amostra. Nota de 2026-11-28 (BE-F3-004): campo opcional, por isso `schema_version` não sobe (DER-01 §1.7) |
 
 ## 5. Colunas do CSV de problemas
 

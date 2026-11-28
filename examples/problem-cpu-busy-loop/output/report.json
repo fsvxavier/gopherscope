@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 1.065,
+          "value": 1.045,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 107% of the CPU",
-      "why": "Probably this point in the code spends 107% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 105% of the CPU",
+      "why": "Probably this point in the code spends 105% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.Spin (main.go:29).",
       "runbook": "cpu-busy-loop"
     }
@@ -72,8 +72,8 @@
         }
       ],
       "totals": {
-        "cpu": 2130000000,
-        "samples": 213
+        "cpu": 2090000000,
+        "samples": 209
       },
       "samples": 6,
       "stacks": 1,
@@ -81,23 +81,52 @@
       "top_flat": [
         {
           "function": "main.Spin",
-          "value": 2130000000,
+          "value": 2090000000,
           "origin": "user"
         }
       ],
       "top_cum": [
         {
           "function": "main.Spin",
-          "value": 2130000000,
+          "value": 2090000000,
           "origin": "user"
         },
         {
           "function": "main.defect",
-          "value": 2130000000,
+          "value": 2090000000,
           "origin": "user"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 2090000000,
+        "children": [
+          {
+            "function": "main.defect",
+            "file": "main.go",
+            "line": 37,
+            "origin": "user",
+            "value": 2090000000,
+            "children": [
+              {
+                "function": "main.Spin",
+                "file": "main.go",
+                "line": 29,
+                "origin": "user",
+                "value": 1370000000
+              },
+              {
+                "function": "main.Spin",
+                "file": "main.go",
+                "line": 28,
+                "origin": "user",
+                "value": 720000000
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -189,6 +218,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

@@ -151,7 +151,433 @@
           "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 151,
+        "children": [
+          {
+            "function": "main.scenario.func1",
+            "file": "main.go",
+            "line": 72,
+            "origin": "user",
+            "value": 30,
+            "children": [
+              {
+                "function": "main.fetch",
+                "file": "main.go",
+                "line": 46,
+                "origin": "user",
+                "value": 30,
+                "children": [
+                  {
+                    "function": "net/http.(*Transport).RoundTrip",
+                    "file": "net/http/roundtrip.go",
+                    "line": 33,
+                    "origin": "stdlib",
+                    "value": 30,
+                    "children": [
+                      {
+                        "function": "net/http.(*Transport).roundTrip",
+                        "file": "net/http/transport.go",
+                        "line": 725,
+                        "origin": "stdlib",
+                        "value": 30,
+                        "children": [
+                          {
+                            "function": "net/http.(*persistConn).roundTrip",
+                            "file": "net/http/transport.go",
+                            "line": 3092,
+                            "origin": "stdlib",
+                            "value": 30,
+                            "children": [
+                              {
+                                "function": "runtime.selectgo",
+                                "file": "runtime/select.go",
+                                "line": 351,
+                                "origin": "runtime",
+                                "value": 30,
+                                "children": [
+                                  {
+                                    "function": "runtime.gopark",
+                                    "file": "runtime/proc.go",
+                                    "line": 474,
+                                    "origin": "runtime",
+                                    "value": 30
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "net/http.(*conn).serve",
+            "file": "net/http/server.go",
+            "line": 2161,
+            "origin": "stdlib",
+            "value": 30,
+            "children": [
+              {
+                "function": "net/http.serverHandler.ServeHTTP",
+                "file": "net/http/server.go",
+                "line": 3440,
+                "origin": "stdlib",
+                "value": 30,
+                "children": [
+                  {
+                    "function": "net/http.HandlerFunc.ServeHTTP",
+                    "file": "net/http/server.go",
+                    "line": 2362,
+                    "origin": "stdlib",
+                    "value": 30,
+                    "children": [
+                      {
+                        "function": "main.server.func1",
+                        "file": "main.go",
+                        "line": 33,
+                        "origin": "user",
+                        "value": 30,
+                        "children": [
+                          {
+                            "function": "runtime.selectgo",
+                            "file": "runtime/select.go",
+                            "line": 351,
+                            "origin": "runtime",
+                            "value": 30,
+                            "children": [
+                              {
+                                "function": "runtime.gopark",
+                                "file": "runtime/proc.go",
+                                "line": 474,
+                                "origin": "runtime",
+                                "value": 30
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "net/http.(*connReader).backgroundRead",
+            "file": "net/http/server.go",
+            "line": 742,
+            "origin": "stdlib",
+            "value": 30,
+            "children": [
+              {
+                "function": "net.(*conn).Read",
+                "file": "net/net.go",
+                "line": 196,
+                "origin": "stdlib",
+                "value": 30,
+                "children": [
+                  {
+                    "function": "net.(*netFD).Read",
+                    "file": "net/fd_posix.go",
+                    "line": 68,
+                    "origin": "stdlib",
+                    "value": 30,
+                    "children": [
+                      {
+                        "function": "internal/poll.(*FD).Read",
+                        "file": "internal/poll/fd_unix.go",
+                        "line": 170,
+                        "origin": "stdlib",
+                        "value": 30,
+                        "children": [
+                          {
+                            "function": "internal/poll.(*pollDesc).waitRead",
+                            "file": "internal/poll/fd_poll_runtime.go",
+                            "line": 89,
+                            "origin": "stdlib",
+                            "value": 30,
+                            "children": [
+                              {
+                                "function": "internal/poll.(*pollDesc).wait",
+                                "file": "internal/poll/fd_poll_runtime.go",
+                                "line": 84,
+                                "origin": "stdlib",
+                                "value": 30,
+                                "children": [
+                                  {
+                                    "function": "internal/poll.runtime_pollWait",
+                                    "file": "runtime/netpoll.go",
+                                    "line": 351,
+                                    "origin": "stdlib",
+                                    "value": 30,
+                                    "children": [
+                                      {
+                                        "function": "runtime.netpollblock",
+                                        "file": "runtime/netpoll.go",
+                                        "line": 575,
+                                        "origin": "runtime",
+                                        "value": 30,
+                                        "children": [
+                                          {
+                                            "function": "runtime.gopark",
+                                            "file": "runtime/proc.go",
+                                            "line": 474,
+                                            "origin": "runtime",
+                                            "value": 30
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "net/http.(*persistConn).readLoop",
+            "file": "net/http/transport.go",
+            "line": 2493,
+            "origin": "stdlib",
+            "value": 30,
+            "children": [
+              {
+                "function": "bufio.(*Reader).Peek",
+                "file": "bufio/bufio.go",
+                "line": 152,
+                "origin": "stdlib",
+                "value": 30,
+                "children": [
+                  {
+                    "function": "bufio.(*Reader).fill",
+                    "file": "bufio/bufio.go",
+                    "line": 113,
+                    "origin": "stdlib",
+                    "value": 30,
+                    "children": [
+                      {
+                        "function": "net/http.(*persistConn).Read",
+                        "file": "net/http/transport.go",
+                        "line": 2300,
+                        "origin": "stdlib",
+                        "value": 30,
+                        "children": [
+                          {
+                            "function": "net.(*conn).Read",
+                            "file": "net/net.go",
+                            "line": 196,
+                            "origin": "stdlib",
+                            "value": 30,
+                            "children": [
+                              {
+                                "function": "net.(*netFD).Read",
+                                "file": "net/fd_posix.go",
+                                "line": 68,
+                                "origin": "stdlib",
+                                "value": 30,
+                                "children": [
+                                  {
+                                    "function": "internal/poll.(*FD).Read",
+                                    "file": "internal/poll/fd_unix.go",
+                                    "line": 170,
+                                    "origin": "stdlib",
+                                    "value": 30,
+                                    "children": [
+                                      {
+                                        "function": "internal/poll.(*pollDesc).waitRead",
+                                        "file": "internal/poll/fd_poll_runtime.go",
+                                        "line": 89,
+                                        "origin": "stdlib",
+                                        "value": 30,
+                                        "children": [
+                                          {
+                                            "function": "internal/poll.(*pollDesc).wait",
+                                            "file": "internal/poll/fd_poll_runtime.go",
+                                            "line": 84,
+                                            "origin": "stdlib",
+                                            "value": 30,
+                                            "children": [
+                                              {
+                                                "function": "internal/poll.runtime_pollWait",
+                                                "file": "runtime/netpoll.go",
+                                                "line": 351,
+                                                "origin": "stdlib",
+                                                "value": 30,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.netpollblock",
+                                                    "file": "runtime/netpoll.go",
+                                                    "line": 575,
+                                                    "origin": "runtime",
+                                                    "value": 30,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.gopark",
+                                                        "file": "runtime/proc.go",
+                                                        "line": 474,
+                                                        "origin": "runtime",
+                                                        "value": 30
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "net/http.(*persistConn).writeLoop",
+            "file": "net/http/transport.go",
+            "line": 2833,
+            "origin": "stdlib",
+            "value": 30,
+            "children": [
+              {
+                "function": "runtime.selectgo",
+                "file": "runtime/select.go",
+                "line": 351,
+                "origin": "runtime",
+                "value": 30,
+                "children": [
+                  {
+                    "function": "runtime.gopark",
+                    "file": "runtime/proc.go",
+                    "line": 474,
+                    "origin": "runtime",
+                    "value": 30
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "net/http/httptest.(*Server).goServe.func1",
+            "file": "net/http/httptest/server.go",
+            "line": 586,
+            "origin": "stdlib",
+            "value": 1,
+            "children": [
+              {
+                "function": "net/http.(*Server).Serve",
+                "file": "net/http/server.go",
+                "line": 3578,
+                "origin": "stdlib",
+                "value": 1,
+                "children": [
+                  {
+                    "function": "net.(*TCPListener).Accept",
+                    "file": "net/tcpsock.go",
+                    "line": 387,
+                    "origin": "stdlib",
+                    "value": 1,
+                    "children": [
+                      {
+                        "function": "net.(*TCPListener).accept",
+                        "file": "net/tcpsock_posix.go",
+                        "line": 159,
+                        "origin": "stdlib",
+                        "value": 1,
+                        "children": [
+                          {
+                            "function": "net.(*netFD).accept",
+                            "file": "net/fd_unix.go",
+                            "line": 149,
+                            "origin": "stdlib",
+                            "value": 1,
+                            "children": [
+                              {
+                                "function": "internal/poll.(*FD).Accept",
+                                "file": "internal/poll/fd_unix.go",
+                                "line": 618,
+                                "origin": "stdlib",
+                                "value": 1,
+                                "children": [
+                                  {
+                                    "function": "internal/poll.(*pollDesc).waitRead",
+                                    "file": "internal/poll/fd_poll_runtime.go",
+                                    "line": 89,
+                                    "origin": "stdlib",
+                                    "value": 1,
+                                    "children": [
+                                      {
+                                        "function": "internal/poll.(*pollDesc).wait",
+                                        "file": "internal/poll/fd_poll_runtime.go",
+                                        "line": 84,
+                                        "origin": "stdlib",
+                                        "value": 1,
+                                        "children": [
+                                          {
+                                            "function": "internal/poll.runtime_pollWait",
+                                            "file": "runtime/netpoll.go",
+                                            "line": 351,
+                                            "origin": "stdlib",
+                                            "value": 1,
+                                            "children": [
+                                              {
+                                                "function": "runtime.netpollblock",
+                                                "file": "runtime/netpoll.go",
+                                                "line": 575,
+                                                "origin": "runtime",
+                                                "value": 1,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.gopark",
+                                                    "file": "runtime/proc.go",
+                                                    "line": 474,
+                                                    "origin": "runtime",
+                                                    "value": 1
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -255,6 +681,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
