@@ -71,7 +71,47 @@
           "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 1,
+        "children": [
+          {
+            "function": "main.scenario.func1",
+            "file": "main.go",
+            "line": 68,
+            "origin": "user",
+            "value": 1,
+            "children": [
+              {
+                "function": "main.corrected",
+                "file": "main.go",
+                "line": 48,
+                "origin": "user",
+                "value": 1,
+                "children": [
+                  {
+                    "function": "time.Sleep",
+                    "file": "runtime/time.go",
+                    "line": 368,
+                    "origin": "stdlib",
+                    "value": 1,
+                    "children": [
+                      {
+                        "function": "runtime.gopark",
+                        "file": "runtime/proc.go",
+                        "line": 474,
+                        "origin": "runtime",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -150,6 +190,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
@@ -175,6 +217,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

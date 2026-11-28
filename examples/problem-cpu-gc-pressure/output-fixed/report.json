@@ -41,8 +41,8 @@
         }
       ],
       "totals": {
-        "cpu": 2120000000,
-        "samples": 212
+        "cpu": 2140000000,
+        "samples": 214
       },
       "samples": 11,
       "stacks": 3,
@@ -50,12 +50,12 @@
       "top_flat": [
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 1480000000,
+          "value": 1460000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 630000000,
+          "value": 670000000,
           "origin": "stdlib"
         },
         {
@@ -67,36 +67,108 @@
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2120000000,
+          "value": 2140000000,
           "origin": "user"
         },
         {
           "function": "slices.Sort[go.shape.[]int,go.shape.int]",
-          "value": 2120000000,
+          "value": 2140000000,
           "origin": "stdlib"
         },
         {
           "function": "slices.pdqsortOrdered[go.shape.int]",
-          "value": 2120000000,
+          "value": 2140000000,
           "origin": "stdlib"
         },
         {
           "function": "sort.Ints",
-          "value": 2120000000,
+          "value": 2140000000,
           "origin": "stdlib"
         },
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 2110000000,
+          "value": 2130000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 630000000,
+          "value": 670000000,
           "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 2140000000,
+        "children": [
+          {
+            "function": "main.corrected",
+            "file": "main.go",
+            "line": 51,
+            "origin": "user",
+            "value": 2140000000,
+            "children": [
+              {
+                "function": "sort.Ints",
+                "file": "sort/sort.go",
+                "line": 170,
+                "origin": "stdlib",
+                "value": 2140000000,
+                "children": [
+                  {
+                    "function": "slices.Sort[go.shape.[]int,go.shape.int]",
+                    "file": "slices/sort.go",
+                    "line": 18,
+                    "origin": "stdlib",
+                    "value": 2140000000,
+                    "children": [
+                      {
+                        "function": "slices.pdqsortOrdered[go.shape.int]",
+                        "file": "slices/zsortordered.go",
+                        "line": 103,
+                        "origin": "stdlib",
+                        "value": 2130000000,
+                        "children": [
+                          {
+                            "function": "slices.partialInsertionSortOrdered[go.shape.int]",
+                            "file": "slices/zsortordered.go",
+                            "line": 204,
+                            "origin": "stdlib",
+                            "value": 1890000000,
+                            "children": [
+                              {
+                                "function": "cmp.Less[go.shape.int]",
+                                "file": "cmp/cmp.go",
+                                "line": 29,
+                                "origin": "stdlib",
+                                "value": 670000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "slices.partialInsertionSortOrdered[go.shape.int]",
+                            "file": "slices/zsortordered.go",
+                            "line": 205,
+                            "origin": "stdlib",
+                            "value": 240000000
+                          }
+                        ]
+                      },
+                      {
+                        "function": "slices.pdqsortOrdered[go.shape.int]",
+                        "file": "slices/zsortordered.go",
+                        "line": 63,
+                        "origin": "stdlib",
+                        "value": 10000000
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "kind": "allocs",
@@ -119,74 +191,129 @@
         }
       ],
       "totals": {
-        "alloc_objects": 9881,
-        "alloc_space": 2699393,
-        "inuse_objects": 9817,
-        "inuse_space": 2170999
+        "alloc_objects": 15662,
+        "alloc_space": 4032210,
+        "inuse_objects": 15662,
+        "inuse_space": 4032210
       },
-      "samples": 5,
-      "stacks": 5,
+      "samples": 7,
+      "stacks": 7,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
-          "function": "runtime.mallocgc",
-          "value": 1049648,
-          "origin": "runtime"
-        },
-        {
-          "function": "compress/flate.newFastEnc",
-          "value": 596999,
+          "function": "compress/flate.(*fastGen).addBlock",
+          "value": 705084,
           "origin": "stdlib"
         },
         {
-          "function": "regexp/syntax.(*parser).maybeConcat",
-          "value": 524352,
+          "function": "compress/flate.NewWriter",
+          "value": 671020,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*compressor).init",
+          "value": 557738,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime/pprof.(*profileBuilder).emitLocation",
+          "value": 524392,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.(*parser).newRegexp",
+          "value": 524344,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.OnceValue[go.shape.string]",
+          "value": 524320,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "runtime.mallocgc",
-          "value": 1049648,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newobject",
-          "value": 1049648,
-          "origin": "runtime"
-        },
-        {
-          "function": "compress/flate.(*compressor).init",
-          "value": 596999,
-          "origin": "stdlib"
-        },
-        {
-          "function": "compress/flate.NewWriter",
-          "value": 596999,
-          "origin": "stdlib"
-        },
-        {
-          "function": "compress/flate.newFastEnc",
-          "value": 596999,
-          "origin": "stdlib"
-        },
-        {
-          "function": "compress/gzip.(*Writer).Write",
-          "value": 596999,
-          "origin": "stdlib"
-        },
-        {
           "function": "runtime/pprof.(*profileBuilder).build",
-          "value": 596999,
+          "value": 2458234,
           "origin": "runtime"
         },
         {
           "function": "runtime/pprof.profileWriter",
-          "value": 596999,
+          "value": 2458234,
           "origin": "runtime"
         },
         {
+          "function": "compress/flate.NewWriter",
+          "value": 1228758,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/gzip.(*Writer).Write",
+          "value": 1228758,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 1048664,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 1048664,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 1048664,
+          "origin": "runtime"
+        },
+        {
+          "function": "compress/flate.(*Writer).Close",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*compressor).close",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*compressor).deflateFast",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*fastEncL1).encode",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*fastGen).addBlock",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/gzip.(*Writer).Close",
+          "value": 705084,
+          "origin": "stdlib"
+        },
+        {
+          "function": "compress/flate.(*compressor).init",
+          "value": 557738,
+          "origin": "stdlib"
+        },
+        {
           "function": "runtime.allocm",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
           "value": 525312,
           "origin": "runtime"
         },
@@ -209,44 +336,361 @@
           "function": "runtime.newm",
           "value": 525312,
           "origin": "runtime"
-        },
-        {
-          "function": "runtime.resetspinning",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.schedule",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.startm",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.wakep",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
-          "function": "github.com/google/pprof/profile.init",
-          "value": 524352,
-          "origin": "dependency"
-        },
-        {
-          "function": "github.com/google/pprof/profile.init.func48",
-          "value": 524352,
-          "origin": "dependency"
-        },
-        {
-          "function": "regexp.Compile",
-          "value": 524352,
-          "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 4032210,
+        "children": [
+          {
+            "function": "runtime/pprof.profileWriter",
+            "file": "runtime/pprof/pprof.go",
+            "line": 940,
+            "origin": "runtime",
+            "value": 2458234,
+            "children": [
+              {
+                "function": "runtime/pprof.(*profileBuilder).build",
+                "file": "runtime/pprof/proto.go",
+                "line": 390,
+                "origin": "runtime",
+                "value": 1228758,
+                "children": [
+                  {
+                    "function": "compress/gzip.(*Writer).Write",
+                    "file": "compress/gzip/gzip.go",
+                    "line": 199,
+                    "origin": "stdlib",
+                    "value": 1228758,
+                    "children": [
+                      {
+                        "function": "compress/flate.NewWriter",
+                        "file": "compress/flate/deflate.go",
+                        "line": 827,
+                        "origin": "stdlib",
+                        "value": 671020
+                      },
+                      {
+                        "function": "compress/flate.NewWriter",
+                        "file": "compress/flate/deflate.go",
+                        "line": 828,
+                        "origin": "stdlib",
+                        "value": 557738,
+                        "children": [
+                          {
+                            "function": "compress/flate.(*compressor).init",
+                            "file": "compress/flate/deflate.go",
+                            "line": 737,
+                            "origin": "stdlib",
+                            "value": 557738
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "function": "runtime/pprof.(*profileBuilder).build",
+                "file": "runtime/pprof/proto.go",
+                "line": 394,
+                "origin": "runtime",
+                "value": 705084,
+                "children": [
+                  {
+                    "function": "compress/gzip.(*Writer).Close",
+                    "file": "compress/gzip/gzip.go",
+                    "line": 250,
+                    "origin": "stdlib",
+                    "value": 705084,
+                    "children": [
+                      {
+                        "function": "compress/flate.(*Writer).Close",
+                        "file": "compress/flate/deflate.go",
+                        "line": 885,
+                        "origin": "stdlib",
+                        "value": 705084,
+                        "children": [
+                          {
+                            "function": "compress/flate.(*compressor).close",
+                            "file": "compress/flate/deflate.go",
+                            "line": 794,
+                            "origin": "stdlib",
+                            "value": 705084,
+                            "children": [
+                              {
+                                "function": "compress/flate.(*compressor).deflateFast",
+                                "file": "compress/flate/deflate.go",
+                                "line": 664,
+                                "origin": "stdlib",
+                                "value": 705084,
+                                "children": [
+                                  {
+                                    "function": "compress/flate.(*fastEncL1).encode",
+                                    "file": "compress/flate/level1.go",
+                                    "line": 41,
+                                    "origin": "stdlib",
+                                    "value": 705084,
+                                    "children": [
+                                      {
+                                        "function": "compress/flate.(*fastGen).addBlock",
+                                        "file": "compress/flate/deflatefast.go",
+                                        "line": 90,
+                                        "origin": "stdlib",
+                                        "value": 705084
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "function": "runtime/pprof.(*profileBuilder).build",
+                "file": "runtime/pprof/proto.go",
+                "line": 376,
+                "origin": "runtime",
+                "value": 524392,
+                "children": [
+                  {
+                    "function": "runtime/pprof.(*profileBuilder).appendLocsForStack",
+                    "file": "runtime/pprof/proto.go",
+                    "line": 470,
+                    "origin": "runtime",
+                    "value": 524392,
+                    "children": [
+                      {
+                        "function": "runtime/pprof.(*profileBuilder).emitLocation",
+                        "file": "runtime/pprof/proto.go",
+                        "line": 625,
+                        "origin": "runtime",
+                        "value": 524392
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.main",
+            "file": "runtime/proc.go",
+            "line": 269,
+            "origin": "runtime",
+            "value": 1048664,
+            "children": [
+              {
+                "function": "runtime.doInit",
+                "file": "runtime/proc.go",
+                "line": 8121,
+                "origin": "runtime",
+                "value": 1048664,
+                "children": [
+                  {
+                    "function": "runtime.doInit1",
+                    "file": "runtime/proc.go",
+                    "line": 8154,
+                    "origin": "runtime",
+                    "value": 1048664,
+                    "children": [
+                      {
+                        "function": "github.com/google/pprof/profile.init",
+                        "file": "github.com/google/pprof@v0.0.0-20261118010117-084b33a85f63/profile/legacy_profile.go",
+                        "line": 42,
+                        "origin": "dependency",
+                        "value": 524344,
+                        "children": [
+                          {
+                            "function": "regexp.MustCompile",
+                            "file": "regexp/regexp.go",
+                            "line": 310,
+                            "origin": "stdlib",
+                            "value": 524344,
+                            "children": [
+                              {
+                                "function": "regexp.Compile",
+                                "file": "regexp/regexp.go",
+                                "line": 130,
+                                "origin": "stdlib",
+                                "value": 524344,
+                                "children": [
+                                  {
+                                    "function": "regexp.compile",
+                                    "file": "regexp/regexp.go",
+                                    "line": 167,
+                                    "origin": "stdlib",
+                                    "value": 524344,
+                                    "children": [
+                                      {
+                                        "function": "regexp/syntax.Parse",
+                                        "file": "regexp/syntax/parse.go",
+                                        "line": 888,
+                                        "origin": "stdlib",
+                                        "value": 524344,
+                                        "children": [
+                                          {
+                                            "function": "regexp/syntax.parse",
+                                            "file": "regexp/syntax/parse.go",
+                                            "line": 942,
+                                            "origin": "stdlib",
+                                            "value": 524344,
+                                            "children": [
+                                              {
+                                                "function": "regexp/syntax.(*parser).op",
+                                                "file": "regexp/syntax/parse.go",
+                                                "line": 395,
+                                                "origin": "stdlib",
+                                                "value": 524344,
+                                                "children": [
+                                                  {
+                                                    "function": "regexp/syntax.(*parser).newRegexp",
+                                                    "file": "regexp/syntax/parse.go",
+                                                    "line": 147,
+                                                    "origin": "stdlib",
+                                                    "value": 524344
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "internal/sysinfo.init",
+                        "file": "internal/sysinfo/sysinfo.go",
+                        "line": 14,
+                        "origin": "stdlib",
+                        "value": 524320,
+                        "children": [
+                          {
+                            "function": "sync.OnceValue[go.shape.string]",
+                            "file": "sync/oncefunc.go",
+                            "line": 48,
+                            "origin": "stdlib",
+                            "value": 524320
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mstart",
+            "file": "runtime/asm_amd64.s",
+            "line": 393,
+            "origin": "runtime",
+            "value": 525312,
+            "children": [
+              {
+                "function": "runtime.mstart0",
+                "file": "runtime/proc.go",
+                "line": 1901,
+                "origin": "runtime",
+                "value": 525312,
+                "children": [
+                  {
+                    "function": "runtime.mstart1",
+                    "file": "runtime/proc.go",
+                    "line": 1955,
+                    "origin": "runtime",
+                    "value": 525312,
+                    "children": [
+                      {
+                        "function": "runtime.schedule",
+                        "file": "runtime/proc.go",
+                        "line": 4214,
+                        "origin": "runtime",
+                        "value": 525312,
+                        "children": [
+                          {
+                            "function": "runtime.resetspinning",
+                            "file": "runtime/proc.go",
+                            "line": 4049,
+                            "origin": "runtime",
+                            "value": 525312,
+                            "children": [
+                              {
+                                "function": "runtime.wakep",
+                                "file": "runtime/proc.go",
+                                "line": 3258,
+                                "origin": "runtime",
+                                "value": 525312,
+                                "children": [
+                                  {
+                                    "function": "runtime.startm",
+                                    "file": "runtime/proc.go",
+                                    "line": 3111,
+                                    "origin": "runtime",
+                                    "value": 525312,
+                                    "children": [
+                                      {
+                                        "function": "runtime.newm",
+                                        "file": "runtime/proc.go",
+                                        "line": 2888,
+                                        "origin": "runtime",
+                                        "value": 525312,
+                                        "children": [
+                                          {
+                                            "function": "runtime.allocm",
+                                            "file": "runtime/proc.go",
+                                            "line": 2342,
+                                            "origin": "runtime",
+                                            "value": 525312,
+                                            "children": [
+                                              {
+                                                "function": "runtime.newobject",
+                                                "file": "runtime/malloc.go",
+                                                "line": 2141,
+                                                "origin": "runtime",
+                                                "value": 525312,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.mallocgc",
+                                                    "file": "runtime/malloc.go",
+                                                    "line": 1133,
+                                                    "origin": "runtime",
+                                                    "value": 525312
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -313,6 +757,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
@@ -338,6 +784,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

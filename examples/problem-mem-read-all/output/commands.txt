@@ -1,3 +1,27 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "mem.read_all",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Reading whole inputs into memory adds up to 9 GiB",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.defect",
+        "package": "main",
+        "file": "main.go",
+        "line": 50
+
+$ sed -n '50p' main.go
+		b, err := os.ReadFile(name)
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "alloc_space",
+          "metric": "avg_object_bytes",
+          "metric": "alloc_objects",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'mem.read_all' || true
+0
+
 $ ./problem-mem-read-all
 mem.read_all main.defect main.go:50
 

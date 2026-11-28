@@ -21,8 +21,9 @@ type Frame struct {
 
 // Sample is one synthetic sample: its stack with the leaf first, and its value.
 type Sample struct {
-	Stack []Frame
-	Value int64
+	Stack  []Frame
+	Value  int64
+	Labels map[string][]string // pprof labels of the sample; nil for none (RFC-0014 §5 R10)
 }
 
 // CPU returns the Input of a synthetic cpu profile named name, with the single value cpu in nanoseconds.
@@ -43,7 +44,7 @@ func Profile(name string, kind report.Kind, valueType, unit string, samples ...S
 	}
 	locs := map[Frame]*profile.Location{}
 	for _, s := range samples {
-		ps := &profile.Sample{Value: []int64{1, s.Value}}
+		ps := &profile.Sample{Value: []int64{1, s.Value}, Label: s.Labels}
 		for _, f := range s.Stack {
 			loc, ok := locs[f]
 			if !ok {

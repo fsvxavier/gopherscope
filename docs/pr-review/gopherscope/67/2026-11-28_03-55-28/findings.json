@@ -1,0 +1,61 @@
+{
+  "pr": {
+    "numero": 67,
+    "titulo": "BE-F3-004: flame graph em SVG gerado no servidor",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/67",
+    "base": "develop",
+    "head": "feat/BE-F3-004"
+  },
+  "execution": {
+    "agent": "Claude Code (reviewer)",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Flame graph desenhado invertido (icicle): chamador no topo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência visual do orquestrador",
+      "area": "render/html/flame.go:flameDataOf",
+      "descricao": "flameLayout coloca a linha da raiz em y=0 (topo); o flame graph clássico (Gregg) tem a raiz embaixo. RFC-0010 R4 não fixa a orientação.",
+      "impacto": "Leitura contraintuitiva para quem conhece flame graphs; sem perda de dado.",
+      "como_reproduzir": "Abrir examples/problem-cpu-hot-path/output/report.html: main.defect no topo, main.Hot embaixo.",
+      "exemplo_correcao": "Em flameDataOf, após calcular h = rows*RowHeight, trocar Y por h - Y - RowHeight e recalcular LabelY (corrigido nesta rodada, commit da revisão).",
+      "testes_regressao": "TestRootRowAtBottom: o retângulo de main termina em H e o de b fica acima.",
+      "validacao": "Screenshot final: main.defect na base, main.Hot no topo. Corrigido; registrado em RFC-0010 §10.1 (8)."
+    },
+    {
+      "id": "B2",
+      "titulo": "Título do flame graph só existia no aria-label do SVG",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência visual do orquestrador",
+      "area": "render/html/templates/profiles.tmpl:18",
+      "descricao": "A chave i18n flame.title só alimentava o aria-label; as tabelas têm h4 visível e o gráfico não.",
+      "impacto": "Inconsistência de apresentação e de acessibilidade visual.",
+      "como_reproduzir": "Renderizar qualquer perfil com árvore.",
+      "exemplo_correcao": "Em profiles.tmpl, dentro do bloco with .Flame, emitir um h4 com a chave flame.title antes de incluir flame.svg.tmpl (corrigido).",
+      "testes_regressao": "TestInPage confere o h4 antes do SVG; perfil sem árvore mantém div vazio.",
+      "validacao": "Screenshot final mostra 'Flame graph of the stacks, by function'. Corrigido."
+    },
+    {
+      "id": "B3",
+      "titulo": "Mesma função em dois retângulos irmãos (agregação por função+arquivo+linha)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "conferência visual do orquestrador",
+      "area": "analysis/flame.go:flameKey",
+      "descricao": "Linhas diferentes da mesma função viram nós irmãos. RFC-0010 R4 pede 'função, linha' por retângulo; o comportamento está conforme e preserva a linha do local do problema.",
+      "impacto": "Legibilidade menor em funções com várias linhas quentes; nenhuma perda de evidência.",
+      "como_reproduzir": "examples/problem-cpu-hot-path: main.Hot aparece duas vezes na mesma linha.",
+      "exemplo_correcao": "Sem mudança de código: decisão registrada em RFC-0010 §10.1 (9). Evolução possível: agrupar por função+arquivo e guardar a linha de maior valor.",
+      "testes_regressao": "analysis.TestSameFunctionDifferentLines já fixa o comportamento.",
+      "validacao": "Leitura de analysis/flame.go e do RFC-0010 R4. Mantido por decisão."
+    }
+  ],
+  "discarded": []
+}

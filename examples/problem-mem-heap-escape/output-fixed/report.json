@@ -72,13 +72,13 @@
         }
       ],
       "totals": {
-        "alloc_objects": 33024,
-        "alloc_space": 1049608,
-        "inuse_objects": 33024,
-        "inuse_space": 1049608
+        "alloc_objects": 4724,
+        "alloc_space": 1574656,
+        "inuse_objects": 4724,
+        "inuse_space": 1574656
       },
-      "samples": 4,
-      "stacks": 4,
+      "samples": 5,
+      "stacks": 5,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
@@ -87,12 +87,52 @@
           "origin": "runtime"
         },
         {
-          "function": "encoding/json/v2.init",
-          "value": 524296,
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 524992,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.parse",
+          "value": 524352,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
+        {
+          "function": "github.com/google/pprof/profile.init",
+          "value": 1049344,
+          "origin": "dependency"
+        },
+        {
+          "function": "regexp.Compile",
+          "value": 1049344,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.MustCompile",
+          "value": 1049344,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.compile",
+          "value": 1049344,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 1049344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 1049344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 1049344,
+          "origin": "runtime"
+        },
         {
           "function": "runtime.allocm",
           "value": 525312,
@@ -149,27 +189,287 @@
           "origin": "runtime"
         },
         {
-          "function": "encoding/json/v2.init",
-          "value": 524296,
+          "function": "regexp/syntax.(*compiler).compile",
+          "value": 524992,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.doInit",
-          "value": 524296,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.doInit1",
-          "value": 524296,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.main",
-          "value": 524296,
-          "origin": "runtime"
+          "function": "regexp/syntax.(*compiler).inst",
+          "value": 524992,
+          "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 1574656,
+        "children": [
+          {
+            "function": "runtime.main",
+            "file": "runtime/proc.go",
+            "line": 269,
+            "origin": "runtime",
+            "value": 1049344,
+            "children": [
+              {
+                "function": "runtime.doInit",
+                "file": "runtime/proc.go",
+                "line": 8121,
+                "origin": "runtime",
+                "value": 1049344,
+                "children": [
+                  {
+                    "function": "runtime.doInit1",
+                    "file": "runtime/proc.go",
+                    "line": 8154,
+                    "origin": "runtime",
+                    "value": 1049344,
+                    "children": [
+                      {
+                        "function": "github.com/google/pprof/profile.init",
+                        "file": "github.com/google/pprof@v0.0.0-20261118010117-084b33a85f63/profile/legacy_java_profile.go",
+                        "line": 33,
+                        "origin": "dependency",
+                        "value": 524992,
+                        "children": [
+                          {
+                            "function": "regexp.MustCompile",
+                            "file": "regexp/regexp.go",
+                            "line": 310,
+                            "origin": "stdlib",
+                            "value": 524992,
+                            "children": [
+                              {
+                                "function": "regexp.Compile",
+                                "file": "regexp/regexp.go",
+                                "line": 130,
+                                "origin": "stdlib",
+                                "value": 524992,
+                                "children": [
+                                  {
+                                    "function": "regexp.compile",
+                                    "file": "regexp/regexp.go",
+                                    "line": 175,
+                                    "origin": "stdlib",
+                                    "value": 524992,
+                                    "children": [
+                                      {
+                                        "function": "regexp/syntax.Compile",
+                                        "file": "regexp/syntax/compile.go",
+                                        "line": 74,
+                                        "origin": "stdlib",
+                                        "value": 524992,
+                                        "children": [
+                                          {
+                                            "function": "regexp/syntax.(*compiler).compile",
+                                            "file": "regexp/syntax/compile.go",
+                                            "line": 147,
+                                            "origin": "stdlib",
+                                            "value": 524992,
+                                            "children": [
+                                              {
+                                                "function": "regexp/syntax.(*compiler).compile",
+                                                "file": "regexp/syntax/compile.go",
+                                                "line": 133,
+                                                "origin": "stdlib",
+                                                "value": 524992,
+                                                "children": [
+                                                  {
+                                                    "function": "regexp/syntax.(*compiler).star",
+                                                    "file": "regexp/syntax/compile.go",
+                                                    "line": 258,
+                                                    "origin": "stdlib",
+                                                    "value": 524992,
+                                                    "children": [
+                                                      {
+                                                        "function": "regexp/syntax.(*compiler).loop",
+                                                        "file": "regexp/syntax/compile.go",
+                                                        "line": 239,
+                                                        "origin": "stdlib",
+                                                        "value": 524992,
+                                                        "children": [
+                                                          {
+                                                            "function": "regexp/syntax.(*compiler).inst",
+                                                            "file": "regexp/syntax/compile.go",
+                                                            "line": 164,
+                                                            "origin": "stdlib",
+                                                            "value": 524992
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "github.com/google/pprof/profile.init",
+                        "file": "github.com/google/pprof@v0.0.0-20261118010117-084b33a85f63/profile/legacy_java_profile.go",
+                        "line": 31,
+                        "origin": "dependency",
+                        "value": 524352,
+                        "children": [
+                          {
+                            "function": "regexp.MustCompile",
+                            "file": "regexp/regexp.go",
+                            "line": 310,
+                            "origin": "stdlib",
+                            "value": 524352,
+                            "children": [
+                              {
+                                "function": "regexp.Compile",
+                                "file": "regexp/regexp.go",
+                                "line": 130,
+                                "origin": "stdlib",
+                                "value": 524352,
+                                "children": [
+                                  {
+                                    "function": "regexp.compile",
+                                    "file": "regexp/regexp.go",
+                                    "line": 167,
+                                    "origin": "stdlib",
+                                    "value": 524352,
+                                    "children": [
+                                      {
+                                        "function": "regexp/syntax.Parse",
+                                        "file": "regexp/syntax/parse.go",
+                                        "line": 888,
+                                        "origin": "stdlib",
+                                        "value": 524352,
+                                        "children": [
+                                          {
+                                            "function": "regexp/syntax.parse",
+                                            "file": "regexp/syntax/parse.go",
+                                            "line": 915,
+                                            "origin": "stdlib",
+                                            "value": 524352
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mstart",
+            "file": "runtime/asm_amd64.s",
+            "line": 393,
+            "origin": "runtime",
+            "value": 525312,
+            "children": [
+              {
+                "function": "runtime.mstart0",
+                "file": "runtime/proc.go",
+                "line": 1901,
+                "origin": "runtime",
+                "value": 525312,
+                "children": [
+                  {
+                    "function": "runtime.mstart1",
+                    "file": "runtime/proc.go",
+                    "line": 1955,
+                    "origin": "runtime",
+                    "value": 525312,
+                    "children": [
+                      {
+                        "function": "runtime.schedule",
+                        "file": "runtime/proc.go",
+                        "line": 4214,
+                        "origin": "runtime",
+                        "value": 525312,
+                        "children": [
+                          {
+                            "function": "runtime.resetspinning",
+                            "file": "runtime/proc.go",
+                            "line": 4049,
+                            "origin": "runtime",
+                            "value": 525312,
+                            "children": [
+                              {
+                                "function": "runtime.wakep",
+                                "file": "runtime/proc.go",
+                                "line": 3258,
+                                "origin": "runtime",
+                                "value": 525312,
+                                "children": [
+                                  {
+                                    "function": "runtime.startm",
+                                    "file": "runtime/proc.go",
+                                    "line": 3111,
+                                    "origin": "runtime",
+                                    "value": 525312,
+                                    "children": [
+                                      {
+                                        "function": "runtime.newm",
+                                        "file": "runtime/proc.go",
+                                        "line": 2888,
+                                        "origin": "runtime",
+                                        "value": 525312,
+                                        "children": [
+                                          {
+                                            "function": "runtime.allocm",
+                                            "file": "runtime/proc.go",
+                                            "line": 2342,
+                                            "origin": "runtime",
+                                            "value": 525312,
+                                            "children": [
+                                              {
+                                                "function": "runtime.newobject",
+                                                "file": "runtime/malloc.go",
+                                                "line": 2141,
+                                                "origin": "runtime",
+                                                "value": 525312,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.mallocgc",
+                                                    "file": "runtime/malloc.go",
+                                                    "line": 1133,
+                                                    "origin": "runtime",
+                                                    "value": 525312
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -244,6 +544,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
@@ -269,6 +571,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
