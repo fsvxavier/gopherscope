@@ -232,7 +232,7 @@ var renderReport = html.Render
 
 // reportPage handles GET /sessions/{id}/report (RFC-0009 §4.2, §10.1): 200 with the HTML report once the session has ended; while it
 // runs, 200 with the waiting page for a client that accepts HTML and 409 not_ready for any other; 200 with the page of the error for
-// a failed session that has no report; 404 not_found when a canceled session has none. ?lang= (pt-BR or en-US) sets the language of
+// a failed session that has no report; 404 not_found when a canceled session has none. ?lang= (one of html.Langs: pt-BR, en-US or es-ES) sets the language of
 // the page and of its finding texts (RFC-0010 §5 R6, RFC-0015 §4.1); another value falls to the Scope's language (RFC-0015 §6).
 func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)

@@ -6,9 +6,10 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: em construção.** Os 22 ADRs estão aceitos pelo owner (ADR-0001 a ADR-0019 em 2026-11-25; ADR-0020 a ADR-0022 em 2026-11-26) e o código começa
-> na fase F0 (`Arch/Plano/Backend/`). Hoje o repositório tem o acervo em `Arch/`, a árvore de
-> pacotes vazia e o `Makefile`; a biblioteca ainda não lê perfis nem encontra problemas.
+> **Estado: em construção.** Os 22 ADRs estão aceitos pelo owner. As fases F0 (fundação) e F1 (coleta e detectores) estão concluídas, e a F2
+> (página HTML e API HTTP em `net/http`, chi, gin, echo, fiber e fasthttp) fecha com a BE-F2-010, que publica a v0.2.0 depois da
+> integração (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`). Da F3, só o trace e os detectores de trace estão prontos (BE-F3-005 a
+> BE-F3-007); a exportação em CSV, DOCX e PDF, o CLI e o módulo OpenTelemetry ainda não existem, e a F4 (maturidade) não começou.
 
 ## Instalação
 
@@ -30,8 +31,55 @@ r, err := s.Run(ctx, collector.Recipe{Name: "full", Window: 2 * time.Second, Kin
 
 `New` não inicia goroutine. `Run` coleta a receita numa sessão (uma por processo: a segunda devolve `ErrBusy`), analisa e devolve o
 `*report.Report`; `Analyze` analisa perfis já gravados. O texto humanizado sai no idioma de `WithLang` (`pt-BR` por padrão). O exemplo
-completo está em `examples/library` (módulo próprio, com `replace` para a raiz: `cd examples/library && go run .`). `Handler` responde 403
-em toda rota até a fase de HTTP (F2).
+completo está em `examples/library` (módulo próprio, com `replace` para a raiz: `cd examples/library && go run .`). `Handler` e `HandlerAt`
+servem a página e a API (F2); sem autorizador, toda rota responde 403 (ADR-0011).
+
+## Uso com HTTP
+
+Um `http.Handler` monta a página e a API em `net/http` ou no framework que a aplicação usa. Este início rápido monta em `net/http`:
+
+```go
+package main
+
+import (
+	"errors"
+	"log"
+	"net/http"
+
+	"github.com/fsvxavier/gopherscope"
+)
+
+// authorize recusa tudo até o serviço trocar esta função: sessão, token ou rede interna (docs/security.md).
+func authorize(*http.Request) error { return errors.New("configure o autorizador") }
+
+func main() {
+	s, err := gopherscope.New(
+		gopherscope.WithService("checkout"),
+		gopherscope.WithAuthorizer(authorize),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/debug/gopherscope/", s.HandlerAt("/debug/gopherscope"))
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+}
+```
+
+Em `/debug/gopherscope/` a página lista as receitas e inicia uma sessão; o relatório sai em HTML, JSON e nos formatos exportados.
+
+| Framework | Módulo | Documentação |
+|---|---|---|
+| `net/http`, chi v5 | `github.com/fsvxavier/gopherscope` | [`docs/integration.md`](docs/integration.md) |
+| gin | `github.com/fsvxavier/gopherscope/adapters/gin` | [`docs/integration.md`](docs/integration.md) |
+| echo v5 | `github.com/fsvxavier/gopherscope/adapters/echo` | [`docs/integration.md`](docs/integration.md) |
+| echo v4 | `github.com/fsvxavier/gopherscope/adapters/echov4` | [`docs/integration.md`](docs/integration.md) |
+| fiber v3 | `github.com/fsvxavier/gopherscope/adapters/fiber` | [`docs/integration.md`](docs/integration.md) |
+| fiber v2 | `github.com/fsvxavier/gopherscope/adapters/fiberv2` | [`docs/integration.md`](docs/integration.md) |
+| fasthttp | `github.com/fsvxavier/gopherscope/adapters/fasthttp` | [`docs/integration.md`](docs/integration.md) |
+
+Guias: [`docs/integration.md`](docs/integration.md) (montagem em cada framework, prefixo e proxy) e [`docs/security.md`](docs/security.md)
+(autorização, limites, máscara de rótulos e o que o relatório não traz).
 
 ## Idioma da documentação do código
 
@@ -44,7 +92,7 @@ no meio do projeto. Documentos do acervo, mensagens e interação seguem em pt-B
 - **O que analisa:** CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e execution trace (PRJ-04 §1).
 - **O que encontra:** 22 problemas em cinco áreas (PRJ-04 §3): CPU (função quente, serialização, regex por requisição, pressão de GC, log, laço sem bloqueio), memória (vazamento, alocação excessiva, leitura inteira em memória, escape para o heap, concatenação em laço), concorrência (goroutine leak, travamento, contenção de mutex, bloqueio em channel, falta de paralelismo, excesso de threads), I/O (chamada externa lenta, pool de conexões, N+1) e runtime (latência de GC e de escalonador).
 - **Como aponta:** todo problema traz função, arquivo e linha do código do usuário, não do runtime (ADR-0005), com severidade, confiança e a evidência numérica.
-- **Como explica:** traduz os números do pprof em texto humanizado, em pt-BR ou en-US: o que acontece, onde, quanto custa, por que importa e o que fazer (RFC-0015).
+- **Como explica:** traduz os números do pprof em texto humanizado, em pt-BR, en-US ou es-ES: o que acontece, onde, quanto custa, por que importa e o que fazer (RFC-0015).
 - **Como decide:** por regras documentadas e reproduzíveis; nenhuma IA no caminho de decisão nem na redação do texto (ADR-0004).
 - **O que não é:** não é profiling contínuo, não é tracing distribuído e não corrige código (PRJ-01 §5).
 
