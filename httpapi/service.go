@@ -22,6 +22,9 @@ type Meta struct {
 	ID      string
 	Actor   string
 	Trigger string
+	// Parent is the context of the request that started the session, read only for its values (Event.Parent): the session runs
+	// after the request ends, so the context may already be cancelled. It may be nil.
+	Parent context.Context
 }
 
 // Result is what a session produced. Raw holds the profiles collected even when Err is set, so a failed session keeps them

@@ -29,7 +29,10 @@ type Config struct {
 	BasePath  string
 	Exporters map[string]report.Exporter
 	Logger    *slog.Logger
-	Busy      func() bool
+	// OnDenied, when set, is called once for each request the API refuses: with the reason (unauthorized, busy or rate_limited) and
+	// the request. It does not change the response (RFC-0014 §4.1 EventDenied).
+	OnDenied func(reason string, r *http.Request)
+	Busy     func() bool
 	// Lang is the language of the report page (RFC-0010 R6): "pt-BR", "en-US" or "es-ES" (html.Langs); empty means pt-BR.
 	Lang string
 
@@ -80,7 +83,7 @@ func New(svc Service, cfg Config) http.Handler {
 	run.lim.minInterval = cfg.MinInterval
 	a := &api{cfg: cfg, store: cfg.Store, run: run}
 	a.mux = a.routes()
-	return securityHeaders(authorize(cfg, checkOrigin(cfg.Logger, a)))
+	return securityHeaders(authorize(cfg, checkOrigin(cfg, a)))
 }
 
 // securityHeaders sets the headers of RFC-0009 §5 R6 on every response before the handler writes it.
@@ -98,10 +101,11 @@ func securityHeaders(next http.Handler) http.Handler {
 // checkOrigin refuses, with 403 unauthorized, a state-changing request that sameOrigin does not accept (RFC-0009 §5 R7). The refusal is
 // logged as gopherscope.denied with reason cross_origin and the remote address, as the authorizer's refusal is (RFC-0012 §8); no header,
 // token or query goes to the log.
-func checkOrigin(logger *slog.Logger, next http.Handler) http.Handler {
+func checkOrigin(cfg Config, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !sameOrigin(r) {
-			logger.Warn("gopherscope.denied", "reason", "cross_origin", "remote", r.RemoteAddr)
+			cfg.Logger.Warn("gopherscope.denied", "reason", "cross_origin", "remote", r.RemoteAddr)
+			notifyDenied(cfg, codeUnauthorized, r)
 			writeError(w, http.StatusForbidden, codeUnauthorized, "cross-origin request refused")
 			return
 		}

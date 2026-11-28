@@ -45,17 +45,17 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 7925352937,
+          "value": 7921909102,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2005916109
+          "window_ns": 2005052287
         },
         {
           "metric": "wait_ratio",
           "value": 3.951,
           "unit": "ratio",
           "threshold": 1,
-          "window_ns": 2005916109
+          "window_ns": 2005052287
         }
       ],
       "stack": null,
@@ -80,8 +80,8 @@
         }
       ],
       "totals": {
-        "contentions": 382,
-        "delay": 7925352937
+        "contentions": 380,
+        "delay": 7921909102
       },
       "samples": 1,
       "stacks": 1,
@@ -89,52 +89,52 @@
       "top_flat": [
         {
           "function": "runtime.chansend1",
-          "value": 7925352937,
+          "value": 7921909102,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.produce",
-          "value": 7925352937,
+          "value": 7921909102,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 7925352937,
+          "value": 7921909102,
           "origin": "user"
         },
         {
           "function": "runtime.chansend1",
-          "value": 7925352937,
+          "value": 7921909102,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 7925352937,
+        "value": 7921909102,
         "children": [
           {
             "function": "main.scenario.func1",
             "file": "main.go",
             "line": 83,
             "origin": "user",
-            "value": 7925352937,
+            "value": 7921909102,
             "children": [
               {
                 "function": "main.produce",
                 "file": "main.go",
                 "line": 35,
                 "origin": "user",
-                "value": 7925352937,
+                "value": 7921909102,
                 "children": [
                   {
                     "function": "runtime.chansend1",
                     "file": "runtime/chan.go",
                     "line": 161,
                     "origin": "runtime",
-                    "value": 7925352937
+                    "value": 7921909102
                   }
                 ]
               }
@@ -230,8 +230,12 @@
       "reason": "profile trace not collected"
     }
   ],
-  "warnings": null,
+  "warnings": [
+    "trace correlation is unavailable for profiles without pprof labels (heap, allocs, block, mutex, threadcreate, trace): their findings carry no exemplars (RFC-0014 §5 R11)."
+  ],
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,

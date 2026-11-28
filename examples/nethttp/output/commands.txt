@@ -39,10 +39,10 @@ $ grep '"subtype"' output/report.json
       "subtype": "warmup",
 
 $ ./nethttp -record "$(mktemp -d)"
-listening on 127.0.0.1:40613
+listening on 127.0.0.1:45101
 
 $ timeout 2 ./nethttp -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:45877
+listening on 127.0.0.1:32865
 
 $ log=$(mktemp); ./nethttp -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -55,6 +55,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session 85ad3ec3d3405141c6d826eee73092b5 done
+session c21fe89c2efd32f7daeb22e74d8e4954 done
 report page: 200
 

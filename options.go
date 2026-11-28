@@ -42,6 +42,42 @@ type config struct {
 	flight          *trace.FlightRecorderConfig // nil when WithFlightRecorder is not given (RFC-0008 §5 R6)
 	exporters       []report.Exporter           // WithExporter, in order; New keeps one per format (RFC-0011 §4.1)
 	trustProxy      bool                        // set by WithTrustProxy: the API reads X-Forwarded-Prefix (RFC-0009 §5 R3)
+	observers       []func(Event)               // WithObserver, in order of registration (RFC-0014 §4.1)
+	exemplarKeys    []string                    // WithExemplarLabels: the label keys that give the exemplars of a finding (RFC-0014 §5 R10)
+}
+
+// WithObserver registers fn to receive the events of every session and of every request the API refuses: the start and the end of each
+// session, the end of each step, and EventDenied (RFC-0014 §4.1, §5 R1). It can be given more than once; the observers are called in the
+// order they were registered, and a panic in one of them does not stop the others or the session. fn runs in the goroutine of the session
+// (EventDenied: in the goroutine of the refused request, so several calls can run at once and fn must be safe for concurrent use), with
+// the label gopherscope=1, so it must return quickly: nothing bounds how long it takes, a slow fn delays the session or the refusal, and
+// it must not block on the session. A nil fn is an error.
+func WithObserver(fn func(Event)) Option {
+	return func(c *config) error {
+		if fn == nil {
+			return errors.New("gopherscope: option WithObserver: nil function")
+		}
+		c.observers = append(c.observers, fn)
+		return nil
+	}
+}
+
+// WithExemplarLabels sets the pprof label keys that give the exemplars of a finding: for each finding of a profile that carries labels
+// (cpu, goroutine, goroutineleak), the samples at its location are grouped by the value of the first key present (RFC-0014 §5 R10). The
+// default is "trace_id" and "span_id". Without keys, or with an empty key, it is an error.
+func WithExemplarLabels(keys ...string) Option {
+	return func(c *config) error {
+		if len(keys) == 0 {
+			return errors.New("gopherscope: option WithExemplarLabels: no key given")
+		}
+		for _, k := range keys {
+			if k == "" {
+				return errors.New("gopherscope: option WithExemplarLabels: empty key")
+			}
+		}
+		c.exemplarKeys = slices.Clone(keys)
+		return nil
+	}
 }
 
 // WithTrustProxy lets the API read the X-Forwarded-Prefix header that a proxy in front of it sends, so that the links of its responses

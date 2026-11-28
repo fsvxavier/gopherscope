@@ -41,288 +41,145 @@
         }
       ],
       "totals": {
-        "cpu": 20000000,
-        "samples": 2
+        "cpu": 10000000,
+        "samples": 1
       },
-      "samples": 2,
-      "stacks": 2,
+      "samples": 1,
+      "stacks": 1,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
-          "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.interhash",
+          "function": "runtime.futex",
           "value": 10000000,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
-          "function": "bufio.(*Writer).Flush",
+          "function": "net/http.(*conn).serve",
           "value": 10000000,
           "origin": "stdlib"
         },
         {
-          "function": "context.(*cancelCtx).cancel",
+          "function": "net/http.(*connReader).startBackgroundRead",
           "value": 10000000,
           "origin": "stdlib"
         },
         {
-          "function": "context.WithCancelCause.func1",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "context.removeChild",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/poll.(*FD).Write",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/poll.ignoringEINTRIO",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/runtime/maps.(*Map).Delete",
+          "function": "runtime.futex",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "internal/runtime/syscall/linux.Syscall6",
+          "function": "runtime.futexwakeup",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "net.(*conn).Write",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net.(*netFD).Write",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.(*Transport).prepareTransportCancel.func1",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.(*persistConn).readLoop",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.(*persistConn).writeLoop",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.persistConnWriter.Write",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.interhash",
+          "function": "runtime.newproc",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.mapdelete",
+          "function": "runtime.newproc.func1",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "syscall.RawSyscall6",
+          "function": "runtime.notewakeup",
           "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         },
         {
-          "function": "syscall.Syscall",
+          "function": "runtime.startm",
           "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         },
         {
-          "function": "syscall.Write",
+          "function": "runtime.systemstack",
           "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         },
         {
-          "function": "syscall.write",
+          "function": "runtime.wakep",
           "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 20000000,
+        "value": 10000000,
         "children": [
           {
-            "function": "net/http.(*persistConn).readLoop",
-            "file": "net/http/transport.go",
-            "line": 2648,
+            "function": "net/http.(*conn).serve",
+            "file": "net/http/server.go",
+            "line": 2150,
             "origin": "stdlib",
             "value": 10000000,
             "children": [
               {
-                "function": "net/http.(*Transport).prepareTransportCancel.func1",
-                "file": "net/http/transport.go",
-                "line": 998,
+                "function": "net/http.(*connReader).startBackgroundRead",
+                "file": "net/http/server.go",
+                "line": 738,
                 "origin": "stdlib",
                 "value": 10000000,
                 "children": [
                   {
-                    "function": "context.WithCancelCause.func1",
-                    "file": "context/context.go",
-                    "line": 271,
-                    "origin": "stdlib",
+                    "function": "runtime.newproc",
+                    "file": "runtime/proc.go",
+                    "line": 5337,
+                    "origin": "runtime",
                     "value": 10000000,
                     "children": [
                       {
-                        "function": "context.(*cancelCtx).cancel",
-                        "file": "context/context.go",
-                        "line": 578,
-                        "origin": "stdlib",
+                        "function": "runtime.systemstack",
+                        "file": "runtime/asm_amd64.s",
+                        "line": 531,
+                        "origin": "runtime",
                         "value": 10000000,
                         "children": [
                           {
-                            "function": "context.removeChild",
-                            "file": "context/context.go",
-                            "line": 411,
-                            "origin": "stdlib",
+                            "function": "runtime.newproc.func1",
+                            "file": "runtime/proc.go",
+                            "line": 5344,
+                            "origin": "runtime",
                             "value": 10000000,
                             "children": [
                               {
-                                "function": "runtime.mapdelete",
-                                "file": "runtime/map.go",
-                                "line": 149,
+                                "function": "runtime.wakep",
+                                "file": "runtime/proc.go",
+                                "line": 3258,
                                 "origin": "runtime",
                                 "value": 10000000,
                                 "children": [
                                   {
-                                    "function": "internal/runtime/maps.(*Map).Delete",
-                                    "file": "internal/runtime/maps/map.go",
-                                    "line": 680,
+                                    "function": "runtime.startm",
+                                    "file": "runtime/proc.go",
+                                    "line": 3136,
                                     "origin": "runtime",
                                     "value": 10000000,
                                     "children": [
                                       {
-                                        "function": "runtime.interhash",
-                                        "file": "runtime/alg.go",
-                                        "line": 159,
+                                        "function": "runtime.notewakeup",
+                                        "file": "runtime/lock_futex.go",
+                                        "line": 32,
                                         "origin": "runtime",
-                                        "value": 10000000
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "function": "net/http.(*persistConn).writeLoop",
-            "file": "net/http/transport.go",
-            "line": 2849,
-            "origin": "stdlib",
-            "value": 10000000,
-            "children": [
-              {
-                "function": "bufio.(*Writer).Flush",
-                "file": "bufio/bufio.go",
-                "line": 642,
-                "origin": "stdlib",
-                "value": 10000000,
-                "children": [
-                  {
-                    "function": "net/http.persistConnWriter.Write",
-                    "file": "net/http/transport.go",
-                    "line": 2139,
-                    "origin": "stdlib",
-                    "value": 10000000,
-                    "children": [
-                      {
-                        "function": "net.(*conn).Write",
-                        "file": "net/net.go",
-                        "line": 208,
-                        "origin": "stdlib",
-                        "value": 10000000,
-                        "children": [
-                          {
-                            "function": "net.(*netFD).Write",
-                            "file": "net/fd_posix.go",
-                            "line": 109,
-                            "origin": "stdlib",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "internal/poll.(*FD).Write",
-                                "file": "internal/poll/fd_unix.go",
-                                "line": 379,
-                                "origin": "stdlib",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "internal/poll.ignoringEINTRIO",
-                                    "file": "internal/poll/fd_unix.go",
-                                    "line": 743,
-                                    "origin": "stdlib",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "syscall.Write",
-                                        "file": "syscall/syscall_unix.go",
-                                        "line": 211,
-                                        "origin": "stdlib",
                                         "value": 10000000,
                                         "children": [
                                           {
-                                            "function": "syscall.write",
-                                            "file": "syscall/zsyscall_linux_amd64.go",
-                                            "line": 964,
-                                            "origin": "stdlib",
+                                            "function": "runtime.futexwakeup",
+                                            "file": "runtime/os_linux.go",
+                                            "line": 86,
+                                            "origin": "runtime",
                                             "value": 10000000,
                                             "children": [
                                               {
-                                                "function": "syscall.Syscall",
-                                                "file": "syscall/syscall_linux.go",
-                                                "line": 87,
-                                                "origin": "stdlib",
-                                                "value": 10000000,
-                                                "children": [
-                                                  {
-                                                    "function": "syscall.RawSyscall6",
-                                                    "file": "syscall/syscall_linux.go",
-                                                    "line": 65,
-                                                    "origin": "stdlib",
-                                                    "value": 10000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "internal/runtime/syscall/linux.Syscall6",
-                                                        "file": "internal/runtime/syscall/linux/asm_linux_amd64.s",
-                                                        "line": 36,
-                                                        "origin": "runtime",
-                                                        "value": 10000000
-                                                      }
-                                                    ]
-                                                  }
-                                                ]
+                                                "function": "runtime.futex",
+                                                "file": "runtime/sys_linux_amd64.s",
+                                                "line": 576,
+                                                "origin": "runtime",
+                                                "value": 10000000
                                               }
                                             ]
                                           }
@@ -373,27 +230,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 20ms below 1s"
+      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 20ms below 1s"
+      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 20ms below 1s"
+      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 20ms below 1s"
+      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 20ms below 1s"
+      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 20ms below 1s"
+      "reason": "idle: cpu total 10ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",
@@ -434,6 +291,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
