@@ -15,7 +15,7 @@
 <tbody>{{range .Cum}}<tr><td><code>{{.Function}}</code></td><td>{{.Value}}</td><td>{{.Share}}</td><td>{{.Origin}}</td></tr>{{end}}</tbody>
 </table>
 {{else}}<p>{{call $.T "profiles.no_table"}}</p>{{end}}
-<div class="gs-flame" data-kind="{{.Kind}}"></div>
+<div class="gs-flame" data-kind="{{.Kind}}">{{with .Flame}}{{template "flame.svg.tmpl" .}}{{end}}</div>
 </section>
 {{else}}<p>{{call .T "profiles.none"}}</p>
 {{end}}{{range .Skipped}}<p class="skipped"><code>{{.Kind}}</code> {{call $.T "profiles.skipped"}}: {{.Reason}}</p>

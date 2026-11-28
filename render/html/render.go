@@ -83,7 +83,7 @@ func loadCatalogs() map[string]map[string]string {
 
 // pageTemplates parses the embedded templates at init, with the static functions in place. A template that does not parse
 // is a defect of the build, as for catalogs.
-var pageTemplates = template.Must(template.New("page").Funcs(staticFuncs()).ParseFS(templatesFS, "templates/*.tmpl"))
+var pageTemplates = template.Must(template.New("page").Funcs(staticFuncs()).Funcs(template.FuncMap{"num": formatNum}).ParseFS(templatesFS, "templates/*.tmpl"))
 
 // Render writes the HTML page of r to w. The Report is not changed: the texts of the problems are filled in a copy, in the
 // language of the page. The page is built in memory first. When it is larger than the threshold html.max_html_bytes (RFC-0010
@@ -113,6 +113,9 @@ func build(lang string, r *report.Report, opts Options, cut bool) ([]byte, error
 	rc.Localize(lang)
 	if cut {
 		rc.Warnings = append(rc.Warnings, T(lang, "limits.reduced"))
+		if anyFlame(r) {
+			rc.Warnings = append(rc.Warnings, T(lang, "flame.reduced"))
+		}
 	}
 	var buf bytes.Buffer
 	if err := executeLayout(&buf, newPage(lang, &rc, opts, cut)); err != nil {
@@ -219,7 +222,8 @@ type thresholdRow struct {
 // dep is one dependency of the binary, as the build information gives it.
 type dep struct{ Module, Version string }
 
-// newPage fills the view of the page from r, which already has its texts in lang. With cut, the tables keep cutRows rows.
+// newPage fills the view of the page from r, which already has its texts in lang. With cut, the tables keep cutRows rows and
+// the graphs are reduced.
 func newPage(lang string, r *report.Report, opts Options, cut bool) page {
 	s := r.Session
 	p := page{
@@ -249,6 +253,9 @@ func newPage(lang string, r *report.Report, opts Options, cut bool) page {
 		p.Profiles = append(p.Profiles, string(pr.Kind))
 	}
 	p.Views = profileViews(lang, r.Profiles, cut)
+	for i, pr := range r.Profiles {
+		p.Views[i].Flame = flameFor(lang, r, pr, cut)
+	}
 	for _, st := range s.Steps {
 		if st.Skipped != "" {
 			p.Skipped = append(p.Skipped, skipRow{Kind: string(st.Kind), Reason: st.Skipped})

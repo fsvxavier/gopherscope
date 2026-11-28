@@ -72,34 +72,34 @@
         }
       ],
       "totals": {
-        "alloc_objects": 33024,
-        "alloc_space": 1049608,
-        "inuse_objects": 33024,
-        "inuse_space": 1049608
+        "alloc_objects": 5717,
+        "alloc_space": 1049648,
+        "inuse_objects": 5717,
+        "inuse_space": 1049648
       },
-      "samples": 4,
-      "stacks": 4,
+      "samples": 3,
+      "stacks": 3,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 525312,
+          "value": 1049648,
           "origin": "runtime"
-        },
-        {
-          "function": "encoding/json/v2.init",
-          "value": 524296,
-          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "runtime.allocm",
-          "value": 525312,
+          "function": "runtime.mallocgc",
+          "value": 1049648,
           "origin": "runtime"
         },
         {
-          "function": "runtime.mallocgc",
+          "function": "runtime.newobject",
+          "value": 1049648,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.allocm",
           "value": 525312,
           "origin": "runtime"
         },
@@ -124,11 +124,6 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.newobject",
-          "value": 525312,
-          "origin": "runtime"
-        },
-        {
           "function": "runtime.resetspinning",
           "value": 525312,
           "origin": "runtime"
@@ -149,27 +144,154 @@
           "origin": "runtime"
         },
         {
-          "function": "encoding/json/v2.init",
-          "value": 524296,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.doInit",
-          "value": 524296,
+          "function": "runtime.(*scavengerState).init",
+          "value": 524336,
           "origin": "runtime"
         },
         {
-          "function": "runtime.doInit1",
-          "value": 524296,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.main",
-          "value": 524296,
+          "function": "runtime.bgscavenge",
+          "value": 524336,
           "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 1049648,
+        "children": [
+          {
+            "function": "runtime.mstart",
+            "file": "runtime/asm_amd64.s",
+            "line": 393,
+            "origin": "runtime",
+            "value": 525312,
+            "children": [
+              {
+                "function": "runtime.mstart0",
+                "file": "runtime/proc.go",
+                "line": 1901,
+                "origin": "runtime",
+                "value": 525312,
+                "children": [
+                  {
+                    "function": "runtime.mstart1",
+                    "file": "runtime/proc.go",
+                    "line": 1955,
+                    "origin": "runtime",
+                    "value": 525312,
+                    "children": [
+                      {
+                        "function": "runtime.schedule",
+                        "file": "runtime/proc.go",
+                        "line": 4214,
+                        "origin": "runtime",
+                        "value": 525312,
+                        "children": [
+                          {
+                            "function": "runtime.resetspinning",
+                            "file": "runtime/proc.go",
+                            "line": 4049,
+                            "origin": "runtime",
+                            "value": 525312,
+                            "children": [
+                              {
+                                "function": "runtime.wakep",
+                                "file": "runtime/proc.go",
+                                "line": 3258,
+                                "origin": "runtime",
+                                "value": 525312,
+                                "children": [
+                                  {
+                                    "function": "runtime.startm",
+                                    "file": "runtime/proc.go",
+                                    "line": 3111,
+                                    "origin": "runtime",
+                                    "value": 525312,
+                                    "children": [
+                                      {
+                                        "function": "runtime.newm",
+                                        "file": "runtime/proc.go",
+                                        "line": 2888,
+                                        "origin": "runtime",
+                                        "value": 525312,
+                                        "children": [
+                                          {
+                                            "function": "runtime.allocm",
+                                            "file": "runtime/proc.go",
+                                            "line": 2342,
+                                            "origin": "runtime",
+                                            "value": 525312,
+                                            "children": [
+                                              {
+                                                "function": "runtime.newobject",
+                                                "file": "runtime/malloc.go",
+                                                "line": 2141,
+                                                "origin": "runtime",
+                                                "value": 525312,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.mallocgc",
+                                                    "file": "runtime/malloc.go",
+                                                    "line": 1133,
+                                                    "origin": "runtime",
+                                                    "value": 525312
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.bgscavenge",
+            "file": "runtime/mgcscavenge.go",
+            "line": 650,
+            "origin": "runtime",
+            "value": 524336,
+            "children": [
+              {
+                "function": "runtime.(*scavengerState).init",
+                "file": "runtime/mgcscavenge.go",
+                "line": 363,
+                "origin": "runtime",
+                "value": 524336,
+                "children": [
+                  {
+                    "function": "runtime.newobject",
+                    "file": "runtime/malloc.go",
+                    "line": 2141,
+                    "origin": "runtime",
+                    "value": 524336,
+                    "children": [
+                      {
+                        "function": "runtime.mallocgc",
+                        "file": "runtime/malloc.go",
+                        "line": 1131,
+                        "origin": "runtime",
+                        "value": 524336
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -269,6 +391,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

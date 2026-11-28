@@ -4,6 +4,7 @@
 package analysis
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -172,5 +173,23 @@ func TestValueIsDefaultSampleType(t *testing.T) {
 	}
 	if root := BuildFlame(v, 64); root.Value != 40 {
 		t.Fatalf("root value = %d, want 40 (inuse_space, the last value)", root.Value)
+	}
+}
+
+// TestChildrenTieBreakFileLine checks the order of two siblings with the same value and name: the file first, then the line.
+func TestChildrenTieBreakFileLine(t *testing.T) {
+	mk := func(file string, line int64) StackSample {
+		s := flameSample([]int64{5}, "f", "main")
+		s.Stack[0].File, s.Stack[0].Line = file, line
+		return s
+	}
+	v := flameView(mk("b.go", 1), mk("a.go", 2), mk("a.go", 1))
+	main := child(t, BuildFlame(v, 64), "main")
+	var got []string
+	for _, c := range main.Children {
+		got = append(got, c.File+":"+strconv.FormatInt(int64(c.Line), 10))
+	}
+	if strings.Join(got, " ") != "a.go:1 a.go:2 b.go:1" {
+		t.Fatalf("children order = %v, want a.go:1 a.go:2 b.go:1", got)
 	}
 }

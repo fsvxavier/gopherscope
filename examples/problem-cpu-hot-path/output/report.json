@@ -44,7 +44,7 @@
       "evidence": [
         {
           "metric": "flat_share",
-          "value": 0.9953,
+          "value": 1,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
@@ -72,87 +72,129 @@
         }
       ],
       "totals": {
-        "cpu": 2130000000,
-        "samples": 213
+        "cpu": 2150000000,
+        "samples": 215
       },
       "samples": 6,
-      "stacks": 2,
-      "user_attributed_ratio": 0.9953,
+      "stacks": 1,
+      "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.Hot",
-          "value": 2120000000,
+          "value": 2150000000,
           "origin": "user"
-        },
-        {
-          "function": "runtime.futex",
-          "value": 10000000,
-          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.Hot",
-          "value": 2120000000,
+          "value": 2150000000,
           "origin": "user"
         },
         {
           "function": "main.deep",
-          "value": 2120000000,
+          "value": 2150000000,
           "origin": "user"
         },
         {
           "function": "main.defect",
-          "value": 2120000000,
+          "value": 2150000000,
           "origin": "user"
-        },
-        {
-          "function": "runtime.futex",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.futexwakeup",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gopreempt_m",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.goschedImpl",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.morestack",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newstack",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.notewakeup",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.startm",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.wakep",
-          "value": 10000000,
-          "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 2150000000,
+        "children": [
+          {
+            "function": "main.defect",
+            "file": "main.go",
+            "line": 52,
+            "origin": "user",
+            "value": 2150000000,
+            "children": [
+              {
+                "function": "main.deep",
+                "file": "main.go",
+                "line": 47,
+                "origin": "user",
+                "value": 2150000000,
+                "children": [
+                  {
+                    "function": "main.deep",
+                    "file": "main.go",
+                    "line": 47,
+                    "origin": "user",
+                    "value": 2150000000,
+                    "children": [
+                      {
+                        "function": "main.deep",
+                        "file": "main.go",
+                        "line": 47,
+                        "origin": "user",
+                        "value": 2150000000,
+                        "children": [
+                          {
+                            "function": "main.deep",
+                            "file": "main.go",
+                            "line": 47,
+                            "origin": "user",
+                            "value": 2150000000,
+                            "children": [
+                              {
+                                "function": "main.deep",
+                                "file": "main.go",
+                                "line": 47,
+                                "origin": "user",
+                                "value": 2150000000,
+                                "children": [
+                                  {
+                                    "function": "main.deep",
+                                    "file": "main.go",
+                                    "line": 47,
+                                    "origin": "user",
+                                    "value": 2150000000,
+                                    "children": [
+                                      {
+                                        "function": "main.deep",
+                                        "file": "main.go",
+                                        "line": 45,
+                                        "origin": "user",
+                                        "value": 2150000000,
+                                        "children": [
+                                          {
+                                            "function": "main.Hot",
+                                            "file": "main.go",
+                                            "line": 30,
+                                            "origin": "user",
+                                            "value": 1520000000
+                                          },
+                                          {
+                                            "function": "main.Hot",
+                                            "file": "main.go",
+                                            "line": 29,
+                                            "origin": "user",
+                                            "value": 630000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -244,6 +286,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

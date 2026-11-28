@@ -1,3 +1,27 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "conc.goroutine_leak",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Goroutines pile up: 191 more between snapshots",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.send",
+        "package": "main",
+        "file": "main.go",
+        "line": 27
+
+$ sed -n '27p' main.go
+	ch <- 1
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "growth",
+          "metric": "goroutines_first",
+          "metric": "goroutines_second",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'conc\.goroutine_leak' || true
+0
+
 $ ./problem-conc-goroutine-leak
 conc.goroutine_leak main.send main.go:27
 

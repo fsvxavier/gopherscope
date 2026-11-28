@@ -44,15 +44,15 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 7.755,
+          "value": 6.17,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 776% of the CPU",
-      "why": "Probably this point in the code spends 776% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 617% of the CPU",
+      "why": "Probably this point in the code spends 617% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:28).",
       "runbook": "cpu-busy-loop"
     }
@@ -72,37 +72,101 @@
         }
       ],
       "totals": {
-        "cpu": 15690000000,
-        "samples": 1569
+        "cpu": 12750000000,
+        "samples": 1275
       },
       "samples": 12,
-      "stacks": 2,
+      "stacks": 3,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 15510000000,
+          "value": 12340000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 180000000,
+          "value": 400000000,
           "origin": "runtime"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 15690000000,
+          "value": 12750000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 180000000,
+          "value": 400000000,
           "origin": "runtime"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 12750000000,
+        "children": [
+          {
+            "function": "main.spin",
+            "file": "main.go",
+            "line": 28,
+            "origin": "user",
+            "value": 8510000000,
+            "children": [
+              {
+                "function": "runtime.asyncPreempt",
+                "file": "runtime/preempt_amd64.s",
+                "line": 9,
+                "origin": "runtime",
+                "value": 260000000
+              }
+            ]
+          },
+          {
+            "function": "main.spin",
+            "file": "main.go",
+            "line": 27,
+            "origin": "user",
+            "value": 4230000000,
+            "children": [
+              {
+                "function": "runtime.asyncPreempt",
+                "file": "runtime/preempt_amd64.s",
+                "line": 9,
+                "origin": "runtime",
+                "value": 140000000
+              }
+            ]
+          },
+          {
+            "function": "main.spin",
+            "file": "main.go",
+            "line": 26,
+            "origin": "user",
+            "value": 10000000,
+            "children": [
+              {
+                "function": "context.(*cancelCtx).Err",
+                "file": "context/context.go",
+                "line": 464,
+                "origin": "stdlib",
+                "value": 10000000
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -194,6 +258,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

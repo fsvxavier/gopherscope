@@ -45,22 +45,22 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 7940920370,
+          "value": 8068359354,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2005955949
+          "window_ns": 2010672494
         },
         {
           "metric": "wait_ratio",
-          "value": 3.9587,
+          "value": 4.0128,
           "unit": "ratio",
           "threshold": 1,
-          "window_ns": 2005955949
+          "window_ns": 2010672494
         }
       ],
       "stack": null,
-      "title": "Channel send waits 7.9 s in total",
-      "why": "Probably this send stays blocked waiting for the receiver: the waiting adds up to 7.9 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.",
+      "title": "Channel send waits 8.1 s in total",
+      "why": "Probably this send stays blocked waiting for the receiver: the waiting adds up to 8.1 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.",
       "fix": "Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure. Location: main.produce (main.go:35).",
       "runbook": "conc-channel-block"
     }
@@ -80,8 +80,8 @@
         }
       ],
       "totals": {
-        "contentions": 385,
-        "delay": 7940920370
+        "contentions": 381,
+        "delay": 8068359354
       },
       "samples": 1,
       "stacks": 1,
@@ -89,28 +89,59 @@
       "top_flat": [
         {
           "function": "runtime.chansend1",
-          "value": 7940920370,
+          "value": 8068359354,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.produce",
-          "value": 7940920370,
+          "value": 8068359354,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 7940920370,
+          "value": 8068359354,
           "origin": "user"
         },
         {
           "function": "runtime.chansend1",
-          "value": 7940920370,
+          "value": 8068359354,
           "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 8068359354,
+        "children": [
+          {
+            "function": "main.scenario.func1",
+            "file": "main.go",
+            "line": 83,
+            "origin": "user",
+            "value": 8068359354,
+            "children": [
+              {
+                "function": "main.produce",
+                "file": "main.go",
+                "line": 35,
+                "origin": "user",
+                "value": 8068359354,
+                "children": [
+                  {
+                    "function": "runtime.chansend1",
+                    "file": "runtime/chan.go",
+                    "line": 161,
+                    "origin": "runtime",
+                    "value": 8068359354
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -226,6 +257,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

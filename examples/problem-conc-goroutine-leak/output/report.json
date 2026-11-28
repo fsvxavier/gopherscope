@@ -44,10 +44,10 @@
       "evidence": [
         {
           "metric": "growth",
-          "value": 193,
+          "value": 191,
           "unit": "count",
           "threshold": 50,
-          "window_ns": 1000169605,
+          "window_ns": 1000531286,
           "note": "runtime leak profile not available"
         },
         {
@@ -58,14 +58,14 @@
         },
         {
           "metric": "goroutines_second",
-          "value": 194,
+          "value": 192,
           "unit": "count",
           "threshold": 0
         }
       ],
       "stack": null,
-      "title": "Goroutines pile up: 193 more between snapshots",
-      "why": "Probably the process has 193 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.",
+      "title": "Goroutines pile up: 191 more between snapshots",
+      "why": "Probably the process has 191 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.",
       "fix": "Give every goroutine a way out: a cancellable context in each select, and the sender closes the channel. Location: main.send (main.go:27).",
       "runbook": "conc-goroutine-leak"
     }
@@ -81,7 +81,7 @@
         }
       ],
       "totals": {
-        "goroutine": 195
+        "goroutine": 193
       },
       "samples": 2,
       "stacks": 2,
@@ -89,29 +89,29 @@
       "top_flat": [
         {
           "function": "runtime.gopark",
-          "value": 195,
+          "value": 193,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.gopark",
-          "value": 195,
+          "value": 193,
           "origin": "runtime"
         },
         {
           "function": "main.send",
-          "value": 194,
+          "value": 192,
           "origin": "user"
         },
         {
           "function": "runtime.chansend",
-          "value": 194,
+          "value": 192,
           "origin": "runtime"
         },
         {
           "function": "runtime.chansend1",
-          "value": 194,
+          "value": 192,
           "origin": "runtime"
         },
         {
@@ -130,7 +130,81 @@
           "origin": "stdlib"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 193,
+        "children": [
+          {
+            "function": "main.send",
+            "file": "main.go",
+            "line": 27,
+            "origin": "user",
+            "value": 192,
+            "children": [
+              {
+                "function": "runtime.chansend1",
+                "file": "runtime/chan.go",
+                "line": 161,
+                "origin": "runtime",
+                "value": 192,
+                "children": [
+                  {
+                    "function": "runtime.chansend",
+                    "file": "runtime/chan.go",
+                    "line": 283,
+                    "origin": "runtime",
+                    "value": 192,
+                    "children": [
+                      {
+                        "function": "runtime.gopark",
+                        "file": "runtime/proc.go",
+                        "line": 474,
+                        "origin": "runtime",
+                        "value": 192
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "main.scenario.func1",
+            "file": "main.go",
+            "line": 68,
+            "origin": "user",
+            "value": 1,
+            "children": [
+              {
+                "function": "main.leak",
+                "file": "main.go",
+                "line": 38,
+                "origin": "user",
+                "value": 1,
+                "children": [
+                  {
+                    "function": "time.Sleep",
+                    "file": "runtime/time.go",
+                    "line": 368,
+                    "origin": "stdlib",
+                    "value": 1,
+                    "children": [
+                      {
+                        "function": "runtime.gopark",
+                        "file": "runtime/proc.go",
+                        "line": 474,
+                        "origin": "runtime",
+                        "value": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -234,6 +308,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
