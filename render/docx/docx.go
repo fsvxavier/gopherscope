@@ -139,7 +139,7 @@ func document(r *report.Report, lang string) (string, error) {
 func finding(b *strings.Builder, c map[string]string, lang string, f *report.Finding) error {
 	b.WriteString(para("Heading2", f.Title))
 	b.WriteString(para("", c["code"]+": "+f.Code))
-	b.WriteString(para("", c["severity"]+": "+c["severity."+string(f.Severity)]+" · "+c["confidence"]+": "+c["confidence."+string(f.Confidence)]))
+	b.WriteString(para("", c["severity"]+": "+c["severity."+string(f.Severity)]+" · "+c["confidence."+string(f.Confidence)]))
 	b.WriteString(para("", c["function"]+": "+f.Location.Function))
 	b.WriteString(para("", c["location"]+": "+f.Location.File+":"+strconv.Itoa(f.Location.Line)))
 	for _, e := range f.Evidence {
