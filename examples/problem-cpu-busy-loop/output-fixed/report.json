@@ -41,25 +41,25 @@
         }
       ],
       "totals": {
-        "cpu": 260000000,
-        "samples": 26
+        "cpu": 200000000,
+        "samples": 20
       },
-      "samples": 10,
-      "stacks": 7,
-      "user_attributed_ratio": 0.6538,
+      "samples": 8,
+      "stacks": 6,
+      "user_attributed_ratio": 0.7,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 170000000,
+          "value": 130000000,
           "origin": "user"
         },
         {
           "function": "runtime.futex",
-          "value": 50000000,
+          "value": 30000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.nanotime",
+          "function": "runtime.acquirepNoTrace",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -69,12 +69,12 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.stealWork",
+          "function": "runtime.write1",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "time.Now",
+          "function": "time.(*Time).addSec",
           "value": 10000000,
           "origin": "stdlib"
         }
@@ -82,32 +82,22 @@
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 170000000,
+          "value": 140000000,
           "origin": "user"
         },
         {
           "function": "runtime.mcall",
-          "value": 90000000,
+          "value": 60000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 90000000,
+          "value": 60000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 90000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.futex",
-          "value": 50000000,
+          "value": 60000000,
           "origin": "runtime"
         },
         {
@@ -118,6 +108,11 @@
         {
           "function": "runtime.wakep",
           "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 30000000,
           "origin": "runtime"
         },
         {
@@ -136,32 +131,22 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*timers).check",
+          "function": "runtime.findRunnable",
           "value": 20000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.futexsleep",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mPark",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.notesleep",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.stopm",
-          "value": 20000000,
+          "function": "runtime.(*timer).maybeAdd",
+          "value": 10000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.(*timer).unlockAndRun",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).check",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -171,7 +156,22 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.nanotime",
+          "function": "runtime.acquirep",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.acquirepNoTrace",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.blockTimerChan",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.netpollBreak",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -181,7 +181,305 @@
           "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 200000000,
+        "children": [
+          {
+            "function": "main.corrected",
+            "file": "main.go",
+            "line": 53,
+            "origin": "user",
+            "value": 110000000
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 60000000,
+            "children": [
+              {
+                "function": "runtime.park_m",
+                "file": "runtime/proc.go",
+                "line": 4319,
+                "origin": "runtime",
+                "value": 60000000,
+                "children": [
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4214,
+                    "origin": "runtime",
+                    "value": 40000000,
+                    "children": [
+                      {
+                        "function": "runtime.resetspinning",
+                        "file": "runtime/proc.go",
+                        "line": 4049,
+                        "origin": "runtime",
+                        "value": 40000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 30000000,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 30000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 30000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 30000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3243,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.pidlegetSpinning",
+                                "file": "runtime/proc.go",
+                                "line": 7484,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.pidleget",
+                                    "file": "runtime/proc.go",
+                                    "line": 7463,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4179,
+                    "origin": "runtime",
+                    "value": 20000000,
+                    "children": [
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3430,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.(*timers).check",
+                            "file": "runtime/time.go",
+                            "line": 1015,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*timers).run",
+                                "file": "runtime/time.go",
+                                "line": 1081,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.(*timer).unlockAndRun",
+                                    "file": "runtime/time.go",
+                                    "line": 1205,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "time.sendTime",
+                                        "file": "time/sleep.go",
+                                        "line": 154,
+                                        "origin": "stdlib",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "time.Time.Add",
+                                            "file": "time/time.go",
+                                            "line": 1181,
+                                            "origin": "stdlib",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "time.(*Time).addSec",
+                                                "file": "time/time.go",
+                                                "line": 193,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3811,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.stopm",
+                            "file": "runtime/proc.go",
+                            "line": 3024,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.acquirep",
+                                "file": "runtime/proc.go",
+                                "line": 6312,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.acquirepNoTrace",
+                                    "file": "runtime/proc.go",
+                                    "line": 6334,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "main.corrected",
+            "file": "main.go",
+            "line": 52,
+            "origin": "user",
+            "value": 20000000
+          },
+          {
+            "function": "main.corrected",
+            "file": "main.go",
+            "line": 47,
+            "origin": "user",
+            "value": 10000000,
+            "children": [
+              {
+                "function": "runtime.selectgo",
+                "file": "runtime/select.go",
+                "line": 340,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.blockTimerChan",
+                    "file": "runtime/time.go",
+                    "line": 1468,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.(*timer).maybeAdd",
+                        "file": "runtime/time.go",
+                        "line": 728,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakeNetPoller",
+                            "file": "runtime/proc.go",
+                            "line": 4025,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.netpollBreak",
+                                "file": "runtime/netpoll_epoll.go",
+                                "line": 90,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.write",
+                                    "file": "runtime/time_nofake.go",
+                                    "line": 57,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.write1",
+                                        "file": "runtime/sys_linux_amd64.s",
+                                        "line": 99,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -211,27 +509,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 260ms below 1s"
+      "reason": "idle: cpu total 200ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 260ms below 1s"
+      "reason": "idle: cpu total 200ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 260ms below 1s"
+      "reason": "idle: cpu total 200ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 260ms below 1s"
+      "reason": "idle: cpu total 200ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 260ms below 1s"
+      "reason": "idle: cpu total 200ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 260ms below 1s"
+      "reason": "idle: cpu total 200ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",
@@ -272,6 +570,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
@@ -297,6 +597,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

@@ -1,3 +1,26 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "cpu.busy_loop",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Busy loop with no blocking uses 690% of the CPU",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.spin",
+        "package": "main",
+        "file": "main.go",
+        "line": 28
+
+$ sed -n '28p' main.go
+			n = n*6364136223846793005 + 1442695040888963407
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "core_fraction",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'cpu.busy_loop' || true
+sed: can't read output-fixed/report.json: No such file or directory
+0
+
 $ ./library
 cpu.busy_loop main.spin main.go:28
 

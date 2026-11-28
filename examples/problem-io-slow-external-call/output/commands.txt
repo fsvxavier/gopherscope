@@ -1,3 +1,25 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "io.slow_external_call",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "80 goroutines wait on a slow external call",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.fetch",
+        "package": "main",
+        "file": "main.go",
+        "line": 49
+
+$ sed -n '49p' main.go
+	resp, err := tr.RoundTrip(req) // the report points here
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "waiting_goroutines",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.slow_external_call' || true
+0
+
 $ ./problem-io-slow-external-call
 io.slow_external_call main.fetch main.go:49
 

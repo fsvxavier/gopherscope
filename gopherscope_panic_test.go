@@ -124,7 +124,7 @@ func TestMaskEverywhere(t *testing.T) {
 	}
 	rc, _ := collector.Named("cpu-high")
 	rc.Window = time.Second
-	rep, raws, err := s.session(context.Background(), rc, report.TriggerManual)
+	rep, raws, err := s.session(context.Background(), rc, sessionMeta{trigger: report.TriggerManual})
 	close(stop)
 	<-done
 	if err != nil {

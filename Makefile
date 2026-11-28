@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record
+.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record
 
 build:
 	go build ./...
@@ -25,8 +25,14 @@ live:
 	else echo "live: docker info falhou; pull e build pulados. Quem decide pular é o TestMain, pelo provedor do testcontainers, que pode achar o socket padrão mesmo com DOCKER_HOST inválido"; fi
 	cd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 ./...
 
+# Módulo de integração com OpenTelemetry (BE-F3-010, ADR-0016): testes com -race e o teste ao vivo com a tag integration. O CI roda
+# o mesmo na matriz de satélites (.github/workflows/ci.yml).
+integrations:
+	cd integrations/otel && go test -race -timeout 30s ./... && go test -tags=integration -race -timeout 30s -run TestEndToEndExemplar ./...
+
 lint:
 	go vet ./...
+	cd integrations/otel && go vet ./... && golangci-lint run ./...
 	test -z "$$(gofmt -l .)"
 	golangci-lint run ./...
 	cd tests/live && go vet -tags=live ./... && golangci-lint run --build-tags=live ./...
@@ -38,7 +44,7 @@ archtest:
 # entradas do teste de arquitetura, não módulos do produto). O passo de tidy do CI cobria só a raiz; adapters/*, examples/* e tests/live não tinham
 # nenhum, e o go.sum dos exemplos ficou sem golang.org/x/exp/trace depois da BE-F3-007.
 tidy-check:
-	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod tests/live/go.mod; do \
+	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod integrations/*/go.mod tests/live/go.mod; do \
 		d=$$(dirname $$m); (cd $$d && go mod tidy -diff) || { echo "go mod tidy -diff falhou em $$d"; exit 1; }; \
 	done
 

@@ -125,6 +125,22 @@ type ProfileSummary struct {
 	TopFlat             []FuncStat       `json:"top_flat"`
 	TopCum              []FuncStat       `json:"top_cum"`
 	IsDelta             bool             `json:"is_delta"`
+	// Flame is the aggregated tree of the stacks of the default sample type, for the flame graph of RFC-0010 §5 R4. It is an
+	// optional field, so a report without it stays valid (DER-01 §1.7); nil when the profile has no sample.
+	Flame *FlameNode `json:"flame,omitempty"`
+}
+
+// FlameNode is one node of the flame graph: a function at a file and line, with the value of the samples whose stack goes
+// through it and its callees. The root has an empty Function and stands for the whole profile; its children are the frames
+// of the outermost level. A node "…" holds the value of the stacks cut at the depth limit (analysis.BuildFlame). Children are
+// ordered by value, largest first, and by function name on a tie.
+type FlameNode struct {
+	Function string       `json:"function"`
+	File     string       `json:"file,omitempty"`
+	Line     int          `json:"line,omitempty"`
+	Origin   string       `json:"origin,omitempty"`
+	Value    int64        `json:"value"`
+	Children []*FlameNode `json:"children,omitempty"`
 }
 
 // SampleType is the name and unit of one value of a profile. Its Totals key is Name and Unit joined by "/".

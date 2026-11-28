@@ -24,11 +24,12 @@ type TopRow struct {
 }
 
 // profileView is one profile section of the page: its kind, the unit and the total of the default sample type, whether the
-// profile is a delta (RFC-0010 §4), and its two top tables.
+// profile is a delta (RFC-0010 §4), its two top tables, and its flame graph (RFC-0010 §5 R4), nil when the profile has none.
 type profileView struct {
 	Kind, Unit, Total string
 	Delta             bool
 	Flat, Cum         []TopRow
+	Flame             *flameData
 }
 
 // defaultSample returns the sample type that analysis ranks by, which is the last one of ps (analysis/profiles.go), and

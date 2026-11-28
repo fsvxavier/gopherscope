@@ -142,7 +142,7 @@ func (a *api) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, codeInvalidWindow, err.Error())
 		return
 	}
-	id, err := a.run.Start(rc, Meta{Actor: actorFrom(r.Context()), Trigger: string(report.TriggerManual)})
+	id, err := a.run.Start(rc, Meta{Actor: actorFrom(r.Context()), Trigger: string(report.TriggerManual), Parent: r.Context()})
 	var limited *rateLimitedError
 	switch {
 	case errors.Is(err, collector.ErrBusy):

@@ -13,6 +13,10 @@ import (
 // topN is the number of functions of top_flat and top_cum (DER-02 §4).
 const topN = 20
 
+// flameMaxDepth is the number of frames a stack keeps in the flame tree (RFC-0010 §5 R4); the render limit html.flame_max_depth
+// can lower it, not raise it.
+const flameMaxDepth = 64
+
 // profileSummaries returns one summary per kind of b, in the order of Kinds. Shortcut: the default value of DER-02 §4 is the last
 // sample type of the profile; the owner's check of that rule is open.
 func profileSummaries(b *analysis.Bundle) []report.ProfileSummary {
@@ -38,6 +42,7 @@ func profileSummaries(b *analysis.Bundle) []report.ProfileSummary {
 			p.UserAttributedRatio = report.Ratio(ratio)
 			p.TopFlat, _ = v.TopFlat(def, topN)
 			p.TopCum, _ = v.TopCum(def, topN)
+			p.Flame = analysis.BuildFlame(v, flameMaxDepth)
 		}
 		out = append(out, p)
 	}

@@ -42,7 +42,7 @@
       ],
       "totals": {
         "contentions": 189,
-        "delay": 1168580932
+        "delay": 1178610882
       },
       "samples": 1,
       "stacks": 1,
@@ -50,28 +50,59 @@
       "top_flat": [
         {
           "function": "runtime.chanrecv2",
-          "value": 1168580932,
+          "value": 1178610882,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.consumeFast",
-          "value": 1168580932,
+          "value": 1178610882,
           "origin": "user"
         },
         {
           "function": "main.scenario.func3",
-          "value": 1168580932,
+          "value": 1178610882,
           "origin": "user"
         },
         {
           "function": "runtime.chanrecv2",
-          "value": 1168580932,
+          "value": 1178610882,
           "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 1178610882,
+        "children": [
+          {
+            "function": "main.scenario.func3",
+            "file": "main.go",
+            "line": 95,
+            "origin": "user",
+            "value": 1178610882,
+            "children": [
+              {
+                "function": "main.consumeFast",
+                "file": "main.go",
+                "line": 56,
+                "origin": "user",
+                "value": 1178610882,
+                "children": [
+                  {
+                    "function": "runtime.chanrecv2",
+                    "file": "runtime/chan.go",
+                    "line": 514,
+                    "origin": "runtime",
+                    "value": 1178610882
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -162,6 +193,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
@@ -187,6 +220,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,

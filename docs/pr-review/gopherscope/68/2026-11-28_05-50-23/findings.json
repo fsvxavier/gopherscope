@@ -1,0 +1,146 @@
+{
+  "pr": {
+    "numero": 68,
+    "titulo": "BE-F3-009: eventos de sessão pelo observador e rótulos de correlação",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/68",
+    "base": "develop",
+    "head": "feat/BE-F3-009"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "EventStepEnd do passo analyze nunca é publicado",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão contra o Passo 1 da tarefa",
+      "area": "gopherscope.go:191 · event_test.go:60",
+      "descricao": "A tarefa (TestEventOrder) exige SessionStart, StepEnd(collect:*), StepEnd(analyze) e SessionEnd. O código só publicava os StepEnd dos passos de coleta (gancho StepDone). O observador do módulo OTel (BE-F3-010) não teria o span/métrica do passo de análise.",
+      "impacto": "Observadores perdem a duração da análise; o contrato de RFC-0014 §4.1 (StepInfo.Name 'analyze') fica sem uso.",
+      "como_reproduzir": "Rodar uma sessão com WithObserver e listar os eventos: não havia StepEnd com Step.Name == \"analyze\".",
+      "exemplo_correcao": "CORRIGIDO no commit 62c7307: depois de s.analyze, sem erro e com observadores, publica Event{Kind: EventStepEnd, Step: &StepInfo{Name: \"analyze\", Start, End}} antes do defer que publica o fim.",
+      "testes_regressao": "TestEventOrder agora confere que o penúltimo evento é StepEnd(analyze).",
+      "validacao": "Leitura do código e execução de go test -race -run 'Event|Observer' (verde após a correção)."
+    },
+    {
+      "id": "M2",
+      "titulo": "Godoc do WithObserver diz que o observador roda na goroutine da sessão, mas EventDenied roda na goroutine da requisição, de forma concorrente e síncrona",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Latente",
+      "origem": "foco de concorrência do observador",
+      "area": "options.go:50-56 · httpapi/auth.go:49-61 · gopherscope.go:253",
+      "descricao": "EventDenied é publicado dentro do handler HTTP (notifyDenied -> Scope.denied -> publish), em N goroutines ao mesmo tempo, e antes de qualquer sessão. A documentação só falava da goroutine da sessão. Como a chamada é síncrona (RFC-0014 §4.3, sem goroutine nem timeout, ADR-0006), um observador lento atrasa a resposta 403/409/429.",
+      "impacto": "Observador que não é seguro para uso concorrente corrompe estado ao receber negações em paralelo; um observador lento amplia o custo de requisições não autorizadas.",
+      "como_reproduzir": "WithObserver com um mapa sem lock, e 50 requisições sem autorização em paralelo.",
+      "exemplo_correcao": "CORRIGIDO o texto no commit 62c7307: o godoc agora diz que EventDenied roda na goroutine da requisição, que fn deve ser seguro para uso concorrente e que um fn lento atrasa a sessão ou a recusa. O custo síncrono segue como decisão registrada em RFC-0014 §10.1.",
+      "testes_regressao": "TestDeniedBusyAndRateLimited já cobre os três motivos; sugere-se um teste com -race e 20 negações concorrentes (não escrito).",
+      "validacao": "Leitura de httpapi/auth.go e options.go."
+    },
+    {
+      "id": "B1",
+      "titulo": "Faltava TestStepInfo (passo pulado gera StepEnd com Skipped)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão contra o Passo 1 da tarefa",
+      "area": "event_test.go",
+      "descricao": "O teste nomeado na tarefa não existia; só o Start <= End era conferido dentro de TestEventOrder.",
+      "impacto": "O caminho Skipped de CollectWith (skippedOf) ficava sem prova.",
+      "como_reproduzir": "Sessão com RecentTrace e sem flight recorder.",
+      "exemplo_correcao": "CORRIGIDO: TestStepInfo (commit 62c7307) usa uma receita com trace sem WithFlightRecorder e confere StepEnd 'collect:trace' com Skipped preenchido e Start <= End.",
+      "testes_regressao": "TestStepInfo.",
+      "validacao": "go test -race -run TestStepInfo: passa."
+    },
+    {
+      "id": "B2",
+      "titulo": "Entrada de examples/analyze-offline regravada sem necessidade; README ficou com números velhos",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "exemplos regravados",
+      "area": "examples/analyze-offline/input/cpu.pb.gz · examples/analyze-offline/README.md:27,46",
+      "descricao": "tools/examples/record.sh recolhe a entrada ao vivo a cada execução (-collect), então input/cpu.pb.gz mudou (99% virou 100%, flat_share 0,9907 virou 0,9953), mas o README continuou citando 99% e 0,9907. A saída offline é determinística; só os limiares novos precisavam entrar.",
+      "impacto": "Texto do README em desacordo com a saída gravada; diff grande sem relação com a tarefa.",
+      "como_reproduzir": "bash tools/examples/record.sh analyze-offline.",
+      "exemplo_correcao": "CORRIGIDO: entrada restaurada de develop e saída regravada só com -record (sem -collect). O diff do exemplo contra develop agora é só analysis.max_exemplars e analysis.min_exemplar_share.",
+      "testes_regressao": "TestReadmeCommands do exemplo passa com a entrada original.",
+      "validacao": "go test no módulo do exemplo: ok; git diff develop -- examples/analyze-offline."
+    },
+    {
+      "id": "B3",
+      "titulo": "Aviso R11 genérico em vez do texto da tarefa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "comparação com o Passo 6",
+      "area": "report/catalog/*.json:178 · gopherscope.go:320",
+      "descricao": "A tarefa cita 'correlação com trace indisponível para o perfil heap'. O catálogo traz uma frase única que lista todos os perfis sem rótulo (heap, allocs, block, mutex, threadcreate, trace), emitida uma vez. É coerente com R11 e com 'uma vez'; só difere da literal.",
+      "impacto": "Nenhum impacto funcional; o texto deixa de nomear o perfil exato do achado.",
+      "como_reproduzir": "Relatório com achado de heap.",
+      "exemplo_correcao": "Opcional: um aviso por perfil sem rótulo presente.",
+      "testes_regressao": "TestNoLabelNoList cobre o booleano; sugere-se conferir a mensagem no relatório.",
+      "validacao": "Leitura do catálogo e de attachExemplars."
+    },
+    {
+      "id": "B4",
+      "titulo": "Pacote raiz com tag integration chegava a 29,5 s de 30 s",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "execução de make integration",
+      "area": "exemplar_integration_test.go · integration_test.go",
+      "descricao": "go test -tags=integration -race do pacote raiz mede 28 a 29,5 s, perto do -timeout 30s de AGENTS.md §2. TestExemplarsIntegration usa janela de 1 s para não piorar.",
+      "impacto": "Falha intermitente por timeout em máquina lenta ou no CI.",
+      "como_reproduzir": "make integration em máquina carregada.",
+      "exemplo_correcao": "MITIGADO no commit 9ae8baa (janela de 1 s). Recomenda-se mover os testes ao vivo do raiz para um pacote separado.",
+      "testes_regressao": "Nenhum novo.",
+      "validacao": "Tempo medido por go test -v."
+    },
+    {
+      "id": "B5",
+      "titulo": "Arquivos fora de Arquivos: da tarefa, e testes com outro nome",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência do Definition of Done",
+      "area": "collector/session.go · gopherscope.go · httpapi/{auth,handler,routes,service}.go · report/catalog · examples/** · internal/testprog/hotpath/labeled.go · exemplar_integration_test.go",
+      "descricao": "Justificados: collector/session.go (CollectWith e Hooks, passo 3 da tarefa), gopherscope.go e httpapi/* (Lacuna 1 da tarefa e RFC-0014 §10.1), catálogo (aviso R11), examples/** (limiares novos no relatório, 62 saídas), labeled.go (cobaia rotulada, em arquivo próprio para a linha marcada de main.go não mudar). report/finding.go e finding.tmpl não mudaram: Exemplar e o cartão já existiam. TestExemplarJSONGolden e TestExemplarInCard não existem com esse nome: o golden (report/testdata/report.golden.json, TestGolden) e o cartão (render/html/render_test.go:191) já cobrem o campo.",
+      "impacto": "Rastreabilidade da entrega.",
+      "como_reproduzir": "—",
+      "exemplo_correcao": "—",
+      "testes_regressao": "—",
+      "validacao": "git diff --name-only develop...HEAD."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Corrida entre fim de sessão e cancelamento",
+      "area": "gopherscope.go:150-175",
+      "motivo": "Refutado: began só muda dentro de Hooks.Started, na goroutine da sessão; o defer único com recoverPanic roda depois e publica exatamente um SessionEnd (TestOneEndAlways, -count=20 com -race limpos)."
+    },
+    {
+      "id": "D2",
+      "titulo": "Vazamento de linha de comando, variáveis de ambiente ou rótulos sensíveis nos eventos",
+      "area": "event.go",
+      "motivo": "Refutado: Event só leva ids, receita, gatilho, Parent, Step, Report e Reason; os rótulos dos exemplares passam pela máscara de analysis.Load (MaskedKeys) antes de Exemplars (TestExemplarMasked)."
+    },
+    {
+      "id": "D3",
+      "titulo": "OTel no módulo raiz",
+      "area": "go.mod",
+      "motivo": "Refutado: go list -deps ./... | grep -c go.opentelemetry.io = 0 e TestNoOTelInRoot verde."
+    },
+    {
+      "id": "D4",
+      "titulo": "Custo de CollectWith com hooks nulos",
+      "area": "collector/session.go:105-130",
+      "motivo": "Refutado: sem observador, hooks é o valor zero; só há dois time.Now por passo, e endEvent retorna antes de alocar (began=false). TestNoObserver confere 0 alocações em publish."
+    }
+  ]
+}

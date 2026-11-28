@@ -71,6 +71,29 @@ func (r *Runner) setRates(rates Rates) {
 // order and stops before the next step when ctx is cancelled; it then returns the profiles already collected with ctx.Err().
 // The session slot is released on every return, including a panic (RFC-0002 §5 R8, §6; ADR-0006).
 func (r *Runner) Collect(ctx context.Context, rc Recipe) ([]Raw, error) {
+	return r.CollectWith(ctx, rc, Hooks{})
+}
+
+// StepDone describes one step of a session once it has finished: its name "collect:<kind>" for each kind it produced, the instants
+// it started and ended, and the reason it was skipped, if it was (RFC-0014 §4.1). A step with two kinds reports each of them.
+type StepDone struct {
+	Name    string
+	Start   time.Time
+	End     time.Time
+	Skipped string
+}
+
+// Hooks are the callbacks of a session that CollectWith calls on the goroutine of the session. A nil hook is not called. Started runs
+// once the session slot is taken, before the first step; it does not run for a recipe that is refused or a session that is busy.
+// StepDone runs after each step returns, so a window has already stopped its profile when it is reported (RFC-0014 §5 R1).
+type Hooks struct {
+	Started  func()
+	StepDone func(StepDone)
+}
+
+// CollectWith is Collect with the hooks h. The hooks run only when the session takes the slot: a recipe refused by Validate and a
+// session refused with ErrBusy report nothing.
+func (r *Runner) CollectWith(ctx context.Context, rc Recipe, h Hooks) ([]Raw, error) {
 	if err := rc.Validate(); err != nil {
 		return nil, err
 	}
@@ -82,12 +105,33 @@ func (r *Runner) Collect(ctx context.Context, rc Recipe) ([]Raw, error) {
 	defer func() { <-slot }()
 
 	r.setRates(Rates{})
+	if h.Started != nil {
+		h.Started()
+	}
 	var raws []Raw
 	for _, s := range r.plan(rc) {
 		if ctx.Err() != nil {
 			break
 		}
-		raws = append(raws, runStep(ctx, s)...)
+		start := time.Now()
+		got := runStep(ctx, s)
+		end := time.Now()
+		raws = append(raws, got...)
+		if h.StepDone != nil {
+			for _, k := range s.kinds {
+				h.StepDone(StepDone{Name: "collect:" + string(k), Start: start, End: end, Skipped: skippedOf(got, k)})
+			}
+		}
 	}
 	return raws, ctx.Err()
+}
+
+// skippedOf returns the reason the raw of kind k was skipped, or "" when it was collected or absent.
+func skippedOf(raws []Raw, k Kind) string {
+	for _, r := range raws {
+		if r.Kind == k {
+			return r.Skipped
+		}
+	}
+	return ""
 }

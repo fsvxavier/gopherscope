@@ -44,28 +44,28 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 30054261819,
+          "value": 30040900352,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2005712935,
+          "window_ns": 2004969960,
           "note": "line of Unlock; the critical section ends here"
         },
         {
           "metric": "wait_ratio",
-          "value": 14.9843,
+          "value": 14.9832,
           "unit": "ratio",
           "threshold": 0.5,
-          "window_ns": 2005712935
+          "window_ns": 2004969960
         },
         {
           "metric": "contentions",
-          "value": 929,
+          "value": 930,
           "unit": "count",
           "threshold": 0
         },
         {
           "metric": "avg_wait",
-          "value": 32351196.791173305,
+          "value": 32302043.389247313,
           "unit": "nanoseconds",
           "threshold": 0
         }
@@ -92,37 +92,211 @@
         }
       ],
       "totals": {
-        "contentions": 929,
-        "delay": 30054261819
+        "contentions": 931,
+        "delay": 30040904987
       },
-      "samples": 1,
-      "stacks": 1,
+      "samples": 2,
+      "stacks": 2,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30054261819,
+          "value": 30040900352,
           "origin": "stdlib"
+        },
+        {
+          "function": "runtime.unlock",
+          "value": 4635,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.critical",
-          "value": 30054261819,
+          "value": 30040900352,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 30054261819,
+          "value": 30040900352,
           "origin": "user"
         },
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30054261819,
+          "value": 30040900352,
           "origin": "stdlib"
+        },
+        {
+          "function": "runtime.allocm",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcommoninit",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newm",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.unlock",
+          "value": 4635,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 4635,
+          "origin": "runtime"
         }
       ],
-      "is_delta": false
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 30040904987,
+        "children": [
+          {
+            "function": "main.scenario.func1",
+            "file": "main.go",
+            "line": 76,
+            "origin": "user",
+            "value": 30040900352,
+            "children": [
+              {
+                "function": "main.critical",
+                "file": "main.go",
+                "line": 37,
+                "origin": "user",
+                "value": 30040900352,
+                "children": [
+                  {
+                    "function": "sync.(*Mutex).Unlock",
+                    "file": "sync/mutex.go",
+                    "line": 65,
+                    "origin": "stdlib",
+                    "value": 30040900352
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 4635,
+            "children": [
+              {
+                "function": "runtime.park_m",
+                "file": "runtime/proc.go",
+                "line": 4319,
+                "origin": "runtime",
+                "value": 4635,
+                "children": [
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4214,
+                    "origin": "runtime",
+                    "value": 4635,
+                    "children": [
+                      {
+                        "function": "runtime.resetspinning",
+                        "file": "runtime/proc.go",
+                        "line": 4049,
+                        "origin": "runtime",
+                        "value": 4635,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 4635,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3111,
+                                "origin": "runtime",
+                                "value": 4635,
+                                "children": [
+                                  {
+                                    "function": "runtime.newm",
+                                    "file": "runtime/proc.go",
+                                    "line": 2888,
+                                    "origin": "runtime",
+                                    "value": 4635,
+                                    "children": [
+                                      {
+                                        "function": "runtime.allocm",
+                                        "file": "runtime/proc.go",
+                                        "line": 2344,
+                                        "origin": "runtime",
+                                        "value": 4635,
+                                        "children": [
+                                          {
+                                            "function": "runtime.mcommoninit",
+                                            "file": "runtime/proc.go",
+                                            "line": 1043,
+                                            "origin": "runtime",
+                                            "value": 4635,
+                                            "children": [
+                                              {
+                                                "function": "runtime.unlock",
+                                                "file": "runtime/lock_spinbit.go",
+                                                "line": 270,
+                                                "origin": "runtime",
+                                                "value": 4635
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "not_evaluated": [
@@ -211,8 +385,12 @@
       "reason": "profile trace not collected"
     }
   ],
-  "warnings": null,
+  "warnings": [
+    "trace correlation is unavailable for profiles without pprof labels (heap, allocs, block, mutex, threadcreate, trace): their findings carry no exemplars (RFC-0014 §5 R11)."
+  ],
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
@@ -238,6 +416,9 @@
     "cpu.min_cpu_total": 1000000000,
     "cpu.regex_share": 0.02,
     "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
     "html.max_html_bytes": 5242880,
     "io.extcall_min_goroutines": 50,
     "io.extcall_min_minutes": 1,
