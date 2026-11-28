@@ -138,6 +138,8 @@ Uma linha por `Finding`, nesta ordem, com cabeçalho. A ordem e os nomes são co
 | 17 | `title` | texto no idioma pedido |
 | 18 | `fix` | texto no idioma pedido |
 
+> **Nota (2026-11-27, fix/finding-location, revisão do PR #61 achado B3):** a coluna `fix` (18), e o campo `fix` do `Finding` (§3), terminam com a frase de local do achado no idioma pedido ("Local: {função} ({arquivo}:{linha})."), montada depois do catálogo (RFC-0015 §10.1, 2026-11-27). Nome, posição e tipo não mudam; quem lia o texto como conteúdo livre não é afetado. Sem `Location`, o texto é o de antes.
+
 ## 6. Objetos auxiliares
 
 > **Nota (2026-11-26, BE-F0-003, revisão do PR #4 achado B3):** os objetos abaixo aparecem em §1, §2 e §4 só como "objeto" ou "lista". Esta seção fixa os nomes dos campos como implementados em `report`. A partir daqui eles são contrato: mudar um nome exige subir `schema_version` (DER-01).
