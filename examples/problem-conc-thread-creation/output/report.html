@@ -84,7 +84,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">System threads add up to 188, above the expected</a> <code>conc.thread_creation</code></li></ol>
+<ol><li><a href="#gs-f0">System threads add up to 169, above the expected</a> <code>conc.thread_creation</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>threadcreate</code> </p>
 <h3>Skipped profiles</h3>
@@ -109,16 +109,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>System threads add up to 188, above the expected</h3>
+<h3>System threads add up to 169, above the expected</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 <span class="tag tag-nearest">nearest point in the service code</span>
 <code class="code">conc.thread_creation</code>
 </header>
-<p class="where"><span class="label">Function</span> <code></code><br><span class="label">File:line</span> <code></code></p>
-<p class="evidence"><span class="label">threadcreate_total</span>: <span class="label">measured</span> <strong>188</strong>; <span class="label">threshold</span> 80</p>
+<p class="evidence"><span class="label">threadcreate_total</span>: <span class="label">measured</span> <strong>169</strong>; <span class="label">threshold</span> 80</p>
 
-<p class="why"><span class="label">Why it matters</span> Probably the process has 188 system threads, far above GOMAXPROCS. It may be cgo or blocking I/O under seasonal load, which creates threads only at peak, and this occurrence is in code that is not the service&#39;s; the location shown is the closest service frame in the stack. Each thread takes memory, adds context switches and can hit the operating system limit.</p>
+<p class="where"><span class="label">Function</span> <code></code><br><span class="label">File:line</span> <code></code></p>
+<p class="why"><span class="label">Why it matters</span> Probably the process has 169 system threads, far above GOMAXPROCS. It may be cgo or blocking I/O under seasonal load, which creates threads only at peak, and this occurrence is in code that is not the service&#39;s; the location shown is the closest service frame in the stack. Each thread takes memory, adds context switches and can hit the operating system limit.</p>
 <p class="fix"><span class="label">How to fix</span> Put a semaphore around cgo calls and bulk file I/O, and review the use of runtime.LockOSThread.</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-thread-creation</code></p>
 
@@ -131,17 +131,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-threadcreate">
 <h3><code>threadcreate</code></h3>
-<p><span class="label">Unit</span> count; <span class="label">Total</span> <strong>188</strong></p>
+<p><span class="label">Unit</span> count; <span class="label">Total</span> <strong>169</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code></code></td><td>187</td><td>99%</td><td>stdlib</td></tr><tr><td><code>runtime.allocm</code></td><td>1</td><td>0.5%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code></code></td><td>168</td><td>99%</td><td>stdlib</td></tr><tr><td><code>runtime.allocm</code></td><td>1</td><td>0.6%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code></code></td><td>188</td><td>100%</td><td>stdlib</td></tr><tr><td><code>runtime.allocm</code></td><td>1</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.main</code></td><td>1</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.newm</code></td><td>1</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.startTemplateThread</code></td><td>1</td><td>0.5%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code></code></td><td>169</td><td>100%</td><td>stdlib</td></tr><tr><td><code>runtime.allocm</code></td><td>1</td><td>0.6%</td><td>runtime</td></tr><tr><td><code>runtime.main</code></td><td>1</td><td>0.6%</td><td>runtime</td></tr><tr><td><code>runtime.newm</code></td><td>1</td><td>0.6%</td><td>runtime</td></tr><tr><td><code>runtime.startTemplateThread</code></td><td>1</td><td>0.6%</td><td>runtime</td></tr></tbody>
 </table>
 
 <div class="gs-flame" data-kind="threadcreate"></div>

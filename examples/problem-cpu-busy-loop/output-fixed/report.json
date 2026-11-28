@@ -41,77 +41,77 @@
         }
       ],
       "totals": {
-        "cpu": 220000000,
-        "samples": 22
+        "cpu": 260000000,
+        "samples": 26
       },
-      "samples": 7,
-      "stacks": 5,
-      "user_attributed_ratio": 0.6818,
+      "samples": 10,
+      "stacks": 7,
+      "user_attributed_ratio": 0.6538,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 140000000,
+          "value": 170000000,
           "origin": "user"
         },
         {
           "function": "runtime.futex",
-          "value": 60000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.findRunnable",
+          "function": "runtime.nanotime",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.releaseSudog",
+          "function": "runtime.pidleget",
           "value": 10000000,
           "origin": "runtime"
+        },
+        {
+          "function": "runtime.stealWork",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "time.Now",
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 150000000,
+          "value": 170000000,
           "origin": "user"
         },
         {
           "function": "runtime.mcall",
-          "value": 70000000,
+          "value": 90000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 70000000,
+          "value": 90000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 70000000,
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findRunnable",
+          "value": 50000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 60000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.futexwakeup",
-          "value": 40000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.notewakeup",
-          "value": 40000000,
+          "value": 50000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.resetspinning",
-          "value": 40000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.startm",
           "value": 40000000,
           "origin": "runtime"
         },
@@ -121,8 +121,23 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.findRunnable",
+          "function": "runtime.futexwakeup",
           "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*timers).check",
+          "value": 20000000,
           "origin": "runtime"
         },
         {
@@ -146,12 +161,22 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.releaseSudog",
+          "function": "runtime.(*timer).unlockAndRun",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.selectgo",
+          "function": "runtime.(*timers).run",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.nanotime",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.pidleget",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -186,27 +211,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 220ms below 1s"
+      "reason": "idle: cpu total 260ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 220ms below 1s"
+      "reason": "idle: cpu total 260ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 220ms below 1s"
+      "reason": "idle: cpu total 260ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 220ms below 1s"
+      "reason": "idle: cpu total 260ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 220ms below 1s"
+      "reason": "idle: cpu total 260ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 220ms below 1s"
+      "reason": "idle: cpu total 260ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",

@@ -116,11 +116,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">cpu.hot_path</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code><br><span class="label">Archivo:línea</span> <code>pedidos/servico.go:88</code></p>
 <p class="evidence"><span class="label">flat_share</span>: <span class="label">medido</span> <strong>42%</strong>; <span class="label">umbral</span> 20%</p>
 <p class="note"><span class="label">flat_share</span>: janela de 30 s com 100 amostras por segundo</p>
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code><br><span class="label">Archivo:línea</span> <code>pedidos/servico.go:88</code></p>
 <p class="why"><span class="label">Por qué importa</span> Este punto del código gasta el 42% del tiempo de CPU en el propio código de la función (flat). Cada solicitud que pasa por aquí espera ese cálculo; con más tráfico, la latencia sube junto.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Busque bucles anidados, búsquedas lineales y conversiones repetidas en ese tramo; la guía muestra cómo confirmarlo con un benchmark.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Busque bucles anidados, búsquedas lineales y conversiones repetidas en ese tramo; la guía muestra cómo confirmarlo con un benchmark. Ubicación: example.com/exemplo/pedidos.(*Servico).Total (servico.go:88).</p>
 <p class="guide"><span class="label">Guía</span> <code>cpu-hot-path</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame"><code>runtime.mapaccess2</code> <span class="where">runtime/map.go:120</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:88</span></li><li class="frame"><code>net/http.HandlerFunc.ServeHTTP</code> <span class="where">net/http/server.go:2100</span></li></ol>
@@ -137,11 +137,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">mem.leak</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code><br><span class="label">Archivo:línea</span> <code>pedidos/cache.go:41</code></p>
 <p class="evidence"><span class="label">inuse_growth</span>: <span class="label">medido</span> <strong>1,2 GiB</strong>; <span class="label">umbral</span> 10 MiB</p>
 
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code><br><span class="label">Archivo:línea</span> <code>pedidos/cache.go:41</code></p>
 <p class="why"><span class="label">Por qué importa</span> Probablemente este punto del código retiene 1,2 GiB de más entre los dos retratos, en memoria todavía ocupada (inuse_space). Puede ser una caché que aún se está calentando, que crece hasta el límite y después se detiene. Con el tiempo, el proceso se queda sin memoria y el recolector trabaja cada vez más.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Ponga límite y expiración a toda caché, quite las entradas del map cuando su dueño termina, y copie el trozo de slice que retiene un array grande.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Ponga límite y expiración a toda caché, quite las entradas del map cuando su dueño termina, y copie el trozo de slice que retiene un array grande. Ubicación: example.com/exemplo/pedidos.(*Cache).Put (cache.go:41).</p>
 <p class="guide"><span class="label">Guía</span> <code>mem-leak</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code> <span class="where">pedidos/cache.go:41</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:77</span></li></ol>
@@ -158,11 +158,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <span class="tag tag-nearest">punto más cercano al código del servicio</span>
 <code class="code">conc.mutex_contention</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/fila.(*Fila).Pop</code><br><span class="label">Archivo:línea</span> <code>fila/fila.go:23</code></p>
 <p class="evidence"><span class="label">delay</span>: <span class="label">medido</span> <strong>2,5 s</strong>; <span class="label">umbral</span> 1,5 s</p>
 
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/fila.(*Fila).Pop</code><br><span class="label">Archivo:línea</span> <code>fila/fila.go:23</code></p>
 <p class="why"><span class="label">Por qué importa</span> Probablemente este punto del código acumula espera por lock (mutex) del 8,3% de la ventana, sumando 2,5 s, en la línea mostrada, que es la del Unlock donde termina la sección crítica. Puede ser un lock de poca duración en pico de tráfico, que la carga normal no siente, y esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas. Las goroutines hacen cola, y el rendimiento no crece con más núcleos.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Acorte la sección crítica, divida el lock por clave y use sync/atomic para contador o bandera.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Acorte la sección crítica, divida el lock por clave y use sync/atomic para contador o bandera. Ubicación: example.com/exemplo/fila.(*Fila).Pop (fila.go:23).</p>
 <p class="guide"><span class="label">Guía</span> <code>conc-mutex-contention</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame"><code>sync.(*Mutex).Lock</code> <span class="where">sync/mutex.go:81</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/fila.(*Fila).Pop</code> <span class="where">fila/fila.go:23</span></li></ol>
@@ -177,11 +177,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">io.n_plus_one</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code><br><span class="label">Archivo:línea</span> <code>pedidos/repo.go:57</code></p>
 <p class="evidence"><span class="label">db_call_share</span>: <span class="label">medido</span> <strong>7%</strong>; <span class="label">umbral</span> 20%</p>
 
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code><br><span class="label">Archivo:línea</span> <code>pedidos/repo.go:57</code></p>
 <p class="why"><span class="label">Por qué importa</span> Hay indicios de que este punto del código concentra el 7% de las llamadas a la base de datos (database/sql); revise el código antes de cambiar nada. Una solicitud puede hacer decenas o cientos de consultas, y la latencia crece con el tamaño de la lista.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Busque todo de una vez con WHERE id = ANY($1) o JOIN, y cargue por lotes.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Busque todo de una vez con WHERE id = ANY($1) o JOIN, y cargue por lotes. Ubicación: example.com/exemplo/pedidos.(*Repo).Itens (repo.go:57).</p>
 <p class="guide"><span class="label">Guía</span> <code>io-n-plus-one</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code> <span class="where">pedidos/repo.go:57</span></li></ol>
@@ -196,11 +196,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">cpu.gc_pressure</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/relatorio.Gera</code><br><span class="label">Archivo:línea</span> <code>relatorio/gera.go:12</code></p>
 <p class="evidence"><span class="label">gc_cpu_share</span>: <span class="label">medido</span> <strong>3,1%</strong>; <span class="label">umbral</span> 2%</p>
 
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/relatorio.Gera</code><br><span class="label">Archivo:línea</span> <code>relatorio/gera.go:12</code></p>
 <p class="why"><span class="label">Por qué importa</span> El proceso gasta el 3,1% del tiempo de CPU asignando y recolectando memoria (runtime.mallocgc y similares). La CPU va al recolector en lugar de trabajo útil, y la latencia de cola sube cuando las goroutines ayudan al recolector.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Corrija los mayores asignadores, reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Corrija los mayores asignadores, reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps. Ubicación: example.com/exemplo/relatorio.Gera (gera.go:12).</p>
 <p class="guide"><span class="label">Guía</span> <code>cpu-gc-pressure</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame"><code>runtime.mallocgc</code> <span class="where">runtime/malloc.go:1020</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/relatorio.Gera</code> <span class="where">relatorio/gera.go:12</span></li></ol>
@@ -215,11 +215,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">mem.string_concat</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/relatorio.Monta</code><br><span class="label">Archivo:línea</span> <code>relatorio/monta.go:14</code></p>
 <p class="evidence"><span class="label">string_allocs</span>: <span class="label">medido</span> <strong>48.213</strong>; <span class="label">umbral</span> 1.000</p>
 
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/relatorio.Monta</code><br><span class="label">Archivo:línea</span> <code>relatorio/monta.go:14</code></p>
 <p class="why"><span class="label">Por qué importa</span> Este punto del código hace 48.213 asignaciones de string dentro de un bucle (runtime.concatstrings). Cada &#43;= crea un string nuevo y copia el anterior, así que el costo crece con el cuadrado del tamaño final.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Use strings.Builder, con Grow cuando el tamaño es previsible, o strings.Join para unir una lista.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Use strings.Builder, con Grow cuando el tamaño es previsible, o strings.Join para unir una lista. Ubicación: example.com/exemplo/relatorio.Monta (monta.go:14).</p>
 <p class="guide"><span class="label">Guía</span> <code>mem-string-concat</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame"><code>runtime.concatstrings</code> <span class="where">runtime/string.go:60</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/relatorio.Monta</code> <span class="where">relatorio/monta.go:14</span></li></ol>
@@ -234,11 +234,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">conc.goroutine_leak</code>
 </header>
-<p class="where"><span class="label">Función</span> <code>example.com/exemplo/fila.(*Fila).Assina</code><br><span class="label">Archivo:línea</span> <code>fila/assina.go:30</code></p>
 <p class="evidence"><span class="label">goroutine_growth</span>: <span class="label">medido</span> <strong>14</strong>; <span class="label">umbral</span> 5</p>
 
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/fila.(*Fila).Assina</code><br><span class="label">Archivo:línea</span> <code>fila/assina.go:30</code></p>
 <p class="why"><span class="label">Por qué importa</span> Probablemente el proceso tiene 14 goroutines de más detenidas en las mismas líneas (goroutineleak). Puede ser un conjunto de goroutines de vida larga, previsto en el diseño del servicio. La memoria y los descriptores quedan retenidos; en el límite, el proceso cae.</p>
-<p class="fix"><span class="label">Cómo corregirlo</span> Dé a las goroutines una salida: context cancelable en todo select, y quien envía cierra el channel.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Dé a las goroutines una salida: context cancelable en todo select, y quien envía cierra el channel. Ubicación: example.com/exemplo/fila.(*Fila).Assina (assina.go:30).</p>
 <p class="guide"><span class="label">Guía</span> <code>conc-goroutine-leak</code></p>
 <details open><summary>Pila, de la hoja al código del usuario</summary>
 <ol class="stack"><li class="frame"><code>runtime.gopark</code> <span class="where">runtime/proc.go:435</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/fila.(*Fila).Assina</code> <span class="where">fila/assina.go:30</span></li></ol>

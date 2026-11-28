@@ -44,7 +44,7 @@
       "evidence": [
         {
           "metric": "flat_share",
-          "value": 0.9906,
+          "value": 0.9907,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
@@ -53,7 +53,7 @@
       "stack": null,
       "title": "Function uses 99% of the CPU",
       "why": "This point in the code uses 99% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.",
-      "fix": "Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark.",
+      "fix": "Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark. Location: main.Hot (main.go:39).",
       "runbook": "cpu-hot-path"
     }
   ],
@@ -72,16 +72,16 @@
         }
       ],
       "totals": {
-        "cpu": 2120000000,
-        "samples": 212
+        "cpu": 2150000000,
+        "samples": 215
       },
-      "samples": 8,
+      "samples": 5,
       "stacks": 3,
       "user_attributed_ratio": 0.9953,
       "top_flat": [
         {
           "function": "main.Hot",
-          "value": 2100000000,
+          "value": 2130000000,
           "origin": "user"
         },
         {
@@ -90,7 +90,7 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.stealWork",
+          "function": "runtime.futex",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -98,27 +98,27 @@
       "top_cum": [
         {
           "function": "main.Hot",
-          "value": 2110000000,
+          "value": 2140000000,
           "origin": "user"
         },
         {
           "function": "main.collect",
-          "value": 2110000000,
+          "value": 2140000000,
           "origin": "user"
         },
         {
           "function": "main.deep",
-          "value": 2110000000,
+          "value": 2140000000,
           "origin": "user"
         },
         {
           "function": "main.main",
-          "value": 2110000000,
+          "value": 2140000000,
           "origin": "user"
         },
         {
           "function": "runtime.main",
-          "value": 2110000000,
+          "value": 2140000000,
           "origin": "runtime"
         },
         {
@@ -127,7 +127,12 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.findRunnable",
+          "function": "runtime.futex",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futexwakeup",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -152,12 +157,17 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.schedule",
+          "function": "runtime.notewakeup",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.stealWork",
+          "function": "runtime.startm",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
           "value": 10000000,
           "origin": "runtime"
         }

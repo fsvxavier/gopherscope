@@ -84,7 +84,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Busy loop with no blocking uses 99% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
+<ol><li><a href="#gs-f0">Busy loop with no blocking uses 106% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>cpu</code> </p>
 <h3>Skipped profiles</h3>
@@ -109,17 +109,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Busy loop with no blocking uses 99% of the CPU</h3>
+<h3>Busy loop with no blocking uses 106% of the CPU</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">cpu.busy_loop</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.process</code><br><span class="label">File:line</span> <code>main.go:93</code></p>
-<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>99%</strong>; <span class="label">threshold</span> 90%</p>
+<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>106%</strong>; <span class="label">threshold</span> 90%</p>
 
-<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 99% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
-<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.</p>
+<p class="where"><span class="label">Function</span> <code>main.process</code><br><span class="label">File:line</span> <code>main.go:92</code></p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 106% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
+<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.process (main.go:92).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-busy-loop</code></p>
 
 
@@ -131,17 +131,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-cpu">
 <h3><code>cpu</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>2.1 s</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>2.2 s</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.process</code></td><td>2 s</td><td>95%</td><td>user</td></tr><tr><td><code>runtime.nanotime</code></td><td>70 ms</td><td>3.3%</td><td>runtime</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>time.Since</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr><tr><td><code>time.runtimeNano</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr><tr><td><code>time.subMono</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.process</code></td><td>2.1 s</td><td>96%</td><td>user</td></tr><tr><td><code>runtime.nanotime</code></td><td>70 ms</td><td>3.2%</td><td>runtime</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>time.subMono</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.scenario.func2</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.process</code></td><td>2 s</td><td>95%</td><td>user</td></tr><tr><td><code>database/sql.(*DB).QueryContext</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).QueryContext.func1</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).query</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).queryDC</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).queryDC.func1</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).retry</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.ctxDriverQuery</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>database/sql.withLock</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext</code></td><td>100 ms</td><td>4.8%</td><td>dependency</td></tr><tr><td><code>github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query</code></td><td>100 ms</td><td>4.8%</td><td>dependency</td></tr><tr><td><code>github.com/fsvxavier/gopherscope/pkg/sqltest.spin</code></td><td>100 ms</td><td>4.8%</td><td>dependency</td></tr><tr><td><code>main.loadAll</code></td><td>100 ms</td><td>4.8%</td><td>user</td></tr><tr><td><code>time.Since</code></td><td>100 ms</td><td>4.8%</td><td>stdlib</td></tr><tr><td><code>time.runtimeNano</code></td><td>80 ms</td><td>3.8%</td><td>stdlib</td></tr><tr><td><code>runtime.nanotime</code></td><td>70 ms</td><td>3.3%</td><td>runtime</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>time.subMono</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.scenario.func2</code></td><td>2.2 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.process</code></td><td>2.1 s</td><td>96%</td><td>user</td></tr><tr><td><code>database/sql.(*DB).QueryContext</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).QueryContext.func1</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).query</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).queryDC</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).queryDC.func1</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.(*DB).retry</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.ctxDriverQuery</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>database/sql.withLock</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext</code></td><td>80 ms</td><td>3.6%</td><td>dependency</td></tr><tr><td><code>github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query</code></td><td>80 ms</td><td>3.6%</td><td>dependency</td></tr><tr><td><code>github.com/fsvxavier/gopherscope/pkg/sqltest.spin</code></td><td>80 ms</td><td>3.6%</td><td>dependency</td></tr><tr><td><code>main.loadAll</code></td><td>80 ms</td><td>3.6%</td><td>user</td></tr><tr><td><code>time.Since</code></td><td>80 ms</td><td>3.6%</td><td>stdlib</td></tr><tr><td><code>runtime.nanotime</code></td><td>70 ms</td><td>3.2%</td><td>runtime</td></tr><tr><td><code>time.runtimeNano</code></td><td>70 ms</td><td>3.2%</td><td>stdlib</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>time.subMono</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr></tbody>
 </table>
 
 <div class="gs-flame" data-kind="cpu"></div>

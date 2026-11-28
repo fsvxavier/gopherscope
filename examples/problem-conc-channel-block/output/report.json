@@ -45,23 +45,23 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 7914934043,
+          "value": 7940920370,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2004183485
+          "window_ns": 2005955949
         },
         {
           "metric": "wait_ratio",
-          "value": 3.9492,
+          "value": 3.9587,
           "unit": "ratio",
           "threshold": 1,
-          "window_ns": 2004183485
+          "window_ns": 2005955949
         }
       ],
       "stack": null,
       "title": "Channel send waits 7.9 s in total",
       "why": "Probably this send stays blocked waiting for the receiver: the waiting adds up to 7.9 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.",
-      "fix": "Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure.",
+      "fix": "Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure. Location: main.produce (main.go:35).",
       "runbook": "conc-channel-block"
     }
   ],
@@ -80,8 +80,8 @@
         }
       ],
       "totals": {
-        "contentions": 375,
-        "delay": 7914934043
+        "contentions": 385,
+        "delay": 7940920370
       },
       "samples": 1,
       "stacks": 1,
@@ -89,24 +89,24 @@
       "top_flat": [
         {
           "function": "runtime.chansend1",
-          "value": 7914934043,
+          "value": 7940920370,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.produce",
-          "value": 7914934043,
+          "value": 7940920370,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 7914934043,
+          "value": 7940920370,
           "origin": "user"
         },
         {
           "function": "runtime.chansend1",
-          "value": 7914934043,
+          "value": 7940920370,
           "origin": "runtime"
         }
       ],

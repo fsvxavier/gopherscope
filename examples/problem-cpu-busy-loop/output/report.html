@@ -84,7 +84,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Busy loop with no blocking uses 106% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
+<ol><li><a href="#gs-f0">Busy loop with no blocking uses 107% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>cpu</code> </p>
 <h3>Skipped profiles</h3>
@@ -109,17 +109,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Busy loop with no blocking uses 106% of the CPU</h3>
+<h3>Busy loop with no blocking uses 107% of the CPU</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">cpu.busy_loop</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.Spin</code><br><span class="label">File:line</span> <code>main.go:29</code></p>
-<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>106%</strong>; <span class="label">threshold</span> 90%</p>
+<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>107%</strong>; <span class="label">threshold</span> 90%</p>
 
-<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 106% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
-<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.</p>
+<p class="where"><span class="label">Function</span> <code>main.Spin</code><br><span class="label">File:line</span> <code>main.go:29</code></p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 107% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
+<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.Spin (main.go:29).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-busy-loop</code></p>
 
 

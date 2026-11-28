@@ -45,16 +45,16 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.1409,
+          "value": 0.1213,
           "unit": "ratio",
           "threshold": 0.02,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Regex compilation during warm-up uses 14% of the CPU",
-      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 14% shows here; check whether the same compilation repeats in steady state before changing anything.",
-      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is.",
+      "title": "Regex compilation during warm-up uses 12% of the CPU",
+      "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 12% shows here; check whether the same compilation repeats in steady state before changing anything.",
+      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is. Location: main.compileSlug (main.go:88).",
       "runbook": "cpu-regex-compile"
     }
   ],
@@ -73,51 +73,71 @@
         }
       ],
       "totals": {
-        "cpu": 7310000000,
-        "samples": 731
+        "cpu": 8080000000,
+        "samples": 808
       },
-      "samples": 505,
-      "stacks": 443,
-      "user_attributed_ratio": 0.2476,
+      "samples": 550,
+      "stacks": 480,
+      "user_attributed_ratio": 0.2314,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1730000000,
+          "value": 1850000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 710000000,
+          "value": 940000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.usleep",
-          "value": 180000000,
+          "value": 220000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.tryDeferToSpanScan",
-          "value": 120000000,
+          "value": 150000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.memmove",
+          "function": "runtime.lock2",
           "value": 90000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.memclrNoHeapPointers",
+          "function": "runtime.scanblock",
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.selectgo",
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.typePointers.next",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.nextFreeFast",
           "value": 70000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanObject",
+          "function": "runtime.scanObjectsSmall",
           "value": 70000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.step",
+          "function": "runtime.tgkill",
           "value": 70000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.growslice",
+          "value": 60000000,
           "origin": "runtime"
         },
         {
@@ -126,47 +146,27 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.nextFreeFast",
+          "function": "runtime.memmove",
           "value": 60000000,
           "origin": "runtime"
         },
         {
-          "function": "time.runtimeNow",
-          "value": 60000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "regexp.makeOnePass.func1",
+          "function": "context.(*cancelCtx).Done",
           "value": 50000000,
           "origin": "stdlib"
         },
         {
-          "function": "regexp/syntax.(*compiler).compile",
-          "value": 50000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.mallocgcSmallScanNoHeaderSC7",
+          "function": "runtime.memclrNoHeapPointers",
           "value": 50000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.osyield",
+          "function": "runtime.pcvalue",
           "value": 50000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.scanObjectsSmall",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.scanblock",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.selectgo",
+          "function": "runtime.releasem",
           "value": 50000000,
           "origin": "runtime"
         },
@@ -184,102 +184,102 @@
       "top_cum": [
         {
           "function": "net/http.(*conn).serve",
-          "value": 2950000000,
+          "value": 2910000000,
           "origin": "stdlib"
         },
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 1730000000,
+          "value": 1850000000,
           "origin": "runtime"
         },
         {
-          "function": "syscall.RawSyscall6",
-          "value": 1530000000,
-          "origin": "stdlib"
-        },
-        {
           "function": "syscall.Syscall",
-          "value": 1520000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/poll.ignoringEINTRIO",
-          "value": 1440000000,
+          "value": 1670000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.mcall",
-          "value": 1400000000,
+          "value": 1660000000,
           "origin": "runtime"
-        },
-        {
-          "function": "bufio.(*Writer).Flush",
-          "value": 1370000000,
-          "origin": "stdlib"
         },
         {
           "function": "runtime.schedule",
-          "value": 1330000000,
+          "value": 1640000000,
           "origin": "runtime"
         },
         {
-          "function": "github.com/go-chi/chi/v5.(*Mux).ServeHTTP",
-          "value": 1280000000,
-          "origin": "dependency"
-        },
-        {
-          "function": "net/http.serverHandler.ServeHTTP",
-          "value": 1280000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.HandlerFunc.ServeHTTP",
-          "value": 1240000000,
+          "function": "syscall.RawSyscall6",
+          "value": 1620000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.park_m",
-          "value": 1240000000,
+          "value": 1550000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.findRunnable",
-          "value": 1230000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "github.com/go-chi/chi/v5.(*Mux).routeHTTP",
-          "value": 1220000000,
-          "origin": "dependency"
-        },
-        {
-          "function": "main.newService.func2",
-          "value": 1190000000,
-          "origin": "user"
-        },
-        {
-          "function": "internal/poll.(*FD).Write",
-          "value": 1180000000,
+          "function": "internal/poll.ignoringEINTRIO",
+          "value": 1530000000,
           "origin": "stdlib"
         },
         {
-          "function": "net.(*conn).Write",
+          "function": "runtime.findRunnable",
+          "value": 1510000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "bufio.(*Writer).Flush",
+          "value": 1300000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "github.com/go-chi/chi/v5.(*Mux).ServeHTTP",
+          "value": 1240000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "net/http.serverHandler.ServeHTTP",
+          "value": 1240000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "github.com/go-chi/chi/v5.(*Mux).routeHTTP",
+          "value": 1230000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "net/http.HandlerFunc.ServeHTTP",
+          "value": 1230000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.newService.func2",
           "value": 1180000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.systemstack",
+          "value": 1140000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "net.(*conn).Write",
+          "value": 1120000000,
           "origin": "stdlib"
         },
         {
           "function": "net.(*netFD).Write",
-          "value": 1180000000,
+          "value": 1120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Write",
+          "value": 1100000000,
           "origin": "stdlib"
         },
         {
           "function": "syscall.Write",
-          "value": 1130000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "syscall.write",
-          "value": 1120000000,
+          "value": 1090000000,
           "origin": "stdlib"
         }
       ],

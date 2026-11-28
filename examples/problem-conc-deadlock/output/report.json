@@ -73,7 +73,7 @@
       "stack": null,
       "title": "100% of the goroutines are stuck waiting",
       "why": "Probably the process has 100% of its goroutines stuck in the same wait state (Lock or channel receive). It may be a legitimate wait for a resource still busy with other work. The service stops responding, or responds only in part, even with low CPU.",
-      "fix": "Define one order for acquiring locks, call defer mu.Unlock() right after Lock, and never do I/O while holding a lock.",
+      "fix": "Define one order for acquiring locks, call defer mu.Unlock() right after Lock, and never do I/O while holding a lock. Location: main.wait (main.go:32).",
       "runbook": "conc-deadlock"
     }
   ],

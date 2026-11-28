@@ -115,11 +115,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">cpu.hot_path</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.Hot</code><br><span class="label">File:line</span> <code>main.go:39</code></p>
 <p class="evidence"><span class="label">flat_share</span>: <span class="label">measured</span> <strong>99%</strong>; <span class="label">threshold</span> 15%</p>
 
+<p class="where"><span class="label">Function</span> <code>main.Hot</code><br><span class="label">File:line</span> <code>main.go:39</code></p>
 <p class="why"><span class="label">Why it matters</span> This point in the code uses 99% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.</p>
-<p class="fix"><span class="label">How to fix</span> Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark.</p>
+<p class="fix"><span class="label">How to fix</span> Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark. Location: main.Hot (main.go:39).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-hot-path</code></p>
 
 
@@ -136,12 +136,12 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>99%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.stealWork</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>99%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.futex</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.collect</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.deep</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.main</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.main</code></td><td>2.1 s</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.findRunnable</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.gopreempt_m</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.goschedImpl</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.morestack</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.newstack</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.stealWork</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.collect</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.deep</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.main</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.main</code></td><td>2.1 s</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.futex</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.futexwakeup</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.gopreempt_m</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.goschedImpl</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.morestack</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.newstack</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.notewakeup</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.startm</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
 </table>
 
 <div class="gs-flame" data-kind="cpu"></div>

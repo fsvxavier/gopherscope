@@ -115,11 +115,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">io.conn_pool_starvation</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.fetch</code><br><span class="label">File:line</span> <code>main.go:46</code></p>
 <p class="evidence"><span class="label">waiting_goroutines</span>: <span class="label">measured</span> <strong>29</strong>; <span class="label">threshold</span> 10</p>
 <p class="note"><span class="label">waiting_goroutines</span>: waiting for a connection: no connection was free</p>
+<p class="where"><span class="label">Function</span> <code>main.fetch</code><br><span class="label">File:line</span> <code>main.go:46</code></p>
 <p class="why"><span class="label">Why it matters</span> This point in the code has 29 goroutines waiting for a free connection in the pool. Requests queue up per connection, even with the database or target service idle.</p>
-<p class="fix"><span class="label">How to fix</span> Tune SetMaxOpenConns, SetMaxIdleConns and MaxConnsPerHost to the real concurrency, and close rows and resp.Body with defer.</p>
+<p class="fix"><span class="label">How to fix</span> Tune SetMaxOpenConns, SetMaxIdleConns and MaxConnsPerHost to the real concurrency, and close rows and resp.Body with defer. Location: main.fetch (main.go:46).</p>
 <p class="guide"><span class="label">Guide</span> <code>io-conn-pool</code></p>
 
 

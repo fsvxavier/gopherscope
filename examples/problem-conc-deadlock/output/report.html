@@ -115,11 +115,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">conc.deadlock</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.wait</code><br><span class="label">File:line</span> <code>main.go:32</code></p>
 <p class="evidence"><span class="label">stuck_fraction</span>: <span class="label">measured</span> <strong>100%</strong>; <span class="label">threshold</span> 50%</p>
 
+<p class="where"><span class="label">Function</span> <code>main.wait</code><br><span class="label">File:line</span> <code>main.go:32</code></p>
 <p class="why"><span class="label">Why it matters</span> Probably the process has 100% of its goroutines stuck in the same wait state (Lock or channel receive). It may be a legitimate wait for a resource still busy with other work. The service stops responding, or responds only in part, even with low CPU.</p>
-<p class="fix"><span class="label">How to fix</span> Define one order for acquiring locks, call defer mu.Unlock() right after Lock, and never do I/O while holding a lock.</p>
+<p class="fix"><span class="label">How to fix</span> Define one order for acquiring locks, call defer mu.Unlock() right after Lock, and never do I/O while holding a lock. Location: main.wait (main.go:32).</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-deadlock</code></p>
 
 

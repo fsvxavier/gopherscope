@@ -115,11 +115,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">conc.channel_block</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.produce</code><br><span class="label">File:line</span> <code>main.go:35</code></p>
 <p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>7.9 s</strong>; <span class="label">threshold</span> 0 ns</p>
 
+<p class="where"><span class="label">Function</span> <code>main.produce</code><br><span class="label">File:line</span> <code>main.go:35</code></p>
 <p class="why"><span class="label">Why it matters</span> Probably this send stays blocked waiting for the receiver: the waiting adds up to 7.9 s over 2 s of window, across all goroutines. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.</p>
-<p class="fix"><span class="label">How to fix</span> Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure.</p>
+<p class="fix"><span class="label">How to fix</span> Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure. Location: main.produce (main.go:35).</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-channel-block</code></p>
 
 

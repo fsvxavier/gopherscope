@@ -41,21 +41,21 @@
         }
       ],
       "totals": {
-        "cpu": 7600000000,
-        "samples": 760
+        "cpu": 8120000000,
+        "samples": 812
       },
-      "samples": 480,
-      "stacks": 426,
-      "user_attributed_ratio": 0.1447,
+      "samples": 481,
+      "stacks": 418,
+      "user_attributed_ratio": 0.1342,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 2300000000,
+          "value": 2600000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 720000000,
+          "value": 890000000,
           "origin": "runtime"
         },
         {
@@ -64,8 +64,18 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.memclrNoHeapPointers",
-          "value": 80000000,
+          "function": "runtime.mallocgcSmallScanNoHeaderSC5",
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "indexbytebody",
+          "value": 70000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/runtime/maps.memHashAES",
+          "value": 70000000,
           "origin": "runtime"
         },
         {
@@ -74,47 +84,27 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.mallocgcSmallScanNoHeaderSC5",
-          "value": 60000000,
+          "function": "runtime.osyield",
+          "value": 70000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.selectgo",
+          "function": "net/http.Header.writeSubset",
           "value": 60000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "indexbytebody",
-          "value": 50000000,
           "origin": "stdlib"
         },
         {
-          "function": "internal/runtime/maps.memHashAES",
+          "function": "sync.(*Pool).Get",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/runtime/maps.(*Map).getWithoutKeySmallFastStr",
           "value": 50000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.casgstatus",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findfunc",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.memmove",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.nanotime",
+          "function": "runtime.memclrNoHeapPointers",
           "value": 50000000,
           "origin": "runtime"
         },
@@ -124,8 +114,23 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.pcvalue",
+          "function": "runtime.runqgrab",
           "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "net/http.(*chunkWriter).writeHeader",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.findObject",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findfunc",
+          "value": 40000000,
           "origin": "runtime"
         },
         {
@@ -134,120 +139,115 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.osyield",
+          "function": "runtime.mapaccess2_faststr",
           "value": 40000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.runqgrab",
+          "function": "runtime.memmove",
           "value": 40000000,
           "origin": "runtime"
-        },
-        {
-          "function": "syscall.Read",
-          "value": 40000000,
-          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
-          "function": "net/http.(*conn).serve",
-          "value": 2560000000,
-          "origin": "stdlib"
-        },
-        {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 2300000000,
+          "value": 2600000000,
           "origin": "runtime"
         },
         {
           "function": "syscall.RawSyscall6",
-          "value": 2140000000,
+          "value": 2370000000,
           "origin": "stdlib"
         },
         {
           "function": "syscall.Syscall",
-          "value": 2130000000,
+          "value": 2330000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net/http.(*conn).serve",
+          "value": 2250000000,
           "origin": "stdlib"
         },
         {
           "function": "internal/poll.ignoringEINTRIO",
-          "value": 1910000000,
+          "value": 1990000000,
           "origin": "stdlib"
         },
         {
           "function": "bufio.(*Writer).Flush",
-          "value": 1760000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net.(*conn).Write",
-          "value": 1480000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/poll.(*FD).Write",
-          "value": 1470000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net.(*netFD).Write",
-          "value": 1470000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "syscall.Write",
-          "value": 1450000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "syscall.write",
-          "value": 1440000000,
+          "value": 1820000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.mcall",
-          "value": 1420000000,
+          "value": 1810000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 1360000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 1260000000,
+          "value": 1730000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 1250000000,
+          "value": 1680000000,
           "origin": "runtime"
         },
         {
-          "function": "net/http.(*response).finishRequest",
-          "value": 1060000000,
+          "function": "runtime.findRunnable",
+          "value": 1640000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "net.(*conn).Write",
+          "value": 1600000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net.(*netFD).Write",
+          "value": 1590000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Write",
+          "value": 1580000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Write",
+          "value": 1560000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.write",
+          "value": 1560000000,
           "origin": "stdlib"
         },
         {
           "function": "net/http.(*persistConn).writeLoop",
-          "value": 1020000000,
+          "value": 1200000000,
           "origin": "stdlib"
         },
         {
           "function": "net/http.(*persistConn).readLoop",
-          "value": 850000000,
+          "value": 1110000000,
           "origin": "stdlib"
         },
         {
-          "function": "main.call",
-          "value": 800000000,
-          "origin": "user"
+          "function": "net/http.(*response).finishRequest",
+          "value": 1050000000,
+          "origin": "stdlib"
         },
         {
-          "function": "main.load",
-          "value": 800000000,
+          "function": "runtime.futex",
+          "value": 890000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "main.call",
+          "value": 820000000,
           "origin": "user"
         }
       ],

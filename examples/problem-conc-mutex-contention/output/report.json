@@ -44,28 +44,28 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 30063024182,
+          "value": 30054261819,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2006475128,
+          "window_ns": 2005712935,
           "note": "line of Unlock; the critical section ends here"
         },
         {
           "metric": "wait_ratio",
-          "value": 14.983,
+          "value": 14.9843,
           "unit": "ratio",
           "threshold": 0.5,
-          "window_ns": 2006475128
+          "window_ns": 2005712935
         },
         {
           "metric": "contentions",
-          "value": 917,
+          "value": 929,
           "unit": "count",
           "threshold": 0
         },
         {
           "metric": "avg_wait",
-          "value": 32784104.887677208,
+          "value": 32351196.791173305,
           "unit": "nanoseconds",
           "threshold": 0
         }
@@ -73,7 +73,7 @@
       "stack": null,
       "title": "Mutex waiting adds up to 30 s in the window",
       "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,498% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
-      "fix": "Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.",
+      "fix": "Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags. Location: main.critical (main.go:37).",
       "runbook": "conc-mutex-contention"
     }
   ],
@@ -92,8 +92,8 @@
         }
       ],
       "totals": {
-        "contentions": 917,
-        "delay": 30063024182
+        "contentions": 929,
+        "delay": 30054261819
       },
       "samples": 1,
       "stacks": 1,
@@ -101,24 +101,24 @@
       "top_flat": [
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30063024182,
+          "value": 30054261819,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.critical",
-          "value": 30063024182,
+          "value": 30054261819,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 30063024182,
+          "value": 30054261819,
           "origin": "user"
         },
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30063024182,
+          "value": 30054261819,
           "origin": "stdlib"
         }
       ],

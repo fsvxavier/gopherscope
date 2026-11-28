@@ -115,11 +115,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">conc.mutex_contention</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.critical</code><br><span class="label">File:line</span> <code>main.go:37</code></p>
 <p class="evidence"><span class="label">delay</span>: <span class="label">measured</span> <strong>30 s</strong>; <span class="label">threshold</span> 0 ns</p>
 <p class="note"><span class="label">delay</span>: line of Unlock; the critical section ends here</p>
+<p class="where"><span class="label">Function</span> <code>main.critical</code><br><span class="label">File:line</span> <code>main.go:37</code></p>
 <p class="why"><span class="label">Why it matters</span> This point in the code accumulates waiting for a lock (mutex) equal to 1,498% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.</p>
-<p class="fix"><span class="label">How to fix</span> Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.</p>
+<p class="fix"><span class="label">How to fix</span> Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags. Location: main.critical (main.go:37).</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-mutex-contention</code></p>
 
 
