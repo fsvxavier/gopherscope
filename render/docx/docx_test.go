@@ -10,6 +10,7 @@ import (
 	"errors"
 	"flag"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -351,7 +352,13 @@ func TestWriteSample(t *testing.T) {
 	if err := os.MkdirAll("testdata", 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join("testdata", "sample.docx"), export(t, fixture(t), "pt-BR"), 0o644); err != nil {
+	// The fixture profiles have no top_flat, so the sample gets one table per profile: the table is what a reader is most likely to reject.
+	r := fixture(t)
+	for i := range r.Profiles {
+		r.Profiles[i].TopFlat = []report.FuncStat{{Function: "main.hot<T>", Value: 600, Origin: "user"}, {Function: "runtime.mallocgc", Value: 300}}
+		r.Profiles[i].TopCum = []report.FuncStat{{Function: "main.hot<T>", Value: 900}}
+	}
+	if err := os.WriteFile(filepath.Join("testdata", "sample.docx"), export(t, r, "pt-BR"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -406,5 +413,80 @@ func TestTopRowsAndTotals(t *testing.T) {
 	}
 	if pct(5, 0) != "0.00" {
 		t.Error("pct of a zero total is not 0.00")
+	}
+}
+
+// TestTableStructure: every table has a w:tblGrid with one w:gridCol per column, and every cell ends with a paragraph, which Word needs;
+// a table is followed by a paragraph, so the document never ends with a table or has two in a row.
+func TestTableStructure(t *testing.T) {
+	r := fixture(t)
+	for i := range r.Profiles {
+		r.Profiles[i].TopFlat = []report.FuncStat{{Function: "f", Value: 1}}
+	}
+	doc := parts2(t, r)
+	if n := strings.Count(doc, "<w:tbl>"); n != 2 {
+		t.Fatalf("tables = %d, want 2", n)
+	}
+	if n := strings.Count(doc, "<w:gridCol "); n != 12 {
+		t.Errorf("gridCol = %d, want 12 (6 per table)", n)
+	}
+	if strings.Contains(doc, "</w:tbl><w:tbl>") || strings.Contains(doc, "</w:tbl></w:body>") {
+		t.Error("a table is followed by another table or by the end of the body")
+	}
+	if n := strings.Count(doc, "<w:tc><w:tcPr>"); n != strings.Count(doc, "</w:p></w:tc>") {
+		t.Errorf("a cell does not end with a paragraph")
+	}
+}
+
+// TestInvalidXMLChars: every character that XML 1.0 forbids comes out as U+FFFD, in a function, a file and a fix, so Word never gets
+// a character it refuses; the tab, the line feed and the carriage return stay legal.
+func TestInvalidXMLChars(t *testing.T) {
+	bad := "\x00\x01\x08\x0b\x0c\x0e\x1f\ufffe\uffff\xff"
+	r := fixture(t)
+	r.Findings[0].Location.Function = "fn" + bad
+	r.Findings[0].Location.File = "f" + bad + ".go"
+	r.Findings[0].Fix = "fix" + bad
+	doc := parts2(t, r)
+	wellFormed(t, "document.xml", doc)
+	for _, c := range []string{"\x00", "\x01", "\x08", "\x0b", "\x0c", "\x0e", "\x1f", "\ufffe", "\uffff"} {
+		if strings.Contains(doc, c) {
+			t.Errorf("document.xml keeps the forbidden character %U", []rune(c)[0])
+		}
+	}
+}
+
+// TestEntryNames: no entry of the ZIP has a path that leaves the package (no "..", no leading slash, no backslash).
+func TestEntryNames(t *testing.T) {
+	_, names := unzip(t, export(t, fixture(t), "pt-BR"))
+	for _, n := range names {
+		if strings.Contains(n, "..") || strings.HasPrefix(n, "/") || strings.Contains(n, "\\") {
+			t.Errorf("unsafe entry name %q", n)
+		}
+	}
+}
+
+// TestUnknownUnit: an evidence whose unit has no format fails the export before any byte is written (RFC-0015 §5 R3).
+func TestUnknownUnit(t *testing.T) {
+	r := fixture(t)
+	r.Findings[0].Evidence[0].Unit = "parsecs"
+	var buf bytes.Buffer
+	if err := New().Export(context.Background(), &buf, r, report.ExportOptions{}); err == nil {
+		t.Fatal("no error for a unit without format")
+	}
+	if buf.Len() != 0 {
+		t.Error("bytes written despite the error")
+	}
+	r = fixture(t)
+	r.Findings[0].Evidence[0].Threshold = math.NaN() // the threshold is formatted too, so its error also stops the export
+	if err := New().Export(context.Background(), &buf, r, report.ExportOptions{}); err == nil {
+		t.Fatal("no error for a non-finite threshold")
+	}
+}
+
+// TestSampleTotalByName: the total is found by the name of the sample type alone as well as by "name/unit".
+func TestSampleTotalByName(t *testing.T) {
+	ps := report.ProfileSummary{SampleTypes: []report.SampleType{{Name: "inuse_space", Unit: "bytes"}}, Totals: map[string]int64{"inuse_space": 7}}
+	if got := sampleTotal(ps); got != 7 {
+		t.Errorf("sampleTotal = %d, want 7", got)
 	}
 }

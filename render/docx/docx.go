@@ -128,6 +128,7 @@ func document(r *report.Report, lang string) (string, error) {
 			continue
 		}
 		b.WriteString(table([]string{c["function"], c["own"], c["own_pct"], c["cum"], c["cum_pct"], c["origin"]}, topRowsOf(c, ps)))
+		b.WriteString(para("", "")) // a paragraph after each table: Word always keeps one, and two tables in a row would merge into one
 	}
 	b.WriteString(`</w:body></w:document>`)
 	return b.String(), nil
