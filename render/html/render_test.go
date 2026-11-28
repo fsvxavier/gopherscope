@@ -533,3 +533,22 @@ func TestLocationAfterEvidence(t *testing.T) {
 		t.Errorf("order evidence=%d where=%d why=%d, want evidence before where before why", ev, where, why)
 	}
 }
+
+// TestEscapeLocationInFix checks that the location sentence Localize adds to the fix, with a hostile function name, is
+// escaped by the page (RFC-0015 §7, RFC-0010 §7).
+func TestEscapeLocationInFix(t *testing.T) {
+	r := fullReport(t)
+	r.Findings[0].Fix = ""
+	r.Findings[0].Location.Function = "<script>alert(1)</script>"
+	r.Localize("pt-BR")
+	if !strings.Contains(r.Findings[0].Fix, "<script>alert(1)</script>") {
+		t.Fatalf("the fix lost the function name: %q", r.Findings[0].Fix)
+	}
+	page := render(t, r, "pt-BR")
+	if strings.Contains(page, "<script>alert") {
+		t.Error("page contains an unescaped function name from the fix")
+	}
+	if n := strings.Count(page, "&lt;script&gt;alert(1)&lt;/script&gt;"); n < 2 {
+		t.Errorf("function name escaped %d times, want at least 2 (location line and fix)", n)
+	}
+}
