@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"runtime/pprof"
 	"strings"
 	"sync"
@@ -18,6 +19,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -307,5 +309,83 @@ func TestStepEndAfterStep(t *testing.T) {
 	}
 	if !ok {
 		t.Error("collect:cpu StepEnd came while the CPU profile still ran: StartCPUProfile failed")
+	}
+}
+
+// TestObserverLabeled (R2): an observer that burns CPU for 500 ms at the start of a session does not show in that session's cpu profile.
+// The observer runs with gopherscope=1 and the analysis drops the samples that carry it. busyloop is an exempt package (RFC-0003 §5 R7),
+// so only the label keeps its frames out: without the label its Spin would be a finding.
+func TestObserverLabeled(t *testing.T) {
+	burned := false
+	s := newScope(t)
+	s.cfg.observers = []func(Event){func(ev Event) {
+		if ev.Kind == EventSessionStart && !burned {
+			burned = true
+			ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+			defer cancel()
+			busyloop.Spin(ctx)
+		}
+	}}
+	rc := shortCPU(t)
+	rc.Window = time.Second
+	rep, err := s.Run(context.Background(), rc)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	for _, f := range rep.Findings {
+		if strings.Contains(f.Location.Function, "busyloop") {
+			t.Errorf("observer CPU reached the analysis: finding %s at %s", f.Code, f.Location.Function)
+		}
+	}
+}
+
+// TestDeniedBusyAndRateLimited (RFC-0009 §6): a second start while a session runs answers 409 and publishes EventDenied busy; a start
+// inside MinInterval after the end answers 429 and publishes EventDenied rate_limited. Neither has a SessionID.
+func TestDeniedBusyAndRateLimited(t *testing.T) {
+	var rec recorder
+	s, err := New(WithAuthorizer(func(*http.Request) error { return nil }), WithObserver(rec.observe))
+	if err != nil {
+		t.Fatal(err)
+	}
+	post := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+		req.Header.Set("Content-Type", "application/json")
+		rr := httptest.NewRecorder()
+		s.Handler().ServeHTTP(rr, req)
+		return rr
+	}
+	if rr := post(); rr.Code != http.StatusAccepted {
+		t.Fatalf("first POST = %d, want 202", rr.Code)
+	}
+	if rr := post(); rr.Code != http.StatusConflict {
+		t.Fatalf("second POST = %d, want 409", rr.Code)
+	}
+	deadline := time.Now().Add(20 * time.Second)
+	for {
+		rec.mu.Lock()
+		ended := len(rec.events) > 0 && rec.events[len(rec.events)-1].Kind == EventSessionEnd
+		rec.mu.Unlock()
+		if ended {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("first session did not end in 20s")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if rr := post(); rr.Code != http.StatusTooManyRequests {
+		t.Fatalf("POST inside MinInterval = %d, want 429", rr.Code)
+	}
+	var reasons []string
+	for _, ev := range rec.events {
+		if ev.Kind == EventDenied {
+			if ev.SessionID != "" {
+				t.Errorf("EventDenied %s carries SessionID %q", ev.Reason, ev.SessionID)
+			}
+			reasons = append(reasons, ev.Reason)
+		}
+	}
+	if !reflect.DeepEqual(reasons, []string{"busy", "rate_limited"}) {
+		t.Errorf("denied reasons = %v, want [busy rate_limited]", reasons)
 	}
 }

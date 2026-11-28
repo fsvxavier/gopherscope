@@ -72,46 +72,31 @@
         }
       ],
       "totals": {
-        "alloc_objects": 8245,
-        "alloc_space": 2136055,
-        "inuse_objects": 8245,
-        "inuse_space": 2136055
+        "alloc_objects": 1348,
+        "alloc_space": 1049840,
+        "inuse_objects": 1348,
+        "inuse_space": 1049840
       },
-      "samples": 7,
-      "stacks": 7,
-      "user_attributed_ratio": 0.2631,
+      "samples": 5,
+      "stacks": 5,
+      "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648,
+          "value": 1049840,
           "origin": "runtime"
-        },
-        {
-          "function": "main.corrected",
-          "value": 562015,
-          "origin": "user"
-        },
-        {
-          "function": "crypto/x509.map.init.0",
-          "value": 524392,
-          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "runtime.mallocgc",
-          "value": 1049648,
+          "value": 1049840,
           "origin": "runtime"
         },
         {
           "function": "runtime.newobject",
-          "value": 1049648,
+          "value": 1049840,
           "origin": "runtime"
-        },
-        {
-          "function": "main.corrected",
-          "value": 562015,
-          "origin": "user"
         },
         {
           "function": "runtime.allocm",
@@ -159,53 +144,31 @@
           "origin": "runtime"
         },
         {
-          "function": "crypto/x509.init",
-          "value": 524392,
-          "origin": "stdlib"
-        },
-        {
-          "function": "crypto/x509.map.init.0",
-          "value": 524392,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.doInit",
-          "value": 524392,
+          "function": "runtime.malg",
+          "value": 524528,
           "origin": "runtime"
         },
         {
-          "function": "runtime.doInit1",
-          "value": 524392,
+          "function": "runtime.newproc.func1",
+          "value": 524528,
           "origin": "runtime"
         },
         {
-          "function": "runtime.main",
-          "value": 524392,
+          "function": "runtime.newproc1",
+          "value": 524528,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*scavengerState).init",
-          "value": 524336,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.bgscavenge",
-          "value": 524336,
+          "function": "runtime.systemstack",
+          "value": 524528,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2136055,
+        "value": 1049840,
         "children": [
-          {
-            "function": "main.corrected",
-            "file": "main.go",
-            "line": 45,
-            "origin": "user",
-            "value": 562015
-          },
           {
             "function": "runtime.mstart",
             "file": "runtime/asm_amd64.s",
@@ -304,75 +267,50 @@
             ]
           },
           {
-            "function": "runtime.main",
-            "file": "runtime/proc.go",
-            "line": 269,
+            "function": "runtime.systemstack",
+            "file": "runtime/asm_amd64.s",
+            "line": 531,
             "origin": "runtime",
-            "value": 524392,
+            "value": 524528,
             "children": [
               {
-                "function": "runtime.doInit",
+                "function": "runtime.newproc.func1",
                 "file": "runtime/proc.go",
-                "line": 8121,
+                "line": 5338,
                 "origin": "runtime",
-                "value": 524392,
+                "value": 524528,
                 "children": [
                   {
-                    "function": "runtime.doInit1",
+                    "function": "runtime.newproc1",
                     "file": "runtime/proc.go",
-                    "line": 8154,
+                    "line": 5361,
                     "origin": "runtime",
-                    "value": 524392,
+                    "value": 524528,
                     "children": [
                       {
-                        "function": "crypto/x509.init",
-                        "file": "crypto/x509/verify.go",
-                        "line": 1417,
-                        "origin": "stdlib",
-                        "value": 524392,
+                        "function": "runtime.malg",
+                        "file": "runtime/proc.go",
+                        "line": 5313,
+                        "origin": "runtime",
+                        "value": 524528,
                         "children": [
                           {
-                            "function": "crypto/x509.map.init.0",
-                            "file": "crypto/x509/verify.go",
-                            "line": 1418,
-                            "origin": "stdlib",
-                            "value": 524392
+                            "function": "runtime.newobject",
+                            "file": "runtime/malloc.go",
+                            "line": 2141,
+                            "origin": "runtime",
+                            "value": 524528,
+                            "children": [
+                              {
+                                "function": "runtime.mallocgc",
+                                "file": "runtime/malloc.go",
+                                "line": 1131,
+                                "origin": "runtime",
+                                "value": 524528
+                              }
+                            ]
                           }
                         ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "function": "runtime.bgscavenge",
-            "file": "runtime/mgcscavenge.go",
-            "line": 650,
-            "origin": "runtime",
-            "value": 524336,
-            "children": [
-              {
-                "function": "runtime.(*scavengerState).init",
-                "file": "runtime/mgcscavenge.go",
-                "line": 363,
-                "origin": "runtime",
-                "value": 524336,
-                "children": [
-                  {
-                    "function": "runtime.newobject",
-                    "file": "runtime/malloc.go",
-                    "line": 2141,
-                    "origin": "runtime",
-                    "value": 524336,
-                    "children": [
-                      {
-                        "function": "runtime.mallocgc",
-                        "file": "runtime/malloc.go",
-                        "line": 1131,
-                        "origin": "runtime",
-                        "value": 524336
                       }
                     ]
                   }
@@ -456,6 +394,8 @@
   ],
   "warnings": null,
   "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
     "conc.chan_wait_ratio": 1,
     "conc.leak_high_count": 100,
     "conc.leak_min_count": 100,
