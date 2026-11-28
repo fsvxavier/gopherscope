@@ -17,6 +17,9 @@ func TestFileName(t *testing.T) {
 		{"caminho e espaço", "Pay/../Svc 01", "gopherscope-pay-svc-01-20261123-102030-INTERNO.csv"},
 		{"vazio", "", "gopherscope-unknown-20261123-102030-INTERNO.csv"},
 		{"só símbolos", "\"; rm -rf", "gopherscope-rm-rf-20261123-102030-INTERNO.csv"},
+		{"CR e LF", "a\r\nSet-Cookie: x=1", "gopherscope-a-set-cookie-x-1-20261123-102030-INTERNO.csv"},
+		{"unicode", "pagamentos-ação", "gopherscope-pagamentos-a-o-20261123-102030-INTERNO.csv"},
+		{"só unicode", "日本語", "gopherscope-unknown-20261123-102030-INTERNO.csv"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
