@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -569,7 +570,7 @@ func TestWithScope(t *testing.T) {
 	body, _ := io.ReadAll(resp.Body)
 	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK || !bytes.HasPrefix(body, []byte("%PDF-")) {
-		t.Fatalf("report.pdf: status %d, body starts %q", resp.StatusCode, body[:min(len(body), 8)])
+		t.Fatalf("report.pdf: status %d, body starts %q", resp.StatusCode, body[:min(len(body), 400)])
 	}
 	if ct := resp.Header.Get("Content-Type"); ct != "application/pdf" {
 		t.Errorf("Content-Type = %q", ct)
@@ -597,8 +598,10 @@ func TestWithScope(t *testing.T) {
 	if resp2.StatusCode != http.StatusNotFound || e.Error.Code != "exporter_unavailable" {
 		t.Errorf("without WithExporter: status %d, code %q, want 404 exporter_unavailable", resp2.StatusCode, e.Error.Code)
 	}
-	// gap (RFC-0011 §6): the root answers "no exporter is registered for this format" without naming the module to import. The text
-	// lives in the root package, outside this module; the message is not asserted here until the root names the path.
+	// RFC-0011 §6: the 404 names the module to import (httpapi exporterHint).
+	if !strings.Contains(string(msg), "github.com/fsvxavier/gopherscope/exporters/pdf") {
+		t.Errorf("exporter_unavailable message = %s, want it to name the pdf module", msg)
+	}
 }
 
 // startSession starts a session on srv and waits until its report is ready, as the root tests do.
@@ -652,11 +655,17 @@ func TestFontsAndBranches(t *testing.T) {
 	r.Profiles[0].SampleTypes = []report.SampleType{{Name: "alloc", Unit: "bytes"}}
 	r.Profiles[0].Totals = map[string]int64{"alloc/bytes": 1000}
 	text := readPDF(t, export(t, r, "")).text()
-	if !strings.Contains(text, labelsOf("pt-BR")["no_table"]) || !strings.Contains(text, "40.00") {
+	if !strings.Contains(text, labelsOf("pt-BR")["no_table"]) || !strings.Contains(text, "40%") {
 		t.Errorf("profiles: no-table line or the percentage with the sample type key is missing:\n%s", text)
 	}
-	if pct(1, 0) != "0.00" || pct(1, 4) != "25.00" {
-		t.Errorf("pct: %q, %q", pct(1, 0), pct(1, 4))
+	if _, p := measuredShare("pt-BR", "bytes", 1, 0); p != "0%" {
+		t.Errorf("share of a zero total = %q, want 0%%", p)
+	}
+	if _, p := measuredShare("en-US", "bytes", 1, 4); p != "25%" {
+		t.Errorf("share = %q, want 25%%", p)
+	}
+	if v, _ := measuredShare("pt-BR", "furlong", 3, 4); v != "3 furlong" {
+		t.Errorf("value of a unit without format = %q, want it raw with its unit", v)
 	}
 
 	bad2 := finding()
@@ -664,5 +673,73 @@ func TestFontsAndBranches(t *testing.T) {
 	var buf bytes.Buffer
 	if err := New().Export(context.Background(), &buf, sample(bad2), report.ExportOptions{}); err == nil {
 		t.Error("an evidence unit without a format did not fail the export")
+	}
+}
+
+// failWriter fails every write.
+type failWriter struct{}
+
+func (failWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
+
+// TestEmptyFieldsAndHostileText (R5): empty cells (a function absent from TopCum, an empty title or origin) must not fail the export,
+// which gopdf does for an empty text to wrap (found as an intermittent 500 on report.pdf); control, bidirectional and NUL characters
+// become spaces, and a text over maxRunes is cut with "...".
+func TestEmptyFieldsAndHostileText(t *testing.T) {
+	f := finding()
+	f.Title = ""
+	f.Location.Function = "pkg.\x00Fn\u202egnp.\n\tx"
+	f.Fix = ""
+	r := sample(f)
+	r.Profiles[0].TopFlat = append(r.Profiles[0].TopFlat, report.FuncStat{Function: "so.flat", Value: 5})
+	r.Profiles[0].TopCum = nil
+	r.Session.FinishedAt = time.Time{}
+	text := readPDF(t, export(t, r, "en-US")).text()
+	if !strings.Contains(text, "—") || !strings.Contains(text, "so.flat") {
+		t.Errorf("rows without a cumulative value are missing:\n%s", text)
+	}
+	for _, bad := range []string{"\x00", "\u202e"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("control character %q reached the text", bad)
+		}
+	}
+	if got := clean(strings.Repeat("ç", maxRunes+5)); len([]rune(got)) != maxRunes+3 || !strings.HasSuffix(got, "...") {
+		t.Errorf("clean did not cut a long text: %d runes", len([]rune(got)))
+	}
+	if d := sessionDate(time.Time{}); d != "—" {
+		t.Errorf("zero session date = %q", d)
+	}
+}
+
+// TestExportErrors (R5): a writer that fails, a context that ends between two problems and a font the library cannot read each return
+// an error, never a partial success.
+func TestExportErrors(t *testing.T) {
+	r := sample(finding())
+	if err := New().Export(context.Background(), failWriter{}, r, report.ExportOptions{}); err == nil {
+		t.Error("a failing writer did not fail the export")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	many := make([]report.Finding, 5)
+	for i := range many {
+		many[i] = finding()
+	}
+	cancel()
+	if err := New().Export(ctx, io.Discard, sample(many...), report.ExportOptions{}); !errors.Is(err, context.Canceled) {
+		t.Errorf("canceled context: err = %v", err)
+	}
+	for _, c := range []config{{}, {regular: defaultConfig().regular}, {regular: defaultConfig().regular, bold: defaultConfig().bold}} {
+		if _, err := newDocument(c, "", 0); err == nil {
+			t.Error("newDocument accepted a missing font")
+		}
+	}
+}
+
+// TestLongTextTime (R5, shortcut of clean): a function name of 1 MiB is cut and the export stays fast.
+func TestLongTextTime(t *testing.T) {
+	f := finding()
+	f.Location.Function = strings.Repeat("x", 1<<20)
+	start := time.Now()
+	export(t, sample(f), "")
+	if d := time.Since(start); d > 10*time.Second {
+		t.Errorf("export of a 1 MiB name took %v", d)
 	}
 }

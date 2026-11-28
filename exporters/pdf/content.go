@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -92,6 +93,9 @@ func (d *document) use(s style, size float64) error {
 
 // wrap breaks text into lines of at most width points in the current font; a word longer than the width is broken inside (R5).
 func (d *document) wrap(text string, width float64) ([]string, error) {
+	if text == "" { // gopdf answers ErrEmptyString; an empty cell or title has no line to draw
+		return nil, nil
+	}
 	return d.pdf.SplitTextWithWordWrap(text, width)
 }
 
@@ -171,7 +175,7 @@ func (d *document) paragraph(s style, size float64, text string) error {
 func (d *document) build(ctx context.Context, r *report.Report) error {
 	c := d.lab
 	d.service = clean(r.Session.Service)
-	d.date = r.Session.FinishedAt.UTC().Format("2006-01-02 15:04 UTC")
+	d.date = sessionDate(r.Session.FinishedAt)
 	d.notice = clean(c["notice"])
 	if err := d.newPage(); err != nil {
 		return err
@@ -222,7 +226,7 @@ func (d *document) build(ctx context.Context, r *report.Report) error {
 			}
 			continue
 		}
-		if err := d.table([]string{c["function"], c["own"], c["own_pct"], c["cum"], c["cum_pct"], c["origin"]}, topRowsOf(ps)); err != nil {
+		if err := d.table([]string{c["function"], c["own"], c["own_pct"], c["cum"], c["cum_pct"], c["origin"]}, topRowsOf(d.code, ps)); err != nil {
 			return err
 		}
 	}
@@ -338,10 +342,11 @@ func (d *document) row(cells []string, s style) error {
 	return nil
 }
 
-// topRowsOf returns the rows of the top table of ps: the first functions by their own value, with the cumulative value of each one
-// when it is in TopCum (RFC-0011 §5 R2, RFC-0010 §5 R5).
-func topRowsOf(ps report.ProfileSummary) [][]string {
-	total := sampleTotal(ps)
+// topRowsOf returns the rows of the top table of ps in lang, as the page and the DOCX show them: the first functions by their own
+// value, each value in human units of the default sample type and each share by report.FormatPercent. A function that is not in
+// TopCum leaves its cumulative cells empty (RFC-0011 §5 R2, RFC-0010 §5 R5).
+func topRowsOf(lang string, ps report.ProfileSummary) [][]string {
+	unit, total := defaultUnit(ps), sampleTotal(ps)
 	cum := make(map[string]report.FuncStat, len(ps.TopCum))
 	for _, x := range ps.TopCum {
 		if _, ok := cum[x.Function]; !ok {
@@ -350,21 +355,45 @@ func topRowsOf(ps report.ProfileSummary) [][]string {
 	}
 	rows := make([][]string, 0, topRows)
 	for _, f := range ps.TopFlat[:min(len(ps.TopFlat), topRows)] {
+		own, ownPct := measuredShare(lang, unit, f.Value, total)
 		cv, cp := "", ""
 		if x, ok := cum[f.Function]; ok {
-			cv, cp = strconv.FormatInt(x.Value, 10), pct(x.Value, total)
+			cv, cp = measuredShare(lang, unit, x.Value, total)
 		}
-		rows = append(rows, []string{f.Function, strconv.FormatInt(f.Value, 10), pct(f.Value, total), cv, cp, string(f.Origin)})
+		rows = append(rows, []string{f.Function, own, ownPct, cv, cp, string(f.Origin)})
 	}
 	return rows
 }
 
-// pct returns v as a percentage of total with two decimals; a total that is not positive gives "0.00".
-func pct(v, total int64) string {
-	if total <= 0 {
-		return "0.00"
+// measuredShare returns v in human units of unit and its share of total in lang. A total that is not positive gives a share of zero,
+// and a value without a text format in unit is written raw.
+func measuredShare(lang, unit string, v, total int64) (string, string) {
+	share := 0.0
+	if total > 0 {
+		share = float64(v) / float64(total)
 	}
-	return strconv.FormatFloat(100*float64(v)/float64(total), 'f', 2, 64)
+	e := report.Evidence{Value: float64(v), Unit: unit}
+	s, err := report.FormatValue(lang, e)
+	if err != nil {
+		s = strconv.FormatFloat(e.Value, 'g', -1, 64) + " " + unit
+	}
+	return s, report.FormatPercent(lang, share)
+}
+
+// defaultUnit returns the unit of the default sample type of ps, which is the last one, or "" without sample types.
+func defaultUnit(ps report.ProfileSummary) string {
+	if len(ps.SampleTypes) == 0 {
+		return ""
+	}
+	return ps.SampleTypes[len(ps.SampleTypes)-1].Unit
+}
+
+// sessionDate returns the end of the session in UTC; a session without an end time shows a dash, not the zero time.
+func sessionDate(t time.Time) string {
+	if t.IsZero() {
+		return "—"
+	}
+	return t.UTC().Format("2006-01-02 15:04 UTC")
 }
 
 // sampleTotal returns the total of the default sample type of ps, which is the last one (the analysis ranks by it).
@@ -383,11 +412,12 @@ func sampleTotal(ps report.ProfileSummary) int64 {
 // square of the length; a 1 MiB name took 28 s in a test. Upgrade when SplitTextWithWordWrap of gopdf stops being quadratic.
 const maxRunes = 2000
 
-// clean turns control characters into spaces, so that a line break in a name does not split a cell, and cuts a text longer than
+// clean turns control and bidirectional-control characters into spaces, so that a line break in a name does not split a cell, and cuts a text longer than
 // maxRunes with "...".
 func clean(s string) string {
 	s = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		if r < 0x20 || (r >= 0x7f && r <= 0x9f) || r == 0x2028 || r == 0x2029 || r == 0x200e || r == 0x200f ||
+			(r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
 			return ' '
 		}
 		return r
