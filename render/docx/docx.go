@@ -100,7 +100,7 @@ func document(r *report.Report, lang string) (string, error) {
 	b.WriteString(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` + "\n")
 	b.WriteString(`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>`)
 	b.WriteString(para("Title", c["report"]+": "+r.Session.Service))
-	b.WriteString(para("", c["service"]+": "+r.Session.Service+" · "+c["date"]+": "+r.Session.FinishedAt.UTC().Format("2006-01-02 15:04 UTC")))
+	b.WriteString(para("", c["service"]+": "+r.Session.Service+" · "+c["date"]+": "+sessionDate(r.Session.FinishedAt)))
 	b.WriteString(para("", c["notice"]))
 	b.WriteString(para("Heading1", c["summary"]))
 	b.WriteString(para("", c["counts"]))
@@ -127,7 +127,7 @@ func document(r *report.Report, lang string) (string, error) {
 			b.WriteString(para("", c["no_table"]))
 			continue
 		}
-		b.WriteString(table([]string{c["function"], c["own"], c["own_pct"], c["cum"], c["cum_pct"], c["origin"]}, topRowsOf(c, ps)))
+		b.WriteString(table([]string{c["function"], c["own"], c["own_pct"], c["cum"], c["cum_pct"], c["origin"]}, topRowsOf(lang, ps)))
 		b.WriteString(para("", "")) // a paragraph after each table: Word always keeps one, and two tables in a row would merge into one
 	}
 	b.WriteString(`</w:body></w:document>`)
@@ -166,10 +166,11 @@ func finding(b *strings.Builder, c map[string]string, lang string, f *report.Fin
 	return nil
 }
 
-// topRowsOf returns the rows of the top table of ps: the first functions by their own value, with the cumulative value of each one
-// when it is in TopCum (RFC-0011 §5 R2, RFC-0010 §5 R5).
-func topRowsOf(c map[string]string, ps report.ProfileSummary) [][]string {
-	total := sampleTotal(ps)
+// topRowsOf returns the rows of the top table of ps in lang, as the page shows them (render/html/top.go): the first functions by their
+// own value, each value in human units of the default sample type and each share by report.FormatPercent. A function that is not in
+// TopCum leaves its cumulative cells empty (RFC-0011 §5 R2, RFC-0010 §5 R5).
+func topRowsOf(lang string, ps report.ProfileSummary) [][]string {
+	unit, total := defaultUnit(ps), sampleTotal(ps)
 	cum := make(map[string]report.FuncStat, len(ps.TopCum))
 	for _, x := range ps.TopCum {
 		if _, ok := cum[x.Function]; !ok {
@@ -178,21 +179,48 @@ func topRowsOf(c map[string]string, ps report.ProfileSummary) [][]string {
 	}
 	rows := make([][]string, 0, topRows)
 	for _, f := range ps.TopFlat[:min(len(ps.TopFlat), topRows)] {
+		own, ownPct := measuredShare(lang, unit, f.Value, total)
 		cv, cp := "", ""
 		if x, ok := cum[f.Function]; ok {
-			cv, cp = strconv.FormatInt(x.Value, 10), pct(x.Value, total)
+			cv, cp = measuredShare(lang, unit, x.Value, total)
 		}
-		rows = append(rows, []string{f.Function, strconv.FormatInt(f.Value, 10), pct(f.Value, total), cv, cp, string(f.Origin)})
+		rows = append(rows, []string{f.Function, own, ownPct, cv, cp, string(f.Origin)})
 	}
 	return rows
 }
 
-// pct returns v as a percentage of total with two decimals; a total that is not positive gives "0.00".
-func pct(v, total int64) string {
-	if total <= 0 {
-		return "0.00"
+// measuredShare returns v in human units of unit and its share of total in lang. A total that is not positive gives a share of zero,
+// and a value without a text format in unit is written raw.
+func measuredShare(lang, unit string, v, total int64) (string, string) {
+	share := 0.0
+	if total > 0 {
+		share = float64(v) / float64(total)
 	}
-	return strconv.FormatFloat(100*float64(v)/float64(total), 'f', 2, 64)
+	return measured(lang, report.Evidence{Value: float64(v), Unit: unit}), report.FormatPercent(lang, share)
+}
+
+// measured formats e in lang, or writes its value raw with its unit when the unit has no text format.
+func measured(lang string, e report.Evidence) string {
+	if s, err := report.FormatValue(lang, e); err == nil {
+		return s
+	}
+	return strconv.FormatFloat(e.Value, 'g', -1, 64) + " " + e.Unit
+}
+
+// defaultUnit returns the unit of the default sample type of ps, which is the last one, or "" without sample types.
+func defaultUnit(ps report.ProfileSummary) string {
+	if len(ps.SampleTypes) == 0 {
+		return ""
+	}
+	return ps.SampleTypes[len(ps.SampleTypes)-1].Unit
+}
+
+// sessionDate returns the end of the session in UTC, ISO-like; a session without an end time shows a dash, not the zero time.
+func sessionDate(t time.Time) string {
+	if t.IsZero() {
+		return "—"
+	}
+	return t.UTC().Format("2006-01-02 15:04 UTC")
 }
 
 // sampleTotal returns the total of the default sample type of ps, which is the last one (the analysis ranks by it).

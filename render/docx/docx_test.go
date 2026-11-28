@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -392,7 +393,7 @@ func TestLangFallback(t *testing.T) {
 }
 
 // TestTopRowsAndTotals: a function in TopCum gets its cumulative cells, one missing from it leaves them empty, and a profile without
-// sample types has a total of zero, so its percentages are 0.00.
+// sample types has a total of zero, so its shares are zero.
 func TestTopRowsAndTotals(t *testing.T) {
 	ps := report.ProfileSummary{
 		Kind:    "cpu",
@@ -401,9 +402,9 @@ func TestTopRowsAndTotals(t *testing.T) {
 	}
 	ps.SampleTypes = []report.SampleType{{Name: "samples", Unit: "count"}}
 	ps.Totals = map[string]int64{"samples/count": 200}
-	rows := topRowsOf(catalog("pt-BR"), ps)
-	if rows[0][2] != "25.00" || rows[0][3] != "80" || rows[0][4] != "40.00" {
-		t.Errorf("row a = %v", rows[0])
+	rows := topRowsOf("en-US", ps)
+	if rows[0][2] != "25%" || rows[0][4] != "40%" {
+		t.Errorf("row a shares = %v", rows[0])
 	}
 	if rows[1][3] != "" || rows[1][4] != "" {
 		t.Errorf("row b without cum = %v", rows[1])
@@ -411,8 +412,45 @@ func TestTopRowsAndTotals(t *testing.T) {
 	if got := sampleTotal(report.ProfileSummary{}); got != 0 {
 		t.Errorf("sampleTotal without types = %d", got)
 	}
-	if pct(5, 0) != "0.00" {
-		t.Error("pct of a zero total is not 0.00")
+	if rows := topRowsOf("en-US", report.ProfileSummary{TopFlat: []report.FuncStat{{Function: "z", Value: 5}}}); rows[0][2] != "0%" {
+		t.Errorf("share without total = %v", rows[0])
+	}
+}
+
+// TestTopHumanUnits (B2): the top table shows the values in human units of the default sample type, with the decimal separator of
+// the language, and the shares as percentages of that language.
+func TestTopHumanUnits(t *testing.T) {
+	ps := report.ProfileSummary{
+		Kind:        "cpu",
+		SampleTypes: []report.SampleType{{Name: "samples", Unit: "count"}, {Name: "cpu", Unit: "nanoseconds"}},
+		Totals:      map[string]int64{"cpu": 2_000_000_000},
+		TopFlat:     []report.FuncStat{{Function: "hot", Value: 1_500_000_000}},
+	}
+	for _, c := range []struct{ lang, value, share string }{
+		{"pt-BR", "1,5 s", "75%"},
+		{"es-ES", "1,5 s", "75%"},
+		{"en-US", "1.5 s", "75%"},
+	} {
+		row := topRowsOf(c.lang, ps)[0]
+		if row[1] != c.value || row[2] != c.share {
+			t.Errorf("%s: value %q share %q, want %q %q", c.lang, row[1], row[2], c.value, c.share)
+		}
+	}
+}
+
+// TestSessionDate (B3): a session without an end time shows a dash, and a session with one shows it in UTC.
+func TestSessionDate(t *testing.T) {
+	if got := sessionDate(time.Time{}); got != "—" {
+		t.Errorf("zero time = %q, want a dash", got)
+	}
+	if got := sessionDate(time.Date(2026, 11, 28, 5, 4, 0, 0, time.UTC)); got != "2026-11-28 05:04 UTC" {
+		t.Errorf("date = %q", got)
+	}
+	r := fixture(t)
+	r.Session.FinishedAt = time.Time{}
+	parts, _ := unzip(t, export(t, r, "pt-BR"))
+	if txt := text(t, parts["word/document.xml"]); strings.Contains(txt, "0001-01-01") || !strings.Contains(txt, "—") {
+		t.Error("zero session end shows the zero time instead of a dash")
 	}
 }
 
