@@ -21,7 +21,7 @@ func TestCleanPrefix(t *testing.T) {
 			t.Errorf("cleanPrefix(%q) = %q, %v; want %q", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/.", ".", "/\t/evil.example", "/\n/evil.example", "/a b", "/a\x00", "/a\x7f"} {
+	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/.", ".", "/\t/evil.example", "/\n/evil.example", "/a b", "/a\x00", "/a\x7f", "/a\u0085b", "/a\u009bb"} {
 		if got, err := cleanPrefix(in); err == nil {
 			t.Errorf("cleanPrefix(%q) = %q, want an error", in, got)
 		}
@@ -191,5 +191,91 @@ func TestForwardedPrefixInLocation(t *testing.T) {
 				t.Errorf("trust=%v header %q: Location = %q, want the relative sessions/{id}", trust, bad, got)
 			}
 		}
+	}
+}
+
+// bareMount gets the bare mount /internal/gs under Prefixed, with the given query and X-Forwarded-Prefix, and returns the response.
+func bareMount(cfg Config, query, header string) *httptest.ResponseRecorder {
+	h := Prefixed(New(fakeSvc{}, cfg), "/internal/gs")
+	return do(h, http.MethodGet, "/internal/gs"+query, "", map[string]string{"X-Forwarded-Prefix": header})
+}
+
+// TestMountRedirectUsesPublicPrefix is the regression of finding B1 of PR #57: behind a trusted proxy the 308 of the bare mount goes to
+// the public prefix, with the query kept, and not to the internal mount.
+func TestMountRedirectUsesPublicPrefix(t *testing.T) {
+	cfg := testCfg()
+	cfg.TrustProxy = true
+	rec := bareMount(cfg, "?q=1", "/svc/gs")
+	if rec.Code != http.StatusPermanentRedirect {
+		t.Fatalf("GET bare mount: status %d, want 308", rec.Code)
+	}
+	if loc := rec.Header().Get("Location"); loc != "/svc/gs/?q=1" {
+		t.Errorf("Location = %q, want /svc/gs/?q=1", loc)
+	}
+}
+
+// TestMountRedirectIgnoresForgedHeader is the negative proof of the trust for the 308: without WithTrustProxy the header is ignored and
+// the redirect goes to the mount.
+func TestMountRedirectIgnoresForgedHeader(t *testing.T) {
+	rec := bareMount(testCfg(), "", "/forged")
+	if loc := rec.Header().Get("Location"); loc != "/internal/gs/" {
+		t.Errorf("Location = %q, want the mount /internal/gs/", loc)
+	}
+}
+
+// TestMountRedirectInvalidHeader checks that, behind a trusted proxy, a header that is not a clean prefix is ignored and logged once, and
+// the 308 goes to the mount. The target never comes from the raw header, so no open redirect is possible.
+func TestMountRedirectInvalidHeader(t *testing.T) {
+	for _, bad := range []string{"//evil.example", "/\t/evil.example"} {
+		var buf syncBuf
+		cfg := testCfg()
+		cfg.TrustProxy = true
+		cfg.Logger = slog.New(slog.NewJSONHandler(&buf, nil))
+		rec := bareMount(cfg, "", bad)
+		if loc := rec.Header().Get("Location"); loc != "/internal/gs/" {
+			t.Errorf("header %q: Location = %q, want the mount /internal/gs/", bad, loc)
+		}
+		if recs := logRecords(t, buf.String(), "httpapi.prefix.ignored"); len(recs) != 1 {
+			t.Errorf("header %q: %d httpapi.prefix.ignored records, want 1", bad, len(recs))
+		}
+	}
+}
+
+// TestMountRedirectExplicitBasePath checks that Config.BasePath wins over the header and the mount for the 308 too.
+func TestMountRedirectExplicitBasePath(t *testing.T) {
+	cfg := testCfg()
+	cfg.BasePath = "/x"
+	cfg.TrustProxy = true
+	rec := bareMount(cfg, "", "/svc/gs")
+	if loc := rec.Header().Get("Location"); loc != "/x/" {
+		t.Errorf("Config.BasePath: Location = %q, want /x/", loc)
+	}
+}
+
+// TestMountRedirectHostileHeaders is the review round 1 table of the open redirect: every forged X-Forwarded-Prefix, even behind a trusted
+// proxy, ends in the mount, and the Location is always a path on the same host.
+func TestMountRedirectHostileHeaders(t *testing.T) {
+	for _, bad := range []string{"/\\evil.example", "\\\\evil.example", "/a\r/evil.example", "/a\n/evil.example", "http://evil.example", "/a/../b", "/a b"} {
+		cfg := testCfg()
+		cfg.TrustProxy = true
+		rec := bareMount(cfg, "", bad)
+		loc := rec.Header().Get("Location")
+		if loc != "/internal/gs/" {
+			t.Errorf("header %q: Location = %q, want the mount /internal/gs/", bad, loc)
+		}
+		if strings.HasPrefix(loc, "//") || strings.ContainsAny(loc, "\\\r\n") {
+			t.Errorf("header %q: Location %q is not a same-host path", bad, loc)
+		}
+	}
+}
+
+// TestMountRedirectKeepsRawQuery checks that a query with characters to escape goes through the 308 byte for byte.
+func TestMountRedirectKeepsRawQuery(t *testing.T) {
+	cfg := testCfg()
+	cfg.TrustProxy = true
+	q := "?a=%2F%2Fevil.example&b=x%20y&c=%E2%82%AC"
+	rec := bareMount(cfg, q, "/svc/gs")
+	if loc := rec.Header().Get("Location"); loc != "/svc/gs/"+q {
+		t.Errorf("Location = %q, want %q", loc, "/svc/gs/"+q)
 	}
 }
