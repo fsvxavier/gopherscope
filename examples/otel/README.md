@@ -1,0 +1,86 @@
+# otel
+
+The otel example shows the OpenTelemetry integration of GopherScope: one CPU session that sends its spans, its metrics and its log records
+to the OpenTelemetry SDK, and a profile whose samples carry the trace of the request that started the loop (ADR-0016, RFC-0014).
+
+## What it shows
+
+`otelscope.Observer` turns the events of a session into a session span, one span per step, the counters of the catalogue and one log record
+per finding (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` writes the `trace_id` and the `span_id` of a sampled request span as pprof
+labels on the goroutines that run under it (RFC-0014 §5 R8, Parte B). The analysis reads those labels as exemplars of the finding
+(RFC-0014 §5 R10): the `cpu.busy_loop` finding of this example lists the trace of the request `GET /spin`. The SDK and its stdout exporters
+belong to this example, not to the module (ADR-0016).
+
+## Integrate in 3 steps
+
+The integration is three calls, written out in `scenario` and `newTelemetry` in `main.go`:
+
+1. Build the three providers of the SDK with their exporters, and wrap the tracer provider with `otelscope.NewTracerProvider`, so that the
+   request span labels its goroutines.
+2. Create the `Scope` with `gopherscope.WithObserver(otelscope.Observer(...))`, giving it the three providers of the SDK.
+3. Run one session with `Scope.Run` under the request span. The report is the same as without the module; the telemetry goes to the
+   exporters.
+
+```go
+tp := otelscope.NewTracerProvider(sdkTracerProvider)
+ctx, span := tp.Tracer("example").Start(context.Background(), "GET /spin")
+s, err := gopherscope.New(gopherscope.WithObserver(otelscope.Observer(
+	otelscope.WithTracerProvider(sdkTracerProvider),
+	otelscope.WithMeterProvider(sdkMeterProvider),
+	otelscope.WithLoggerProvider(sdkLoggerProvider),
+)))
+r, err := s.Run(ctx, collector.Recipe{Name: "otel", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+span.End()
+```
+
+## Read the report
+
+The defect of this example is the busy loop `spin` in `main.go`. The report written by `-record` has its finding in `output/report.json`; the
+commands below read its `findings` array only.
+
+<!-- verify expect="cpu\.busy_loop" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+The finding names the request whose samples fell in the loop. Its exemplar is the `trace_id` that the request span wrote as a label, a
+32-character hexadecimal identifier:
+
+<!-- verify expect="trace_id" -->
+```sh
+grep -A2 '"exemplars"' output/report.json
+```
+
+<!-- verify expect="[0-9a-f]{32}" -->
+```sh
+grep -A4 '"exemplars"' output/report.json | grep '"value"'
+```
+
+## Run
+
+Each finding prints its code, its function and its file and line. The telemetry of the session follows as JSON lines on the same output, one
+line per span, per log record and for the metrics of the session:
+
+<!-- verify expect="cpu\.busy_loop main\.spin main\.go:[0-9]+" -->
+```sh
+./otel
+```
+
+<!-- verify expect="gopherscope\.session" -->
+```sh
+./otel | grep -o '"Name":"gopherscope.session"'
+```
+
+## Expected output
+
+The first lines of the run are the spans of the session, in the order the exporter writes them: the collect step, the analyze step and the
+session span, each with the `trace_id` of its session. The request span `GET /spin` comes from the same run and holds the `trace_id` that the
+exemplar lists. The next line is the log record of the finding, with `gopherscope.finding` as its event name and the trace of the session
+span. The last lines are the metrics and the resource. The last line of the terminal output is the finding:
+`cpu.busy_loop main.spin main.go:<line>`, where the line is the one of the loop in `spin`.
+
+## Regenerate
+
+The output of the example is recorded with `tools/examples/record.sh otel` (or `make examples-record EXAMPLE=otel`). The recording runs the
+example with `-record output`, which writes `output/report.json` and sends no telemetry, and then runs the commands of this README into
+`output/commands.txt`. The recorded output is a snapshot of one run; the exemplar identifiers change on every run.
