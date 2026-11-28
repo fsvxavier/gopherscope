@@ -84,7 +84,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Busy loop with no blocking uses 107% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
+<ol><li><a href="#gs-f0">Busy loop with no blocking uses 106% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>cpu</code> <code>heap</code> </p>
 <h3>Skipped profiles</h3>
@@ -109,17 +109,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Busy loop with no blocking uses 107% of the CPU</h3>
+<h3>Busy loop with no blocking uses 106% of the CPU</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">cpu.busy_loop</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.corrected</code><br><span class="label">File:line</span> <code>main.go:44</code></p>
-<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>107%</strong>; <span class="label">threshold</span> 90%</p>
+<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>106%</strong>; <span class="label">threshold</span> 90%</p>
 
-<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 107% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
-<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.</p>
+<p class="where"><span class="label">Function</span> <code>main.corrected</code><br><span class="label">File:line</span> <code>main.go:43</code></p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 106% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
+<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.corrected (main.go:43).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-busy-loop</code></p>
 
 
@@ -136,29 +136,29 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.corrected</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr></tbody>
+<tbody><tr><td><code>main.corrected</code></td><td>2.1 s</td><td>99%</td><td>user</td></tr><tr><td><code>context.(*cancelCtx).Err</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr><tr><td><code>runtime.futex</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.corrected</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr></tbody>
+<tbody><tr><td><code>main.corrected</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>context.(*cancelCtx).Err</code></td><td>10 ms</td><td>0.5%</td><td>stdlib</td></tr><tr><td><code>runtime.asyncPreempt2.func1</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.futex</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.futexwakeup</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.gopreempt_m</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.goschedImpl</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.mcall</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.notewakeup</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.startm</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
 </table>
 
 <div class="gs-flame" data-kind="cpu"></div>
 </section>
 <section class="gs-profile" id="gs-p-heap">
 <h3><code>heap</code></h3>
-<p><span class="label">Unit</span> bytes; <span class="label">Total</span> <strong>513 KiB</strong></p>
+<p><span class="label">Unit</span> bytes; <span class="label">Total</span> <strong>1 MiB</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>runtime.mallocgc</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>runtime.mallocgc</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>regexp/syntax.parse</code></td><td>512 KiB</td><td>50%</td><td>stdlib</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>runtime.allocm</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.mallocgc</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.mstart</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.mstart0</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.mstart1</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.newm</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.newobject</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.resetspinning</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.startm</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>513 KiB</td><td>100%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>runtime.allocm</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.mallocgc</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.mstart</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.mstart0</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.mstart1</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.newm</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.newobject</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.resetspinning</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.startm</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>513 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>github.com/google/pprof/profile.init</code></td><td>512 KiB</td><td>50%</td><td>dependency</td></tr><tr><td><code>regexp.Compile</code></td><td>512 KiB</td><td>50%</td><td>stdlib</td></tr><tr><td><code>regexp.MustCompile</code></td><td>512 KiB</td><td>50%</td><td>stdlib</td></tr><tr><td><code>regexp.compile</code></td><td>512 KiB</td><td>50%</td><td>stdlib</td></tr><tr><td><code>regexp/syntax.Parse</code></td><td>512 KiB</td><td>50%</td><td>stdlib</td></tr><tr><td><code>regexp/syntax.parse</code></td><td>512 KiB</td><td>50%</td><td>stdlib</td></tr><tr><td><code>runtime.doInit</code></td><td>512 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.doInit1</code></td><td>512 KiB</td><td>50%</td><td>runtime</td></tr><tr><td><code>runtime.main</code></td><td>512 KiB</td><td>50%</td><td>runtime</td></tr></tbody>
 </table>
 
 <div class="gs-flame" data-kind="heap"></div>

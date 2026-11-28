@@ -44,7 +44,7 @@
       "evidence": [
         {
           "metric": "flat_share",
-          "value": 1,
+          "value": 0.9953,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
@@ -53,7 +53,7 @@
       "stack": null,
       "title": "Function uses 100% of the CPU",
       "why": "This point in the code uses 100% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.",
-      "fix": "Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark.",
+      "fix": "Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark. Location: main.Hot (main.go:30).",
       "runbook": "cpu-hot-path"
     }
   ],
@@ -75,31 +75,81 @@
         "cpu": 2130000000,
         "samples": 213
       },
-      "samples": 5,
-      "stacks": 1,
-      "user_attributed_ratio": 1,
+      "samples": 6,
+      "stacks": 2,
+      "user_attributed_ratio": 0.9953,
       "top_flat": [
         {
           "function": "main.Hot",
-          "value": 2130000000,
+          "value": 2120000000,
           "origin": "user"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.Hot",
-          "value": 2130000000,
+          "value": 2120000000,
           "origin": "user"
         },
         {
           "function": "main.deep",
-          "value": 2130000000,
+          "value": 2120000000,
           "origin": "user"
         },
         {
           "function": "main.defect",
-          "value": 2130000000,
+          "value": 2120000000,
           "origin": "user"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futexwakeup",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gopreempt_m",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.goschedImpl",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.morestack",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newstack",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false

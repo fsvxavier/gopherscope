@@ -84,7 +84,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>1</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>0</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Retained memory grows 19 MiB between snapshots</a> <code>mem.leak</code></li></ol>
+<ol><li><a href="#gs-f0">Retained memory grows 23 MiB between snapshots</a> <code>mem.leak</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>heap</code> </p>
 <h3>Skipped profiles</h3>
@@ -109,17 +109,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="critical" data-rank="5" data-index="0">
 <header class="card-head">
-<h3>Retained memory grows 19 MiB between snapshots</h3>
+<h3>Retained memory grows 23 MiB between snapshots</h3>
 <span class="sev sev-critical"><span aria-hidden="true">‼</span> Critical</span>
 <span class="conf">low confidence</span>
 
 <code class="code">mem.leak</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.defect</code><br><span class="label">File:line</span> <code>main.go:34</code></p>
-<p class="evidence"><span class="label">inuse_growth</span>: <span class="label">measured</span> <strong>19 MiB</strong>; <span class="label">threshold</span> 1 MiB</p>
+<p class="evidence"><span class="label">inuse_growth</span>: <span class="label">measured</span> <strong>23 MiB</strong>; <span class="label">threshold</span> 1 MiB</p>
 
-<p class="why"><span class="label">Why it matters</span> There are signs that this point in the code keeps 19 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.</p>
-<p class="fix"><span class="label">How to fix</span> Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array.</p>
+<p class="where"><span class="label">Function</span> <code>main.defect</code><br><span class="label">File:line</span> <code>main.go:34</code></p>
+<p class="why"><span class="label">Why it matters</span> There are signs that this point in the code keeps 23 MiB more between the two snapshots, in memory still held (inuse_space); check the code before changing it. Over time the process runs out of memory, and the collector works harder each time.</p>
+<p class="fix"><span class="label">How to fix</span> Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array. Location: main.defect (main.go:34).</p>
 <p class="guide"><span class="label">Guide</span> <code>mem-leak</code></p>
 
 
@@ -131,17 +131,17 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-heap">
 <h3><code>heap</code></h3>
-<p><span class="label">Unit</span> bytes; <span class="label">Total</span> <strong>22 MiB</strong></p>
+<p><span class="label">Unit</span> bytes; <span class="label">Total</span> <strong>28 MiB</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.defect</code></td><td>20 MiB</td><td>88%</td><td>user</td></tr><tr><td><code>runtime.mallocgc</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>main.init.func1</code></td><td>1.3 MiB</td><td>5.7%</td><td>user</td></tr></tbody>
+<tbody><tr><td><code>main.defect</code></td><td>23 MiB</td><td>82%</td><td>user</td></tr><tr><td><code>main.init.func1</code></td><td>2.5 MiB</td><td>9.1%</td><td>user</td></tr><tr><td><code>runtime.mallocgc</code></td><td>2 MiB</td><td>7.2%</td><td>runtime</td></tr><tr><td><code>regexp/syntax.(*parser).newRegexp</code></td><td>512 KiB</td><td>1.8%</td><td>stdlib</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.defect</code></td><td>20 MiB</td><td>88%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>20 MiB</td><td>88%</td><td>user</td></tr><tr><td><code>runtime.allocm</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>runtime.mallocgc</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>runtime.newm</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>runtime.newobject</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>runtime.startm</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>1.5 MiB</td><td>6.7%</td><td>runtime</td></tr><tr><td><code>main.init</code></td><td>1.3 MiB</td><td>5.7%</td><td>user</td></tr><tr><td><code>main.init.func1</code></td><td>1.3 MiB</td><td>5.7%</td><td>user</td></tr><tr><td><code>runtime.doInit</code></td><td>1.3 MiB</td><td>5.7%</td><td>runtime</td></tr><tr><td><code>runtime.doInit1</code></td><td>1.3 MiB</td><td>5.7%</td><td>runtime</td></tr><tr><td><code>runtime.main</code></td><td>1.3 MiB</td><td>5.7%</td><td>runtime</td></tr><tr><td><code>runtime.mcall</code></td><td>1 MiB</td><td>4.5%</td><td>runtime</td></tr><tr><td><code>runtime.park_m</code></td><td>1 MiB</td><td>4.5%</td><td>runtime</td></tr><tr><td><code>runtime.resetspinning</code></td><td>1 MiB</td><td>4.5%</td><td>runtime</td></tr><tr><td><code>runtime.mstart</code></td><td>513 KiB</td><td>2.2%</td><td>runtime</td></tr><tr><td><code>runtime.mstart0</code></td><td>513 KiB</td><td>2.2%</td><td>runtime</td></tr><tr><td><code>runtime.mstart1</code></td><td>513 KiB</td><td>2.2%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>main.defect</code></td><td>23 MiB</td><td>82%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>23 MiB</td><td>82%</td><td>user</td></tr><tr><td><code>runtime.doInit</code></td><td>3 MiB</td><td>11%</td><td>runtime</td></tr><tr><td><code>runtime.doInit1</code></td><td>3 MiB</td><td>11%</td><td>runtime</td></tr><tr><td><code>runtime.main</code></td><td>3 MiB</td><td>11%</td><td>runtime</td></tr><tr><td><code>main.init</code></td><td>2.5 MiB</td><td>9.1%</td><td>user</td></tr><tr><td><code>main.init.func1</code></td><td>2.5 MiB</td><td>9.1%</td><td>user</td></tr><tr><td><code>runtime.mallocgc</code></td><td>2 MiB</td><td>7.2%</td><td>runtime</td></tr><tr><td><code>runtime.newobject</code></td><td>2 MiB</td><td>7.2%</td><td>runtime</td></tr><tr><td><code>runtime.allocm</code></td><td>1.5 MiB</td><td>5.4%</td><td>runtime</td></tr><tr><td><code>runtime.newm</code></td><td>1.5 MiB</td><td>5.4%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>1.5 MiB</td><td>5.4%</td><td>runtime</td></tr><tr><td><code>runtime.startm</code></td><td>1.5 MiB</td><td>5.4%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>1.5 MiB</td><td>5.4%</td><td>runtime</td></tr><tr><td><code>runtime.mcall</code></td><td>1 MiB</td><td>3.6%</td><td>runtime</td></tr><tr><td><code>runtime.park_m</code></td><td>1 MiB</td><td>3.6%</td><td>runtime</td></tr><tr><td><code>runtime.resetspinning</code></td><td>1 MiB</td><td>3.6%</td><td>runtime</td></tr><tr><td><code>runtime.mstart</code></td><td>513 KiB</td><td>1.8%</td><td>runtime</td></tr><tr><td><code>runtime.mstart0</code></td><td>513 KiB</td><td>1.8%</td><td>runtime</td></tr><tr><td><code>runtime.mstart1</code></td><td>513 KiB</td><td>1.8%</td><td>runtime</td></tr></tbody>
 </table>
 
 <div class="gs-flame" data-kind="heap"></div>

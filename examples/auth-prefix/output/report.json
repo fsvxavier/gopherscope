@@ -41,22 +41,107 @@
         }
       ],
       "totals": {
-        "cpu": 10000000,
-        "samples": 1
+        "cpu": 20000000,
+        "samples": 2
       },
-      "samples": 1,
-      "stacks": 1,
-      "user_attributed_ratio": 0,
+      "samples": 2,
+      "stacks": 2,
+      "user_attributed_ratio": 0.5,
       "top_flat": [
         {
-          "function": "net/http.(*Transport).prepareTransportCancel",
+          "function": "runtime.futex",
           "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
-          "function": "net/http.(*ServeMux).ServeHTTP",
+          "function": "_.goready.func1",
+          "value": 20000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.chansend",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.chansend1",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.goready",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.ready",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.send",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.systemstack",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "main.client.do",
+          "value": 10000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.main",
+          "value": 10000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.recordSession",
+          "value": 10000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.runSession",
+          "value": 10000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.waitReport",
+          "value": 10000000,
+          "origin": "user"
+        },
+        {
+          "function": "net/http.(*Client).Do",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net/http.(*Client).do",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "net/http.(*Client).send",
           "value": 10000000,
           "origin": "stdlib"
         },
@@ -66,27 +151,12 @@
           "origin": "stdlib"
         },
         {
-          "function": "net/http.(*Transport).prepareTransportCancel",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
           "function": "net/http.(*Transport).roundTrip",
           "value": 10000000,
           "origin": "stdlib"
         },
         {
-          "function": "net/http.(*conn).serve",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.serverHandler.ServeHTTP",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http/httputil.(*ReverseProxy).ServeHTTP",
+          "function": "net/http.(*persistConn).roundTrip",
           "value": 10000000,
           "origin": "stdlib"
         }
@@ -121,27 +191,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 20ms below 1s"
     },
     {
       "code": "io.conn_pool_starvation",

@@ -461,8 +461,8 @@ func TestLocalize(t *testing.T) {
 	if f.Title == "" || f.Why == "" || f.Fix == "" || f.Runbook != "cpu-hot-path" {
 		t.Errorf("Localize left a field empty: %+v", f)
 	}
-	if got := r.Findings[1].Fix; got != "Texto próprio" {
-		t.Errorf("Localize replaced the Fix the finding already had: %q", got)
+	if got := r.Findings[1].Fix; got != "Texto próprio Local: orders.(*Service).Total (service.go:88)." {
+		t.Errorf("Localize did not keep the Fix the finding already had and add the location: %q", got)
 	}
 	bad := r.Findings[2]
 	if bad.Title != "mem.unknown" || bad.Why != "" || bad.Fix != "" {

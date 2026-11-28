@@ -37,23 +37,23 @@
         "function": "main.corrected",
         "package": "main",
         "file": "main.go",
-        "line": 44
+        "line": 43
       },
       "attribution": "user",
       "profile": "cpu",
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 1.065,
+          "value": 1.055,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 107% of the CPU",
-      "why": "Probably this point in the code spends 107% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
-      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
+      "title": "Busy loop with no blocking uses 106% of the CPU",
+      "why": "Probably this point in the code spends 106% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.corrected (main.go:43).",
       "runbook": "cpu-busy-loop"
     }
   ],
@@ -76,20 +76,80 @@
         "samples": 213
       },
       "samples": 6,
-      "stacks": 1,
-      "user_attributed_ratio": 1,
+      "stacks": 3,
+      "user_attributed_ratio": 0.9953,
       "top_flat": [
         {
           "function": "main.corrected",
-          "value": 2130000000,
+          "value": 2110000000,
           "origin": "user"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2130000000,
+          "value": 2120000000,
           "origin": "user"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.asyncPreempt2.func1",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futexwakeup",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gopreempt_m",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.goschedImpl",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.notewakeup",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false
@@ -115,19 +175,24 @@
         }
       ],
       "totals": {
-        "alloc_objects": 256,
-        "alloc_space": 525312,
-        "inuse_objects": 256,
-        "inuse_space": 525312
+        "alloc_objects": 4352,
+        "alloc_space": 1049664,
+        "inuse_objects": 4352,
+        "inuse_space": 1049664
       },
-      "samples": 4,
-      "stacks": 4,
+      "samples": 6,
+      "stacks": 6,
       "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
           "value": 525312,
           "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.parse",
+          "value": 524352,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
@@ -184,6 +249,51 @@
         {
           "function": "runtime.wakep",
           "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "github.com/google/pprof/profile.init",
+          "value": 524352,
+          "origin": "dependency"
+        },
+        {
+          "function": "regexp.Compile",
+          "value": 524352,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.MustCompile",
+          "value": 524352,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.compile",
+          "value": 524352,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.Parse",
+          "value": 524352,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.parse",
+          "value": 524352,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 524352,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 524352,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 524352,
           "origin": "runtime"
         }
       ],

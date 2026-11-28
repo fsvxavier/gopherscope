@@ -45,7 +45,7 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.1333,
+          "value": 0.1331,
           "unit": "ratio",
           "threshold": 0.02,
           "window_ns": 2000000000
@@ -54,7 +54,7 @@
       "stack": null,
       "title": "Regex compilation during warm-up uses 13% of the CPU",
       "why": "This profile was taken during process warm-up, when compiling expressions at start-up is expected. The cost of 13% shows here; check whether the same compilation repeats in steady state before changing anything.",
-      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is.",
+      "fix": "If the compilation runs on every request in steady state, move it to a package-level variable. At start-up, leave it as it is. Location: main.compileSlug (main.go:95).",
       "runbook": "cpu-regex-compile"
     }
   ],
@@ -73,164 +73,159 @@
         }
       ],
       "totals": {
-        "cpu": 7350000000,
-        "samples": 735
+        "cpu": 7440000000,
+        "samples": 744
       },
-      "samples": 428,
-      "stacks": 380,
-      "user_attributed_ratio": 0.2054,
+      "samples": 452,
+      "stacks": 394,
+      "user_attributed_ratio": 0.2272,
       "top_flat": [
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 2050000000,
+          "value": 1980000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.futex",
-          "value": 1480000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.memclrNoHeapPointers",
-          "value": 110000000,
+          "value": 1360000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.tryDeferToSpanScan",
-          "value": 100000000,
+          "value": 90000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.nextFreeFast",
+          "function": "regexp/syntax.(*parser).checkSize",
+          "value": 80000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
           "value": 80000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.spanClass.sizeclass",
-          "value": 70000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mallocgc",
-          "value": 60000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.tgkill",
-          "value": 60000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.usleep",
-          "value": 60000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.lock2",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
           "function": "runtime.memmove",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.osyield",
-          "value": 50000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "regexp/syntax.parse",
-          "value": 40000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.mallocgcSmallScanNoHeaderSC5",
-          "value": 40000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mallocgcSmallScanNoHeaderSC7",
-          "value": 40000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.scanObjectsSmall",
-          "value": 40000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.scanblock",
-          "value": 40000000,
+          "value": 80000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.selectgo",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.lock2",
+          "value": 70000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "indexbytebody",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.nextFreeFast",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObject",
+          "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObjectsSmall",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanblock",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "regexp/syntax.(*parser).maybeConcat",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.casgstatus",
           "value": 40000000,
           "origin": "runtime"
         },
         {
-          "function": "internal/runtime/atomic.(*Uint32).Add",
-          "value": 30000000,
+          "function": "runtime.growslice",
+          "value": 40000000,
           "origin": "runtime"
         },
         {
-          "function": "regexp.onePassCopy",
-          "value": 30000000,
-          "origin": "stdlib"
+          "function": "runtime.mallocgcSmallScanNoHeaderSC6",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.spanClass.sizeclass",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.step",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.typePointers.next",
+          "value": 40000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "github.com/valyala/fasthttp.(*workerPool).getCh.func1",
-          "value": 2350000000,
+          "value": 2450000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/valyala/fasthttp.(*workerPool).workerFunc",
-          "value": 2350000000,
+          "value": 2450000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/valyala/fasthttp.(*Server).serveConn",
-          "value": 2320000000,
+          "value": 2400000000,
           "origin": "dependency"
         },
         {
           "function": "internal/runtime/syscall/linux.Syscall6",
-          "value": 2050000000,
+          "value": 1980000000,
           "origin": "runtime"
+        },
+        {
+          "function": "syscall.Syscall",
+          "value": 1880000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.mcall",
-          "value": 1950000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.schedule",
-          "value": 1900000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.park_m",
           "value": 1830000000,
           "origin": "runtime"
         },
         {
           "function": "syscall.RawSyscall6",
-          "value": 1820000000,
+          "value": 1830000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.findRunnable",
-          "value": 1810000000,
+          "function": "runtime.schedule",
+          "value": 1800000000,
           "origin": "runtime"
         },
         {
-          "function": "syscall.Syscall",
-          "value": 1800000000,
-          "origin": "stdlib"
+          "function": "runtime.park_m",
+          "value": 1750000000,
+          "origin": "runtime"
         },
         {
           "function": "internal/poll.ignoringEINTRIO",
@@ -238,8 +233,8 @@
           "origin": "stdlib"
         },
         {
-          "function": "runtime.futex",
-          "value": 1480000000,
+          "function": "runtime.findRunnable",
+          "value": 1680000000,
           "origin": "runtime"
         },
         {
@@ -249,38 +244,43 @@
         },
         {
           "function": "net.(*conn).Write",
-          "value": 1470000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net.(*netFD).Write",
-          "value": 1470000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/poll.(*FD).Write",
           "value": 1450000000,
           "origin": "stdlib"
         },
         {
+          "function": "net.(*netFD).Write",
+          "value": 1440000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Write",
+          "value": 1420000000,
+          "origin": "stdlib"
+        },
+        {
           "function": "syscall.Write",
-          "value": 1390000000,
+          "value": 1400000000,
           "origin": "stdlib"
         },
         {
           "function": "syscall.write",
-          "value": 1390000000,
+          "value": 1400000000,
           "origin": "stdlib"
         },
         {
+          "function": "runtime.futex",
+          "value": 1360000000,
+          "origin": "runtime"
+        },
+        {
           "function": "github.com/gofiber/fiber/v2.(*App).handler",
-          "value": 1210000000,
+          "value": 1190000000,
           "origin": "dependency"
         },
         {
-          "function": "runtime.futexwakeup",
-          "value": 1210000000,
-          "origin": "runtime"
+          "function": "github.com/gofiber/fiber/v2.(*App).next",
+          "value": 1080000000,
+          "origin": "dependency"
         }
       ],
       "is_delta": false

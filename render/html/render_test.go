@@ -517,3 +517,38 @@ func TestExportLinksFormats(t *testing.T) {
 		}
 	}
 }
+
+// TestLocationAfterEvidence checks that the location of a card comes after its evidence and its note and before the
+// why, so it reads together with the measurement it explains (RFC-0015 §10.1, 2026-11-27).
+func TestLocationAfterEvidence(t *testing.T) {
+	b := body(render(t, fullReport(t), "en-US"))
+	b = b[strings.Index(b, `id="gs-findings"`):]
+	ev := strings.Index(b, `class="evidence"`)
+	where := strings.Index(b, `class="where"`)
+	why := strings.Index(b, `class="why"`)
+	if ev < 0 || where < 0 || why < 0 {
+		t.Fatalf("card lacks evidence (%d), where (%d) or why (%d)", ev, where, why)
+	}
+	if ev >= where || where >= why {
+		t.Errorf("order evidence=%d where=%d why=%d, want evidence before where before why", ev, where, why)
+	}
+}
+
+// TestEscapeLocationInFix checks that the location sentence Localize adds to the fix, with a hostile function name, is
+// escaped by the page (RFC-0015 §7, RFC-0010 §7).
+func TestEscapeLocationInFix(t *testing.T) {
+	r := fullReport(t)
+	r.Findings[0].Fix = ""
+	r.Findings[0].Location.Function = "<script>alert(1)</script>"
+	r.Localize("pt-BR")
+	if !strings.Contains(r.Findings[0].Fix, "<script>alert(1)</script>") {
+		t.Fatalf("the fix lost the function name: %q", r.Findings[0].Fix)
+	}
+	page := render(t, r, "pt-BR")
+	if strings.Contains(page, "<script>alert") {
+		t.Error("page contains an unescaped function name from the fix")
+	}
+	if n := strings.Count(page, "&lt;script&gt;alert(1)&lt;/script&gt;"); n < 2 {
+		t.Errorf("function name escaped %d times, want at least 2 (location line and fix)", n)
+	}
+}

@@ -44,16 +44,16 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 7.895,
+          "value": 7.755,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 790% of the CPU",
-      "why": "Probably this point in the code spends 790% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
-      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
+      "title": "Busy loop with no blocking uses 776% of the CPU",
+      "why": "Probably this point in the code spends 776% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:28).",
       "runbook": "cpu-busy-loop"
     }
   ],
@@ -72,8 +72,8 @@
         }
       ],
       "totals": {
-        "cpu": 15960000000,
-        "samples": 1596
+        "cpu": 15690000000,
+        "samples": 1569
       },
       "samples": 12,
       "stacks": 2,
@@ -81,24 +81,24 @@
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 15790000000,
+          "value": 15510000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 170000000,
+          "value": 180000000,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 15960000000,
+          "value": 15690000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 170000000,
+          "value": 180000000,
           "origin": "runtime"
         }
       ],

@@ -44,16 +44,16 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 1.06,
+          "value": 1.065,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 106% of the CPU",
-      "why": "Probably this point in the code spends 106% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
-      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context.",
+      "title": "Busy loop with no blocking uses 107% of the CPU",
+      "why": "Probably this point in the code spends 107% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.Spin (main.go:29).",
       "runbook": "cpu-busy-loop"
     }
   ],
@@ -72,8 +72,8 @@
         }
       ],
       "totals": {
-        "cpu": 2120000000,
-        "samples": 212
+        "cpu": 2130000000,
+        "samples": 213
       },
       "samples": 6,
       "stacks": 1,
@@ -81,19 +81,19 @@
       "top_flat": [
         {
           "function": "main.Spin",
-          "value": 2120000000,
+          "value": 2130000000,
           "origin": "user"
         }
       ],
       "top_cum": [
         {
           "function": "main.Spin",
-          "value": 2120000000,
+          "value": 2130000000,
           "origin": "user"
         },
         {
           "function": "main.defect",
-          "value": 2120000000,
+          "value": 2130000000,
           "origin": "user"
         }
       ],

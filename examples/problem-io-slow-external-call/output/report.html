@@ -115,11 +115,11 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 
 <code class="code">io.slow_external_call</code>
 </header>
-<p class="where"><span class="label">Function</span> <code>main.fetch</code><br><span class="label">File:line</span> <code>main.go:49</code></p>
 <p class="evidence"><span class="label">waiting_goroutines</span>: <span class="label">measured</span> <strong>80</strong>; <span class="label">threshold</span> 50</p>
 <p class="note"><span class="label">waiting_goroutines</span>: destination: HTTP (response wait)</p>
+<p class="where"><span class="label">Function</span> <code>main.fetch</code><br><span class="label">File:line</span> <code>main.go:49</code></p>
 <p class="why"><span class="label">Why it matters</span> There are signs that this point in the code has 80 goroutines stuck waiting for a network response (HTTP or database); check the code before changing it. The slow dependency becomes a slow service; without a deadline, it turns into a goroutine leak.</p>
-<p class="fix"><span class="label">How to fix</span> Put context.WithTimeout on every external call and set Timeout on the http.Client; use QueryContext for queries.</p>
+<p class="fix"><span class="label">How to fix</span> Put context.WithTimeout on every external call and set Timeout on the http.Client; use QueryContext for queries. Location: main.fetch (main.go:49).</p>
 <p class="guide"><span class="label">Guide</span> <code>io-slow-external-call</code></p>
 
 

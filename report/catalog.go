@@ -9,9 +9,11 @@ import (
 	"fmt"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"text/template"
+	"unicode"
 )
 
 //go:embed catalog/pt-BR.json
@@ -300,7 +302,8 @@ func (r *Report) Localize(lang string) {
 	}
 }
 
-// localizeOne fills the empty fields of one finding.
+// localizeOne fills the empty fields of one finding. The location is added to the fix after the template (RFC-0015
+// §10.1, 2026-11-27), so the function name and the file never reach the catalog templates (R2, §7).
 func (r *Report) localizeOne(f *Finding, lang string) {
 	t, err := RenderText(*f, lang)
 	if err != nil {
@@ -321,6 +324,64 @@ func (r *Report) localizeOne(f *Finding, lang string) {
 	fill(&f.Why, t.Why)
 	fill(&f.Fix, t.Fix)
 	fill(&f.Runbook, t.Runbook)
+	// Appended once: a second Localize of the same text ends with the sentence already, so it is not added again.
+	if loc := locationText(lang, f.Location); loc != "" && f.Fix != "" && !strings.HasSuffix(f.Fix, loc) {
+		f.Fix += " " + loc
+	}
+}
+
+// maxLocationRunes limits each value of a location (function, file name) written in the text. A longer value ends in "…".
+const maxLocationRunes = 200
+
+// locationText returns the location of a finding as one sentence in lang, "Local: {function} ({file}:{line}).", with the
+// label from the messages block of the catalog. The function and the file come from the profile, which is untrusted
+// data (PRJ-07): they are sanitized by sanitizeLocation, only the base name of the file is written, and the line is
+// left out when the profile does not carry it. It returns "" when there is no location to write.
+func locationText(lang string, loc Location) string {
+	fn := sanitizeLocation(loc.Function)
+	file := sanitizeLocation(baseName(loc.File))
+	if fn == "" && file == "" {
+		return ""
+	}
+	label, err := message(lang, "location_label", nil)
+	if err != nil {
+		return ""
+	}
+	switch {
+	case fn != "" && file != "":
+		where := file
+		if loc.Line > 0 {
+			where += ":" + strconv.Itoa(loc.Line)
+		}
+		return label + " " + fn + " (" + where + ")."
+	case fn != "":
+		return label + " " + fn + "."
+	default:
+		return label + " " + file + "."
+	}
+}
+
+// baseName returns the last element of a file path, with either "/" or "\\" as the separator, so a path of the machine
+// that took the profile does not reach the text.
+func baseName(file string) string {
+	return file[strings.LastIndexAny(file, `/\`)+1:]
+}
+
+// sanitizeLocation removes the control and format characters, which include the bidirectional marks and the line and
+// paragraph separators, and cuts the value to maxLocationRunes runes, ending it with "…" when it is cut. It returns the
+// cleaned value without surrounding spaces.
+func sanitizeLocation(s string) string {
+	clean := strings.Map(func(r rune) rune {
+		if unicode.In(r, unicode.Cc, unicode.Cf, unicode.Zl, unicode.Zp) {
+			return -1
+		}
+		return r
+	}, s)
+	clean = strings.TrimSpace(clean)
+	if rs := []rune(clean); len(rs) > maxLocationRunes {
+		clean = string(rs[:maxLocationRunes-1]) + "…"
+	}
+	return clean
 }
 
 // fill sets dst to text when dst is empty.
