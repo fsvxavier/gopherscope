@@ -30,8 +30,55 @@ r, err := s.Run(ctx, collector.Recipe{Name: "full", Window: 2 * time.Second, Kin
 
 `New` não inicia goroutine. `Run` coleta a receita numa sessão (uma por processo: a segunda devolve `ErrBusy`), analisa e devolve o
 `*report.Report`; `Analyze` analisa perfis já gravados. O texto humanizado sai no idioma de `WithLang` (`pt-BR` por padrão). O exemplo
-completo está em `examples/library` (módulo próprio, com `replace` para a raiz: `cd examples/library && go run .`). `Handler` responde 403
-em toda rota até a fase de HTTP (F2).
+completo está em `examples/library` (módulo próprio, com `replace` para a raiz: `cd examples/library && go run .`). `Handler` e `HandlerAt`
+servem a página e a API (F2); sem autorizador, toda rota responde 403 (ADR-0011).
+
+## Uso com HTTP
+
+Um `http.Handler` monta a página e a API em `net/http` ou no framework que a aplicação usa. Este início rápido monta em `net/http`:
+
+```go
+package main
+
+import (
+	"errors"
+	"log"
+	"net/http"
+
+	"github.com/fsvxavier/gopherscope"
+)
+
+// authorize recusa tudo até o serviço trocar esta função: sessão, token ou rede interna (docs/security.md).
+func authorize(*http.Request) error { return errors.New("configure o autorizador") }
+
+func main() {
+	s, err := gopherscope.New(
+		gopherscope.WithService("checkout"),
+		gopherscope.WithAuthorizer(authorize),
+	)
+	if err != nil {
+		log.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/debug/gopherscope/", s.HandlerAt("/debug/gopherscope"))
+	log.Fatal(http.ListenAndServe("127.0.0.1:8080", mux))
+}
+```
+
+Em `/debug/gopherscope/` a página lista as receitas e inicia uma sessão; o relatório sai em HTML, JSON e nos formatos exportados.
+
+| Framework | Módulo | Documentação |
+|---|---|---|
+| `net/http`, chi v5 | `github.com/fsvxavier/gopherscope` | [`docs/integration.md`](docs/integration.md) |
+| gin | `github.com/fsvxavier/gopherscope/adapters/gin` | [`docs/integration.md`](docs/integration.md) |
+| echo v5 | `github.com/fsvxavier/gopherscope/adapters/echo` | [`docs/integration.md`](docs/integration.md) |
+| echo v4 | `github.com/fsvxavier/gopherscope/adapters/echov4` | [`docs/integration.md`](docs/integration.md) |
+| fiber v3 | `github.com/fsvxavier/gopherscope/adapters/fiber` | [`docs/integration.md`](docs/integration.md) |
+| fiber v2 | `github.com/fsvxavier/gopherscope/adapters/fiberv2` | [`docs/integration.md`](docs/integration.md) |
+| fasthttp | `github.com/fsvxavier/gopherscope/adapters/fasthttp` | [`docs/integration.md`](docs/integration.md) |
+
+Guias: [`docs/integration.md`](docs/integration.md) (montagem em cada framework, prefixo e proxy) e [`docs/security.md`](docs/security.md)
+(autorização, limites, máscara de rótulos e o que o relatório não traz).
 
 ## Idioma da documentação do código
 
