@@ -3,6 +3,7 @@
 package report
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,5 +40,15 @@ func TestFileNameInstantInUTC(t *testing.T) {
 	want := "gopherscope-svc-20261123-102030-INTERNO.json"
 	if got := FileName(r, "json"); got != want {
 		t.Errorf("FileName = %q, want %q", got, want)
+	}
+}
+
+// TestFileNameLongService checks that the service part is cut to maxServiceSlug, with no hyphen left at the cut (review B1 of PR #64).
+func TestFileNameLongService(t *testing.T) {
+	for _, svc := range []string{strings.Repeat("a", 5000), strings.Repeat("a", maxServiceSlug-1) + "-bbb"} {
+		got := slug(svc)
+		if len(got) > maxServiceSlug || strings.HasSuffix(got, "-") {
+			t.Errorf("slug(%d bytes) = %q (%d bytes), want at most %d and no trailing hyphen", len(svc), got, len(got), maxServiceSlug)
+		}
 	}
 }
