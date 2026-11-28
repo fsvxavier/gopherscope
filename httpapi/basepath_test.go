@@ -21,7 +21,7 @@ func TestCleanPrefix(t *testing.T) {
 			t.Errorf("cleanPrefix(%q) = %q, %v; want %q", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/.", ".", "/\t/evil.example", "/\n/evil.example", "/a b", "/a\x00", "/a\x7f"} {
+	for _, in := range []string{"//evil.example", "/a/../b", "http://x/a", "/a?b", "/a#b", "/a\\b", "/a//b", "/..", "/.", ".", "/\t/evil.example", "/\n/evil.example", "/a b", "/a\x00", "/a\x7f", "/a\u0085b", "/a\u009bb"} {
 		if got, err := cleanPrefix(in); err == nil {
 			t.Errorf("cleanPrefix(%q) = %q, want an error", in, got)
 		}

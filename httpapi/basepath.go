@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode"
 )
 
 // errBadPrefix is the refusal of a prefix that is not a clean absolute path.
@@ -22,7 +23,7 @@ func cleanPrefix(p string) (string, error) {
 	if p == "" {
 		return "", nil
 	}
-	if strings.ContainsAny(p, "?#\\:") || strings.IndexFunc(p, func(r rune) bool { return r <= ' ' || r == 0x7f }) >= 0 {
+	if strings.ContainsAny(p, "?#\\:") || strings.IndexFunc(p, func(r rune) bool { return r <= ' ' || unicode.IsControl(r) }) >= 0 {
 		return "", errBadPrefix
 	}
 	if !strings.HasPrefix(p, "/") {
