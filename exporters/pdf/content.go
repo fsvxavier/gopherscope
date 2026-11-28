@@ -27,6 +27,17 @@ const (
 	smallSz = 8.0
 )
 
+// Vertical rhythm of the body, in points (layout only, not a detector threshold): the space above a problem title, the rule between two
+// problems, the section titles, the stack subtitle, and the extra leading of the field lines of a problem.
+const (
+	gapFinding = 14.0
+	gapSection = 12.0
+	gapStack   = 6.0
+	fieldLead  = 3.0
+	ruleGrey   = 180 // colour of the rule, in RGB
+	ruleWidth  = 0.5
+)
+
 // topRows is how many functions a top table lists (RFC-0010 §5 R5).
 const topRows = 20
 
@@ -164,6 +175,11 @@ func (d *document) place(text string, x, lh float64) error {
 
 // paragraph writes text in style s at size from the left margin, wrapped to the text width, and leaves a gap after it.
 func (d *document) paragraph(s style, size float64, text string) error {
+	return d.leaded(s, size, 0, text)
+}
+
+// leaded is paragraph with lead more points between its lines; the field lines of a problem take fieldLead.
+func (d *document) leaded(s style, size, lead float64, text string) error {
 	if err := d.use(s, size); err != nil {
 		return err
 	}
@@ -172,12 +188,26 @@ func (d *document) paragraph(s style, size float64, text string) error {
 		return err
 	}
 	for _, l := range lines {
-		if err := d.place(l, marginX, size*1.45); err != nil {
+		if err := d.place(l, marginX, size*1.45+lead); err != nil {
 			return err
 		}
 	}
 	d.y += 4
 	return nil
+}
+
+// space leaves g points above the next block, unless the cursor is at the top of a page.
+func (d *document) space(g float64) {
+	if d.y > top {
+		d.y += g
+	}
+}
+
+// rule draws the thin grey line at y across the text width, between two problems.
+func (d *document) rule(y float64) {
+	d.pdf.SetStrokeColor(ruleGrey, ruleGrey, ruleGrey)
+	d.pdf.SetLineWidth(ruleWidth)
+	d.pdf.Line(marginX, y, pageW-marginX, y)
 }
 
 // build writes the whole document: the title, the summary, one block per problem, and the profiles with their top tables. It stops with
@@ -195,7 +225,7 @@ func (d *document) build(ctx context.Context, r *report.Report) error {
 		func() error {
 			return d.paragraph(styleBody, 10, c["service"]+": "+r.Session.Service+" · "+c["date"]+": "+d.date)
 		},
-		func() error { return d.paragraph(styleBold, 12, c["summary"]) },
+		func() error { d.space(gapSection); return d.paragraph(styleBold, 12, c["summary"]) },
 		func() error { return d.paragraph(styleBody, 10, c["counts"]) },
 	}
 	for _, s := range severities {
@@ -203,7 +233,7 @@ func (d *document) build(ctx context.Context, r *report.Report) error {
 			return d.paragraph(styleBody, 10, c["severity."+s]+": "+strconv.FormatInt(r.Summary.Counts[s], 10))
 		})
 	}
-	steps = append(steps, func() error { return d.paragraph(styleBold, 12, c["findings"]) })
+	steps = append(steps, func() error { d.space(gapSection); return d.paragraph(styleBold, 12, c["findings"]) })
 	if len(r.Findings) == 0 {
 		steps = append(steps, func() error { return d.paragraph(styleBody, 10, c["empty"]) })
 	}
@@ -216,10 +246,11 @@ func (d *document) build(ctx context.Context, r *report.Report) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := d.finding(&r.Findings[i]); err != nil {
+		if err := d.finding(&r.Findings[i], i > 0); err != nil {
 			return err
 		}
 	}
+	d.space(gapSection)
 	if err := d.paragraph(styleBold, 12, c["profiles"]); err != nil {
 		return err
 	}
@@ -244,15 +275,38 @@ func (d *document) build(ctx context.Context, r *report.Report) error {
 }
 
 // finding writes the block of one problem: title, code, severity, confidence, function, file and line, evidence, why, fix and stack.
+// sep is true for every problem but the first: a rule separates it from the one before. When the title, its gap and its first field
+// line do not fit on the page, the block starts a new page, so that no title stays alone at the foot of a page.
 // It fails when an evidence value has no format in the language (RFC-0015 §5 R3).
-func (d *document) finding(f *report.Finding) error {
+func (d *document) finding(f *report.Finding, sep bool) error {
 	c := d.lab
+	if err := d.use(styleBold, 12); err != nil {
+		return err
+	}
+	tl, err := d.wrap(clean(f.Title), textW)
+	if err != nil {
+		return err
+	}
+	need := gapFinding + float64(max(len(tl), 1))*12*1.45 + 10*1.45 + fieldLead
+	switch {
+	case d.y+need > bottom:
+		if err := d.newPage(); err != nil {
+			return err
+		}
+	case sep:
+		d.rule(d.y + gapFinding/2)
+		d.y += gapFinding
+	default:
+		d.space(gapFinding)
+	}
+	if err := d.paragraph(styleBold, 12, f.Title); err != nil {
+		return err
+	}
 	lines := []struct {
 		s    style
 		size float64
 		text string
 	}{
-		{styleBold, 12, f.Title},
 		{styleBody, 10, c["code"] + ": " + f.Code},
 		// The page shows the confidence as its value alone (render/html finding.tmpl, ConfLabel), without a prefix.
 		{styleBody, 10, c["severity"] + ": " + c["severity."+string(f.Severity)] + " · " + c["confidence."+string(f.Confidence)]},
@@ -260,7 +314,7 @@ func (d *document) finding(f *report.Finding) error {
 		{styleBody, 10, c["location"] + ": " + f.Location.File + ":" + strconv.Itoa(f.Location.Line)},
 	}
 	for _, l := range lines {
-		if err := d.paragraph(l.s, l.size, l.text); err != nil {
+		if err := d.leaded(l.s, l.size, fieldLead, l.text); err != nil {
 			return err
 		}
 	}
@@ -275,19 +329,20 @@ func (d *document) finding(f *report.Finding) error {
 		if err != nil {
 			return err
 		}
-		if err := d.paragraph(styleBody, 10, c["evidence"]+": "+e.Metric+" = "+v+" · "+c["threshold"]+": "+t); err != nil {
+		if err := d.leaded(styleBody, 10, fieldLead, c["evidence"]+": "+e.Metric+" = "+v+" · "+c["threshold"]+": "+t); err != nil {
 			return err
 		}
 	}
-	if err := d.paragraph(styleBody, 10, c["why"]+": "+f.Why); err != nil {
+	if err := d.leaded(styleBody, 10, fieldLead, c["why"]+": "+f.Why); err != nil {
 		return err
 	}
-	if err := d.paragraph(styleBody, 10, c["fix"]+": "+f.Fix); err != nil {
+	if err := d.leaded(styleBody, 10, fieldLead, c["fix"]+": "+f.Fix); err != nil {
 		return err
 	}
 	if len(f.Stack) == 0 {
 		return nil
 	}
+	d.space(gapStack)
 	if err := d.paragraph(styleBold, 10, c["stack"]); err != nil {
 		return err
 	}
