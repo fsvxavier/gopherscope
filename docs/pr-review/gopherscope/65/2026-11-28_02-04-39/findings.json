@@ -1,0 +1,122 @@
+{
+  "pr": {
+    "numero": 65,
+    "titulo": "BE-F3-002: exportador DOCX com a biblioteca padrão",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/65",
+    "base": "develop",
+    "head": "feat/BE-F3-002"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "sample.docx do Passo 6 não tem nenhuma tabela",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "foco OOXML / critério do Passo 6",
+      "area": "render/docx/docx_test.go:347 (TestWriteSample) · render/html/testdata/report_full.json:186",
+      "descricao": "As fixtures de perfil de report_full.json têm top_flat vazio, então o sample.docx gerado não contém w:tbl. O critério do Passo 6 exige que o leitor mostre a tabela; a tabela é o elemento OOXML mais propenso a recusa (tblGrid, tcPr, parágrafo por célula).",
+      "impacto": "O teste manual do owner no Word, LibreOffice e Google Docs passaria sem exercitar tabelas, e RFC-0011 §10.1 registraria como aceito um conjunto de elementos não testado.",
+      "como_reproduzir": "unzip -p render/docx/testdata/sample.docx word/document.xml | grep -c '<w:tbl>' devolvia 0.",
+      "exemplo_correcao": "TestWriteSample preenche TopFlat e TopCum dos perfis da fixture antes de exportar (função com < e > no nome, para exercitar o escape); sample regenerado com 2 tabelas. CORRIGIDO neste commit.",
+      "testes_regressao": "TestTableStructure (2 tabelas, 12 gridCol, parágrafo em toda célula).",
+      "validacao": "Contagem de <w:tbl> no sample: 0 antes, 2 depois; as cinco partes passam por xml.dom.minidom."
+    },
+    {
+      "id": "B1",
+      "titulo": "Tabela sem parágrafo depois dela",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco OOXML",
+      "area": "render/docx/docx.go:130",
+      "descricao": "A tabela de topo do último perfil é o último elemento de w:body. O Word mantém sempre um parágrafo depois de tabela, e duas tabelas seguidas sem parágrafo entre elas se fundem. Hoje cada tabela é precedida por um Heading2, mas nada impede a fusão se o layout mudar.",
+      "impacto": "Possível reparo ou fusão de tabelas em leitor mais rígido [não verificado: depende do leitor].",
+      "como_reproduzir": "Relatório com um perfil com TopFlat: o body termina em </w:tbl></w:body>.",
+      "exemplo_correcao": "b.WriteString(para(\"\", \"\")) logo depois de table(...). CORRIGIDO neste commit.",
+      "testes_regressao": "TestTableStructure: não existe </w:tbl><w:tbl> nem </w:tbl></w:body>.",
+      "validacao": "Leitura do código e do documento gerado; a exigência do Word é conhecimento de uso, não conferida em fonte oficial."
+    },
+    {
+      "id": "B2",
+      "titulo": "Valores da tabela de topo sem unidade nem formatação por idioma",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco i18n",
+      "area": "render/docx/docx.go:182-184",
+      "descricao": "Próprio e Acumulado saem como inteiros crus (strconv.FormatInt) e a coluna não diz a unidade; num perfil de CPU o valor sai como 30000000000 (nanossegundos). O CSV deve sair cru (BE-F3-001, decisão d), mas o DOCX é lido por pessoas e a tarefa pede números por idioma (RFC-0015 §5 R3). Os percentuais usam ponto decimal em pt-BR e es-ES.",
+      "impacto": "Leitura difícil e separador decimal fora do idioma na coluna de percentual.",
+      "como_reproduzir": "Exportar um perfil de CPU com TopFlat em pt-BR: coluna Próprio %% mostra 25.00.",
+      "exemplo_correcao": "Formatar com report.FormatValue(lang, Evidence{Value, Unit: unidade do tipo de amostra padrão}) e report.FormatPercent(lang, v/total). Não corrigido: muda o contrato das células e exige decisão do owner (RFC-0011 §10.1).",
+      "testes_regressao": "Teste de tabela em pt-BR com 1.234,56 e unidade esperada.",
+      "validacao": "Leitura do código; RFC-0011 R4/R6 não fixam o formato dos números da tabela, então é ressalva e não bloqueio."
+    },
+    {
+      "id": "B3",
+      "titulo": "Data da sessão em ISO UTC fixo, sem formatador por idioma",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco R6 / RFC-0015",
+      "area": "render/docx/docx.go:103",
+      "descricao": "A data usa Format(\"2006-01-02 15:04 UTC\") em todo idioma; não existe formatador de data em report (só números). R6 exige data, serviço e aviso, e isso é atendido. Com FinishedAt zerado sairia 0001-01-01 00:00 UTC.",
+      "impacto": "Aceitável: ISO é neutro quanto ao idioma e igual ao nome do arquivo (R7).",
+      "como_reproduzir": "Exportar relatório com Session.FinishedAt zerado.",
+      "exemplo_correcao": "Nenhuma obrigatória. Se o owner quiser, um formatador de data em report (RFC-0015 §5) e omitir a data quando for zero.",
+      "testes_regressao": "TestNotice já confere data, serviço e aviso.",
+      "validacao": "grep: não há formatador de data em report/; a página HTML também não formata data."
+    },
+    {
+      "id": "B4",
+      "titulo": "Cobertura do pacote render/docx em 93,4%",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco cobertura",
+      "area": "render/docx/docx.go:58, 97, 138, 198",
+      "descricao": "Sem teste para o erro de FormatValue (unidade sem formato, limiar não finito) e para o total por nome do tipo de amostra.",
+      "impacto": "Ramos de erro não exercitados; a cobertura da raiz continua 98,8% (limiar 98%).",
+      "como_reproduzir": "go test -cover ./render/docx/",
+      "exemplo_correcao": "Testes acrescentados: TestUnknownUnit, TestSampleTotalByName, TestInvalidXMLChars, TestEntryNames, TestTableStructure. CORRIGIDO: 97,1%.",
+      "testes_regressao": "Os próprios testes novos.",
+      "validacao": "go test -race -cover ./render/docx/ => 97.1%; prova negativa (trocar esc(text) por text) faz TestEscape, TestControlChars e TestInvalidXMLChars falharem."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Ausência de w:sectPr no fim de w:body",
+      "area": "render/docx/docx.go:132",
+      "motivo": "Não exigido: em WordprocessingML o sectPr final é opcional e o leitor assume página padrão [não verificado em fonte oficial; só o teste manual do Passo 6 confirma]."
+    },
+    {
+      "id": "D2",
+      "titulo": "Documento montado em memória sem limite",
+      "area": "render/docx/docx.go:77",
+      "motivo": "RFC-0011 R8 diz que DOCX e PDF não escrevem em streaming; o tamanho é limitado pelo Report (20 linhas por perfil, achados finitos), sem relação com DefaultLimits."
+    },
+    {
+      "id": "D3",
+      "titulo": "Caracteres inválidos em XML 1.0 em função, arquivo ou conserto",
+      "area": "render/docx/parts.go:37",
+      "motivo": "xml.EscapeText troca \\x00-\\x08, \\x0b, \\x0c, \\x0e-\\x1f, U+FFFE, U+FFFF e UTF-8 inválido por U+FFFD; verificado por TestInvalidXMLChars."
+    },
+    {
+      "id": "D4",
+      "titulo": "Nomes de entrada do ZIP com ../ e data variável",
+      "area": "render/docx/docx.go:80",
+      "motivo": "Nomes fixos em constante, data fixa 2026-01-01 UTC; TestEntryNames e TestDeterministic."
+    },
+    {
+      "id": "D5",
+      "titulo": "Content types, relações e tblGrid",
+      "area": "render/docx/parts.go:13-75",
+      "motivo": "Default rels e xml, Override de document e styles com os tipos esperados, officeDocument e styles com os tipos corretos, tblGrid com um gridCol por coluna, namespace w correto; tudo conferido por TestParts, TestStyles e TestTableStructure. O que depende do leitor continua [não verificado] até o Passo 6."
+    }
+  ]
+}

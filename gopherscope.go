@@ -30,6 +30,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/detector/rt"
 	"github.com/fsvxavier/gopherscope/httpapi"
 	"github.com/fsvxavier/gopherscope/render/csv"
+	"github.com/fsvxavier/gopherscope/render/docx"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -413,10 +414,10 @@ func sessionOf(m sessionMeta, started time.Time, service, recipe string, window 
 	}
 }
 
-// exporterSet returns the exporters of the API by format. The CSV exporter is there by default, and a WithExporter of the same format
-// replaces it; two WithExporter options of one format are an error (RFC-0011 §4.1, §10.1).
+// exporterSet returns the exporters of the API by format. The CSV and DOCX exporters are there by default (RFC-0011 §4.1), and a
+// WithExporter of the same format replaces one; two WithExporter options of one format are an error (RFC-0011 §4.1, §10.1).
 func exporterSet(opts []report.Exporter) (map[string]report.Exporter, error) {
-	set := map[string]report.Exporter{"csv": csv.New()}
+	set := map[string]report.Exporter{"csv": csv.New(), "docx": docx.New()}
 	seen := map[string]bool{}
 	for _, e := range opts {
 		f := e.Format()

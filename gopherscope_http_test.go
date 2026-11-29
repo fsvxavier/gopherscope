@@ -347,6 +347,37 @@ func TestCSVRouteWired(t *testing.T) {
 	}
 }
 
+// TestDOCXRouteWired serves the DOCX of a session of the Scope through its public handler, with no option (RFC-0011 §4.1 registers it by
+// default, R7): 200, the media type of RFC-0011 R4, the attachment name, and a ZIP package.
+func TestDOCXRouteWired(t *testing.T) {
+	s, err := New(WithService("checkout"), WithInsecureNoAuth())
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	id := startAndWait(t, srv)
+
+	resp, err := srv.Client().Get(srv.URL + "/sessions/" + id + "/report.docx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(resp.Body)
+	_ = resp.Body.Close()
+	if err != nil || resp.StatusCode != http.StatusOK {
+		t.Fatalf("report.docx: status %d, read error %v", resp.StatusCode, err)
+	}
+	if ct := resp.Header.Get("Content-Type"); ct != "application/vnd.openxmlformats-officedocument.wordprocessingml.document" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	if cd := resp.Header.Get("Content-Disposition"); !regexp.MustCompile(`^attachment; filename="gopherscope-checkout-\d{8}-\d{6}-INTERNO\.docx"$`).MatchString(cd) {
+		t.Errorf("Content-Disposition = %q", cd)
+	}
+	if !bytes.HasPrefix(body, []byte("PK\x03\x04")) {
+		t.Errorf("body is not a ZIP package")
+	}
+}
+
 // fileExporter is a report.Exporter for the options tests: it has a format and writes its own text.
 type fileExporter struct {
 	format, text string
