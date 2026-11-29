@@ -27,6 +27,7 @@ type Suppression struct {
 // Example: with the rule {mem.alloc_churn, "github.com/acme/app/cache.", "cache aquecido"}, the finding of mem.alloc_churn in
 // cache.Fill is silenced, and the same code in other.Run stays.
 func ApplySuppressions(fs []report.Finding, ss []Suppression) (kept, suppressed []report.Finding) {
+	kept = make([]report.Finding, 0, len(fs)) // never nil: the JSON of findings is [] when empty (DER-02 §1)
 	for _, f := range fs {
 		i := matchSuppression(f, ss)
 		if i < 0 {

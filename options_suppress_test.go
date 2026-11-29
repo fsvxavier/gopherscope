@@ -142,6 +142,22 @@ func TestActiveFindingsHaveNoSuppressFields(t *testing.T) {
 	}
 }
 
+// TestEmptyFindingsIsEmptyArray: a report with no problem has "findings": [], never null (DER-02 §1).
+func TestEmptyFindingsIsEmptyArray(t *testing.T) {
+	s, err := New(WithSuppression("cpu.hot_path", "", "x"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Analyze(context.Background(), []analysis.Input{heavyCPU()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, _ := json.Marshal(r)
+	if !strings.Contains(string(data), `"findings":[]`) {
+		t.Fatalf("empty findings is not []: %s", data)
+	}
+}
+
 // TestSummaryExcludesSuppressed: the counts by severity ignore the silenced problems, so the summary matches the main list.
 func TestSummaryExcludesSuppressed(t *testing.T) {
 	s, err := New(WithDetectors(userDetector{code: "acme.big_response", detect: bigResponse}),
