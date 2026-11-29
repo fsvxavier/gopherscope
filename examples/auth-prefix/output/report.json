@@ -25,7 +25,7 @@
   "summary": {
     "counts": {}
   },
-  "findings": [],
+  "findings": null,
   "suppressed": null,
   "profiles": [
     {
@@ -49,49 +49,29 @@
       "user_attributed_ratio": 0,
       "top_flat": [
         {
-          "function": "runtime.futex",
+          "function": "runtime.heapArenaOf",
           "value": 10000000,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
-          "function": "net/http.(*conn).serve",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "net/http.(*connReader).startBackgroundRead",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.futex",
+          "function": "runtime.gcBgMarkWorker",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.futexwakeup",
+          "function": "runtime.gcMarkDone",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.newproc",
+          "function": "runtime.gcMarkDone.func3",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.newproc.func1",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.notewakeup",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.startm",
+          "function": "runtime.heapArenaOf",
           "value": 10000000,
           "origin": "runtime"
         },
@@ -101,7 +81,12 @@
           "origin": "runtime"
         },
         {
-          "function": "runtime.wakep",
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wbBufFlush1",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -112,80 +97,53 @@
         "value": 10000000,
         "children": [
           {
-            "function": "net/http.(*conn).serve",
-            "file": "net/http/server.go",
-            "line": 2150,
-            "origin": "stdlib",
+            "function": "runtime.gcBgMarkWorker",
+            "file": "runtime/mgc.go",
+            "line": 1928,
+            "origin": "runtime",
             "value": 10000000,
             "children": [
               {
-                "function": "net/http.(*connReader).startBackgroundRead",
-                "file": "net/http/server.go",
-                "line": 738,
-                "origin": "stdlib",
+                "function": "runtime.gcMarkDone",
+                "file": "runtime/mgc.go",
+                "line": 1085,
+                "origin": "runtime",
                 "value": 10000000,
                 "children": [
                   {
-                    "function": "runtime.newproc",
-                    "file": "runtime/proc.go",
-                    "line": 5337,
+                    "function": "runtime.systemstack",
+                    "file": "runtime/asm_amd64.s",
+                    "line": 531,
                     "origin": "runtime",
                     "value": 10000000,
                     "children": [
                       {
-                        "function": "runtime.systemstack",
-                        "file": "runtime/asm_amd64.s",
-                        "line": 531,
+                        "function": "runtime.gcMarkDone.func3",
+                        "file": "runtime/mgc.go",
+                        "line": 1087,
                         "origin": "runtime",
                         "value": 10000000,
                         "children": [
                           {
-                            "function": "runtime.newproc.func1",
-                            "file": "runtime/proc.go",
-                            "line": 5344,
+                            "function": "runtime.wbBufFlush1",
+                            "file": "runtime/mwbbuf.go",
+                            "line": 240,
                             "origin": "runtime",
                             "value": 10000000,
                             "children": [
                               {
-                                "function": "runtime.wakep",
-                                "file": "runtime/proc.go",
-                                "line": 3258,
+                                "function": "runtime.tryDeferToSpanScan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 270,
                                 "origin": "runtime",
                                 "value": 10000000,
                                 "children": [
                                   {
-                                    "function": "runtime.startm",
-                                    "file": "runtime/proc.go",
-                                    "line": 3136,
+                                    "function": "runtime.heapArenaOf",
+                                    "file": "runtime/mheap.go",
+                                    "line": 774,
                                     "origin": "runtime",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.notewakeup",
-                                        "file": "runtime/lock_futex.go",
-                                        "line": 32,
-                                        "origin": "runtime",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.futexwakeup",
-                                            "file": "runtime/os_linux.go",
-                                            "line": 86,
-                                            "origin": "runtime",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.futex",
-                                                "file": "runtime/sys_linux_amd64.s",
-                                                "line": 576,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      }
-                                    ]
+                                    "value": 10000000
                                   }
                                 ]
                               }
@@ -339,6 +297,7 @@
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
     "mem.readall_min_bytes": 33554432,
+    "report.compare_tolerance": 0.1,
     "rt.gc_assist_share": 0.05,
     "rt.gc_time_share": 0.1,
     "rt.sched_min_samples": 100,

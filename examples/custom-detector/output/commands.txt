@@ -1,15 +1,17 @@
 $ grep -n '"code": "acme.big_response"' output/report.json
-33:      "code": "acme.big_response",
+34:      "code": "acme.big_response",
 
 $ grep -n '"title"' output/report.json
-53:      "title": "Resposta grande montada em um laço",
+54:      "title": "Resposta grande montada em um laço",
+81:      "title": "Busy loop with no blocking uses 785% of the CPU",
 
 $ grep -n '"metric": "cpu.flat"' output/report.json
-46:          "metric": "cpu.flat",
+47:          "metric": "cpu.flat",
 
 $ grep -c '"runbook": ""' output/report.json
 1
 
 $ ./custom-detector
 acme.big_response main.render main.go:0
+cpu.busy_loop main.render main.go:28
 

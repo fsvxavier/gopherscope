@@ -24,7 +24,8 @@
   },
   "summary": {
     "counts": {
-      "high": 1
+      "high": 1,
+      "medium": 1
     },
     "max_severity": "high"
   },
@@ -44,7 +45,7 @@
       "evidence": [
         {
           "metric": "cpu.flat",
-          "value": 15580000000,
+          "value": 15690000000,
           "unit": "nanoseconds",
           "threshold": 1000000
         }
@@ -54,6 +55,33 @@
       "why": "A função gasta mais tempo de CPU que o limite em cada chamada, e o custo se repete a cada resposta.",
       "fix": "Monte a resposta em partes, com um buffer reutilizado, e meça de novo com o mesmo perfil.",
       "runbook": ""
+    },
+    {
+      "code": "cpu.busy_loop",
+      "severity": "medium",
+      "confidence": "medium",
+      "location": {
+        "function": "main.render",
+        "package": "main",
+        "file": "main.go",
+        "line": 28
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "core_fraction",
+          "value": 7.845,
+          "unit": "ratio",
+          "threshold": 0.9,
+          "window_ns": 2000000000
+        }
+      ],
+      "stack": null,
+      "title": "Busy loop with no blocking uses 785% of the CPU",
+      "why": "Probably this point in the code spends 785% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.render (main.go:28).",
+      "runbook": "cpu-busy-loop"
     }
   ],
   "suppressed": null,
@@ -71,85 +99,139 @@
         }
       ],
       "totals": {
-        "cpu": 15840000000,
-        "samples": 1584
+        "cpu": 15810000000,
+        "samples": 1581
       },
-      "samples": 12,
+      "samples": 11,
       "stacks": 2,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.render",
-          "value": 15580000000,
+          "value": 15690000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 260000000,
+          "value": 120000000,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.render",
-          "value": 15840000000,
+          "value": 15810000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 260000000,
+          "value": 120000000,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 15840000000,
+        "value": 15810000000,
         "children": [
+          {
+            "function": "main.render",
+            "file": "main.go",
+            "line": 28,
+            "origin": "user",
+            "value": 10180000000,
+            "children": [
+              {
+                "function": "runtime.asyncPreempt",
+                "file": "runtime/preempt_amd64.s",
+                "line": 9,
+                "origin": "runtime",
+                "value": 90000000
+              }
+            ]
+          },
           {
             "function": "main.render",
             "file": "main.go",
             "line": 27,
             "origin": "user",
-            "value": 10580000000,
+            "value": 5630000000,
             "children": [
               {
                 "function": "runtime.asyncPreempt",
                 "file": "runtime/preempt_amd64.s",
                 "line": 9,
                 "origin": "runtime",
-                "value": 150000000
+                "value": 30000000
               }
             ]
-          },
-          {
-            "function": "main.render",
-            "file": "main.go",
-            "line": 26,
-            "origin": "user",
-            "value": 5250000000,
-            "children": [
-              {
-                "function": "runtime.asyncPreempt",
-                "file": "runtime/preempt_amd64.s",
-                "line": 9,
-                "origin": "runtime",
-                "value": 110000000
-              }
-            ]
-          },
-          {
-            "function": "main.render",
-            "file": "main.go",
-            "line": 25,
-            "origin": "user",
-            "value": 10000000
           }
         ]
       }
     }
   ],
-  "not_evaluated": null,
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "mem.alloc_churn",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.heap_escape",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.leak",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.read_all",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.string_concat",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
+    }
+  ],
   "warnings": null,
   "thresholds": {
     "acme.max_body": 1000000,
