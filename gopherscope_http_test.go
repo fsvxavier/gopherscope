@@ -49,10 +49,11 @@ func waitDone(t *testing.T, srv *httptest.Server, id string) {
 	}
 }
 
-// startAndWait posts a cpu-high session of 1 s to srv, waits for it to finish and returns its id.
+// startAndWait posts a cpu-high session of 200 ms to srv, waits for it to finish and returns its id. The window only has to be a
+// positive duration the API accepts, so the test does not wait a second for every session.
 func startAndWait(t *testing.T, srv *httptest.Server) string {
 	t.Helper()
-	resp, err := srv.Client().Post(srv.URL+"/sessions", "application/json", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+	resp, err := srv.Client().Post(srv.URL+"/sessions", "application/json", strings.NewReader(`{"recipe":"cpu-high","window":"200ms"}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +265,7 @@ func TestTrustProxyOption(t *testing.T) {
 		}
 		srv := httptest.NewServer(s.Handler())
 		client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-		req, err := http.NewRequest(http.MethodPost, srv.URL+"/sessions", strings.NewReader("recipe=cpu-high&window=1s"))
+		req, err := http.NewRequest(http.MethodPost, srv.URL+"/sessions", strings.NewReader("recipe=cpu-high&window=200ms"))
 		if err != nil {
 			t.Fatal(err)
 		}

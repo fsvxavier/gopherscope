@@ -42,7 +42,7 @@ func TestMaskOnCanceledSession(t *testing.T) {
 	}
 	rc, _ := collector.Named("cpu-high")
 	rc.Window = 3 * time.Second
-	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	_, raws, err := s.session(ctx, rc, sessionMeta{trigger: report.TriggerManual, parent: ctx})
 	close(stop)
@@ -65,6 +65,9 @@ func TestMaskOnCanceledSession(t *testing.T) {
 		if bytes.Contains(plain, []byte(secret)) {
 			t.Errorf("raw profile %s of a cancelled session carries the value of user_id", raw.Kind)
 		}
+	}
+	if checked == 0 {
+		t.Fatal("no raw profile came back from the canceled session; the mask was not checked")
 	}
 	t.Logf("raw profiles checked: %d", checked)
 }
