@@ -232,7 +232,7 @@ func TestBusySkips(t *testing.T) {
 	r := newRig(t, Trigger{Every: 30 * time.Second, Condition: always})
 	done := make(chan error, 1)
 	go func() {
-		_, err := r.s.Run(context.Background(), collector.Recipe{Name: "manual", Window: time.Second, Kinds: []report.Kind{report.KindCPU}})
+		_, err := r.s.Run(context.Background(), collector.Recipe{Name: "manual", Window: 300 * time.Millisecond, Kinds: []report.Kind{report.KindCPU}})
 		done <- err
 	}()
 	waitFor(t, "the manual session", func() bool { return r.s.coll.Busy() })
@@ -539,7 +539,7 @@ func TestBusyRaceSkips(t *testing.T) {
 	r := newRig(t, Trigger{Every: 30 * time.Second, Condition: always})
 	done := make(chan error, 1)
 	go func() {
-		_, err := r.s.Run(context.Background(), collector.Recipe{Name: "manual", Window: time.Second, Kinds: []report.Kind{report.KindCPU}})
+		_, err := r.s.Run(context.Background(), collector.Recipe{Name: "manual", Window: 300 * time.Millisecond, Kinds: []report.Kind{report.KindCPU}})
 		done <- err
 	}()
 	waitFor(t, "the manual session", func() bool { return r.s.coll.Busy() })
@@ -555,7 +555,7 @@ func TestBusyRaceSkips(t *testing.T) {
 
 // postSession starts a session of the recipe with the given window through the HTTP API of s and returns the response.
 func postSession(s *Scope) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+	req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"200ms"}`))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 	s.Handler().ServeHTTP(rr, req)
