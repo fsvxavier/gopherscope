@@ -2,11 +2,15 @@
 
 .PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record
 
+# Módulo do CLI gopherscope (BE-F3-008, RFC-0013 §3): tem go.mod próprio, por isso o go build ./... da raiz não o alcança. O binário
+# vai para bin/gopherscope, e a versão confere a saída do binário.
 build:
 	go build ./...
+	cd cmd/gopherscope && go build -o ../../bin/gopherscope .
 
 test:
 	go test -race -timeout 30s ./...
+	cd cmd/gopherscope && go test -race -timeout 30s ./...
 
 # Testes ao vivo (cobaias em processo, tag integration). -p 1 roda um pacote por vez: a fração de CPU medida por eles depende da carga
 # que os outros pacotes põem nos núcleos (BE-F1-007, review M2 of PR #23).
@@ -33,6 +37,7 @@ integrations:
 lint:
 	go vet ./...
 	cd integrations/otel && go vet ./... && golangci-lint run ./...
+	cd cmd/gopherscope && go vet ./... && golangci-lint run ./...
 	test -z "$$(gofmt -l .)"
 	golangci-lint run ./...
 	cd tests/live && go vet -tags=live ./... && golangci-lint run --build-tags=live ./...
@@ -44,7 +49,7 @@ archtest:
 # internal/archtest/testdata (que são entradas do teste de arquitetura, não módulos do produto). O passo de tidy do CI cobria só a raiz; adapters/*, examples/* e tests/live não tinham
 # nenhum, e o go.sum dos exemplos ficou sem golang.org/x/exp/trace depois da BE-F3-007.
 tidy-check:
-	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod exporters/*/go.mod integrations/*/go.mod tests/live/go.mod; do \
+	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod exporters/*/go.mod integrations/*/go.mod cmd/*/go.mod tests/live/go.mod; do \
 		d=$$(dirname $$m); (cd $$d && go mod tidy -diff) || { echo "go mod tidy -diff falhou em $$d"; exit 1; }; \
 	done
 
