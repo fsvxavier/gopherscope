@@ -42,7 +42,7 @@ func TestMaskOnCanceledSession(t *testing.T) {
 	}
 	rc, _ := collector.Named("cpu-high")
 	rc.Window = 3 * time.Second
-	ctx, cancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	_, raws, err := s.session(ctx, rc, sessionMeta{trigger: report.TriggerManual, parent: ctx})
 	close(stop)

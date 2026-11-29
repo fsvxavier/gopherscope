@@ -52,7 +52,7 @@ func shortCPU(t *testing.T) collector.Recipe {
 	if !ok {
 		t.Fatal("recipe cpu-high is not built in")
 	}
-	rc.Window = 200 * time.Millisecond
+	rc.Window = 100 * time.Millisecond
 	return rc
 }
 
@@ -257,7 +257,7 @@ func TestParent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+	req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"200ms"}`))
 	req = req.WithContext(context.WithValue(req.Context(), key{}, "from-request"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -331,7 +331,7 @@ func TestObserverLabeled(t *testing.T) {
 		}
 	}}
 	rc := shortCPU(t)
-	rc.Window = time.Second
+	rc.Window = 200 * time.Millisecond // a window that keeps the CPU samples of the test (shortCPU is 100 ms)
 	rep, err := s.Run(context.Background(), rc)
 	if err != nil {
 		t.Fatalf("Run: %v", err)
@@ -352,7 +352,7 @@ func TestDeniedBusyAndRateLimited(t *testing.T) {
 		t.Fatal(err)
 	}
 	post := func() *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+		req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"300ms"}`))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 		s.Handler().ServeHTTP(rr, req)

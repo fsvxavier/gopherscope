@@ -59,7 +59,7 @@ func TestDetectorPanic(t *testing.T) {
 		t.Fatal(err)
 	}
 	rc, _ := collector.Named("cpu-high")
-	rc.Window = time.Second
+	rc.Window = 200 * time.Millisecond
 
 	before := runtime.SetMutexProfileFraction(-1)
 	runtime.SetMutexProfileFraction(before)
@@ -123,7 +123,7 @@ func TestMaskEverywhere(t *testing.T) {
 		t.Fatal(err)
 	}
 	rc, _ := collector.Named("cpu-high")
-	rc.Window = time.Second
+	rc.Window = 500 * time.Millisecond
 	rep, raws, err := s.session(context.Background(), rc, sessionMeta{trigger: report.TriggerManual})
 	close(stop)
 	<-done
