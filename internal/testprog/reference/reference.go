@@ -1,6 +1,7 @@
 // File reference.go holds the healthy reference service: a paced request loop with JSON encoding, a bounded connection pool, a
 // bounded cache and workers that stop with their context. It has no planted defect, so every detector must stay quiet on it at
 // high and critical severity (BE-F4-006; PRJ-11). It is registered as a sample without markers.
+
 package reference
 
 import (

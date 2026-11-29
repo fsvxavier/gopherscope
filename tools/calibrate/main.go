@@ -8,6 +8,7 @@
 // cannot meet that is a gap for PRJ-11, and is not tuned to fit.
 //
 // Usage: GOTOOLCHAIN=go1.26.0 go run ./tools/calibrate -out calibration.md. Each Go toolchain gets its own section (-append).
+
 package main
 
 import (
@@ -279,7 +280,6 @@ func write(path string, appendMode bool, rows []row) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 	var b strings.Builder
 	fmt.Fprintf(&b, "\n## Go %s (%s/%s), %d CPUs\n\n", runtime.Version(), runtime.GOOS, runtime.GOARCH, runtime.NumCPU())
 	fmt.Fprintf(&b, "Sessões de %v, %d por lado, sem -race. Os valores são a evidência medida com o limiar em teste levado a 0.\n\n", window, reps)
@@ -300,6 +300,9 @@ func write(path string, appendMode bool, rows []row) error {
 	}
 	b.WriteString("\nServiço sintético: a referência não representa todo serviço real (PRJ-11). Ajuste de limiar por serviço usa `WithThresholds`.\n")
 	_, err = f.WriteString(b.String())
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
 	return err
 }
 
