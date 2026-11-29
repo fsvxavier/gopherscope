@@ -1,5 +1,7 @@
 # problem-conc-thread-creation
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 `readers` goroutines block in raw system calls (max of 200 and 25 times `GOMAXPROCS`), so the runtime creates a system thread for each one.
 
 ## What it shows

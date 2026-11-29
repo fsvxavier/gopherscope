@@ -1,5 +1,7 @@
 # problem-conc-mutex-contention
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 Sixteen workers take one mutex, and the one that holds it sleeps before it unlocks, so the others queue behind it for most of the window.
 
 ## What it shows
