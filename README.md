@@ -1,25 +1,20 @@
 # GopherScope
 
-GopherScope é uma **biblioteca Go que lê os perfis do pprof do próprio processo e devolve uma
-lista de problemas, cada um com a função e a linha do seu código, a evidência e a correção
-sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp, mostra o
-resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
-de perfil já coletados.
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
 
-> **Estado: v0.3.0, não publicada.** As fases F0 a F3 estão concluídas no código: a coleta e os detectores (F1), a página HTML e a API
-> em `net/http`, chi, gin, echo, fiber e fasthttp (F2), e a exportação em CSV, DOCX e PDF, o flame graph, o trace, o CLI e o módulo
-> OpenTelemetry (F3). A publicação (tags `v0.3.0` e as dos módulos) depende do owner. A F4 (maturidade, com o `collect` do CLI) não começou
-> (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-## Instalação
+> **Status: v0.3.0, not published.** Phases F0 to F3 are complete in the code: collection and detectors (F1), the HTML page and the API in `net/http`, chi, gin, echo, fiber, and fasthttp (F2), and export to CSV, DOCX, and PDF, the flame graph, the trace, the CLI, and the OpenTelemetry module (F3). Publishing (the `v0.3.0` tag and the module tags) depends on the owner. F4 (maturity, with the CLI `collect`) has not started (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+
+## Installation
 
 ```bash
 go get github.com/fsvxavier/gopherscope
 ```
 
-Requer Go 1.26 ou mais novo (ADR-0012).
+Requires Go 1.26 or later (ADR-0012).
 
-## Uso pela API Go
+## Usage from the Go API
 
 ```go
 s, err := gopherscope.New(gopherscope.WithService("checkout"), gopherscope.WithLang("en-US"))
@@ -29,14 +24,11 @@ if err != nil {
 r, err := s.Run(ctx, collector.Recipe{Name: "full", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
 ```
 
-`New` não inicia goroutine. `Run` coleta a receita numa sessão (uma por processo: a segunda devolve `ErrBusy`), analisa e devolve o
-`*report.Report`; `Analyze` analisa perfis já gravados. O texto humanizado sai no idioma de `WithLang` (`pt-BR` por padrão). O exemplo
-completo está em `examples/library` (módulo próprio, com `replace` para a raiz: `cd examples/library && go run .`). `Handler` e `HandlerAt`
-servem a página e a API (F2); sem autorizador, toda rota responde 403 (ADR-0011).
+`New` starts no goroutine. `Run` collects the recipe in a session (one per process: a second call returns `ErrBusy`), analyzes it, and returns the `*report.Report`; `Analyze` analyzes profiles that were already recorded. The human-readable text comes out in the language of `WithLang` (`pt-BR` by default). The full example is in `examples/library` (its own module, with a `replace` pointing to the root: `cd examples/library && go run .`). `Handler` and `HandlerAt` serve the page and the API (F2); without an authorizer, every route responds `403` (ADR-0011).
 
-## Uso com HTTP
+## Usage with HTTP
 
-Um `http.Handler` monta a página e a API em `net/http` ou no framework que a aplicação usa. Este início rápido monta em `net/http`:
+An `http.Handler` mounts the page and the API in `net/http` or in the framework the application uses. This quick start mounts it in `net/http`:
 
 ```go
 package main
@@ -66,9 +58,9 @@ func main() {
 }
 ```
 
-Em `/debug/gopherscope/` a página lista as receitas e inicia uma sessão; o relatório sai em HTML, JSON e nos formatos exportados.
+At `/debug/gopherscope/` the page lists the recipes and starts a session; the report comes out as HTML, JSON, and in the exported formats.
 
-| Framework | Módulo | Documentação |
+| Framework | Module | Documentation |
 |---|---|---|
 | `net/http`, chi v5 | `github.com/fsvxavier/gopherscope` | [`docs/integration.md`](docs/integration.md) |
 | gin | `github.com/fsvxavier/gopherscope/adapters/gin` | [`docs/integration.md`](docs/integration.md) |
@@ -78,89 +70,84 @@ Em `/debug/gopherscope/` a página lista as receitas e inicia uma sessão; o rel
 | fiber v2 | `github.com/fsvxavier/gopherscope/adapters/fiberv2` | [`docs/integration.md`](docs/integration.md) |
 | fasthttp | `github.com/fsvxavier/gopherscope/adapters/fasthttp` | [`docs/integration.md`](docs/integration.md) |
 
-Guias: [`docs/integration.md`](docs/integration.md) (montagem em cada framework, prefixo e proxy) e [`docs/security.md`](docs/security.md)
-(autorização, limites, máscara de rótulos e o que o relatório não traz).
+Guides: [`docs/integration.md`](docs/integration.md) (mounting in each framework, prefix, and proxy) and [`docs/security.md`](docs/security.md) (authorization, limits, label masking, and what the report does not include).
 
-## Exportação e CLI
+## Export and CLI
 
-| Formato | Rota | Como sai |
+| Format | Route | How it is produced |
 |---|---|---|
-| JSON | `GET /sessions/{id}/report.json` | sempre |
-| CSV | `GET /sessions/{id}/report.csv` | padrão; 18 colunas (DER-02 §5) |
-| DOCX | `GET /sessions/{id}/report.docx` | padrão; só biblioteca padrão |
-| PDF | `GET /sessions/{id}/report.pdf` | com `gopherscope.WithExporter(pdf.New())` |
+| JSON | `GET /sessions/{id}/report.json` | always |
+| CSV | `GET /sessions/{id}/report.csv` | default; 18 columns (DER-02 §5) |
+| DOCX | `GET /sessions/{id}/report.docx` | default; standard library only |
+| PDF | `GET /sessions/{id}/report.pdf` | with `gopherscope.WithExporter(pdf.New())` |
 
-Detalhes em [`docs/export.md`](docs/export.md). O CLI `gopherscope analyze` analisa perfis já baixados, em JSON, HTML, CSV, DOCX ou PDF,
-com códigos de saída para pipeline (`--fail-on`); veja [`docs/cli.md`](docs/cli.md). A integração com OpenTelemetry está em
-[`docs/opentelemetry.md`](docs/opentelemetry.md).
+Details in [`docs/export.md`](docs/export.md). The `gopherscope analyze` CLI analyzes profiles already downloaded, as JSON, HTML, CSV, DOCX, or PDF, with exit codes for pipelines (`--fail-on`); see [`docs/cli.md`](docs/cli.md). The OpenTelemetry integration is described in [`docs/opentelemetry.md`](docs/opentelemetry.md).
 
-## Idioma da documentação do código
+## Language of the code documentation
 
-Os comentários godoc, os cabeçalhos de arquivo `.go` e os `README.md` de pacote ficam em
-**inglês**. O owner definiu isso em 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), e a escolha não muda
-no meio do projeto. Documentos do acervo, mensagens e interação seguem em pt-BR.
+The godoc comments, the headers of the `.go` files, and the package `README.md` files are in **English**. The owner set this on 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), and the choice does not change in the middle of the project. Documents in the `Arch/` corpus, messages, and interaction remain in pt-BR.
 
-## Resumo do produto
+## Product summary
 
-- **O que analisa:** CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e execution trace (PRJ-04 §1).
-- **O que encontra:** 22 problemas em cinco áreas (PRJ-04 §3): CPU (função quente, serialização, regex por requisição, pressão de GC, log, laço sem bloqueio), memória (vazamento, alocação excessiva, leitura inteira em memória, escape para o heap, concatenação em laço), concorrência (goroutine leak, travamento, contenção de mutex, bloqueio em channel, falta de paralelismo, excesso de threads), I/O (chamada externa lenta, pool de conexões, N+1) e runtime (latência de GC e de escalonador).
-- **Como aponta:** todo problema traz função, arquivo e linha do código do usuário, não do runtime (ADR-0005), com severidade, confiança e a evidência numérica.
-- **Como explica:** traduz os números do pprof em texto humanizado, em pt-BR, en-US ou es-ES: o que acontece, onde, quanto custa, por que importa e o que fazer (RFC-0015).
-- **Como decide:** por regras documentadas e reproduzíveis; nenhuma IA no caminho de decisão nem na redação do texto (ADR-0004).
-- **O que não é:** não é profiling contínuo, não é tracing distribuído e não corrige código (PRJ-01 §5).
+- **What it analyzes:** CPU, heap in the four views, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate`, and the execution trace (PRJ-04 §1).
+- **What it finds:** 22 problems in five areas (PRJ-04 §3): CPU (hot function, serialization, regex per request, GC pressure, logging, loop without blocking), memory (leak, excessive allocation, reading a whole file into memory, escape to the heap, string concatenation in a loop), concurrency (goroutine leak, hang, mutex contention, channel blocking, lack of parallelism, excess threads), I/O (slow external call, connection pool, N+1), and runtime (GC and scheduler latency).
+- **How it points:** every problem carries the function, file, and line of the user's code, not of the runtime (ADR-0005), with severity, confidence, and the numeric evidence.
+- **How it explains:** it turns the pprof numbers into human-readable text, in pt-BR, en-US, or es-ES: what happens, where, how much it costs, why it matters, and what to do (RFC-0015).
+- **How it decides:** by documented and reproducible rules; no AI in the decision path or in the wording of the text (ADR-0004).
+- **What it is not:** not continuous profiling, not distributed tracing, and it does not fix code (PRJ-01 §5).
 
-## Stack proposta
+## Proposed stack
 
-- **Go 1.26 ou mais novo** (ADR-0012).
-- **Núcleo:** biblioteca padrão, `github.com/google/pprof/profile` e `golang.org/x/exp/trace` (ADR-0003, ADR-0007).
-- **HTTP:** um `http.Handler`; adaptadores por framework em módulos Go separados (ADR-0002).
-- **Página:** `html/template` e `embed`, autocontida, sem recurso externo (ADR-0009).
-- **Exportação:** CSV e DOCX só com a biblioteca padrão; PDF em módulo separado, em Go puro (ADR-0010).
+- **Go 1.26 or later** (ADR-0012).
+- **Core:** standard library, `github.com/google/pprof/profile`, and `golang.org/x/exp/trace` (ADR-0003, ADR-0007).
+- **HTTP:** one `http.Handler`; adapters per framework in separate Go modules (ADR-0002).
+- **Page:** `html/template` and `embed`, self-contained, with no external resource (ADR-0009).
+- **Export:** CSV and DOCX with the standard library only; PDF in a separate module, in pure Go (ADR-0010).
 
-## Regras que valem em todo o código
+## Rules that apply to all code
 
-- Endpoint fechado por padrão: sem função de autorização, tudo responde `403` (ADR-0011).
-- Uma sessão de coleta por vez; `block` e `mutex` ligados só na janela e restaurados depois (ADR-0006).
-- Todo limiar de detector é configurável e documentado (ADR-0013).
-- Todo detector tem um programa-cobaia que prova que ele acha o defeito na linha certa (PRJ-08 §3).
-- Todo `go test` roda com `-race -timeout 30s`; cobertura mínima de 98% (PRJ-08 §2).
-- Toda interação é em português do Brasil; identificadores e códigos de problema em inglês.
+- Closed endpoint by default: without an authorization function, everything responds `403` (ADR-0011).
+- One collection session at a time; `block` and `mutex` are enabled only within the window and restored afterwards (ADR-0006).
+- Every detector threshold is configurable and documented (ADR-0013).
+- Every detector has a test program that proves it finds the defect on the right line (PRJ-08 §3).
+- Every `go test` runs with `-race -timeout 30s`; minimum coverage of 98% (PRJ-08 §2).
+- All interaction is in Brazilian Portuguese; identifiers and problem codes are in English.
 
-## Documentos de síntese
+## Synthesis documents
 
-| Documento | Conteúdo |
+| Document | Content |
 |---|---|
-| [`PRD.md`](PRD.md) | requisitos de produto: problema, usuários, módulos, jornadas, metas e fases |
-| [`Architecture.md`](Architecture.md) | arquitetura da biblioteca |
+| [`PRD.md`](PRD.md) | product requirements: problem, users, modules, journeys, goals, and phases |
+| [`Architecture.md`](Architecture.md) | library architecture |
 
-São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se divergirem.
+These are syntheses of the `Arch/` corpus: each statement points to its source, and the source wins if they diverge.
 
-## Por onde começar
+## Where to start
 
-1. [`Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md`](Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md): o que a ferramenta detecta.
-2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as decisões, todas aceitas pelo owner em 2026-11-25.
-3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
-4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 60 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
+1. [`Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md`](Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md): what the tool detects.
+2. [`Arch/ADR/README.md`](Arch/ADR/README.md): the decisions, all accepted by the owner on 2026-11-25.
+3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): what was verified in the research and what was left unverified.
+4. [`AGENTS.md`](AGENTS.md): how to execute the Plan.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, queue of 60 tasks, and one execution file per task in `Tarefas/`.
 
-Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade (v1.0.0).
+Phases: F0 Foundation → F1 Collection and detectors (v0.1.0) → F2 HTTP and report (v0.2.0) → F3 Export, trace, CLI, and OpenTelemetry (v0.3.0) → F4 Maturity (v1.0.0).
 
-## Onde está cada coisa
+## Where everything is
 
-| Pasta | Conteúdo |
+| Folder | Content |
 |---|---|
-| [`Arch/Projeto/`](Arch/Projeto/) | o quê e o porquê (`PRJ-NN`) |
-| [`Arch/ADR/`](Arch/ADR/) | decisões (`ADR-NNNN`) |
-| [`Arch/RFC/`](Arch/RFC/) | desenho implementável de cada subsistema (`RFC-NNNN`) |
-| [`Arch/DER/`](Arch/DER/) | modelo de dados do relatório |
-| [`Arch/Plano/`](Arch/Plano/) | roadmap, fila e tarefas |
-| [`Arch/Runbooks/`](Arch/Runbooks/) | guias de diagnóstico, um por problema |
-| [`Arch/Diagramas/`](Arch/Diagramas/) | C4, sequências, estados e ER |
-| [`Arch/Concorrentes/`](Arch/Concorrentes/) | dossiês de ferramentas relacionadas |
+| [`Arch/Projeto/`](Arch/Projeto/) | the what and the why (`PRJ-NN`) |
+| [`Arch/ADR/`](Arch/ADR/) | decisions (`ADR-NNNN`) |
+| [`Arch/RFC/`](Arch/RFC/) | implementable design of each subsystem (`RFC-NNNN`) |
+| [`Arch/DER/`](Arch/DER/) | data model of the report |
+| [`Arch/Plano/`](Arch/Plano/) | roadmap, queue, and tasks |
+| [`Arch/Runbooks/`](Arch/Runbooks/) | diagnostic guides, one per problem |
+| [`Arch/Diagramas/`](Arch/Diagramas/) | C4, sequence, state, and ER diagrams |
+| [`Arch/Concorrentes/`](Arch/Concorrentes/) | dossiers on related tools |
 
-Regra de autoridade quando dois documentos divergem: `ADR > RFC > DER > Projeto > Plano`.
+Authority rule when two documents diverge: `ADR > RFC > DER > Projeto > Plano`.
 
-## Validadores
+## Validators
 
 ```bash
 python3 Arch/_tools/check_ids.py Arch
@@ -168,4 +155,4 @@ python3 Arch/Plano/check_order.py Arch/Plano/Backend
 python3 Arch/Plano/check_tarefas.py Arch/Plano/Backend
 ```
 
-Status das tarefas em [`PLANO_STATUS.md`](PLANO_STATUS.md).
+Task status in [`PLANO_STATUS.md`](PLANO_STATUS.md).
