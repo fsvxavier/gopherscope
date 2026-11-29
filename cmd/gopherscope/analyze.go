@@ -43,6 +43,12 @@ func (l *listFlag) Set(v string) error {
 
 // analyze parses the flags of the subcommand, reads the profiles, runs the analysis and writes the report. It returns the exit code.
 func analyze(args []string, stdout, stderr io.Writer) int {
+	return analyzeWith(args, stdout, stderr, nil)
+}
+
+// analyzeWith is analyze with notes that the caller adds to the report's warnings: collect says that the target did not enable block
+// or mutex (RFC-0013 §5 R3). The notes come from the caller, not from the profiles, so the analysis does not see them.
+func analyzeWith(args []string, stdout, stderr io.Writer, notes []string) int {
 	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	format := fs.String("format", "json", "formato do relatório: json, html, csv, docx ou pdf")
@@ -141,6 +147,7 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 	// The instance the library fills is the host and pid of the machine that runs the CLI, not of the profiled process: offline it is
 	// wrong and it leaks a host name (ADR-0011, PRJ-07 §3).
 	rep.Session.Instance = ""
+	rep.Warnings = append(rep.Warnings, notes...)
 	for _, w := range rep.Warnings {
 		say(stderr, "aviso: %s\n", w)
 	}

@@ -27,7 +27,7 @@ func main() {
 // the warnings and the errors go to stderr, so a pipeline can read one and log the other.
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		say(stderr, "uso: gopherscope analyze [opções] <arquivo>... | gopherscope version\n")
+		say(stderr, "uso: gopherscope analyze [opções] <arquivo>... | gopherscope collect [opções] <url-base> | gopherscope version\n")
 		return exitUsage
 	}
 	switch args[0] {
@@ -36,8 +36,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "version":
 		return printVersion(stdout)
 	case "collect":
-		say(stderr, "gopherscope: o subcomando collect ainda não existe (fase F4)\n")
-		return exitUsage
+		return collect(args[1:], stdout, stderr)
 	}
 	say(stderr, "gopherscope: subcomando desconhecido %q\n", args[0])
 	return exitUsage
