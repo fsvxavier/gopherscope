@@ -46,7 +46,8 @@ const selfModule = "github.com/fsvxavier/gopherscope"
 // startedAt is the time the package was initialized, taken as the start of the process for the uptime (RFC-0003 §5 R11).
 var startedAt = time.Now()
 
-// Scope is a configured GopherScope. It starts no goroutine and changes no sampling rate until Run is called (RFC-0001 §5 R2).
+// Scope is a configured GopherScope. It starts no goroutine and changes no sampling rate until Run is called (RFC-0001 §5 R2), except
+// the goroutine of WithTrigger, which New starts only when that option is given (RFC-0012 §5 R8).
 // Its flight recorder, when WithFlightRecorder gives one, runs from New until Close.
 type Scope struct {
 	cfg    config
@@ -58,7 +59,7 @@ type Scope struct {
 }
 
 // New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1). It fails
-// too when WithAuthorizer and WithInsecureNoAuth are given together. It starts no goroutine.
+// too when WithAuthorizer and WithInsecureNoAuth are given together. It starts no goroutine unless WithTrigger is given.
 func New(opts ...Option) (*Scope, error) {
 	cfg := config{
 		lang:            "pt-BR",
@@ -122,10 +123,15 @@ func New(opts ...Option) (*Scope, error) {
 		}
 		s.flight = f
 	}
+	// The trigger is the last thing New starts, so a failure above leaves no goroutine behind (RFC-0012 §5 R8).
+	if cfg.trigger != nil {
+		s.startTrigger(*cfg.trigger)
+	}
 	return s, nil
 }
 
-// Close stops the flight recorder of the Scope and cancels the session in progress, which then ends with the cancellation (ADR-0006).
+// Close stops the trigger and the flight recorder of the Scope, and cancels the session in progress, which then ends with the cancellation
+// (ADR-0006).
 // It does not wait for that session to return. It can be called again.
 func (s *Scope) Close() error {
 	s.once.Do(func() { close(s.closed) })

@@ -47,6 +47,7 @@ type config struct {
 	observers       []func(Event)               // WithObserver, in order of registration (RFC-0014 §4.1)
 	exemplarKeys    []string                    // WithExemplarLabels: the label keys that give the exemplars of a finding (RFC-0014 §5 R10)
 	suppressions    []detector.Suppression      // WithSuppression, in order: the first rule that matches a problem silences it (FR-028)
+	trigger         *Trigger                    // WithTrigger, with its defaults filled; nil without the option (RFC-0012 §5 R8)
 }
 
 // WithObserver registers fn to receive the events of every session and of every request the API refuses: the start and the end of each
@@ -301,6 +302,34 @@ func WithLimits(l Limits) Option {
 			l.MaxStoreBytes = d.MaxStoreBytes
 		}
 		c.limits = l
+		return nil
+	}
+}
+
+// WithTrigger runs a recipe by itself when the Condition of t fires, and keeps its report in the store (RFC-0012 §5 R8). It is the only
+// option that makes New start a goroutine: one, which reads the metrics every Every and ends with Close. Every is 30 s when zero, and at
+// least 5 s otherwise. Cooldown is the time after a session starts in which the trigger does not fire again: zero means Every, and a
+// Cooldown shorter than Every is an error. A nil Condition is an error. A fire that finds another session running, or the MinInterval not
+// passed, is logged and skipped, with no queue. MinInterval counts from the end of the last session this trigger ran; the sessions of the
+// HTTP API are counted by the API alone.
+func WithTrigger(t Trigger) Option {
+	return func(c *config) error {
+		if t.Condition == nil {
+			return errors.New("gopherscope: option WithTrigger: nil Condition")
+		}
+		if t.Every == 0 {
+			t.Every = defaultEvery
+		}
+		if t.Every < minEvery {
+			return fmt.Errorf("gopherscope: option WithTrigger: Every %v is below %v", t.Every, minEvery)
+		}
+		if t.Cooldown == 0 {
+			t.Cooldown = t.Every
+		}
+		if t.Cooldown < t.Every {
+			return fmt.Errorf("gopherscope: option WithTrigger: Cooldown %v is shorter than Every %v", t.Cooldown, t.Every)
+		}
+		c.trigger = &t
 		return nil
 	}
 }
