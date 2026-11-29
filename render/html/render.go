@@ -45,7 +45,8 @@ type Options struct {
 	// Formats lists the export extensions the page links to, besides json, which is always served. A format with no
 	// registered exporter is not listed here, so nil gives json alone.
 	Formats []string
-	// Compare is the reference session of RFC-0010 R8. It is ignored until BE-F4.
+	// Compare is the reference session of RFC-0010 R8: the page marks each finding as new, worse or better against it, and
+	// lists the problems it resolved. nil gives the page with no comparison.
 	Compare *report.Report
 }
 
@@ -104,12 +105,17 @@ func Render(w io.Writer, r *report.Report, opts Options) error {
 	return err
 }
 
-// build renders the layout of r in lang into memory. cut makes the reduced page of RFC-0010 §5 R9.
+// build renders the layout of r in lang into memory. cut makes the reduced page of RFC-0010 §5 R9. With Options.Compare, the page
+// shows the marks of r against that reference (RFC-0010 §5 R8); the marks are on a copy, so r is not changed.
 func build(lang string, r *report.Report, opts Options, cut bool) ([]byte, error) {
-	rc := *r
-	rc.Findings = slices.Clone(r.Findings)
-	rc.Suppressed = slices.Clone(r.Suppressed)
-	rc.Warnings = slices.Clone(r.Warnings)
+	src, diff := r, (*report.Diff)(nil)
+	if opts.Compare != nil {
+		src, diff = Compare(opts.Compare, r)
+	}
+	rc := *src
+	rc.Findings = slices.Clone(src.Findings)
+	rc.Suppressed = slices.Clone(src.Suppressed)
+	rc.Warnings = slices.Clone(src.Warnings)
 	rc.Localize(lang)
 	if cut {
 		rc.Warnings = append(rc.Warnings, T(lang, "limits.reduced"))
@@ -117,8 +123,22 @@ func build(lang string, r *report.Report, opts Options, cut bool) ([]byte, error
 			rc.Warnings = append(rc.Warnings, T(lang, "flame.reduced"))
 		}
 	}
+	p := newPage(lang, &rc, opts, cut)
+	if diff != nil {
+		p.Compare = compareData(lang, opts.Compare, r, diff)
+		// Card i is the finding i of the marked copy: newPage keeps the order of the findings.
+		for i := range p.Cards {
+			f := rc.Findings[i]
+			if f.Compare == "" {
+				continue
+			}
+			c := &p.Cards[i]
+			c.Mark, c.MarkLabel, c.MarkIcon = string(f.Compare), markLabel(lang, f.Compare), markIcon[f.Compare]
+			c.Previous = previousValue(lang, opts.Compare, f)
+		}
+	}
 	var buf bytes.Buffer
-	if err := executeLayout(&buf, newPage(lang, &rc, opts, cut)); err != nil {
+	if err := executeLayout(&buf, p); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
@@ -175,6 +195,8 @@ type page struct {
 	Thresholds                                                 []thresholdRow
 	Suppressed                                                 []string
 	Deps                                                       []dep
+	// Compare is the comparison view, nil outside a comparison (RFC-0010 §5 R8).
+	Compare *compareView
 }
 
 // link is an export link of the header.
@@ -191,16 +213,18 @@ type skipRow struct{ Kind, Reason string }
 
 // card is one problem, ready for the finding template.
 type card struct {
-	Index                          int
-	Code, Title, Why, Fix, Guide   string
-	Severity, SevLabel, SevIcon    string
-	SevRank                        int
-	ConfLabel                      string
-	Function, Where                string
-	Nearest                        bool
-	Metric, Value, Threshold, Note string
-	Stack                          []frameRow
-	Exemplars                      []exemplarRow
+	Index                        int
+	Code, Title, Why, Fix, Guide string
+	Severity, SevLabel, SevIcon  string
+	SevRank                      int
+	ConfLabel                    string
+	Function, Where              string
+	Nearest                      bool
+	// Mark, MarkLabel, MarkIcon and Previous are the comparison of the card (RFC-0010 §5 R8); empty outside a comparison.
+	Mark, MarkLabel, MarkIcon, Previous string
+	Metric, Value, Threshold, Note      string
+	Stack                               []frameRow
+	Exemplars                           []exemplarRow
 }
 
 // frameRow is one frame of the stack; User marks the frame of the user code.

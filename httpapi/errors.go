@@ -17,6 +17,9 @@ const (
 	codeNotFound            = "not_found"
 	codeNotReady            = "not_ready"
 	codeExporterUnavailable = "exporter_unavailable"
+	// codeInvalidCompare answers a comparison that cannot be made: the session compared with itself, or a reference that is not a valid
+	// report (400), or one above 8 MiB (413). It is not in RFC-0009 §6 yet; it is recorded in RFC-0009 §10.1 (BE-F4-001).
+	codeInvalidCompare = "invalid_compare"
 	// codeMethodNotAllowed and codeInternal are not in RFC-0009 §6 yet; they are recorded as a gap in the delivery of BE-F2-002.
 	codeMethodNotAllowed = "method_not_allowed"
 	codeInternal         = "internal"

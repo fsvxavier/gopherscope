@@ -9,5 +9,9 @@
 <h3>{{call .T "summary.skipped"}}</h3>
 <ul>{{range .Skipped}}<li><code>{{.Kind}}</code>: {{.Reason}}</li>{{else}}<li>{{call $.T "summary.none"}}</li>{{end}}</ul>
 {{if .Warnings}}<h3>{{call .T "summary.warnings"}}</h3>
-<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{end}}
+<ul>{{range .Warnings}}<li>{{.}}</li>{{end}}</ul>{{end}}{{with .Compare}}<h3>{{call $.T "compare.counts"}}</h3>
+<p><span class="label">{{call $.T "compare.base"}}</span> <code>{{.Base.ID}}</code> · <time>{{.Base.Date}}</time> · <code>{{.Base.Recipe}}</code><br><span class="label">{{call $.T "compare.head"}}</span> <code>{{.Head.ID}}</code> · <time>{{.Head.Date}}</time> · <code>{{.Head.Recipe}}</code></p>
+<dl class="counts">{{range .Counts}}<dt>{{.Label}}</dt><dd>{{.N}}</dd>{{end}}</dl>
+{{if .Missing}}<p class="warn">{{call $.T "compare.missing"}} {{range .Missing}}<code>{{.}}</code> {{end}}</p>{{end}}
+{{end}}
 </section>

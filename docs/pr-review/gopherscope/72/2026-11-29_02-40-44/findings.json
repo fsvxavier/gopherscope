@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 72,
+    "titulo": "BE-F4-001: comparação entre duas sessões",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/72",
+    "base": "develop",
+    "head": "feat/BE-F4-001"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Upload de 8 MiB de problemas mínimos amplifica memória e resposta (DoS autenticado)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: fronteira de confiança do POST /compare",
+      "area": "httpapi/routes.go:compareUpload · report/compare.go:Compare · render/html/compare.go:previousValue",
+      "descricao": "O limite de 8 MiB e a validação de enums não limitam a quantidade de problemas. Cerca de 36 mil problemas mínimos cabem em 8 MiB; todos viram Resolved (copiados) e linhas da página.",
+      "impacto": "Medido: um POST de 8,3 MB alocou 688 MB, levou 1,1 s e devolveu página de 12,8 MB. Requisições concorrentes multiplicam. Atrás do authorizer, mas o operador autorizado não deveria derrubar o processo hospedeiro.",
+      "como_reproduzir": "Enviar relatório válido com ~36 mil findings {code,severity,confidence,attribution,location,profile} distintos e profile cpu; a cabeça tem perfil cpu.",
+      "exemplo_correcao": "maxCompareFindings = 2000; len(base.Findings)+len(base.Suppressed) > maxCompareFindings -> 400 invalid_compare. Registrado em RFC-0009 §10.1 (6).",
+      "testes_regressao": "TestUploadTooManyFindings (limite aceito, limite+1 recusado). Mutação (teto elevado) faz o teste falhar.",
+      "validacao": "Corrigido no commit da revisão; medição feita com teste temporário removido."
+    },
+    {
+      "id": "B1",
+      "titulo": "RFC-0010 §10.1 (5) diz que a página traduz o nome do perfil, mas a lista mostra o Kind cru",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: textos nos 3 idiomas",
+      "area": "render/html/compare.go:compareData · templates/summary.tmpl",
+      "descricao": "MissingProfiles vai para a página como string(k) em <code>. O texto do RFC promete tradução. O valor vem do campo livre Finding.Profile da referência enviada (escapado, sem risco de XSS, mas sem tamanho máximo).",
+      "impacto": "Divergência entre registro e código; cosmético.",
+      "como_reproduzir": "Comparar com referência cujo perfil a cabeça não coletou; ler o aviso.",
+      "exemplo_correcao": "Ajustar o RFC para dizer que o nome do perfil é mostrado como identificador, ou traduzir com T(lang, \"profile.\"+kind) para kinds válidos.",
+      "testes_regressao": "Asserção da página com perfil ausente.",
+      "validacao": "Leitura de compare.go e do template; não corrigido (decisão do owner)."
+    },
+    {
+      "id": "B2",
+      "titulo": "Limiar report.compare_tolerance é declarado em render/html com prefixo report.; domínio não está no RFC",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: ADR-0013",
+      "area": "render/html/compare.go:24 · Arch/RFC/RFC-0010 §10.1 (3)(4)",
+      "descricao": "É configurável (DeclareThreshold, domínio [0,1], lido de head.Thresholds, padrão 0,10) e o ciclo report<->detector está justificado no RFC. Os limiares do html usam prefixo html.; este usa report.. O domínio [0,1] não é citado no RFC.",
+      "impacto": "Nome que não diz onde mora; nada quebra.",
+      "como_reproduzir": "Ler a lista de DeclareThreshold.",
+      "exemplo_correcao": "Citar o domínio no RFC-0010 §10.1; manter o nome por vir do RFC §5 R8 e da tarefa.",
+      "testes_regressao": "TestCompareTolerance já cobre o valor lido do relatório.",
+      "validacao": "grep de DeclareThreshold; leitura do RFC."
+    },
+    {
+      "id": "B3",
+      "titulo": "Passo 7 (ver falhar) e cobertura de httpapi abaixo de 98% ficaram a cargo da revisão",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Processo",
+      "area": "httpapi (96,8%) · Tarefas/F4/BE-F4-001.md Passo 7",
+      "descricao": "httpapi estava em 96,8% (compareWith, compareUpload, reportPage sem ramos de 404/409/erro de leitura). Sem teste de duplicatas na cabeça nem de não persistência.",
+      "impacto": "Gate de 98% por pacote não atendido na entrega.",
+      "como_reproduzir": "go test -cover ./httpapi/",
+      "exemplo_correcao": "Testes adicionados.",
+      "testes_regressao": "TestCompareReferenceWithoutReport, TestUploadSessionStates, TestUploadReadError, TestUploadDoesNotChangeState, TestReportPageUnknownSession, TestDuplicatesInHead.",
+      "validacao": "httpapi 98,1%; raiz 98,6%."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Renomear report.Compare (tipo) para report.Mark sem Deprecated",
+      "area": "report/finding.go",
+      "motivo": "Alias é impossível: func Compare e type Compare colidem no mesmo pacote. Nenhum uso externo (grep em todos os módulos). Registrado em RFC-0010 §10.1 (1); a tag JSON compare de DER-02 §3 não mudou, então DER-02 não precisa de nota."
+    },
+    {
+      "id": "D2",
+      "titulo": "invalid_compare fora de RFC-0009 §6",
+      "area": "RFC-0009 §6/§10.1",
+      "motivo": "Há precedente (§10.1, 2026-11-27 acrescenta method_not_allowed). §10.1 (3)(4) registra 400 e 413; coerente."
+    },
+    {
+      "id": "D3",
+      "titulo": "XSS, reflexo e CSRF no POST /compare",
+      "area": "httpapi/routes.go",
+      "motivo": "MaxBytesReader antes de ReadAll; Decode valida enums; textos só por html/template (TestUploadEscaped); mensagens de erro fixas (TestUploadReadError); authorize e checkOrigin envolvem o mux (TestUploadNeedsAuthAndOrigin 403); sem escrita no Store (TestUploadDoesNotChangeState)."
+    }
+  ]
+}

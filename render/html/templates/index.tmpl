@@ -31,7 +31,7 @@
 <h2>{{call .T "index.sessions"}}</h2>
 {{if .Sessions}}<table class="top">
 <thead><tr><th scope="col">ID</th><th scope="col">{{call .T "index.state"}}</th><th scope="col">{{call .T "index.recipe"}}</th><th scope="col">{{call .T "index.started"}}</th><th scope="col">{{call .T "index.duration"}}</th><th scope="col">{{call .T "index.problems"}}</th><th scope="col">{{call .T "index.max_severity"}}</th><th scope="col"></th></tr></thead>
-<tbody>{{range .Sessions}}<tr><td><code>{{.ID}}</code></td><td>{{.State}}</td><td>{{.Recipe}}</td><td><time>{{.Started}}</time></td><td>{{.Duration}}</td><td>{{.Problems}}</td><td>{{.MaxSeverity}}</td><td><a href="sessions/{{.ID}}/report">{{call $.T "index.open"}}</a></td></tr>{{end}}</tbody>
+<tbody>{{range .Sessions}}<tr><td><code>{{.ID}}</code></td><td>{{.State}}</td><td>{{.Recipe}}</td><td><time>{{.Started}}</time></td><td>{{.Duration}}</td><td>{{.Problems}}</td><td>{{.MaxSeverity}}</td><td><a href="sessions/{{.ID}}/report">{{call $.T "index.open"}}</a>{{if .CompareWith}} · <a href="sessions/{{.ID}}/report?compare={{.CompareWith}}">{{call $.T "index.compare"}}</a>{{end}}</td></tr>{{end}}</tbody>
 </table>{{else}}<p>{{call .T "index.sessions_none"}}</p>{{end}}
 </section>
 <section id="gs-index-limits">

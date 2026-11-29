@@ -39,6 +39,8 @@ func (a *api) routes() *http.ServeMux {
 	mux.HandleFunc("GET /sessions/{id}", a.get)
 	mux.HandleFunc("DELETE /sessions/{id}", a.remove)
 	mux.HandleFunc("GET /sessions/{id}/report", a.reportPage)
+	// POST /sessions/{id}/compare takes a exported report as the reference (RFC-0009 §10.1, RFC-0010 §5 R8, BE-F4-001).
+	mux.HandleFunc("POST /sessions/{id}/compare", a.compareUpload)
 	// The wildcard matches a whole segment only, so report.{ext} is one route and export splits the extension (RFC-0009 §10.1).
 	mux.HandleFunc("GET /sessions/{id}/{file}", a.export)
 	mux.HandleFunc("GET /sessions/{id}/profiles/{kind}", a.profile)
@@ -235,6 +237,8 @@ var renderReport = html.Render
 // runs, 200 with the waiting page for a client that accepts HTML and 409 not_ready for any other; 200 with the page of the error for
 // a failed session that has no report; 404 not_found when a canceled session has none. ?lang= (one of html.Langs: pt-BR, en-US or es-ES) sets the language of
 // the page and of its finding texts (RFC-0010 §5 R6, RFC-0015 §4.1); another value falls to the Scope's language (RFC-0015 §6).
+// ?compare={id} (RFC-0010 §5 R8, BE-F4-001) compares the session with the one named: the marks and the resolved problems are the ones
+// compareWith explains; on an ended session only, because a page that waits has nothing to mark.
 func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
@@ -245,7 +249,16 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	if !wantsHTML(r) && !ready(w, e) {
 		return
 	}
-	opts := html.Options{Lang: a.lang(r), BasePath: a.prefix(r), Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
+	opts := a.pageOptions(r)
+	if ended(e.State) {
+		base, ok := a.compareWith(w, r, e)
+		if !ok {
+			return
+		}
+		if base != nil {
+			opts.Compare = localized(base, opts.Lang, a.cfg.Lang)
+		}
+	}
 	var page bytes.Buffer
 	var err error
 	switch {
@@ -261,6 +274,96 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 	}
 	// The page is built before the status line is written, so a failed render is still a 500 in the error shape of §6.
 	if err != nil {
+		writeError(w, http.StatusInternalServerError, codeInternal, "the report page could not be rendered")
+		return
+	}
+	writeHTML(w, page.Bytes())
+}
+
+// maxCompareBytes is the largest body POST /sessions/{id}/compare reads: a report exported as JSON (RFC-0010 §5 R8, BE-F4-001).
+const maxCompareBytes = 8 << 20
+
+// maxCompareFindings is the most findings (listed and silenced) a reference uploaded to POST /sessions/{id}/compare may carry. A real
+// report has dozens, and the 8 MiB body alone allows tens of thousands of small ones, each copied and drawn on the page (RFC-0009 §10.1).
+const maxCompareFindings = 2000
+
+// pageOptions returns the options of the HTML page of a request: its language, its public prefix and the export formats it links to.
+func (a *api) pageOptions(r *http.Request) html.Options {
+	return html.Options{Lang: a.lang(r), BasePath: a.prefix(r), Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
+}
+
+// compareWith reads ?compare= of a page or of an export of e. It returns nil with ok when the parameter is absent, and the stored report
+// of the session it names otherwise. When it cannot, it writes the refusal: 400 invalid_compare when the session names e itself, 404
+// not_found for an unknown session or one with no report, 409 not_ready while that session runs (RFC-0009 §10.1, BE-F4-001).
+func (a *api) compareWith(w http.ResponseWriter, r *http.Request, e *Entry) (*report.Report, bool) {
+	if !r.URL.Query().Has("compare") {
+		return nil, true
+	}
+	id := r.URL.Query().Get("compare")
+	if id == e.ID {
+		writeError(w, http.StatusBadRequest, codeInvalidCompare, "compare must name another session")
+		return nil, false
+	}
+	other, ok := a.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, codeNotFound, "no such session")
+		return nil, false
+	}
+	if !ready(w, other) {
+		return nil, false
+	}
+	if other.Report == nil {
+		writeError(w, http.StatusNotFound, codeNotFound, "the compared session has no report")
+		return nil, false
+	}
+	return other.Report, true
+}
+
+// compareUpload handles POST /sessions/{id}/compare (RFC-0009 §4.2, §10.1; RFC-0010 §5 R8; BE-F4-001). The body is a report exported as
+// JSON, the reference of the comparison, and the answer is the HTML page of session {id} compared with it. The body comes from outside:
+// it is read up to 8 MiB, checked by report.Decode (schema_version and Validate), and its texts reach the page only through html/template,
+// which escapes them. Responses: 200 with the page; 400 invalid_compare for a body that is not a valid report, names an unknown
+// schema_version or has more than maxCompareFindings findings; 413 invalid_compare above 8 MiB; 404 not_found for a canceled session with no report; 409 not_ready while the session
+// runs; 500 internal when the page cannot be rendered. The authorizer and the origin check (§5 R7) run before it, as for every route.
+func (a *api) compareUpload(w http.ResponseWriter, r *http.Request) {
+	e, ok := a.entry(w, r)
+	if !ok {
+		return
+	}
+	if !ready(w, e) {
+		return
+	}
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxCompareBytes))
+	if err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeError(w, http.StatusRequestEntityTooLarge, codeInvalidCompare, "the report is larger than 8 MiB")
+			return
+		}
+		writeError(w, http.StatusBadRequest, codeInvalidCompare, "the body could not be read")
+		return
+	}
+	base, err := report.Decode(data)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, codeInvalidCompare, "body must be an exported report in JSON with a known schema_version")
+		return
+	}
+	if len(base.Findings)+len(base.Suppressed) > maxCompareFindings {
+		writeError(w, http.StatusBadRequest, codeInvalidCompare, "the report has more than 2000 findings")
+		return
+	}
+	head := e.Report
+	if head == nil {
+		if e.State != report.StateFailed {
+			writeError(w, http.StatusNotFound, codeNotFound, "the session has no report")
+			return
+		}
+		head = failedReport(e)
+	}
+	opts := a.pageOptions(r)
+	opts.Compare = localized(base, opts.Lang, a.cfg.Lang)
+	var page bytes.Buffer
+	if err := renderReport(&page, localized(head, opts.Lang, a.cfg.Lang), opts); err != nil {
 		writeError(w, http.StatusInternalServerError, codeInternal, "the report page could not be rendered")
 		return
 	}
@@ -333,8 +436,18 @@ func (a *api) indexData() html.IndexData {
 		d.Recipes = append(d.Recipes, html.RecipeInfo{Name: name, Kinds: kindNames(rc), Window: rc.Window, CostWarning: costly(rc)})
 	}
 	now := a.cfg.Now()
-	for _, e := range a.store.List() {
+	list := a.store.List()
+	for _, e := range list {
 		d.Sessions = append(d.Sessions, sessionRow(e, now))
+	}
+	// The list is newest first, so the reference of a session is the next older one with a report (BE-F4-001).
+	for i := range list {
+		for j := i + 1; ended(list[i].State) && j < len(list); j++ {
+			if ended(list[j].State) && list[j].Report != nil {
+				d.Sessions[i].CompareWith = list[j].ID
+				break
+			}
+		}
 	}
 	return d
 }
@@ -423,7 +536,9 @@ func wantsHTML(r *http.Request) bool {
 // as an attachment named by report.FileName (RFC-0011 R7). The exporter writes into the response as it goes (R8); the table of one
 // profile is the csv variant ?table=top&profile=<kind> (RFC-0011 R2). Responses: 404 not_found for an unknown session, extension, table
 // or profile; 404 exporter_unavailable for a known format with no exporter registered; 409 not_ready while the session runs; 500
-// internal when the exporter or the JSON encoder fails before its first byte.
+// internal when the exporter or the JSON encoder fails before its first byte. On report.json, ?compare={id} marks the findings against
+// that session (RFC-0010 §5 R8, BE-F4-001); its refusals are those of compareWith (400 invalid_compare, 404, 409). The other formats
+// take no comparison.
 func (a *api) export(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
@@ -450,7 +565,16 @@ func (a *api) export(w http.ResponseWriter, r *http.Request) {
 	}
 	name := report.FileName(e.Report, ext)
 	if exp == nil {
-		b, err := e.Report.MarshalJSON()
+		// ?compare={id} marks the findings of the JSON against that session (RFC-0010 §5 R8); the other formats do not carry marks.
+		rep := e.Report
+		base, ok := a.compareWith(w, r, e)
+		if !ok {
+			return
+		}
+		if base != nil {
+			rep, _ = html.Compare(base, rep)
+		}
+		b, err := rep.MarshalJSON()
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, codeInternal, "the report could not be encoded")
 			return

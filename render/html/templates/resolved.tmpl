@@ -1,0 +1,4 @@
+{{with .Compare}}<section id="gs-resolved">
+<h2>{{call $.T "compare.resolved_title"}}</h2>
+<ul class="resolved">{{range .Resolved}}<li class="card-mini mark-resolved"><span aria-hidden="true">✔</span> <strong>{{call $.T "compare.resolved"}}</strong> <span class="sev sev-{{.Severity}}"><span aria-hidden="true">{{.SevIcon}}</span> {{.SevLabel}}</span> <code>{{.Code}}</code> {{.Title}} <span class="where"><code>{{.Function}}</code> {{.Where}}</span></li>{{else}}<li>{{call $.T "compare.resolved_none"}}</li>{{end}}</ul>
+</section>{{end}}
