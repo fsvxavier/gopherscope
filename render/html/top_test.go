@@ -103,17 +103,18 @@ func TestTopRowsEmpty(t *testing.T) {
 }
 
 // TestTopMatchesPprof is R5 against go tool pprof: for the recorded CPU profile of regexloop, the first five functions by their own
-// value are the same, with the same value in nanoseconds, as `go tool pprof -top -unit=ns` prints (Go 1.27.4). The binary does not
-// run here: the values are fixed. The five values differ, so a table sorted by name would put the regexp rows first and fail.
+// value are the same, with the same value in nanoseconds, as `go tool pprof -top -unit=ns` prints (Go 1.27.4, the recording of
+// BE-F4-007). The binary does not run here: the values are fixed. The values are not all distinct: mallocgc and memclrNoHeapPointers
+// tie at 90 ms, and pprof puts them in name order, so a table sorted by name would put the regexp rows first and fail.
 func TestTopMatchesPprof(t *testing.T) {
 	ps := recordedSummary(t, "../../detector/cpu/testdata/regexloop.cpu.go1.27.pprof")
 	flat, _ := topRows("pt-BR", ps)
 	want := []report.FuncStat{
-		{Function: "runtime.growslice", Value: 130_000_000, Origin: report.OriginRuntime},
-		{Function: "regexp.makeOnePass.func1", Value: 120_000_000, Origin: report.OriginStdlib},
-		{Function: "runtime.tryDeferToSpanScan", Value: 110_000_000, Origin: report.OriginRuntime},
-		{Function: "regexp/syntax.(*parser).checkSize", Value: 100_000_000, Origin: report.OriginStdlib},
-		{Function: "runtime.mallocgcTinySC2", Value: 80_000_000, Origin: report.OriginRuntime},
+		{Function: "regexp.makeOnePass.func1", Value: 180_000_000, Origin: report.OriginStdlib},
+		{Function: "runtime.mallocgcTinySC2", Value: 100_000_000, Origin: report.OriginRuntime},
+		{Function: "runtime.mallocgc", Value: 90_000_000, Origin: report.OriginRuntime},
+		{Function: "runtime.memclrNoHeapPointers", Value: 90_000_000, Origin: report.OriginRuntime},
+		{Function: "regexp.onePassCopy", Value: 80_000_000, Origin: report.OriginStdlib},
 	}
 	if len(flat) < len(want) {
 		t.Fatalf("flat rows = %d, want at least %d", len(flat), len(want))
@@ -122,8 +123,8 @@ func TestTopMatchesPprof(t *testing.T) {
 		if flat[i].Function != w.Function || flat[i].Origin != string(w.Origin) {
 			t.Errorf("row %d = %s (%s), want %s (%s)", i, flat[i].Function, flat[i].Origin, w.Function, w.Origin)
 		}
-		// The share is the value over the 2,45 s total, as the flat% column of pprof (5.31% for the first row).
-		if sh := report.FormatPercent("pt-BR", float64(w.Value)/2_450_000_000); flat[i].Share != sh {
+		// The share is the value over the 2,63 s total of the profile, as the flat% column of pprof (6.84% for the first row).
+		if sh := report.FormatPercent("pt-BR", float64(w.Value)/2_630_000_000); flat[i].Share != sh {
 			t.Errorf("row %d share = %q, want %q", i, flat[i].Share, sh)
 		}
 		if v := measured("pt-BR", report.Evidence{Value: float64(w.Value), Unit: "nanoseconds"}); flat[i].Value != v {

@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record bench
+.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record record-check bench
 
 # Módulo do CLI gopherscope (BE-F3-008, RFC-0013 §3): tem go.mod próprio, por isso o go build ./... da raiz não o alcança. O binário
 # vai para bin/gopherscope, e a versão confere a saída do binário.
@@ -99,6 +99,12 @@ record:
 	/tmp/gopherscope-record
 	/tmp/gopherscope-record traces
 	/tmp/gopherscope-record rt
+
+# Confere os sha256 dos perfis gravados com internal/testprog/MANIFEST.json, e os símbolos dos catálogos com os perfis de cada versão
+# suportada (BE-F4-007, RFC-0003 §5 R6). Roda no CI em cada versão do Go (job go-matrix).
+record-check:
+	go run ./tools/record check
+	go run ./tools/symcheck
 
 # Benchmarks de custo (BE-F4-005, PRJ-08 §5, PRJ-09 §2). O benchmark é a única exceção ao -race (AGENTS.md §2): a instrumentação do
 # -race distorce o tempo. Cada pacote roda à parte com -timeout de 20 min, porque -count 10 com o benchtime padrão passa de 30 s em
