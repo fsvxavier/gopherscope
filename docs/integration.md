@@ -256,6 +256,41 @@ recebe um `runtime/trace.FlightRecorderConfig` (`MinAge` e `MaxBytes`, como na d
 
 Para o OpenTelemetry, veja [`opentelemetry.md`](opentelemetry.md). Para o CLI que analisa perfis já baixados, veja [`cli.md`](cli.md).
 
+## Disparo automático
+
+`gopherscope.WithTrigger` roda uma receita sozinho quando um limiar é cruzado, e guarda o relatório no armazenamento de sessões
+(RFC-0012 §5 R8). Use-o quando o problema some antes de alguém abrir a página: a coleta acontece na hora em que a condição vale.
+
+```go
+s, err := gopherscope.New(
+	gopherscope.WithTrigger(gopherscope.Trigger{
+		Every:    30 * time.Second,
+		Cooldown: 10 * time.Minute,
+		Condition: gopherscope.AnyOf(
+			gopherscope.HeapAbove(512<<20, "memory-growth"),
+			gopherscope.GoroutinesAbove(10000, "goroutine-growth"),
+		),
+	}),
+)
+```
+
+- `Every` é o intervalo de observação: 30 s por padrão, e no mínimo 5 s.
+- `Condition` recebe um `MetricsSnapshot` (heap em uso, goroutines, fração de CPU gasta em GC desde o início, e até dez observações
+  anteriores em `History`) e devolve o nome da receita e se ela deve rodar. As condições prontas são `HeapAbove`, `GoroutinesAbove`,
+  `GrowingFor` (crescimento do heap em N observações seguidas) e `AnyOf` (a primeira que disparar).
+- `Cooldown` é o tempo, contado a partir do início da sessão, em que o disparo não roda de novo. Zero vale `Every`.
+- Se outra sessão estiver rodando, o disparo é pulado e registrado como `gopherscope.denied` com `reason=busy`. Não há fila: a próxima
+  observação tenta de novo.
+- O intervalo mínimo (`MinInterval`) conta a partir do fim da última sessão que o próprio disparo rodou. As sessões das rotas HTTP
+  têm o controle delas e não o veem.
+
+Custo: uma goroutine, criada por `New` só com essa opção, e uma leitura de quatro métricas de `runtime/metrics` a cada `Every`. `Close`
+encerra a goroutine e cancela a sessão em andamento. Os relatórios do disparo ficam só na memória, com o mesmo limite de sessões e de
+bytes das sessões manuais (`WithLimits`); somem quando o processo reinicia. Não há persistência em disco na v1.
+
+O disparo nasce sem condição de CPU: a fração de CPU do processo não vem de `runtime/metrics` como taxa. Os nomes das métricas usadas
+estão em RFC-0012 §10.1.
+
 ## Rotas
 
 As rotas são as de RFC-0009 §4.2, relativas ao prefixo. Toda rota passa pela autorização antes de ser atendida (RFC-0012 §5 R1). Os
