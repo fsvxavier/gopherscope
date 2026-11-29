@@ -66,6 +66,9 @@ func TestMaskOnCanceledSession(t *testing.T) {
 			t.Errorf("raw profile %s of a cancelled session carries the value of user_id", raw.Kind)
 		}
 	}
+	if checked == 0 {
+		t.Fatal("no raw profile came back from the canceled session; the mask was not checked")
+	}
 	t.Logf("raw profiles checked: %d", checked)
 }
 
