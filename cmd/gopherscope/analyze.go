@@ -123,6 +123,9 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 	}
 	// The library fixes the trigger of Analyze to manual; the CLI is the caller that runs this analysis, so it says so (RFC-0013 §10.1).
 	rep.Session.Trigger = report.TriggerCLI
+	// The instance the library fills is the host and pid of the machine that runs the CLI, not of the profiled process: offline it is
+	// wrong and it leaks a host name (ADR-0011, PRJ-07 §3).
+	rep.Session.Instance = ""
 	for _, w := range rep.Warnings {
 		say(stderr, "aviso: %s\n", w)
 	}

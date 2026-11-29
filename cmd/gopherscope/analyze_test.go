@@ -390,6 +390,33 @@ func TestNoCommandLineInReport(t *testing.T) {
 	}
 }
 
+// TestNoHostInReport: neither the JSON nor the HTML carries the host name of the machine that runs the CLI, nor the home directory.
+func TestNoHostInReport(t *testing.T) {
+	host, _ := os.Hostname()
+	home, _ := os.UserHomeDir()
+	in, _ := filepath.Abs(hotpathCPU)
+	t.Chdir(t.TempDir())
+	cwd, _ := os.Getwd()
+	_, js, _ := exec(t, "analyze", "--format", "json", "--user-pkg", hotpathPkg, in)
+	if code, _, errs := exec(t, "analyze", "--format", "html", "--out", "r.html", "--user-pkg", hotpathPkg, in); code != 0 {
+		t.Fatalf("html: %d %s", code, errs)
+	}
+	page, err := os.ReadFile("r.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := decodeReport(t, js); r.Session.Instance != "" {
+		t.Errorf("instance = %q, want empty", r.Session.Instance)
+	}
+	for name, doc := range map[string]string{"json": js, "html": string(page)} {
+		for _, bad := range []string{host, home, cwd} {
+			if len(bad) > 2 && strings.Contains(doc, bad) {
+				t.Errorf("%s contains %q", name, bad)
+			}
+		}
+	}
+}
+
 // TestVersion: version prints the version and exits 0.
 func TestVersion(t *testing.T) {
 	code, out, _ := exec(t, "version")
