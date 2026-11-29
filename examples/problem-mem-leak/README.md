@@ -1,5 +1,7 @@
 # problem-mem-leak
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A package map gains one 256 KiB entry on each step and never loses one, so its in-use space grows for the whole window.
 
 ## What it shows

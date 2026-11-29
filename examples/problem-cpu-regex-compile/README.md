@@ -1,5 +1,7 @@
 # problem-cpu-regex-compile
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop compiles the same regular expression on every round, so the window is spent in `regexp.MustCompile`.
 
 ## What it shows

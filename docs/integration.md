@@ -1,30 +1,30 @@
-# Integração com frameworks
+# Framework integration
 
-O GopherScope é um `http.Handler`: a página, a API JSON e os downloads sobem numa linha, no framework que a sua aplicação já usa.
-Este guia mostra a montagem em oito frameworks. Cada um tem um exemplo executável em `examples/<nome>/`, e os trechos abaixo são
-cópias dos exemplos: o teste `TestDocsMatchExamples` (em `tools/e2e/frameworks_test.go`) falha se um trecho deixar de estar no arquivo
-do exemplo. O teste ponta a ponta `TestFrameworks` sobe os oito exemplos e confere a mesma página e as mesmas rotas em todos.
+[English](integration.md) · [Português (Brasil)](integration.pt-BR.md) · [Español](integration.es-ES.md)
 
-Para a política de autorização, leia [`security.md`](security.md) antes de expor o endpoint.
+GopherScope is an `http.Handler`: the page, the JSON API, and the downloads come up in one line, in the framework your application already uses.
+This guide shows the setup in eight frameworks. Each one has a runnable example in `examples/<name>/`, and the excerpts below are copies of the examples: the test `TestDocsMatchExamples` (in `tools/e2e/frameworks_test.go`) fails if an excerpt stops being in the example's file. The end-to-end test `TestFrameworks` starts the eight examples and checks the same page and the same routes in all of them.
 
-## Requisitos
+For the authorization policy, read [`security.md`](security.md) before exposing the endpoint.
 
-- Go 1.26 ou mais novo (`go.mod` do módulo raiz).
-- Nenhuma infraestrutura: a sessão roda no próprio processo e o relatório fica em memória.
+## Requirements
 
-## Instalação
+- Go 1.26 or later (`go.mod` of the root module).
+- No infrastructure: the session runs in the process itself and the report stays in memory.
+
+## Installation
 
 ```bash
 go get github.com/fsvxavier/gopherscope
-go get github.com/fsvxavier/gopherscope/adapters/gin   # só o adaptador do framework que você usa
+go get github.com/fsvxavier/gopherscope/adapters/gin   # only the adapter of the framework you use
 ```
 
-## Frameworks suportados
+## Supported frameworks
 
-| Framework | Como montar | Módulo a instalar | Exemplo |
+| Framework | How to mount | Module to install | Example |
 |---|---|---|---|
-| `net/http` | `mux.Handle(prefixo+"/", s.HandlerAt(prefixo))` | o módulo raiz | `examples/nethttp` |
-| chi v5 | `r.Mount(prefixo, s.HandlerAt(prefixo))` | o módulo raiz (chi é dependência só do exemplo) | `examples/chi` |
+| `net/http` | `mux.Handle(prefixo+"/", s.HandlerAt(prefixo))` | the root module | `examples/nethttp` |
+| chi v5 | `r.Mount(prefixo, s.HandlerAt(prefixo))` | the root module (chi is a dependency only of the example) | `examples/chi` |
 | gin | `gsgin.Mount(r, prefixo, s)` | `adapters/gin` | `examples/gin` |
 | echo v5 | `gsecho.Mount(e, prefixo, s)` | `adapters/echo` | `examples/echo` |
 | echo v4 | `gsechov4.Mount(e, prefixo, s)` | `adapters/echov4` | `examples/echov4` |
@@ -32,44 +32,34 @@ go get github.com/fsvxavier/gopherscope/adapters/gin   # só o adaptador do fram
 | fiber v2 | `gsfiberv2.Mount(app, prefixo, s)` | `adapters/fiberv2` | `examples/fiberv2` |
 | fasthttp | `api := gsfasthttp.Handler(prefixo, s)` | `adapters/fasthttp` | `examples/fasthttp` |
 
-Cada adaptador é um módulo Go separado, para que a aplicação não carregue o framework que não usa (ADR-0002). Os frameworks fora
-desta tabela (gorilla/mux, hertz e outros) ficam fora da v1 (PRJ-06 §4).
+Each adapter is a separate Go module, so that the application does not carry the framework it does not use (ADR-0002). Frameworks outside this table (gorilla/mux, hertz, and others) are outside v1 (PRJ-06 §4).
 
-## Rodar um exemplo
+## Running an example
 
-Na raiz do repositório, `make examples` compila cada exemplo em `bin/examples/<nome>`. Depois:
+At the root of the repository, `make examples` compiles each example into `bin/examples/<name>`. Then:
 
 ```bash
 bin/examples/nethttp -addr 127.0.0.1:8080 -token segredo
 ```
 
-A primeira linha da saída é `listening on <endereço>`. Abra `http://127.0.0.1:8080/debug/gopherscope/` com o cabeçalho
-`Authorization: Bearer segredo`. Sem o token, o exemplo responde `403`. Os exemplos aceitam `-addr`, `-token`, `-record` e `-fixed`
-(`-fixed` serve a rota corrigida, que não compila expressão regular a cada requisição).
+The first line of the output is `listening on <address>`. Open `http://127.0.0.1:8080/debug/gopherscope/` with the header `Authorization: Bearer segredo`. Without the token, the example responds `403`. The examples accept `-addr`, `-token`, `-record`, and `-fixed` (`-fixed` serves the corrected route, which does not compile a regular expression on each request).
 
-## Prefixo de montagem e proxy reverso
+## Mount prefix and reverse proxy
 
-`HandlerAt` e os `Mount` recebem o prefixo público, por exemplo `/debug/gopherscope`. Os links da página e os cabeçalhos `Location`
-levam esse prefixo, então a página funciona em subcaminho.
+`HandlerAt` and the `Mount` functions take the public prefix, for example `/debug/gopherscope`. The page's links and the `Location` headers carry that prefix, so the page works under a subpath.
 
-- A raiz do prefixo sem barra final (`/debug/gopherscope`) recebe `308` para `/debug/gopherscope/`, porque os links relativos da
-  página precisam da barra (`httpapi/basepath.go`).
-- Atrás de um proxy que envia `X-Forwarded-Prefix`, o prefixo público vem desse cabeçalho, desde que a opção `WithTrustProxy()` esteja
-  ligada. Sem a opção, o cabeçalho é ignorado. Um valor que não é um prefixo limpo também é ignorado e registrado como
-  `httpapi.prefix.ignored`.
-- Precedência do prefixo público (`httpapi/basepath.go`): `Config.BasePath` (opção do pacote `httpapi`, não do `gopherscope`); depois o
-  cabeçalho `X-Forwarded-Prefix`, só com `WithTrustProxy()`; depois o prefixo de montagem de `HandlerAt` e dos `Mount`; por fim, o trecho
-  do caminho que antecede a rota interna. Quem usa `Handler`/`HandlerAt` pelo módulo raiz só tem as três últimas formas.
-- Ligue `WithTrustProxy()` só atrás de um proxy que defina o cabeçalho por conta própria: sem ele, qualquer cliente pode enviá-lo.
+- The root of the prefix without a trailing slash (`/debug/gopherscope`) receives `308` to `/debug/gopherscope/`, because the page's relative links need the slash (`httpapi/basepath.go`).
+- Behind a proxy that sends `X-Forwarded-Prefix`, the public prefix comes from that header, provided the `WithTrustProxy()` option is enabled. Without the option, the header is ignored. A value that is not a clean prefix is also ignored and recorded as `httpapi.prefix.ignored`.
+- Precedence of the public prefix (`httpapi/basepath.go`): `Config.BasePath` (an option of the `httpapi` package, not of `gopherscope`); then the `X-Forwarded-Prefix` header, only with `WithTrustProxy()`; then the mount prefix of `HandlerAt` and of the `Mount` functions; finally, the part of the path that precedes the internal route. Whoever uses `Handler`/`HandlerAt` through the root module only has the last three forms.
+- Enable `WithTrustProxy()` only behind a proxy that sets the header on its own: without it, any client can send it.
 
-## Exemplos por framework
+## Examples per framework
 
-Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o autorizador. O autorizador completo está em
-[`security.md`](security.md).
+Each excerpt sets up the library with the same options: the service, the language, and the authorizer. The full authorizer is in [`security.md`](security.md).
 
 ### net/http
 
-`examples/nethttp/main.go`: o serviço usa `http.ServeMux`; o GopherScope entra com `HandlerAt`.
+`examples/nethttp/main.go`: the service uses `http.ServeMux`; GopherScope comes in with `HandlerAt`.
 
 <!-- example: nethttp -->
 ```go
@@ -92,7 +82,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### chi v5
 
-`examples/chi/main.go`: o GopherScope entra com `r.Mount`, sem adaptador.
+`examples/chi/main.go`: GopherScope comes in with `r.Mount`, without an adapter.
 
 <!-- example: chi -->
 ```go
@@ -115,7 +105,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### gin
 
-`examples/gin/main.go`: o adaptador `adapters/gin` registra o prefixo e o curinga no roteador.
+`examples/gin/main.go`: the `adapters/gin` adapter registers the prefix and the wildcard on the router.
 
 <!-- example: gin -->
 ```go
@@ -136,7 +126,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### echo v5
 
-`examples/echo/main.go`: o adaptador `adapters/echo` (módulo do echo v5).
+`examples/echo/main.go`: the `adapters/echo` adapter (echo v5 module).
 
 <!-- example: echo -->
 ```go
@@ -157,7 +147,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### echo v4
 
-`examples/echov4/main.go`: o adaptador `adapters/echov4` (módulo do echo v4).
+`examples/echov4/main.go`: the `adapters/echov4` adapter (echo v4 module).
 
 <!-- example: echov4 -->
 ```go
@@ -178,7 +168,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### fiber v3
 
-`examples/fiber/main.go`: o adaptador `adapters/fiber` (módulo do fiber v3).
+`examples/fiber/main.go`: the `adapters/fiber` adapter (fiber v3 module).
 
 <!-- example: fiber -->
 ```go
@@ -199,7 +189,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### fiber v2
 
-`examples/fiberv2/main.go`: o adaptador `adapters/fiberv2` (módulo do fiber v2).
+`examples/fiberv2/main.go`: the `adapters/fiberv2` adapter (fiber v2 module).
 
 <!-- example: fiberv2 -->
 ```go
@@ -220,7 +210,7 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 
 ### fasthttp
 
-`examples/fasthttp/main.go`: o adaptador `adapters/fasthttp` devolve o `RequestHandler` que o servidor chama.
+`examples/fasthttp/main.go`: the `adapters/fasthttp` adapter returns the `RequestHandler` that the server calls.
 
 <!-- example: fasthttp -->
 ```go
@@ -237,29 +227,23 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 ```
 
 
-## Exportação, trace e gravador de voo
+## Export, trace, and flight recorder
 
-O relatório de uma sessão sai também em CSV, DOCX e PDF, pela página e pela rota `GET /sessions/{id}/report.{json,csv,docx,pdf}`. O
-CSV e o DOCX estão registrados por padrão; o PDF precisa de `WithExporter(pdf.New())`, do módulo `exporters/pdf`. Os formatos, as
-colunas do CSV e o nome do arquivo estão em [`export.md`](export.md).
+The session's report also comes out as CSV, DOCX, and PDF, through the page and through the route `GET /sessions/{id}/report.{json,csv,docx,pdf}`. CSV and DOCX are registered by default; PDF needs `WithExporter(pdf.New())`, from the `exporters/pdf` module. The formats, the CSV columns, and the file name are in [`export.md`](export.md).
 
-O relatório também pode trazer o trace de execução do runtime. Duas receitas coletam trace: `gc-latency` e `full`, com uma janela de trace
-de 5 s (`traceWindow` em `collector/recipe.go`). O teto da janela de trace é o `MaxTraceWindow` dos limites, 30 s por padrão.
+The report can also carry the runtime's execution trace. Two recipes collect a trace: `gc-latency` and `full`, with a trace window of 5 s (`traceWindow` in `collector/recipe.go`). The ceiling of the trace window is the `MaxTraceWindow` limit, 30 s by default.
 
-O gravador de voo guarda o trace recente do processo sem abrir uma janela de coleta. Liga-se com `gopherscope.WithFlightRecorder`, que
-recebe um `runtime/trace.FlightRecorderConfig` (`MinAge` e `MaxBytes`, como na documentação do pacote `runtime/trace`):
+The flight recorder keeps the process's recent trace without opening a collection window. It is turned on with `gopherscope.WithFlightRecorder`, which takes a `runtime/trace.FlightRecorderConfig` (`MinAge` and `MaxBytes`, as in the documentation of the `runtime/trace` package):
 
-- o gravador vive de `gopherscope.New` até `Close`;
-- só pode haver um gravador no processo: outro `Scope`, ou a própria aplicação com um gravador, faz `New` falhar com um erro que
-  envolve `collector.ErrFlightActive`;
-- `MinAge` negativo é erro de configuração.
+- the recorder lives from `gopherscope.New` until `Close`;
+- only one recorder can exist in the process: another `Scope`, or the application itself with a recorder, makes `New` fail with an error that wraps `collector.ErrFlightActive`;
+- a negative `MinAge` is a configuration error.
 
-Para o OpenTelemetry, veja [`opentelemetry.md`](opentelemetry.md). Para o CLI que analisa perfis já baixados, veja [`cli.md`](cli.md).
+For OpenTelemetry, see [`opentelemetry.md`](opentelemetry.md). For the CLI that analyzes profiles already downloaded, see [`cli.md`](cli.md).
 
-## Disparo automático
+## Automatic trigger
 
-`gopherscope.WithTrigger` roda uma receita sozinho quando um limiar é cruzado, e guarda o relatório no armazenamento de sessões
-(RFC-0012 §5 R8). Use-o quando o problema some antes de alguém abrir a página: a coleta acontece na hora em que a condição vale.
+`gopherscope.WithTrigger` runs a recipe by itself when a threshold is crossed, and stores the report in the session store (RFC-0012 §5 R8). Use it when the problem goes away before anyone opens the page: the collection happens at the moment the condition holds.
 
 ```go
 s, err := gopherscope.New(
@@ -274,45 +258,34 @@ s, err := gopherscope.New(
 )
 ```
 
-- `Every` é o intervalo de observação: 30 s por padrão, e no mínimo 5 s.
-- `Condition` recebe um `MetricsSnapshot` (heap em uso, goroutines, fração de CPU gasta em GC desde o início, e até dez observações
-  anteriores em `History`) e devolve o nome da receita e se ela deve rodar. As condições prontas são `HeapAbove`, `GoroutinesAbove`,
-  `GrowingFor` (crescimento do heap em N observações seguidas) e `AnyOf` (a primeira que disparar).
-- `Cooldown` é o tempo, contado a partir do início da sessão, em que o disparo não roda de novo. Zero vale `Every`.
-- Se outra sessão estiver rodando, o disparo é pulado e registrado como `gopherscope.denied` com `reason=busy`. Não há fila: a próxima
-  observação tenta de novo.
-- O intervalo mínimo (`MinInterval`) conta a partir do fim da última sessão do disparo ou das rotas HTTP (`Run` direto não conta):
-  uma sessão manual logo depois de uma automática (e o contrário) recebe `429` ou é pulada com `reason=rate_limited`.
-- Uma sessão automática não aparece em `GET /sessions` enquanto roda (o relatório entra no armazenamento ao terminar) e não é
-  cancelada por `DELETE`; `Close` a cancela.
+- `Every` is the observation interval: 30 s by default, and at least 5 s.
+- `Condition` receives a `MetricsSnapshot` (heap in use, goroutines, fraction of CPU spent in GC since the start, and up to ten previous observations in `History`) and returns the recipe name and whether it should run. The ready-made conditions are `HeapAbove`, `GoroutinesAbove`, `GrowingFor` (heap growth over N consecutive observations), and `AnyOf` (the first one that fires).
+- `Cooldown` is the time, counted from the start of the session, during which the trigger does not run again. Zero means `Every`.
+- If another session is running, the trigger is skipped and recorded as `gopherscope.denied` with `reason=busy`. There is no queue: the next observation tries again.
+- The minimum interval (`MinInterval`) counts from the end of the last session of the trigger or of the HTTP routes (a direct `Run` does not count): a manual session right after an automatic one (and the reverse) receives `429` or is skipped with `reason=rate_limited`.
+- An automatic session does not appear in `GET /sessions` while it runs (the report enters the store when it finishes) and is not canceled by `DELETE`; `Close` cancels it.
 
-Custo: uma goroutine, criada por `New` só com essa opção, e uma leitura de quatro métricas de `runtime/metrics` a cada `Every`. `Close`
-encerra a goroutine e cancela a sessão em andamento. Os relatórios do disparo ficam só na memória, com o mesmo limite de sessões e de
-bytes das sessões manuais (`WithLimits`); somem quando o processo reinicia. Não há persistência em disco na v1.
+Cost: one goroutine, created by `New` only with this option, and a read of four metrics from `runtime/metrics` every `Every`. `Close` ends the goroutine and cancels the session in progress. The trigger's reports are kept only in memory, with the same session and byte limits as the manual sessions (`WithLimits`); they disappear when the process restarts. There is no disk persistence in v1.
 
-O disparo nasce sem condição de CPU: a fração de CPU do processo não vem de `runtime/metrics` como taxa. Os nomes das métricas usadas
-estão em RFC-0012 §10.1.
+The trigger has no CPU condition at launch: the process's CPU fraction does not come from `runtime/metrics` as a rate. The names of the metrics used are in RFC-0012 §10.1.
 
-## Rotas
+## Routes
 
-As rotas são as de RFC-0009 §4.2, relativas ao prefixo. Toda rota passa pela autorização antes de ser atendida (RFC-0012 §5 R1). Os
-erros seguem o formato JSON `{"error":{"code":"…","message":"…"}}`.
+The routes are those of RFC-0009 §4.2, relative to the prefix. Every route goes through authorization before being served (RFC-0012 §5 R1). Errors follow the JSON format `{"error":{"code":"…","message":"…"}}`.
 
-| Método | Rota | Função | Respostas |
+| Method | Route | Function | Responses |
 |---|---|---|---|
-| GET | `/` | página inicial: receitas e sessões recentes | 200 HTML |
-| POST | `/sessions` | cria sessão; corpo JSON `{"recipe":"full","window":"30s"}` | 202 com `{"id":…}`; 409 se ocupado; 429 se acima do limite; 400 se parâmetro inválido |
-| GET | `/sessions/{id}` | estado da sessão (DER-02 §2) | 200 JSON; 404 |
-| DELETE | `/sessions/{id}` | cancela ou descarta | 204; 404 |
-| GET | `/sessions/{id}/report` | relatório em HTML | 200; 409 se não terminou |
-| GET | `/sessions/{id}/report.{json,csv,docx,pdf}` | exportação | 200 com `Content-Disposition`; 404 se o exportador não está registrado |
-| GET | `/sessions/{id}/profiles/{kind}` | perfil bruto para `go tool pprof` | 200 `application/octet-stream` |
-| GET | `/healthz` | a biblioteca está montada; não revela nada | 204 |
+| GET | `/` | home page: recipes and recent sessions | 200 HTML |
+| POST | `/sessions` | creates a session; JSON body `{"recipe":"full","window":"30s"}` | 202 with `{"id":…}`; 409 if busy; 429 if above the limit; 400 if the parameter is invalid |
+| GET | `/sessions/{id}` | session state (DER-02 §2) | 200 JSON; 404 |
+| DELETE | `/sessions/{id}` | cancels or discards | 204; 404 |
+| GET | `/sessions/{id}/report` | report in HTML | 200; 409 if not finished |
+| GET | `/sessions/{id}/report.{json,csv,docx,pdf}` | export | 200 with `Content-Disposition`; 404 if the exporter is not registered |
+| GET | `/sessions/{id}/profiles/{kind}` | raw profile for `go tool pprof` | 200 `application/octet-stream` |
+| GET | `/healthz` | the library is mounted; reveals nothing | 204 |
 
-A página dispara a sessão com `POST /sessions` e consulta o estado com `GET /sessions/{id}`, em vez de manter uma conexão aberta;
-assim o `WriteTimeout` do servidor não corta a coleta (PRJ-03/FR-034, RFC-0009 §5 R4).
+The page starts the session with `POST /sessions` and checks the state with `GET /sessions/{id}`, instead of keeping a connection open; this way the server's `WriteTimeout` does not cut the collection (PRJ-03/FR-034, RFC-0009 §5 R4).
 
-## Idioma do relatório
+## Report language
 
-`WithLang` escolhe o idioma do texto humanizado e da página: `pt-BR` (o padrão), `en-US` ou `es-ES` (RFC-0015 §4.1). A rota
-`GET /sessions/{id}/report?lang=en-US` troca o idioma de uma página; um valor desconhecido cai no idioma do `Scope`.
+`WithLang` chooses the language of the human-readable text and of the page: `pt-BR` (the default), `en-US`, or `es-ES` (RFC-0015 §4.1). The route `GET /sessions/{id}/report?lang=en-US` switches the language of a page; an unknown value falls back to the language of the `Scope`.

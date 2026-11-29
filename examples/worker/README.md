@@ -1,5 +1,7 @@
 # worker
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A service with no HTTP route of its own: a work loop checks its jobs, and the GopherScope reads the process from a diagnostic port, or from a report file.
 
 ## What it shows

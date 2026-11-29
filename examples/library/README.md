@@ -1,5 +1,7 @@
 # library
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 The library example uses the public API of GopherScope in its smallest form: `New`, `Run` and the JSON report of one CPU session.
 
 ## What it shows

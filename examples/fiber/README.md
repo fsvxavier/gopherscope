@@ -1,5 +1,7 @@
 # fiber
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A small fiber v3 service with the GopherScope mounted under `/debug/gopherscope` through the fiber adapter, behind a real authorizer.
 
 ## What it shows

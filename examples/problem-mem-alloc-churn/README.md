@@ -1,5 +1,7 @@
 # problem-mem-alloc-churn
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop builds a slice from empty on each round, so the runtime allocates the arrays of each growth again and again.
 
 ## What it shows

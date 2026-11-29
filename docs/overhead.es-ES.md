@@ -1,0 +1,151 @@
+# Costo de recolección y de análisis medido
+
+[English](overhead.md) · [Português (Brasil)](overhead.pt-BR.md) · [Español](overhead.es-ES.md)
+
+Este documento presenta el método y los números que PRJ-09 §2 y §5 citan (BE-F4-005). Los números provienen de una máquina de desarrollo, una VM Linux sobre WSL2. Sirven para comparar perfiles y recetas entre sí y para indicar el orden de magnitud. No son una garantía de producción: la carga de producción, el hardware y la concurrencia del proceso cambian el costo. Cada número de abajo proviene de `make bench` o de `tools/overhead`, con el comando y la máquina descritos en las secciones siguientes.
+
+Fecha de las mediciones: 2026-11-29.
+
+## 1. Máquina y versión
+
+| Elemento | Valor |
+|---|---|
+| CPU | Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz |
+| Núcleos | 8 vCPU visibles para la VM (no son núcleos físicos); `GOMAXPROCS` = 8 |
+| Memoria | 15,5 GiB |
+| Sistema | linux/amd64, Linux sobre WSL2 (kernel 6.18), VM compartida con el host |
+| Go | go1.27.4 (`.tool-versions`); `go.mod` declara `go 1.26.0` |
+| benchstat | `golang.org/x/perf/cmd/benchstat@v0.0.0-20260929162123-406019bb8b68`, fijado en el `Makefile` |
+
+No hubo carga intencional más allá de la propia medición, pero la VM comparte el hardware con el host, y la diferencia entre el inicio y el fin de cada lote muestra el ruido (sección 5).
+
+## 2. Cómo se mide
+
+### 2.1 Benchmarks de análisis y de detección
+
+`make bench` ejecuta cada paquete con `go test -run '^$' -bench . -benchmem -timeout 20m -count 10` y graba la salida en bruto; después ejecuta benchstat. El benchmark es la única excepción a `-race` (AGENTS.md §2): la instrumentación distorsiona el tiempo. `-race` sigue ejecutándose con `go test -race -timeout 30s -run '^$' -bench . -benchtime 1x ./...`, que comprueba que cada benchmark se ejecuta sin carrera.
+
+Cada benchmark carga los datos antes del bucle, `for b.Loop()`, y el bucle mide solo la operación. Antes del bucle, cada benchmark de detector se ejecuta una vez e informa cuántos hallazgos da el programa de prueba (`findings`), para demostrar que la regla se dispara. Cuando el benchmark usa un perfil o un informe de fixture, el tamaño aparece en el propio código o en la sección 4.
+
+Los números de abajo son la **mediana** de las 10 ejecuciones de cada benchmark, y el rango es el mínimo y el máximo de las 10 (calculados sobre `docs/overhead/bench.txt`). benchstat muestra la media y el intervalo de confianza; `make bench` lo imprime al final, y la salida no se graba en el archivo `bench.txt`.
+
+### 2.2 Costo de recolección por perfil y por receta: `tools/overhead`
+
+`go run ./tools/overhead` levanta un servicio de referencia en el propio proceso (`net/http`, loopback) y envía carga a tasa fija, 300 solicitudes por segundo con 16 goroutines. El servicio decodifica JSON, asigna un mapa y una lista, y toma el mismo `sync.Mutex` tres veces por solicitud, así que hay serialización, asignación y contención de lock. La latencia de cada solicitud se cuenta desde el instante programado, y no desde el envío, para que una solicitud lenta no reduzca la tasa (sin omisión coordinada).
+
+La medición tiene estas fases:
+
+- **Calentamiento:** 5 s de carga, sin medir, para abrir las conexiones y llenar las cachés.
+- **Línea base:** la misma carga sin sesión, de 60 s de duración, medida una vez por lote, antes de la primera fase. Un segundo bloque de 60 s al final del lote mide la desviación (`baseline_end`).
+- **Con sesión, por receta:** cada una de las siete recetas de PRJ-04 §4, en sesiones seguidas durante 60 s.
+- **Con sesión, por perfil:** cada uno de los nueve perfiles aislado (`cpu`, `heap`, `allocs`, `block`, `mutex`, `goroutine`, `goroutineleak`, `threadcreate`, `trace`), en sesiones seguidas durante 60 s.
+
+Tres puntos de método valen para todas las filas:
+
+1. **Una sesión activa todo el tiempo es el peor caso.** Cada fase ejecuta sesiones una tras otra hasta el fin de la ventana. Eso da una ocupación de casi 100% y no el costo de una sesión aislada. Para los perfiles instantáneos (`heap`, `allocs`, `goroutine`, `goroutineleak`, `threadcreate` y las recetas `stuck`), una sesión dura milisegundos, así que la fase ejecuta miles de sesiones. El costo por sesión, en la columna "CPU por sesión", es la cuenta sobre esas sesiones, y es la magnitud que sirve para estimar el uso real.
+2. **Ventana de sesión de 5 s.** Cada sesión usa una ventana de 5 s (o la duración de la fase, si es menor). Esto difiere del predeterminado de las recetas (30 s, con un intervalo de 60 s en el emparejamiento de `memory-growth`, `goroutine-growth` y `full`). El cambio mantiene la fase dentro de 60 s, y el intervalo de emparejamiento queda en la mitad de la ventana.
+3. **Límites de PRJ-09 §3 elevados hasta la duración de la fase.** `Scope.Run` directo no sufre el `MinInterval` (la sesión no está limitada, RFC-0012 §5 R2). Las ventanas máximas de CPU y de trace se elevan a `max(predeterminado, duración)`, porque una fase de 60 s no cabría en el predeterminado de 30 s del trace.
+
+Las columnas, medidas en el proceso completo (carga y servicio juntos):
+
+- **CPU (%)**: tiempo de CPU del proceso (usuario y sistema, todos los hilos, `syscall.Getrusage`) sobre el tiempo de pared, en porcentaje de un núcleo.
+- **Δ CPU (puntos)**: CPU con sesión menos CPU sin sesión, en puntos porcentuales de un núcleo.
+- **p99 y Δ p99 (%)**: latencia de cola de la carga, con y sin sesión.
+- **CPU por sesión (ms)**: (CPU con sesión − CPU sin sesión × tiempo de pared con sesión / tiempo de pared sin sesión) ÷ número de sesiones.
+- **Heap pico (MB)**: `HeapInuse` del proceso, con la muestra mayor cada 1 s.
+- **Sesiones**: sesiones completas durante la fase.
+
+### 2.3 Repeticiones
+
+`tools/overhead` ejecuta un lote a la vez, porque cada lote dura más que el límite de 600 s de una llamada de terminal. Cada ronda completa tiene 4 lotes: `r1-A` a `r1-D`, `r2-A` a `r2-D` y `r3-A` a `r3-D`, con 3 a 5 fases cada uno. La ronda entera dura unos 20 min. Hechas las 3 rondas, `go run ./tools/overhead -merge <lotes> -out overhead.json` calcula la mediana de cada fase entre las rondas y el rango (mínimo y máximo) de la CPU y del p99.
+
+Comandos de las 3 rondas, cada uno con `-duration 60s` (ejemplo de `r1`):
+
+```bash
+go run ./tools/overhead -duration 60s -run r1 -phases cpu-high,memory-growth,latency-low-cpu,gc-latency -out r1-A.json
+go run ./tools/overhead -duration 60s -run r1 -phases goroutine-growth,stuck,full -out r1-B.json
+go run ./tools/overhead -duration 60s -run r1 -phases cpu,heap,allocs,block,mutex -out r1-C.json
+go run ./tools/overhead -duration 60s -run r1 -phases goroutine,goroutineleak,threadcreate,trace -out r1-D.json
+```
+
+El primer lote de la ronda (`r1-A`) se rehizo: la medición original no tenía calentamiento, y la línea base, tomada al principio, salió más alta que las fases que vinieron después. El archivo antiguo se descartó, y las tres rondas usan el mismo método.
+
+## 3. Resultados de `tools/overhead`
+
+> **Aviso: las filas con miles de sesiones no son costo de uso.** `heap`, `allocs`, `goroutine`, `goroutineleak`, `threadcreate` y `stuck` aparecen con +190 a +270 puntos de CPU porque la herramienta repite la sesión sin parar (de 1.185 a 29.196 sesiones en 60 s). Es un peor caso artificial. El costo de uso real es **CPU por sesión × sesiones reales**: con una sesión por minuto, `heap` cuesta 69 ms ÷ 60.000 ms ≈ 0,12 punto de un núcleo, `allocs` 0,16, `goroutine` 0,01 (calculado, no medido). El Δ p99 de estas filas también es del peor caso; el p99 del uso real no se midió.
+
+Mediana de 3 rondas por fase, con el rango entre las rondas. Los números en bruto están en `docs/overhead/`: `overhead.json` (la mediana, con los rangos), los doce lotes `r1-A.json` a `r3-D.json` (cada uno con su línea base) y `bench.txt` (salida de `make bench`).
+
+Línea base del lote: CPU 13,8% y p99 1,56 ms al inicio; CPU 14,6% y p99 1,59 ms al final.
+
+| Fase | Tipo | CPU sin sesión (%) | CPU con sesión (%) | Δ CPU (puntos) | p99 sin (ms) | p99 con (ms) | Δ p99 (%) | CPU por sesión (ms) | Heap pico con sesión (MB) | Sesiones | Rango CPU con sesión (%) | Rango p99 con sesión (ms) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| cpu-high | recipe | 13,8 | 14,3 | +0,5 | 1,56 | 1,56 | -0,2 | 23,19 | 8,3 | 12 | 13,9–14,9 | 1,55–1,65 |
+| memory-growth | recipe | 13,8 | 18,0 | +4,2 | 1,56 | 1,69 | +8,3 | 105,72 | 9,1 | 24 | 18,0–19,8 | 1,67–2,07 |
+| latency-low-cpu | recipe | 13,8 | 16,0 | +2,1 | 1,56 | 1,64 | +4,9 | 107,33 | 6,5 | 12 | 15,7–16,1 | 1,60–1,66 |
+| gc-latency | recipe | 13,8 | 17,0 | +3,2 | 1,56 | 1,60 | +2,6 | 163,58 | 11,4 | 12 | 16,8–17,3 | 1,56–1,67 |
+| goroutine-growth | recipe | 13,5 | 15,4 | +2,0 | 1,56 | 1,57 | +0,9 | 49,43 | 7,1 | 24 | 15,3–15,8 | 1,56–1,65 |
+| stuck | recipe | 13,5 | 236,7 | +223,2 | 1,56 | 2,00 | +28,5 | 7,86 | 10,3 | 17.047 | 233,0–237,5 | 1,90–2,03 |
+| full | recipe | 13,5 | 18,2 | +4,7 | 1,56 | 1,63 | +4,9 | 484,44 | 14,2 | 6 | 17,9–18,4 | 1,55–1,67 |
+| cpu | profile | 13,7 | 14,1 | +0,4 | 1,56 | 1,57 | +0,4 | 20,81 | 8,4 | 12 | 14,1–14,4 | 1,53–1,66 |
+| heap | profile | 13,7 | 209,3 | +195,6 | 1,56 | 2,65 | +69,4 | 69,16 | 14,3 | 1.697 | 202,5–210,8 | 1,80–2,80 |
+| allocs | profile | 13,7 | 203,4 | +189,7 | 1,56 | 1,87 | +19,8 | 96,08 | 17,1 | 1.185 | 199,9–204,5 | 1,83–1,97 |
+| block | profile | 13,7 | 15,1 | +1,4 | 1,56 | 1,58 | +1,0 | 69,71 | 6,4 | 12 | 15,1–15,4 | 1,55–1,67 |
+| mutex | profile | 13,7 | 14,8 | +1,1 | 1,56 | 1,57 | +0,4 | 54,80 | 6,3 | 12 | 14,7–15,1 | 1,51–1,61 |
+| goroutine | profile | 13,5 | 236,0 | +222,5 | 1,55 | 1,88 | +21,7 | 7,89 | 10,3 | 16.912 | 233,7–242,1 | 1,85–2,58 |
+| goroutineleak | profile | 13,5 | 281,5 | +268,0 | 1,55 | 1,80 | +16,3 | 9,48 | 6,4 | 16.971 | 276,9–290,9 | 1,77–1,90 |
+| threadcreate | profile | 13,5 | 282,0 | +268,6 | 1,55 | 2,10 | +35,6 | 5,52 | 9,6 | 29.196 | 278,4–289,4 | 1,88–2,89 |
+| trace | profile | 13,5 | 16,8 | +3,3 | 1,55 | 1,70 | +9,7 | 166,61 | 11,6 | 12 | 16,5–23,4 | 1,55–2,56 |
+
+## 4. Resultados de `make bench`
+
+Mediana de 10 ejecuciones. Entre corchetes, mínimo y máximo de las 10.
+
+| Benchmark | Paquete | Tiempo (ns/op) | Rendimiento | B/op | allocs/op | Hallazgos |
+|---|---|---|---|---|---|---|
+| `BenchmarkLoadCPU` | analysis | 85,1 µs [80,7–90,0] | 10,5 MB/s | 94,3 KiB | 571 | – |
+| `BenchmarkLoadHeap` | analysis | 69,9 µs [67,2–77,0] | 17,9 MB/s | 77,4 KiB | 376 | – |
+| `BenchmarkLoadGoroutine` | analysis | 118,0 µs [110,0–125,6] | 21,0 MB/s | 101,5 KiB | 553 | – |
+| `BenchmarkAnalyzeFull` | raíz | 13,42 ms [12,5–14,6] | 1,74 MB/s | 6,57 MiB | 30.341 | – |
+| `BenchmarkDetectCPU` | detector/cpu | 5,79 ms [5,52–6,29] | – | 1,00 MiB | 513 | 1 |
+| `BenchmarkDetectMem` | detector/mem | 202 µs [194–220] | – | 136 KiB | 682 | 1 |
+| `BenchmarkDetectConc` | detector/conc | 560 µs [549–596] | – | 141 KiB | 4.287 | 1 |
+| `BenchmarkDetectIO/goroutine` | detector/ioint | 51,6 µs [49,1–57,0] | – | 82,2 KiB | 537 | 1 |
+| `BenchmarkDetectIO/cpu` | detector/ioint | 23,4 µs [22,2–26,5] | – | 13,5 KiB | 96 | 1 |
+| `BenchmarkDetectRT` | detector/rt | 5,69 µs [5,55–6,03] | – | 2,1 KiB | 21 | 1 |
+| `BenchmarkRenderHTML/problemas=7` | render/html | 970 µs [941–1.047] | – | 285 KiB | 5.674 | – |
+| `BenchmarkRenderHTML/problemas=500` | render/html | 43,5 ms [42,3–47,6] | – | 13,6 MiB | 278.176 | – |
+| `BenchmarkExportCSV/problemas=7` | render/csv | 165 µs [158–168] | – | 78,6 KiB | 831 | – |
+| `BenchmarkExportCSV/problemas=500` | render/csv | 10,7 ms [10,5–11,9] | – | 5,17 MiB | 59.097 | – |
+| `BenchmarkExportDOCX/problemas=7` | render/docx | 641 µs [555–751] | – | 301 KiB | 1.624 | – |
+| `BenchmarkExportDOCX/problemas=500` | render/docx | 22,4 ms [20,3–25,9] | – | 13,4 MiB | 99.455 | – |
+| `BenchmarkSummarize` | tracex | 4,81 ms [4,51–5,03] | 14,2 MB/s | 1,35 MiB | 18.100 | – |
+| `BenchmarkSpanPlain` | integrations/otel | 463 ns [456–472] | – | 528 B | 2 | – |
+| `BenchmarkSpanLabeled` | integrations/otel | 15,7 µs [15,0–16,6] | – | 1.208 B | 14 | – |
+
+"Hallazgos" es el conteo de hallazgos que da la regla en el programa de prueba; 1 en cada detector muestra que el benchmark ejercita la regla que se dispara, y no un camino vacío.
+
+Notas:
+
+- **Análisis por megabyte:** los perfiles de `testdata` tienen entre 0,9 KB y 12,7 KB (`cpu` 891 B, `heap` 1,25 KB, `goroutine` 2,5 KB, `gcpressure` 12,7 KB). Con perfiles de ese tamaño, el costo lo domina el costo fijo de cada carga, y una tasa por megabyte haría una cuenta de un número que no es lineal. La única fixture de tamaño razonable es `mutex-hot.trace` (68 KB), que da 14,2 MB/s en `Summarize`. Un número de análisis por megabyte para perfiles de 1 MB o más **no se midió** en esta tarea (sección 6).
+- **Etiquetas de pprof de OTel (R8):** cada span raíz muestreado cuesta, en la cuenta del microbenchmark, unos 15,2 µs más que el span sin etiquetas (15,7 µs contra 0,46 µs), y 12 asignaciones y 680 B más. Por cálculo directo: 1.000 spans raíz muestreados por segundo cuestan unos 15 ms de CPU por segundo, o 1,5% de un núcleo. Esto vale para ese microbenchmark (span corto, sin exportador, sin procesador de span); un span real con atributos, exportación y contención cuesta más.
+- **Informe:** renderizar 500 problemas en HTML lleva unas 45 veces el tiempo de 7 (43,5 ms contra 0,97 ms), y la exportación de DOCX con 500 problemas lleva 22 ms.
+
+## 5. Ruido y límites del método
+
+- **Ruido entre lotes.** La línea base del inicio y la del fin de un mismo lote difieren hasta en 1,7 puntos de CPU y 0,1 ms de p99 en las rondas normales. En `r3-D`, la línea base del fin salió en 23,8% de CPU contra 13,4% del inicio, y la fase `trace` de ese lote tiene un Δ p99 alto por eso. La mediana de tres rondas y el rango muestran la variación, y el rango de `trace` es el más ancho: 16,5% a 23,4% de CPU con sesión.
+- **Señal baja en latencia.** El p99 de la línea base queda entre 1,5 y 1,7 ms. En las fases con sesión sube hasta 2,7 ms en la mediana y a 2,9 ms en el peor caso de una ronda. Una diferencia de hasta unos 10% en el p99 cabe en el ruido del método; por encima de eso, solo cuenta si el rango entre rondas no la cubre.
+- **Carga y servicio en el mismo proceso.** La CPU medida incluye la carga y el servicio, no solo el costo de la sesión. El costo del servicio es el mismo con y sin sesión; la diferencia es lo que añade la sesión.
+- **Cambio del cliente de solicitudes después de las mediciones.** Las tres rondas usaron `http.Client.Post` para la carga. Después, para cumplir la regla r6 de `archtest` (que prohíbe `http.Client` fuera de `cmd/gopherscope/pkg/httpclient`), la carga pasó a usar `http.Transport.RoundTrip` sobre el mismo transporte, con el mismo keep-alive. La diferencia es lo que añade `http.Client` (tiempo límite y redirección, que no ocurren en respuestas 200 a POST). Las rondas no se rehicieron con el código nuevo; una verificación de 6 s con el código nuevo dio 1.800 solicitudes y ningún error. Si el owner quiere el número exacto del código actual, la ronda entera necesita una nueva medición.
+- **Solo Linux y macOS.** `syscall.Getrusage` no existe en Windows, así que `tools/overhead` no compila allí. La CI corre solo en `ubuntu-latest`.
+- **Loopback.** La carga no pasa por la red, así que el costo de E/S real no aparece.
+- **Fases instantáneas con sesión continua.** Véase la sección 2.2, punto 1. Las filas con miles de sesiones no son el costo de una sesión.
+- **Sin meta de costo en el acervo.** PRJ-09 dice que los valores son "a medir", sin límite. Los umbrales de abajo son los que el owner pidió destacar (sección 6), y la decisión sobre ellos es del owner.
+
+## 6. Pendientes para el owner y lagunas
+
+- **Umbral de destaque.** La entrega pidió destacar las filas por encima de 5% de CPU o 10% de latencia en el p99. La palabra "CPU" tiene dos lecturas, y la decisión sobre cuál vale es del owner. **Lectura A, puntos de un núcleo** (el "%CPU" de `top`; `CPU con sesión` menos `CPU sin sesión`): no depende de la carga de referencia y se compara con el costo por sesión × frecuencia. **Lectura B, aumento relativo** (Δ ÷ CPU sin sesión): depende de la carga de referencia (la línea base de 13,5% es fruto de 300 req/s de este servicio), así que el mismo costo absoluto pasaría o no de 5% según la carga. Propuesta de lectura, sin decidir por el owner: usar la A, sobre el uso real estimado (costo por sesión × sesiones por minuto), y no sobre la sesión continua; con ese criterio ninguna fila pasa de 1 punto con una sesión por minuto, y `full` (484 ms) llega a 0,8 punto. Con la lectura B, `full` a una sesión por minuto sería 0,8 ÷ 13,5 ≈ 6%, por encima de 5%. Las listas de abajo son de la sesión continua (peor caso), no del uso real. En puntos de un núcleo, pasan de 5 puntos: `goroutine`, `goroutineleak`, `threadcreate`, `heap`, `allocs` y `stuck`, todos con sesión continua. En aumento relativo a la línea base, pasan de 5%: `full` (+35%), `memory-growth` (+30%), `trace` (+24%), `gc-latency` (+23%), `latency-low-cpu` (+15%), `goroutine-growth` (+15%), `block` (+10%) y `mutex` (+8%), además de las seis de sesión continua. Por debajo de 5%, solo `cpu-high` (+3,6%) y `cpu` (+2,9%). En p99, pasan de 10%: `heap` (+69%), `threadcreate` (+36%), `stuck` (+29%), `goroutine` (+22%), `allocs` (+20%) y `goroutineleak` (+16%). `trace` (+9,7%) queda en el límite, con un rango entre rondas de 0% a +67%.
+- **Optimización.** Está fuera del alcance de esta tarea y se convierte en una tarea nueva si el owner decide que el costo es alto.
+- **Análisis por megabyte de perfil grande.** Falta medir con perfiles de 1 MB o más. El candidato es `detector/rt/testdata/recorded/go1.27/serial.trace` (1,1 MB) para `analysis.Load`, y un `cpu` grabado de un programa de prueba mayor.
+- **Conjunto de nueve perfiles de un solo programa de prueba.** `BenchmarkAnalyzeFull` usa solo el `cpu` y el `allocs` de `gcpressure`, el mayor conjunto grabado de un mismo programa de prueba en las fixtures. El conjunto completo de nueve perfiles solo existe en la recolección en vivo de `tools/overhead`, y no en los benchmarks.
+- **Pausa del mundo de `goroutine`.** El costo de detener el mundo, marcado `[não verificado]` en PRJ-09 §2, no se midió por separado; lo que se mide aquí es la CPU y el p99 con la sesión activa.

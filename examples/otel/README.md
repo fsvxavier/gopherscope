@@ -1,5 +1,7 @@
 # otel
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 The otel example shows the OpenTelemetry integration of GopherScope: one CPU session that sends its spans, its metrics and its log records
 to the OpenTelemetry SDK, and a profile whose samples carry the trace of the request that started the loop (ADR-0016, RFC-0014).
 

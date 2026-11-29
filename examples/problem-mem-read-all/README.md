@@ -1,5 +1,7 @@
 # problem-mem-read-all
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A 16 MiB file is read whole into memory on each round, where streaming it would keep only a small buffer.
 
 ## What it shows

@@ -1,5 +1,7 @@
 # problem-conc-channel-block
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 Four producers send on an unbuffered channel to one slow consumer, so each send waits for the consumer for most of the window.
 
 ## What it shows

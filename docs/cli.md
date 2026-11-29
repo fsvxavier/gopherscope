@@ -1,32 +1,31 @@
-# CLI `gopherscope`
+# `gopherscope` CLI
 
-O CLI analisa perfis do pprof que já foram coletados e imprime o mesmo relatório que a biblioteca devolve (RFC-0013). O `collect`
-coleta esses perfis de um processo em execução, pelo `/debug/pprof` dele, e já os analisa (seção `collect`). Para coletar de dentro do
-processo, use a biblioteca (`gopherscope.Run`) ou a página de um exemplo, e baixe o perfil pela rota `profiles/{kind}` (ver
-[`integration.md`](integration.md)).
+[English](cli.md) · [Português (Brasil)](cli.pt-BR.md) · [Español](cli.es-ES.md)
 
-## Instalação
+The CLI analyzes pprof profiles that have already been collected and prints the same report that the library returns (RFC-0013). The `collect` subcommand collects those profiles from a running process, through its `/debug/pprof`, and analyzes them right away (section `collect`). To collect from inside the process, use the library (`gopherscope.Run`) or the page of an example, and download the profile through the `profiles/{kind}` route (see [`integration.md`](integration.md)).
 
-O CLI tem `go.mod` próprio (`cmd/gopherscope/go.mod`), então não sai do `go build ./...` da raiz. Na raiz do repositório:
+## Installation
+
+The CLI has its own `go.mod` (`cmd/gopherscope/go.mod`), so it is not part of `go build ./...` at the root. From the root of the repository:
 
 ```bash
-make build                     # gera bin/gopherscope
+make build                     # generates bin/gopherscope
 bin/gopherscope version
 ```
 
-Depois da tag `cmd/gopherscope/v0.3.0` (ainda não criada), a instalação direta será:
+After the tag `cmd/gopherscope/v0.3.0` (not created yet), direct installation will be:
 
 ```bash
 go install github.com/fsvxavier/gopherscope/cmd/gopherscope@v0.3.0
 ```
 
-## Subcomandos
+## Subcommands
 
-| Subcomando | Função |
+| Subcommand | Function |
 |---|---|
-| `analyze` | analisa um ou mais arquivos de perfil e imprime o relatório (formatos JSON, HTML, CSV, DOCX e PDF) |
-| `collect` | coleta os perfis de uma receita de um processo em execução pelo `/debug/pprof` e os analisa |
-| `version` | imprime a versão do binário |
+| `analyze` | analyzes one or more profile files and prints the report (JSON, HTML, CSV, DOCX, and PDF formats) |
+| `collect` | collects the profiles of a recipe from a running process through `/debug/pprof` and analyzes them |
+| `version` | prints the version of the binary |
 
 ## `analyze`
 
@@ -34,22 +33,21 @@ go install github.com/fsvxavier/gopherscope/cmd/gopherscope@v0.3.0
 gopherscope analyze [opções] arquivo.pprof [arquivo.pprof ...]
 ```
 
-Opções (saída de `analyze -h`, sem mudança):
+Options (output of `analyze -h`, unchanged):
 
-| Opção | Padrão | O que faz |
+| Option | Default | What it does |
 |---|---|---|
-| `-format` | `json` | formato do relatório: `json`, `html`, `csv`, `docx` ou `pdf` |
-| `-out` | (vazio) | arquivo de saída; sem ele, `json` e `csv` vão para a saída padrão e os demais para `gopherscope-report.<formato>` |
-| `-lang` | `pt-BR` | idioma do texto: `pt-BR`, `en-US` ou `es-ES` |
-| `-fail-on` | (vazio) | sai com 3 quando houver problema nesta severidade ou acima: `critical`, `high`, `medium`, `low` ou `info` |
-| `-thresholds` | (vazio) | arquivo JSON com os limiares pelo nome, como `{"cpu.hot_flat_share": 0.4}` |
-| `-user-pkg` | (vazio) | prefixo de import do código do usuário; pode repetir. Sem ele, o CLI tenta inferir o prefixo pelos perfis |
-| `-verbose` | `false` | lista cada passo e a sua duração na saída de erro |
+| `-format` | `json` | report format: `json`, `html`, `csv`, `docx`, or `pdf` |
+| `-out` | (empty) | output file; without it, `json` and `csv` go to the standard output and the others to `gopherscope-report.<format>` |
+| `-lang` | `pt-BR` | text language: `pt-BR`, `en-US`, or `es-ES` |
+| `-fail-on` | (empty) | exits with 3 when there is a problem at this severity or above: `critical`, `high`, `medium`, `low`, or `info` |
+| `-thresholds` | (empty) | JSON file with the thresholds by name, such as `{"cpu.hot_flat_share": 0.4}` |
+| `-user-pkg` | (empty) | import prefix of the user's code; can be repeated. Without it, the CLI tries to infer the prefix from the profiles |
+| `-verbose` | `false` | lists each step and its duration in the error output |
 
-Os nomes das opções seguem o `flag` da biblioteca padrão: `-format` e `--format` são aceitos.
+Option names follow the standard library `flag` package: `-format` and `--format` are both accepted.
 
-Sem `-user-pkg`, o CLI tenta inferir o prefixo e avisa na saída de erro quando não consegue; sem prefixo, a atribuição usa o quadro mais
-próximo. Passe `-user-pkg` sempre que o código do seu serviço tiver um prefixo conhecido.
+Without `-user-pkg`, the CLI tries to infer the prefix and warns in the error output when it cannot; without a prefix, attribution uses the nearest frame. Pass `-user-pkg` whenever your service's code has a known prefix.
 
 ## `collect`
 
@@ -57,22 +55,19 @@ próximo. Passe `-user-pkg` sempre que o código do seu serviço tiver um prefix
 gopherscope collect [opções] http://host:6060/debug/pprof
 ```
 
-Coleta os perfis da receita escolhida do processo e os analisa, com o mesmo relatório do `analyze`. A URL é a base do pprof do
-processo, já com o prefixo (o CLI não tenta adivinhar o caminho por framework). O processo precisa expor o `/debug/pprof` padrão: a
-biblioteca `gopherscope` não é necessária no alvo.
+Collects the profiles of the chosen recipe from the process and analyzes them, with the same report as `analyze`. The URL is the base of the process's pprof, already including the prefix (the CLI does not try to guess the path per framework). The process must expose the standard `/debug/pprof`: the `gopherscope` library is not required on the target.
 
-Pré-requisitos no alvo:
+Prerequisites on the target:
 
-- o pprof do framework montado e acessível ao CLI (tabela abaixo);
-- `block` e `mutex` só têm amostras se o alvo ligou as taxas (`runtime.SetBlockProfileRate` e `runtime.SetMutexProfileFraction`). O
-  CLI não liga nada no alvo: se os perfis vierem vazios, o relatório diz que o alvo não os habilitou;
-- `goroutineleak` pode não existir no alvo (404): a coleta segue sem ele, com um aviso.
+- the framework's pprof mounted and reachable by the CLI (table below);
+- `block` and `mutex` only have samples if the target enabled the rates (`runtime.SetBlockProfileRate` and `runtime.SetMutexProfileFraction`). The CLI enables nothing on the target: if the profiles come back empty, the report says the target did not enable them;
+- `goroutineleak` may not exist on the target (404): collection continues without it, with a warning.
 
-Caminhos do pprof por framework (PRJ-06 §5):
+pprof paths per framework (PRJ-06 §5):
 
-| Framework | Pacote | Chamada |
+| Framework | Package | Call |
 |---|---|---|
-| `net/http` | `net/http/pprof` | importação anônima registra `/debug/pprof/` no `DefaultServeMux` |
+| `net/http` | `net/http/pprof` | anonymous import registers `/debug/pprof/` on the `DefaultServeMux` |
 | chi | `chi/v5/middleware` | `r.Mount("/debug", middleware.Profiler())` |
 | gin | `github.com/gin-contrib/pprof` v1.5.8 | `pprof.Register(r)` |
 | echo v4 | `github.com/labstack/echo-contrib/pprof` v0.50.1 | `pprof.Register(e)` |
@@ -81,67 +76,65 @@ Caminhos do pprof por framework (PRJ-06 §5):
 | fiber v2 | `fiber/v2/middleware/pprof` | `app.Use(pprof.New())` |
 | fasthttp | `fasthttp/pprofhandler` | `pprofhandler.PprofHandler` |
 
-Opções:
+Options:
 
-| Opção | Padrão | O que faz |
+| Option | Default | What it does |
 |---|---|---|
-| `-recipe` | `full` | receita de PRJ-04 §4: `cpu-high`, `memory-growth`, `latency-low-cpu`, `gc-latency`, `goroutine-growth`, `stuck` ou `full` |
-| `-window` | (da receita) | janela de CPU, `block`, `mutex` e `trace`, em segundos inteiros de 1s para cima; a da receita é 30 s, e 5 s para o trace |
-| `-header` | (vazio) | cabeçalho `Nome: valor` enviado a cada requisição; pode repetir. O valor não aparece em saída nem em log |
-| `-out-dir` | (temporário) | diretório dos perfis; sem ele, um diretório temporário cujo caminho é impresso em stderr e que fica para você |
-| `-timeout` | `10s` | prazo extra de cada requisição, além da janela |
-| `-format`, `-out`, `-lang`, `-user-pkg`, `-fail-on`, `-verbose` | | iguais ao `analyze`; repassados para a análise |
+| `-recipe` | `full` | recipe from PRJ-04 §4: `cpu-high`, `memory-growth`, `latency-low-cpu`, `gc-latency`, `goroutine-growth`, `stuck`, or `full` |
+| `-window` | (from the recipe) | window of CPU, `block`, `mutex`, and `trace`, in whole seconds from 1s upward; the recipe's is 30 s, and 5 s for the trace |
+| `-header` | (empty) | `Name: value` header sent with each request; can be repeated. The value does not appear in output or in logs |
+| `-out-dir` | (temporary) | directory of the profiles; without it, a temporary directory whose path is printed to stderr and which is left for you |
+| `-timeout` | `10s` | extra deadline of each request, on top of the window |
+| `-format`, `-out`, `-lang`, `-user-pkg`, `-fail-on`, `-verbose` | | same as `analyze`; passed on to the analysis |
 
-A coleta segue a ordem da receita: primeiro os retratos do par, depois a janela (CPU, `block` e `mutex` juntos), depois o segundo retrato
-do par, que espera o `PairGap` da receita (60 s), e por último os demais perfis, um por vez. O URL do alvo não aparece no relatório.
+Collection follows the recipe's order: first the pair's snapshots, then the window (CPU, `block`, and `mutex` together), then the pair's second snapshot, which waits for the recipe's `PairGap` (60 s), and last the remaining profiles, one at a time. The target URL does not appear in the report.
 
-Exemplo, com um token no cabeçalho, a receita de `heap` e `goroutine` e a saída em JSON:
+Example, with a token in the header, the `heap` and `goroutine` recipe, and JSON output:
 
 ```bash
 bin/gopherscope collect -recipe memory-growth -header "Authorization: Bearer $TOKEN" \
   -out-dir ./perfis -format json http://127.0.0.1:6060/debug/pprof
 ```
 
-Não exponha `/debug/pprof` na porta pública do serviço: o pprof mostra o código em execução e, com o cabeçalho certo, qualquer pessoa
-que o alcance também o lê. Deixe-o numa porta interna, ou atrás de autenticação, e aponte o `collect` para ela.
+Do not expose `/debug/pprof` on the service's public port: pprof shows the running code and, with the right header, anyone who can reach it can read it too. Keep it on an internal port, or behind authentication, and point `collect` at that.
 
-Só `http` e `https` são aceitos. Um certificado que não verifica é erro de leitura (código 2); o CLI não tem opção para ignorá-lo.
+Only `http` and `https` are accepted. A certificate that does not verify is a read error (exit code 2); the CLI has no option to ignore it.
 
-## Códigos de saída
+## Exit codes
 
-| Código | Quando |
+| Code | When |
 |---|---|
-| 0 | a análise rodou e nenhum problema chega ao `-fail-on` |
-| 1 | erro de uso: opção ou subcomando desconhecido, valor inválido, nenhum arquivo, ou `-out` apontando para um arquivo de entrada |
-| 2 | nenhum arquivo pôde ser lido, ou nenhum perfil pôde ser analisado |
-| 3 | um problema chega à severidade dada em `-fail-on` |
+| 0 | the analysis ran and no problem reaches `-fail-on` |
+| 1 | usage error: unknown option or subcommand, invalid value, no file, or `-out` pointing to an input file |
+| 2 | no file could be read, or no profile could be analyzed |
+| 3 | a problem reaches the severity given in `-fail-on` |
 
-## Exemplos
+## Examples
 
-Analisar um perfil de CPU e imprimir o JSON:
+Analyze a CPU profile and print the JSON:
 
 ```bash
 bin/gopherscope analyze -format json -user-pkg example.com/minhaapp cpu.pprof
 ```
 
-Gerar o PDF em inglês, com a saída num arquivo:
+Generate the PDF in English, with the output into a file:
 
 ```bash
 bin/gopherscope analyze -format pdf -lang en-US -out relatorio.pdf cpu.pprof
 ```
 
-Usar em pipeline, falhando a etapa quando houver problema crítico, e guardar o relatório como artefato:
+Use in a pipeline, failing the step when there is a critical problem, and keeping the report as an artifact:
 
 ```bash
 bin/gopherscope analyze -format json -fail-on critical -out relatorio.json cpu.pprof
 status=$?
-if [ "$status" -eq 3 ]; then echo "problema crítico encontrado"; fi
+if [ "$status" -eq 3 ]; then echo "critical problem found"; fi
 exit "$status"
 ```
 
-Um `-fail-on critical` com o código 3 faz o job falhar; o `-out` grava o relatório mesmo quando o código é 3.
+With `-fail-on critical`, exit code 3 makes the job fail; `-out` writes the report even when the code is 3.
 
-Baixar o perfil de uma sessão e analisá-lo, com o token do exemplo:
+Download a session's profile and analyze it, with the token from the example:
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" -o cpu.pprof \
@@ -149,8 +142,6 @@ curl -H "Authorization: Bearer $TOKEN" -o cpu.pprof \
 bin/gopherscope analyze -format json cpu.pprof
 ```
 
-## Diferença em relação à página
+## Difference from the page
 
-O CLI analisa o perfil pelo que ele contém; a página e a API analisam a sessão, que também tem o instante, a receita e o identificador da
-sessão. Por isso o campo `trigger` da sessão no relatório do CLI é `cli`, e o `instance` fica vazio: o host do processo que roda o CLI não
-é o processo perfilado (ADR-0011). Os problemas, com função, arquivo e linha, são os mesmos para o mesmo perfil.
+The CLI analyzes the profile by what it contains; the page and the API analyze the session, which also has the instant, the recipe, and the session identifier. That is why the session's `trigger` field in the CLI report is `cli`, and `instance` is empty: the host of the process running the CLI is not the profiled process (ADR-0011). The problems, with function, file, and line, are the same for the same profile.

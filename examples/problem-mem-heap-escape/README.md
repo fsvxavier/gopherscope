@@ -1,5 +1,7 @@
 # problem-mem-heap-escape
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A constructor returns a pointer to a 16-byte struct, so every call allocates it on the heap.
 
 ## What it shows

@@ -1,5 +1,7 @@
 # problem-cpu-gc-pressure
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop allocates on every step while a large set stays reachable, so the collector has to mark it again and again.
 
 ## What it shows

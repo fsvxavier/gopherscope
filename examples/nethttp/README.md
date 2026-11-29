@@ -1,5 +1,7 @@
 # nethttp
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A small `net/http` service with the GopherScope mounted under `/debug/gopherscope` through `HandlerAt`, behind a real authorizer.
 
 ## What it shows
