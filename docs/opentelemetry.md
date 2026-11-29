@@ -47,6 +47,18 @@ bin/examples/otel
 
 A saída mostra o relatório e a telemetria que o SDK exporta para a saída padrão (`-lang` escolhe o idioma do texto, `en-US` por padrão).
 
+## Opções
+
+Todas conferidas com `go doc` do pacote `otelscope`. Sem opção nenhuma, `otelscope.Observer()` usa os provedores globais da API do
+OpenTelemetry (os que `otel.SetTracerProvider` e os irmãos definem).
+
+| Opção | Vale para | O que faz |
+|---|---|---|
+| `WithTracerProvider(tp)`, `WithMeterProvider(mp)`, `WithLoggerProvider(lp)` | `Observer` | usa o provedor dado no lugar do global |
+| `WithoutTraces()`, `WithoutMetrics()`, `WithoutLogs()` | `Observer` | desliga o sinal; os outros continuam ligados |
+| `WithMinSeverity(s)` | `Observer` | menor severidade que vira registro de log (padrão `info`, todos); não muda os contadores |
+| `WithAllSpans()` | `NewTracerProvider` | rotula todo span amostrado, e não só a raiz local do trace |
+
 ## Catálogo de nomes
 
 Os nomes que o módulo emite estão fixos em `integrations/otel/catalog.go`. A rubrica T7 de RFC-0014 §9 confere que todo nome emitido está na

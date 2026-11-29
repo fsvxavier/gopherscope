@@ -62,10 +62,13 @@ func startLoad(base string) (stop func()) {
 			}
 		}()
 	}
+	var once sync.Once
 	return func() {
-		close(done)
-		wg.Wait()
-		client.CloseIdleConnections()
+		once.Do(func() {
+			close(done)
+			wg.Wait()
+			client.CloseIdleConnections()
+		})
 	}
 }
 
@@ -128,8 +131,11 @@ func checkCSV(t *testing.T, r reply) {
 	if err != nil {
 		t.Fatalf("report.csv: encoding/csv does not read it: %v", err)
 	}
-	if len(rows) == 0 || len(rows[0]) != len(rcsv.Columns) {
-		t.Fatalf("report.csv: header has %d columns, want 18", len(rows[0]))
+	if len(rows) == 0 {
+		t.Fatal("report.csv: no header row")
+	}
+	if len(rows[0]) != len(rcsv.Columns) {
+		t.Fatalf("report.csv: header has %d columns, want %d", len(rows[0]), len(rcsv.Columns))
 	}
 	for i, c := range rcsv.Columns {
 		if rows[0][i] != c {
@@ -290,6 +296,7 @@ func TestFlameInPage(t *testing.T) {
 	base := start(t, "nethttp", token)
 	root := base + mount
 	stop := startLoad(base)
+	t.Cleanup(stop) // the load must not outlive a Fatal in cpuSession
 	id := cpuSession(t, root, token, "2s")
 	stop()
 	page := call(t, http.MethodGet, root+"/sessions/"+id+"/report", token, nil)

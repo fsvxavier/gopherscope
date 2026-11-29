@@ -45,6 +45,7 @@ func TestCLIMatchesHTTP(t *testing.T) {
 
 	// The load runs on the application route while the session lasts; the planted defect is in that route (examples/nethttp).
 	stop := startLoad(base)
+	t.Cleanup(stop) // the load must not outlive a Fatal in cpuSession
 	id := cpuSession(t, root, token, "2s")
 	stop()
 
@@ -78,5 +79,31 @@ func TestCLIMatchesHTTP(t *testing.T) {
 	got, _ := json.Marshal(keys(t, cli))
 	if string(want) != string(got) {
 		t.Fatalf("CLI findings differ from the HTTP report:\nhttp: %s\ncli:  %s", want, got)
+	}
+}
+
+// TestCLIFailOnExitCode checks exit 3 of RFC-0013 §4: a profile with findings makes --fail-on info exit with status 3, and the report is
+// still written to --out.
+func TestCLIFailOnExitCode(t *testing.T) {
+	token := newToken(t)
+	base := start(t, "nethttp", token)
+	root := base + mount
+	stop := startLoad(base)
+	t.Cleanup(stop)
+	id := cpuSession(t, root, token, "2s")
+	stop()
+	prof := call(t, http.MethodGet, root+"/sessions/"+id+"/profiles/cpu", token, nil)
+	dir := t.TempDir()
+	in, out := filepath.Join(dir, "cpu.pprof"), filepath.Join(dir, "report.json")
+	if err := os.WriteFile(in, prof.body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err := exec.Command(filepath.Join("..", "..", "bin", "gopherscope"), "analyze", "--fail-on", "info", "--out", out, in).Run()
+	var ee *exec.ExitError
+	if !errors.As(err, &ee) || ee.ExitCode() != 3 {
+		t.Fatalf("analyze --fail-on info: %v, want exit status 3", err)
+	}
+	if st, err := os.Stat(out); err != nil || st.Size() == 0 {
+		t.Fatalf("--out was not written on exit 3: %v", err)
 	}
 }
