@@ -100,9 +100,19 @@ Gancho opcional `WithObserver(func(Event))` para o serviço alimentar suas métr
 
 ## 10. Abertos
 
-- Nome exato das métricas de `runtime/metrics` usadas nas condições prontas: dono construtor, na tarefa do disparo (PRJ-12 §2 V13).
+- Nome exato das métricas de `runtime/metrics` usadas nas condições prontas: resolvido em §10.1 (2026-11-29, BE-F4-003, PRJ-12 §2 V13).
 
 ### 10.1 Revisões registradas
+
+- **2026-11-29 — métricas do disparo automático (BE-F4-003, fecha o item de §10).** Nomes conferidos com `metrics.All()` num programa de sondagem, em Go 1.26.0 e Go 1.27.4 (`GOTOOLCHAIN` fixado). Os dois listam os nomes abaixo com o mesmo tipo e a mesma unidade. Mapeamento de `MetricsSnapshot` para `runtime/metrics`:
+
+  | Campo do `MetricsSnapshot` | Métrica | Tipo | Versões em que existe |
+  |---|---|---|---|
+  | `HeapInuseBytes` | `/memory/classes/heap/objects:bytes` | bytes (`KindUint64`) | 1.26.0, 1.27.4 |
+  | `Goroutines` | `/sched/goroutines:goroutines` | contagem (`KindUint64`) | 1.26.0, 1.27.4 |
+  | `GCCPUFraction` | `/cpu/classes/gc/total:cpu-seconds` ÷ `/cpu/classes/total:cpu-seconds` | segundos acumulados (`KindFloat64`) | 1.26.0, 1.27.4 |
+
+  `HeapInuseBytes` é aproximação: o `runtime.MemStats.HeapInuse` inclui também o espaço livre dentro de spans em uso (`/memory/classes/heap/unused:bytes`), que não entra. `GCCPUFraction` é acumulado desde o início do processo, como o `runtime.MemStats.GCCPUFraction`. **Fora desta entrega:** CPU do processo como taxa. `/cpu/classes/user:cpu-seconds` é acumulado e só daria uso por diferença entre observações; a condição de CPU não entra em `MetricsSnapshot` nesta entrega e fica para revisão (lacuna da tarefa BE-F4-003). Métrica ausente numa versão deixa o campo zerado e `New` registra `slog.Warn` com o nome.
 
 - **2026-11-27 — recusa por origem é registrada (decisão do owner; fix-origin-healthy, PR #53, furo M1).** A recusa de origem cruzada (403 de RFC-0009 §5 R7) registra `gopherscope.denied` em Warn, com `reason` = `cross_origin` e `remote` = `r.RemoteAddr`, pelo mesmo logger do autorizador. O motivo `cross_origin` é só do registro: a resposta continua com o código `unauthorized` de §6, sem código novo. Nenhum cabeçalho, token ou query entra no registro. Se o autorizador recusar a mesma requisição, o registro é o dele (`unauthorized`), uma única vez, porque o autorizador roda antes da verificação de origem. Código: `httpapi/handler.go` (`checkOrigin`), teste `TestCrossOriginLogged` e `TestCrossOriginAfterAuthorizer`. Motivo: a tarefa BE-F2-009 pedia o registro com `remote`, e o acervo não o definia.
 

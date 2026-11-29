@@ -20,12 +20,13 @@ const sessionMargin = 30 * time.Second
 
 // runner starts sessions in the background. It keeps one goroutine per running session and no other.
 type runner struct {
-	svc   Service
-	store Store
-	busy  func() bool // optional: reports a session running in the process; Start refuses at once when it does
-	log   *slog.Logger
-	now   func() time.Time
-	lim   limiter // guarded by mu, like cancels
+	svc    Service
+	store  Store
+	busy   func() bool // optional: reports a session running in the process; Start refuses at once when it does
+	log    *slog.Logger
+	now    func() time.Time
+	lim    limiter          // guarded by mu, like cancels
+	extEnd func() time.Time // optional: the end of the last session run outside the API (Config.LastEnd)
 
 	wg      sync.WaitGroup
 	mu      sync.Mutex
@@ -52,6 +53,11 @@ func (r *runner) Start(recipe collector.Recipe, meta Meta) (string, error) {
 	if len(r.cancels) > 0 || (r.busy != nil && r.busy()) {
 		r.mu.Unlock()
 		return "", collector.ErrBusy
+	}
+	if r.extEnd != nil {
+		if e := r.extEnd(); e.After(r.lim.lastEnd) {
+			r.lim.ended(e)
+		}
 	}
 	if wait := r.lim.retryAfter(r.now()); wait > 0 {
 		r.mu.Unlock()

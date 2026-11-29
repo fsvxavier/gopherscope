@@ -189,3 +189,25 @@ func TestNewPanicsWithoutStore(t *testing.T) {
 	}()
 	New(fakeSvc{}, Config{Authorize: allowAll})
 }
+
+// TestRateLimitedByLastEnd (R2): a session that ended outside the API, reported by Config.LastEnd, makes a start inside MinInterval
+// answer 429 with the time left, and a start after it is accepted.
+func TestRateLimitedByLastEnd(t *testing.T) {
+	clk := &fakeClock{t: time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)}
+	end := clk.Now()
+	cfg := testCfg()
+	cfg.MinInterval = 60 * time.Second
+	cfg.Now = clk.Now
+	cfg.LastEnd = func() time.Time { return end }
+	h := New(fakeSvc{}, cfg)
+
+	clk.Set(end.Add(10 * time.Second))
+	rec := post(h, `{"recipe":"cpu-high","window":"1s"}`)
+	if rec.Code != http.StatusTooManyRequests || rec.Header().Get("Retry-After") != "50" {
+		t.Fatalf("status %d Retry-After %q, want 429 and 50", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	clk.Set(end.Add(60 * time.Second))
+	if rec := post(h, `{"recipe":"cpu-high","window":"1s"}`); rec.Code != http.StatusAccepted {
+		t.Errorf("start after the interval: status %d, want 202", rec.Code)
+	}
+}
