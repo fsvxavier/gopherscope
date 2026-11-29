@@ -7,7 +7,7 @@ Un servicio sin defectos, bajo una carga sintética constante, genera un informe
 ## Qué muestra
 
 Este es el ejemplo de éxito: la biblioteca no inventa un problema donde no lo hay (ADR-0021 ítem 1, RFC-0016 §5 R4 c). El servicio de
-[main.go](main.go) atiende aproximadamente una petición por milisegundo. Cada petición es un bucle corto y acotado sobre un búfer asignado
+[main.go](main.go) atiende aproximadamente una solicitud por milisegundo. Cada solicitud es un bucle corto y acotado sobre un búfer asignado
 una sola vez, y la goroutine duerme entre una y otra, así que la CPU permanece ociosa la mayor parte del tiempo. Duerme en lugar de esperar
 un ticker dentro de un `select`: una goroutine detenida en una operación de canal se contabiliza en el perfil de bloqueo, y la regla
 `conc.channel_block` se dispararía en un servicio sano (RFC-0006 §5 R5). La sesión recoge los seis perfiles de la receta completa: `cpu`,

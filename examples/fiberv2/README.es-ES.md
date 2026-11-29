@@ -7,11 +7,11 @@ Un pequeño servicio fiber v2 con el GopherScope montado en `/debug/gopherscope`
 ## Qué muestra
 
 La API servida bajo un prefijo público en fiber v2 mediante el adaptador `adapters/fiberv2` (RFC-0009 §4.1, §5 R5, ADR-0002). `gsfiberv2.Mount`
-registra el prefijo y su comodín `/*` en el enrutador de fiber, y entrega las peticiones al handler del Scope mediante `adaptor.HTTPHandler`;
-el handler quita el prefijo, y los enlaces de la página y las cabeceras `Location` llevan el prefijo. El prefijo sin barra final redirige al
+registra el prefijo y su comodín `/*` en el enrutador de fiber, y entrega las solicitudes al handler del Scope mediante `adaptor.HTTPHandler`;
+el handler quita el prefijo, y los enlaces de la página y las encabezados `Location` llevan el prefijo. El prefijo sin barra final redirige al
 prefijo con barra. fiber es una dependencia solo de este módulo de ejemplo y del adaptador, no de la biblioteca (ADR-0002). Sin `-token`, el
 servidor responde solo a `127.0.0.1`; con `-token`, exige el token bearer (RFC-0016 §5 R3, ADR-0011). La ruta `/slug` planta un problema,
-`cpu.regex_compile`: compila una expresión regular en cada petición, y `-fixed` sirve la ruta corregida, que la compila una sola vez
+`cpu.regex_compile`: compila una expresión regular en cada solicitud, y `-fixed` sirve la ruta corregida, que la compila una sola vez
 (RFC-0016 §10.1, ADR-0021 ítems 2 y 3).
 
 ## Integrar en 3 pasos
@@ -19,7 +19,7 @@ servidor responde solo a `127.0.0.1`; con `-token`, exige el token bearer (RFC-0
 La integración son tres llamadas, escritas en `newService` en `main.go`:
 
 1. Crear el `Scope` con `gopherscope.New`. Guarda las sesiones, y `WithAuthorizer` decide quién puede llamar a la API. Sin autorizador, se
-   rechaza toda petición.
+   rechaza toda solicitud.
 2. Montar la API bajo un prefijo de su aplicación fiber con `gsfiberv2.Mount`. El prefijo es el que sirve el Scope, y el adaptador registra
    el prefijo y su comodín por usted.
 3. Abrir la página en `/debug/gopherscope/`. La página de inicio lista las recetas y tiene el formulario que inicia una sesión.
@@ -32,7 +32,7 @@ gsfiberv2.Mount(app, "/debug/gopherscope", s)
 
 ## Leer el informe
 
-La ruta `/slug` de este ejemplo planta un problema: compila una expresión regular en cada petición. El informe escrito por `-record` tiene
+La ruta `/slug` de este ejemplo planta un problema: compila una expresión regular en cada solicitud. El informe escrito por `-record` tiene
 su hallazgo, de `output/report.json`:
 
 <!-- verify expect="cpu\.regex_compile" -->
@@ -127,7 +127,7 @@ detiene; `timeout` lo detiene a los 2 segundos, y el segundo comando acepta eso 
 
 Con `-fixed`, `-record` escribe la ruta corregida en `output-fixed/`: `report.json` y `report.html` sin ningún hallazgo de
 `cpu.regex_compile`. La ruta la recibe el cliente de grabación durante los 2 s de la sesión, así que el hallazgo viene del trabajo de las
-peticiones.
+solicitudes.
 
 ## Junto al middleware de pprof
 

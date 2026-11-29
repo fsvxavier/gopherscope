@@ -21,7 +21,7 @@ El ejemplo muestra las dos formas de leer un informe sin una página: el archivo
 La integración son tres llamadas, escritas en `newDiag` y `main` en `main.go`:
 
 1. Crear el `Scope` con `gopherscope.New`. Guarda las sesiones, y `WithAuthorizer` decide quién puede llamar a la API. Sin autorizador, se
-   rechaza toda petición.
+   rechaza toda solicitud.
 2. Montar la API bajo un prefijo de su servidor con `mux.Handle` y `s.HandlerAt`. El prefijo en `mux.Handle` y en `HandlerAt` debe ser el
    mismo. Un servicio que no tiene servidor puede llamar a `s.Run` y escribir el informe por su cuenta, como hace `-report`.
 3. Abrir la página en `/debug/gopherscope/`, o leer el archivo de informe y las líneas de log que escribe `-report`.
@@ -73,7 +73,7 @@ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"threshold"'
 ```
 
 **Corrección.** La corrección compila la expresión una sola vez, en una variable de nivel de paquete, y casa con ella. En un worker, la
-"petición" del texto del catálogo es un job del bucle. `-fixed` sirve esa versión, y `output-fixed/report.json` no tiene hallazgo en `main.go`:
+"solicitud" del texto del catálogo es un job del bucle. `-fixed` sirve esa versión, y `output-fixed/report.json` no tiene hallazgo en `main.go`:
 
 <!-- verify expect="(?m)^0$" -->
 ```sh
@@ -107,7 +107,7 @@ timeout 2 ./worker -addr 127.0.0.1:0 || [ $? -eq 124 ]
 ```
 
 La recolección por la API, como lo hace un cliente: arrancar el worker, hacer POST a `/sessions`, consultar la sesión con GET hasta que quede en
-`done` y abrir su página de informe. El worker no necesita una petición propia: su bucle es el trabajo que ve la sesión.
+`done` y abrir su página de informe. El worker no necesita una solicitud propia: su bucle es el trabajo que ve la sesión.
 
 <!-- verify expect="(?s)session [0-9a-f]{32} done.*report page: 200" -->
 ```sh
@@ -134,7 +134,7 @@ El comando que sirve imprime `listening on 127.0.0.1:<port>` como primera línea
 segundos, y el segundo comando acepta eso como estado de salida 124. El bloque de la API imprime `session <id> done` y `report page: 200`.
 
 Con `-fixed`, `-record` escribe la comprobación corregida en `output-fixed/`: el informe no tiene hallazgo en `main.go`. Una ejecución sin
-`-token` atiende solo 127.0.0.1; con `-token`, el puerto responde `403` a una petición sin el token bearer, y `200` con él.
+`-token` atiende solo 127.0.0.1; con `-token`, el puerto responde `403` a una solicitud sin el token bearer, y `200` con él.
 
 ## Regenerar
 

@@ -2,9 +2,9 @@
 
 [English](api-stability.md) · [Português (Brasil)](api-stability.pt-BR.md) · [Español](api-stability.es-ES.md)
 
-> **Estado: propuesta, pendiente de confirmación del owner.** La sección 2 es la promesa de compatibilidad de la v1.0.0, tal como
-> se propone en la BE-F4-008 (laguna 1). No tiene validez hasta que el owner la confirme. La etiqueta `v1.0.0` no se crea antes de
-> esa confirmación, y la licencia y la ruta del módulo también deben confirmarse (laguna 3).
+> **Estado: confirmada por el owner el 2026-11-29.** La sección 2 es la promesa de compatibilidad de la v1.0.0 (BE-F4-008, laguna 1).
+> La licencia es Apache-2.0 y la ruta del módulo es `github.com/fsvxavier/gopherscope`; el owner confirmó ambas en la misma fecha
+> (laguna 3). La etiqueta `v1.0.0` la crea el owner, después de los pasos de release de `NEXT_STEPS.md` §1.
 
 ## 1. Qué es API pública
 
@@ -22,9 +22,9 @@ La API pública es aquello de lo que puede depender quien importa gopherscope. T
 - **Contrato HTTP del handler.** Las rutas y el JSON están en RFC-0009 §4.2 y DER-02. No hay OpenAPI generado.
 
 No es API pública: los paquetes bajo `internal/`, `tools/`, `tests/` y `examples/`. Los módulos de `examples/` son programas para
-quien lee, no bibliotecas.
+quien lee, no bibliotecas. Los identificadores exportados que no forman parte de la promesa están en la sección 6.
 
-## 2. Promesa de compatibilidad (propuesta)
+## 2. Promesa de compatibilidad
 
 Dentro de la línea 1.x:
 
@@ -43,10 +43,11 @@ Dentro de la línea 1.x:
 Queda fuera de la promesa:
 
 - `tracex` y todo lo que depende de `golang.org/x/exp/trace`, mientras ese paquete sea experimental (ADR-0007).
-- Números de rendimiento, incluidas las mediciones de costo de `docs/overhead.md`.
+- Números de rendimiento, incluidas las mediciones de costo de `docs/overhead.es-ES.md`.
 - El diseño de la página HTML, del PDF y del DOCX, y el texto de los registros (logs).
-- Versiones de Go fuera de la matriz soportada en `docs/go-versions.md`.
+- Versiones de Go fuera de la matriz soportada en `docs/go-versions.es-ES.md`.
 - Dependencias de los módulos satélite más allá de las versiones mínimas registradas en el `go.mod` de cada uno.
+- Los identificadores de la sección 6.
 
 ## 3. Versiones de esquema aceptadas
 
@@ -64,13 +65,33 @@ el JSON de un informe completo es igual a `report/testdata/schema_v1.golden.json
 | Esquema JSON 1 | `report.TestSchemaV1Golden`, `report.TestSchemaReadsOnlyVersion1` |
 | Columnas del CSV | `internal/archtest.TestCSVColumnsFrozen` |
 | Códigos de problema | `internal/archtest.TestCodesFrozen` |
-| Satélites publicados sin `replace` y con una versión de la raíz | `internal/archtest.TestNoReplaceInPublishedModules`, `TestModulesRequireSameRoot` |
+| Satélites publicados sin `replace` y con una versión de la raíz | `internal/archtest.TestNoReplaceInPublishedModules` (con `GOPHERSCOPE_RELEASE=1`), `TestModulesRequireSameRoot` |
 
-## 5. Antes de la v1.0.0
+## 5. Orden del release
 
-La etiqueta solo se crea cuando se cumplen todos estos puntos:
+La etiqueta solo se crea en este orden, y cada paso espera al anterior:
 
-- el owner confirma la sección 2 (este documento);
-- el owner responde las preguntas de licencia y de ruta del módulo (laguna 3 de la BE-F4-008);
-- los satélites exigen la release de la raíz y no tienen directiva `replace` (`TestNoReplaceInPublishedModules`);
-- están tomadas las decisiones sobre la superficie pública listadas en `NEXT_STEPS.md`.
+1. El módulo raíz recibe la etiqueta `v1.0.0`.
+2. Cada satélite pasa a exigir `github.com/fsvxavier/gopherscope v1.0.0` en su `go.mod` y deja de tener la directiva `replace`.
+   `TestNoReplaceInPublishedModules` se ejecuta en este paso (`GOPHERSCOPE_RELEASE=1`).
+3. Cada satélite recibe la etiqueta `<módulo>/v1.0.0`.
+
+Los demás puntos del release están en `NEXT_STEPS.md` §1.
+
+## 6. Fuera de la promesa
+
+Los paquetes e identificadores de abajo están exportados en la v1.0.0 y se mantienen, porque eliminar un identificador exportado ya es
+un cambio incompatible. **No** están cubiertos por la sección 2: pueden cambiar en cualquier release, con una entrada en `CHANGELOG.md`,
+y el código nuevo no debe depender de ellos sin abrir una issue.
+
+| Dónde | Identificadores | Motivo |
+|---|---|---|
+| `analysis/analysistest` (paquete) | `CPU`, `Multi`, `Profile`, `Frame`, `Sample`, `Values`, `ValueType` | Fixtures de prueba del análisis; acompañan al paquete `analysis`. |
+| `pkg/sqltest` (paquete) | `Open`, `Options`, `DB` | Auxiliar de pruebas de SQL de la biblioteca. |
+| `integrations/otel/otelscopetest` (paquete) | `Names` | Auxiliar de las pruebas de la integración con OpenTelemetry. |
+| `cmd/gopherscope/pkg/httpclient` (paquete) | `New`, `Client`, `Get` | Wrapper HTTP del CLI (ADR-0017 §11), no es superficie de biblioteca. |
+| `tracex` (paquete) | todos | Lector de trazas sobre `golang.org/x/exp/trace`, experimental (ADR-0007). |
+| `analysis` (auxiliares) | `MaskLabels`, `MaskProfileBytes`, `DefaultMaskedKeys`, `ParseGoroutineDump`, `GoroutineDump`, `GoroutineGroup`, `GoroutineInfo`, `Frame`, `IsIOWait`, `IsSyncWait`, `PackageOf`, `SelfExempt`, `SelfMatcher`, `MainModuleFromBuildInfo`, `MainPackageFromBuildInfo`; métodos de vista `BuildFlame`, `Exemplars`, `CarriesLabels`, `ByUserFrame`, `TopCum`, `TopFlat`, `Total`, `UserAttributedRatio`, `Match`, `Site` | Auxiliares del pipeline, usados por los detectores y los renderizadores; no son un punto de entrada estable. |
+| `render/html` (auxiliares) | `ScriptSource`, `StyleSource`, `T`, `Langs`, `IndexData`, `LimitsInfo`, `RecipeInfo`, `SessionRow`, `TopRow` | Recursos y modelos de vista de la página HTML; el diseño de la página también queda fuera de la promesa. |
+| `report` (auxiliares) | `Codes`, `Key`, `Lookup`, `Message`, `RenderText`, `FormatBytes`, `FormatCount`, `FormatDuration`, `FormatPercent`, `FormatValue`, `FileName`, `Localize`, `Rates` | Auxiliares de presentación del informe; los textos que producen siguen el punto 6 de la sección 2. |
+| `detector` (registro) | `Register`, `DeclareSymbols`, `DeclareThreshold`, `Declared`, `CatalogNames`, `Symbols`, `Default`, `Merge`, `NotEvaluable` | Registro global de los detectores, usado por `examples/custom-detector`; su contrato aún se está definiendo. |

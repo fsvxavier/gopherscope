@@ -4,7 +4,7 @@
 
 GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-> **Status: v0.3.0, not published.** Phases F0 to F3 are complete in the code: collection and detectors (F1), the HTML page and the API in `net/http`, chi, gin, echo, fiber, and fasthttp (F2), and export to CSV, DOCX, and PDF, the flame graph, the trace, the CLI, and the OpenTelemetry module (F3). Publishing (the `v0.3.0` tag and the module tags) depends on the owner. F4 (maturity, with the CLI `collect`) has not started (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. The release waits for the owner, who creates the tags in the order of [`NEXT_STEPS.md`](NEXT_STEPS.md) §1. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Installation
 
@@ -13,6 +13,8 @@ go get github.com/fsvxavier/gopherscope
 ```
 
 Requires Go 1.26 or later (ADR-0012).
+
+Public API, what the compatibility promise covers, and what is outside it: [`docs/api-stability.md`](docs/api-stability.md).
 
 ## Usage from the Go API
 
@@ -82,6 +84,10 @@ Guides: [`docs/integration.md`](docs/integration.md) (mounting in each framework
 | PDF | `GET /sessions/{id}/report.pdf` | with `gopherscope.WithExporter(pdf.New())` |
 
 Details in [`docs/export.md`](docs/export.md). The `gopherscope analyze` CLI analyzes profiles already downloaded, as JSON, HTML, CSV, DOCX, or PDF, with exit codes for pipelines (`--fail-on`); see [`docs/cli.md`](docs/cli.md). The OpenTelemetry integration is described in [`docs/opentelemetry.md`](docs/opentelemetry.md).
+
+## Licence
+
+Apache License 2.0; see [`LICENSE`](LICENSE). Module path: `github.com/fsvxavier/gopherscope`.
 
 ## Language of the code documentation
 

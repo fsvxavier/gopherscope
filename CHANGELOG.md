@@ -23,7 +23,7 @@ compatibilidade e a licença e o caminho do módulo (`docs/api-stability.md` §5
   - F3 (exportação, trace, CLI e OpenTelemetry, v0.3.0): CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise e
     módulo `integrations/otel`.
   - F4 (maturidade): comparação entre perfis, extensão por detectores próprios, disparo automático, coleta remota, custo medido
-    (`docs/overhead.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.md`).
+    (`docs/overhead.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.pt-BR.md`).
 
 ### Mudanças incompatíveis desde a v0.3.0
 

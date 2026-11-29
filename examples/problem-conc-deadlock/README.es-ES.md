@@ -6,7 +6,7 @@ Dos goroutines toman dos mutex en órdenes opuestos y quedan bloqueadas una con 
 
 ## Qué muestra
 
-El síntoma es un conjunto de peticiones que nunca terminan mientras el proceso está activo, todas esperando el mismo lock. El código plantado
+El síntoma es un conjunto de solicitudes que nunca terminan mientras el proceso está activo, todas esperando el mismo lock. El código plantado
 está en [main.go](main.go): `deadlock` inicia una goroutine que toma `a` y luego `b`, y otra que toma `b` y luego `a`, de modo que cada una
 retiene el mutex que la otra necesita. Cincuenta goroutines iniciadas por `deadlock` esperan a `a` en `wait`. La biblioteca lee el volcado de
 goroutines e informa `conc.deadlock` para el grupo que lleva más tiempo esperando, cuando la parte de goroutines de la aplicación en una espera

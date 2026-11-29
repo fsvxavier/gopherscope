@@ -2,9 +2,9 @@
 
 [English](api-stability.md) · [Português (Brasil)](api-stability.pt-BR.md) · [Español](api-stability.es-ES.md)
 
-> **Status: proposal, awaiting owner confirmation.** Section 2 is the compatibility promise of v1.0.0 as proposed in BE-F4-008
-> (gap 1). It is not in force until the owner confirms it. The tag `v1.0.0` is not created before that confirmation, and the
-> licence and the module path must also be confirmed (gap 3).
+> **Status: confirmed by the owner on 2026-11-29.** Section 2 is the compatibility promise of v1.0.0 (BE-F4-008, gap 1).
+> The licence is Apache-2.0 and the module path is `github.com/fsvxavier/gopherscope`; the owner confirmed both on the same
+> date (gap 3). The tag `v1.0.0` is created by the owner after the release steps in `NEXT_STEPS.md` §1.
 
 ## 1. What is public API
 
@@ -23,7 +23,7 @@ Public API is what an importer of gopherscope can depend on. It has these parts:
 Not public API: packages under `internal/`, `tools/`, `tests/` and `examples/`. The `examples/` modules are programs for the
 reader, not libraries.
 
-## 2. Compatibility promise (proposal)
+## 2. Compatibility promise
 
 Within the 1.x line:
 
@@ -65,11 +65,31 @@ JSON of a full report equals `report/testdata/schema_v1.golden.json`.
 | Problem codes | `internal/archtest.TestCodesFrozen` |
 | Satellites published without `replace` and with one root version | `internal/archtest.TestNoReplaceInPublishedModules`, `TestModulesRequireSameRoot` |
 
-## 5. Before v1.0.0
+## 5. Release order
 
-The tag is created only when all of these hold:
+The tag is created only in this order, and each step waits for the previous one:
 
-- the owner confirms section 2 (this document);
-- the owner answers the licence and the module path questions (gap 3 of BE-F4-008);
-- the satellites require the root release and have no `replace` directive (`TestNoReplaceInPublishedModules`);
-- the decisions on the public surface listed in `NEXT_STEPS.md` are taken.
+1. The root module is tagged `v1.0.0`.
+2. Each satellite changes its `go.mod` to require `github.com/fsvxavier/gopherscope v1.0.0` and drops the `replace` directive.
+   `TestNoReplaceInPublishedModules` runs in this step (`GOPHERSCOPE_RELEASE=1`).
+3. Each satellite is tagged `<module>/v1.0.0`.
+
+The remaining items of the release are in `NEXT_STEPS.md` §1.
+
+## 6. Outside the promise
+
+The packages and symbols below are exported in v1.0.0 and are kept, because removing an exported identifier is itself a breaking
+change. They are **not** covered by section 2: they may change in any release, with an entry in `CHANGELOG.md`, and new code should
+not depend on them without opening an issue.
+
+| Where | Identifiers | Reason |
+|---|---|---|
+| `analysis/analysistest` (package) | `CPU`, `Multi`, `Profile`, `Frame`, `Sample`, `Values`, `ValueType` | Fixtures for tests of the analysis; they follow the analysis package. |
+| `pkg/sqltest` (package) | `Open`, `Options`, `DB` | Helper for SQL tests of the library. |
+| `integrations/otel/otelscopetest` (package) | `Names` | Helper for the OpenTelemetry tests. |
+| `cmd/gopherscope/pkg/httpclient` (package) | `New`, `Client`, `Get` | HTTP wrapper of the CLI (ADR-0017 §11), not a library surface. |
+| `tracex` (package) | all | Reader of the experimental `golang.org/x/exp/trace` (ADR-0007). |
+| `analysis` (auxiliary) | `MaskLabels`, `MaskProfileBytes`, `DefaultMaskedKeys`, `ParseGoroutineDump`, `GoroutineDump`, `GoroutineGroup`, `GoroutineInfo`, `Frame`, `IsIOWait`, `IsSyncWait`, `PackageOf`, `SelfExempt`, `SelfMatcher`, `MainModuleFromBuildInfo`, `MainPackageFromBuildInfo`; view methods `BuildFlame`, `Exemplars`, `CarriesLabels`, `ByUserFrame`, `TopCum`, `TopFlat`, `Total`, `UserAttributedRatio`, `Match`, `Site` | Helpers of the pipeline, used by the detectors and the renderers; not a stable entry point. |
+| `render/html` (auxiliary) | `ScriptSource`, `StyleSource`, `T`, `Langs`, `IndexData`, `LimitsInfo`, `RecipeInfo`, `SessionRow`, `TopRow` | Page assets and view models of the HTML page; the page layout is out of the promise too. |
+| `report` (auxiliary) | `Codes`, `Key`, `Lookup`, `Message`, `RenderText`, `FormatBytes`, `FormatCount`, `FormatDuration`, `FormatPercent`, `FormatValue`, `FileName`, `Localize`, `Rates` | Presentation helpers of the report; the texts they produce follow section 2, item 6. |
+| `detector` (registry) | `Register`, `DeclareSymbols`, `DeclareThreshold`, `Declared`, `CatalogNames`, `Symbols`, `Default`, `Merge`, `NotEvaluable` | Global registry of the detectors, used by `examples/custom-detector`; its contract is still being shaped. |

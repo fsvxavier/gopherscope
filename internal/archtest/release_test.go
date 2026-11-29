@@ -64,6 +64,9 @@ var satelliteGoMods = []string{
 // for every consumer of the tag. Today every satellite has one for development; it is removed when the root v1.0.0 exists and
 // the satellites require it (the release order is in BE-F4-008, Passo 7).
 func TestNoReplaceInPublishedModules(t *testing.T) {
+	if os.Getenv("GOPHERSCOPE_RELEASE") != "1" {
+		t.Skip("passo do release: tag da raiz, depois satélites com require v1.0.0 sem replace (GOPHERSCOPE_RELEASE=1)")
+	}
 	re := regexp.MustCompile(`(?m)^\s*replace\s`)
 	for _, gm := range satelliteGoMods {
 		data, err := os.ReadFile(filepath.Join("..", "..", gm))
@@ -102,12 +105,16 @@ func TestModulesRequireSameRoot(t *testing.T) {
 	}
 }
 
-// openMarkers are the words that must not be in the public documentation of a release (BE-F4-008, Passo 6).
-var openMarkers = regexp.MustCompile(`TODO|a medir|\[não verificado\]`)
+// openMarkers are the words that must not be in the public documentation of a release, in every language of the documents:
+// English, Portuguese and Spanish (BE-F4-008, Passo 6; PR #80 uses the three variants).
+var openMarkers = regexp.MustCompile(`TODO|a medir|Falta medir|por medir|\[não verificado\]|\[no verificado\]|not verified|not measured yet`)
 
-// TestNoTODOInPublicDocs checks that README.md and docs/*.md carry no open marker.
+// TestNoTODOInPublicDocs checks that the README files and docs/*.md, in all the language variants, carry no open marker.
 func TestNoTODOInPublicDocs(t *testing.T) {
-	files := []string{filepath.Join("..", "..", "README.md")}
+	files, err := filepath.Glob(filepath.Join("..", "..", "README*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	matches, err := filepath.Glob(filepath.Join("..", "..", "docs", "*.md"))
 	if err != nil {
 		t.Fatal(err)

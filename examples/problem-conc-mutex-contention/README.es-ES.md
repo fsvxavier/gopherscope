@@ -6,7 +6,7 @@ Dieciséis workers toman un mutex, y quien lo tiene duerme antes de liberarlo, a
 
 ## Qué muestra
 
-El síntoma es una latencia que crece con el número de peticiones en vuelo, mientras la CPU se mantiene baja: las goroutines esperan por el lock,
+El síntoma es una latencia que crece con el número de solicitudes en vuelo, mientras la CPU se mantiene baja: las goroutines esperan por el lock,
 no por el trabajo. El código plantado es `critical` en [main.go](main.go): duerme 2 ms mientras retiene el mutex, y su `Unlock` es la línea que
 el informe señala. La biblioteca toma el delta del perfil de mutex a lo largo de la ventana e informa `conc.mutex_contention` en cada punto donde
 la espera acumulada por segundo de ventana supera `mutex_wait_ratio` (RFC-0006 §5 R4, ADR-0013). El texto del hallazgo dice que la línea es el

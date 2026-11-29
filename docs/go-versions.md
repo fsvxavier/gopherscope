@@ -1,81 +1,83 @@
-# Versões do Go suportadas e perfis gravados
+# Supported Go versions and recorded profiles
 
-Este documento diz quais versões do Go o GopherScope suporta, o que muda entre elas nos perfis que os detectores leem, e o
-procedimento para acrescentar uma versão nova. Base: ADR-0012 (versão mínima e política de suporte), RFC-0003 §5 R6 (símbolos
-versionados), PRJ-08 §3 (cobaias e perfis gravados) e PRJ-12 §2 V9 (nomes do runtime conferidos).
+[English](go-versions.md) · [Português (Brasil)](go-versions.pt-BR.md) · [Español](go-versions.es-ES.md)
 
-## 1. Versões suportadas
+This document says which Go versions GopherScope supports, what changes between them in the profiles that the detectors read, and
+the procedure to add a new version. Basis: ADR-0012 (minimum version and support policy), RFC-0003 §5 R6 (versioned symbols), PRJ-08
+§3 (test programs and recorded profiles), and PRJ-12 §2 V9 (runtime names checked).
 
-| Versão | Papel | Perfis gravados | Toolchain usada na gravação |
+## 1. Supported versions
+
+| Version | Role | Recorded profiles | Toolchain used for the recording |
 |---|---|---|---|
-| go1.26 | mínima (ADR-0012) | `make record` com `GOTOOLCHAIN=go1.26.5` | go1.26.5 |
-| go1.27 | suportada | `make record` com `GOTOOLCHAIN=go1.27.4` | go1.27.4 |
+| go1.26 | minimum (ADR-0012) | `make record` with `GOTOOLCHAIN=go1.26.5` | go1.26.5 |
+| go1.27 | supported | `make record` with `GOTOOLCHAIN=go1.27.4` | go1.27.4 |
 
-A versão mínima é a do ADR-0012. Retirar a go1.26 do suporte é decisão do owner, por ADR novo; a tarefa não faz isso.
-A toolchain de gravação é a última correção disponível de cada linha no momento da regravação (BE-F4-007). Cada entrada do
-`MANIFEST.json` registra a versão exata que gravou o arquivo, com patch.
+The minimum version is the one of ADR-0012. Dropping go1.26 from the support is the owner's decision, by a new ADR; the task does not
+do that. The recording toolchain is the latest available fix of each line at the time of the recording (BE-F4-007). Each entry of
+`MANIFEST.json` records the exact version, with the patch, that wrote the file.
 
-## 2. O que muda entre as versões
+## 2. What changes between the versions
 
-- **Perfis disponíveis.** O perfil `goroutineleak` existe só no go1.27, com o experimento do runtime (ADR-0008 §5). No go1.26 ele
-  está marcado como `unavailable` no `MANIFEST.json`, e não como arquivo ausente. Os testes por pacote de detector lêem
-  `goroutineleak` só na versão que o tem (`detector/conc/recorded_test.go`).
-- **Nomes do runtime e da biblioteca padrão.** Os nomes da tabela V9 (PRJ-12 §2) que as cobaias amostram aparecem nos perfis das
-  duas versões. Duas exceções: `runtime.scanobject`, que não aparece em nenhum dos dois, e `queueForIdleConn`, que nenhuma cobaia
-  amostrou (ver o próximo item). `internal/sync.(*Mutex)` e `sync.(*Mutex).Lock` aparecem nas duas. Nenhuma entrada do catálogo tem limite de versão hoje (`Since` e `Until` vazios): o
-  `symcheck` não apontou nenhum símbolo que precise de variante por versão.
-- **Presença em perfil não prova ausência no binário.** `net/http.(*Transport).queueForIdleConn` não aparece em nenhum
-  perfil gravado. Isso só diz que a cobaia não o amostrou. Para um nome do runtime ou da biblioteca padrão, a conferência na
-  fonte da versão (`go doc` ou o código do Go) continua valendo.
+- **Available profiles.** The `goroutineleak` profile exists only in go1.27, with the runtime experiment (ADR-0008 §5). In go1.26 it
+  is marked `unavailable` in `MANIFEST.json`, not as a missing file. The per-package tests of the detectors read `goroutineleak` only
+  in the version that has it (`detector/conc/recorded_test.go`).
+- **Runtime and standard library names.** The names of table V9 (PRJ-12 §2) that the test programs sample appear in the profiles of
+  both versions. Two exceptions: `runtime.scanobject`, which appears in neither, and `queueForIdleConn`, which no test program
+  sampled (see the next item). `internal/sync.(*Mutex)` and `sync.(*Mutex).Lock` appear in both. No catalog entry has a version limit
+  today (`Since` and `Until` are empty): `symcheck` found no symbol that needs a variant per version.
+- **Presence in a profile does not prove absence from the binary.** `net/http.(*Transport).queueForIdleConn` does not appear in any
+  recorded profile. This only says that the test program did not sample it. For a runtime or standard library name, the check in the
+  source of the version (`go doc` or the Go code) still applies.
 
-## 3. Gravar, conferir e checar
+## 3. Record, check and verify
 
 ```bash
-GOTOOLCHAIN=go1.26.5 make record     # grava os perfis e traces de go1.26 e atualiza internal/testprog/MANIFEST.json
-GOTOOLCHAIN=go1.27.4 make record     # idem para go1.27
-make record-check                    # confere os sha256 do MANIFEST e roda go run ./tools/symcheck
-go run ./tools/symcheck              # só os catálogos de símbolos contra os perfis de cada versão suportada
+GOTOOLCHAIN=go1.26.5 make record     # records the profiles and traces of go1.26 and updates internal/testprog/MANIFEST.json
+GOTOOLCHAIN=go1.27.4 make record     # the same for go1.27
+make record-check                    # checks the sha256 of the MANIFEST and runs go run ./tools/symcheck
+go run ./tools/symcheck              # only the symbol catalogs against the profiles of each supported version
 ```
 
-- Perfil gravado não se edita à mão (AGENTS.md §6). `make record-check` falha se o `sha256` de um arquivo não bater com o do
+- A recorded profile is not edited by hand (AGENTS.md §6). `make record-check` fails if the `sha256` of a file does not match the
   `MANIFEST.json`.
-- O binário do gravador usa a toolchain com que foi construído, e `GOTOOLCHAIN` define essa toolchain no `go build`. Confira a
-  versão exata no `MANIFEST.json` (campo `go`) depois de cada gravação.
-- `make record` regrava os arquivos de todas as cobaias. Para uma cobaia só, `tools/record only <prog>` (BE-F4-006).
+- The recording binary uses the toolchain it was built with, and `GOTOOLCHAIN` sets that toolchain in `go build`. Check the exact
+  version in the `MANIFEST.json` (field `go`) after each recording.
+- `make record` rewrites the files of all the test programs. For one program only, use `tools/record only <prog>` (BE-F4-006).
 
-### Entradas que o symcheck não confere
+### Entries that symcheck does not check
 
-O `symcheck` confere os símbolos de runtime e da biblioteca padrão contra os perfis. Duas situações ficam fora do bloqueio e
-aparecem na saída como `não conferido`:
+`symcheck` checks the runtime and standard library symbols against the profiles. Two situations stay outside the blocking check and
+appear in the output as `não conferido` (not checked):
 
-- **Bibliotecas de terceiros** (`go.uber.org/zap`, `github.com/rs/zerolog`, `github.com/sirupsen/logrus`,
-  `github.com/json-iterator/go`, `github.com/goccy/go-json`, `github.com/bytedance/sonic`, `google.golang.org/protobuf`). Nenhuma
-  cobaia as usa.
-- **`encoding/xml` e `encoding/gob`** (biblioteca padrão). Nenhuma cobaia as usa. Estão em `notSampled` em `tools/symcheck/main.go`,
-  com o motivo.
+- **Third-party libraries** (`go.uber.org/zap`, `github.com/rs/zerolog`, `github.com/sirupsen/logrus`, `github.com/json-iterator/go`,
+  `github.com/goccy/go-json`, `github.com/bytedance/sonic`, `google.golang.org/protobuf`). No test program uses them.
+- **`encoding/xml` and `encoding/gob`** (standard library). No test program uses them. They are in `notSampled` in
+  `tools/symcheck/main.go`, with the reason.
 
-Uma entrada sai dessa lista quando uma cobaia passa a chamar a função. Acrescentar cobaia é mudança de corpus, com revisão.
+An entry leaves this list when a test program starts calling the function. Adding a test program is a change of the corpus, and it is
+reviewed.
 
-## 4. Procedimento para uma versão nova do Go
+## 4. Procedure for a new Go version
 
-1. Obter a toolchain da versão nova pela versão fixada (a mesma regra de dependência do ADR-0015 e do AGENTS.md §6: nada de
-   `@latest`) e conferir com `GOTOOLCHAIN=go1.28.X go version`.
-2. Gravar com a versão nova: `GOTOOLCHAIN=go1.28.X make record`. Conferir no `MANIFEST.json` que o campo `go` traz `go1.28.X`.
-3. Rodar `make record-check`. Se o `symcheck` apontar um símbolo que não aparece na versão nova, ele mudou de nome ou saiu do
-   perfil. Conferir na fonte da versão (`go doc` ou o código do runtime) e criar a variante com `Since` e `Until` no catálogo de
-   `detector/symbols.go`, sem regex (RFC-0003 §5 R6). Regra de detector não muda por causa disso.
-4. Rodar a matriz: `GOTOOLCHAIN=go1.28.X go test -race -timeout 30s ./...` e `GOTOOLCHAIN=go1.28.X go test -tags=integration -race -timeout 30s ./...`.
-   Os testes `recorded_test.go` de cada detector precisam passar na versão nova.
-5. Atualizar `Arch/Projeto/PRJ-12-*.md` §2 V9 com os nomes conferidos na versão nova, e este documento (tabela da seção 1).
-6. Incluir a versão em:
-   - `supportedVersions` em `tools/symcheck/main.go`;
-   - `supportedGoVersions` em `internal/testprog/recorded_matrix_test.go`;
-   - a matriz `go:` dos jobs `test` e `go-matrix` em `.github/workflows/ci.yml`;
-   - a tabela de versões do README, se houver.
-   As duas listas no código são a mesma informação em dois lugares. Enquanto não houver uma só, as duas mudam juntas.
-7. Rodar os validadores do acervo (`make acervo-check`) e abrir o PR com o ID da tarefa e os ADRs e RFCs citados.
+1. Get the toolchain of the new version by the pinned version (the same dependency rule of ADR-0015 and AGENTS.md §6: no `@latest`),
+   and check it with `GOTOOLCHAIN=go1.28.X go version`.
+2. Record with the new version: `GOTOOLCHAIN=go1.28.X make record`. Check in `MANIFEST.json` that the field `go` shows `go1.28.X`.
+3. Run `make record-check`. If `symcheck` points to a symbol that does not appear in the new version, it has changed its name or left
+   the profile. Check it in the source of the version (`go doc` or the runtime code), and create the variant with `Since` and `Until`
+   in the catalog of `detector/symbols.go`, without regex (RFC-0003 §5 R6). A detector rule does not change because of this.
+4. Run the matrix: `GOTOOLCHAIN=go1.28.X go test -race -timeout 30s ./...` and `GOTOOLCHAIN=go1.28.X go test -tags=integration -race
+   -timeout 30s ./...`. The `recorded_test.go` of each detector must pass on the new version.
+5. Update `Arch/Projeto/PRJ-12-*.md` §2 V9 with the names checked in the new version, and this document (the table in section 1).
+6. Add the version to:
+   - `supportedVersions` in `tools/symcheck/main.go`;
+   - `supportedGoVersions` in `internal/testprog/recorded_matrix_test.go`;
+   - the `go:` matrix of the `test` and `go-matrix` jobs in `.github/workflows/ci.yml`;
+   - the table of versions in the README, if there is one.
+   The two lists in the code hold the same information in two places. While there is no single one, both change together.
+7. Run the validators of the corpus (`make acervo-check`) and open the PR with the task ID and the ADRs and RFCs cited.
 
-## 5. Fora de escopo
+## 5. Out of scope
 
-Versões anteriores à mínima do ADR-0012. O aviso de "versão do Go não suportada" quando um perfil traz uma versão anterior à
-mínima ainda não existe no código: a tarefa BE-F4-007 previa o teste, mas o aviso não está em `Arquivos:` dela.
+Versions before the minimum of ADR-0012. The warning "Go version not supported" when a profile comes from a version before the minimum
+does not exist in the code yet: task BE-F4-007 planned the test, but the warning is not in its `Arquivos:` list.

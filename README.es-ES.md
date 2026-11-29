@@ -4,7 +4,7 @@
 
 GopherScope es una **biblioteca Go que lee los perfiles de pprof del propio proceso y devuelve una lista de problemas, cada uno con la función y la línea de su código, la evidencia y la corrección sugerida**. Se monta en una línea en `net/http`, chi, gin, echo, fiber y fasthttp, muestra el resultado en una página HTML y exporta en CSV, DOCX y PDF. Una CLI del mismo código analiza archivos de perfil ya recolectados.
 
-> **Estado: v0.3.0, no publicada.** Las fases F0 a F3 están completadas en el código: la recolección y los detectores (F1), la página HTML y la API en `net/http`, chi, gin, echo, fiber y fasthttp (F2), y la exportación en CSV, DOCX y PDF, el flame graph, el trace, la CLI y el módulo de OpenTelemetry (F3). La publicación (las etiquetas `v0.3.0` y las de los módulos) depende del owner. La F4 (madurez, con el `collect` de la CLI) no ha comenzado (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, no publicada.** Las fases F0 a F4 están completadas en el código. La publicación depende del owner, que crea las etiquetas en el orden de [`NEXT_STEPS.es-ES.md`](NEXT_STEPS.es-ES.md) §1. El 2026-11-29 el owner confirmó la promesa de compatibilidad, la licencia (Apache-2.0) y la ruta del módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) y [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalación
 
@@ -13,6 +13,8 @@ go get github.com/fsvxavier/gopherscope
 ```
 
 Requiere Go 1.26 o más reciente (ADR-0012).
+
+API pública, lo que cubre la promesa de compatibilidad y lo que queda fuera de ella: [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md).
 
 ## Uso desde la API de Go
 
@@ -82,6 +84,10 @@ Guías: [`docs/integration.es-ES.md`](docs/integration.es-ES.md) (montaje en cad
 | PDF | `GET /sessions/{id}/report.pdf` | con `gopherscope.WithExporter(pdf.New())` |
 
 Detalles en [`docs/export.es-ES.md`](docs/export.es-ES.md). La CLI `gopherscope analyze` analiza perfiles ya descargados, en JSON, HTML, CSV, DOCX o PDF, con códigos de salida para pipeline (`--fail-on`); véase [`docs/cli.es-ES.md`](docs/cli.es-ES.md). La integración con OpenTelemetry está en [`docs/opentelemetry.es-ES.md`](docs/opentelemetry.es-ES.md).
+
+## Licencia
+
+Licencia Apache 2.0; ver [`LICENSE`](LICENSE). Ruta del módulo: `github.com/fsvxavier/gopherscope`.
 
 ## Idioma de la documentación del código
 
