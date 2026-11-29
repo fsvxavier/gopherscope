@@ -1,5 +1,7 @@
 # problem-io-conn-pool-starvation
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 Thirty requests share one connection to a host, so twenty-nine of them wait in the transport for that connection.
 
 ## What it shows
