@@ -11,7 +11,7 @@ O módulo `integrations/otel` (pacote `otelscope`) liga o GopherScope ao OpenTel
   (exemplares).
 
 O módulo usa só a API do OpenTelemetry. O SDK e os exportadores ficam na aplicação, não no módulo: o exemplo
-[`examples/otel`](../examples/otel/README.md) é quem os monta.
+[`examples/otel`](../examples/otel/README.pt-BR.md) é quem os monta.
 
 ## Instalação
 

@@ -7,7 +7,7 @@ El módulo `integrations/otel` (paquete `otelscope`) conecta GopherScope con Ope
 - **Observador (parte A):** `otelscope.Observer` recibe los eventos de cada sesión y los traduce en un span de la sesión, un span por paso (recolección y análisis), los contadores e histogramas del catálogo, y un registro de log por problema.
 - **Etiquetas de pprof (parte B):** `otelscope.NewTracerProvider` escribe `trace_id` y `span_id` de un span de solicitud como etiquetas de pprof en las goroutines que se ejecutan bajo él. El análisis lee esas etiquetas y señala, en cada problema, el trace de la solicitud que lo causó (exemplares).
 
-El módulo usa solo la API de OpenTelemetry. El SDK y los exportadores quedan en la aplicación, no en el módulo: el ejemplo [`examples/otel`](../examples/otel/README.md) es quien los monta.
+El módulo usa solo la API de OpenTelemetry. El SDK y los exportadores quedan en la aplicación, no en el módulo: el ejemplo [`examples/otel`](../examples/otel/README.es-ES.md) es quien los monta.
 
 ## Instalación
 
