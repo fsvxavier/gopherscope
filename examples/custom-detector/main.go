@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
-	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/collector"
+	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
 )

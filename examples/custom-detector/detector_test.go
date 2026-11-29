@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	"github.com/fsvxavier/gopherscope"
-	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/analysis/analysistest"
+	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
