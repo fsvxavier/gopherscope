@@ -19,7 +19,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
@@ -222,15 +221,6 @@ func (l *loader) run(d time.Duration) (lats []float64, failed int) {
 	close(ticks)
 	wg.Wait()
 	return lats, failed
-}
-
-// cpuTime returns the CPU time of the process, user and system together, over all its threads.
-func cpuTime() time.Duration {
-	var ru syscall.Rusage
-	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
-		return 0
-	}
-	return time.Duration(ru.Utime.Nano() + ru.Stime.Nano())
 }
 
 // heapInuse returns the heap in use, in bytes. ReadMemStats stops the world, so the sampler reads it once a second.
@@ -565,6 +555,9 @@ func writeTable(res result) string {
 
 // run parses the flags and runs the batch or the merge.
 func run() error {
+	if err := cpuSupported(); err != nil {
+		return err
+	}
 	var (
 		duration = flag.Duration("duration", 60*time.Second, "duração de cada fase")
 		rate     = flag.Int("rate", 300, "requisições por segundo da carga de referência")

@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-// TestOverheadSmoke runs the nine profiles for two seconds each, against one baseline, and checks the JSON of the result.
+// TestOverheadSmoke runs the nine profiles for half a second each, against one baseline, and checks the JSON of the result.
 func TestOverheadSmoke(t *testing.T) {
-	res, err := measure(config{duration: 2 * time.Second, rate: 100, workers: 4, run: "smoke", phases: profileKinds()})
+	res, err := measure(config{duration: 500 * time.Millisecond, rate: 100, workers: 4, run: "smoke", phases: profileKinds()})
 	if err != nil {
 		t.Fatalf("measure: %v", err)
 	}
@@ -23,7 +23,9 @@ func TestOverheadSmoke(t *testing.T) {
 		Rows []struct {
 			Phase       string          `json:"phase"`
 			Baseline    json.RawMessage `json:"baseline"`
-			WithSession json.RawMessage `json:"with_session"`
+			WithSession struct {
+				Sessions int `json:"sessions"`
+			} `json:"with_session"`
 		} `json:"rows"`
 	}
 	if err := json.Unmarshal(b, &doc); err != nil {
@@ -33,8 +35,8 @@ func TestOverheadSmoke(t *testing.T) {
 		t.Fatalf("rows = %d, want one per profile (9)", len(doc.Rows))
 	}
 	for _, r := range doc.Rows {
-		if len(r.Baseline) == 0 || len(r.WithSession) == 0 {
-			t.Errorf("row %s: baseline or with_session missing", r.Phase)
+		if len(r.Baseline) == 0 || r.WithSession.Sessions == 0 {
+			t.Errorf("row %s: baseline missing or no session ran", r.Phase)
 		}
 	}
 }
