@@ -1,5 +1,7 @@
 # fasthttp
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A small fasthttp service with the GopherScope mounted under `/debug/gopherscope` through the fasthttp adapter, behind a real authorizer.
 
 ## What it shows

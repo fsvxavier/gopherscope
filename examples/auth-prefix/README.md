@@ -1,5 +1,7 @@
 # auth-prefix
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A `net/http` service whose GopherScope is published behind a reverse proxy under `/svc/gs`, with a bearer token in front of it.
 
 ## What it shows

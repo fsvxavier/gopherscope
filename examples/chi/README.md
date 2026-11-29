@@ -1,5 +1,7 @@
 # chi
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A small chi service with the GopherScope mounted under `/debug/gopherscope` with `chi.Mount` and `HandlerAt`, behind a real authorizer.
 
 ## What it shows

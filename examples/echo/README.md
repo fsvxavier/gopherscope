@@ -1,5 +1,7 @@
 # echo
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A small echo service (echo v5) with the GopherScope mounted under `/debug/gopherscope` through the echo adapter, behind a real authorizer.
 
 ## What it shows

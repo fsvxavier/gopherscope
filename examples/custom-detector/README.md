@@ -1,5 +1,7 @@
 # custom-detector
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 The custom-detector example shows a detector of the user: a rule that is not in the catalog, registered with `WithDetectors`, that reads
 the cpu profile through the public API of the library and reports its own finding (RFC-0003 §4.1, BE-F4-002).
 

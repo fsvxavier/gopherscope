@@ -1,5 +1,7 @@
 # healthy
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A service without a defect, under a steady synthetic load, gives a report with no finding.
 
 ## What it shows

@@ -1,5 +1,7 @@
 # analyze-offline
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 The library analyzes a CPU profile that was taken before, from a file, without collecting anything.
 
 ## What it shows
