@@ -219,9 +219,10 @@ func TestGoroutineEnds(t *testing.T) {
 	<-f.ctxs
 	close(f.release)
 	r.Wait()
-	// The goroutine has called Done but may still be on its way out; a bounded wait lets the scheduler finish it.
-	for i := 0; i < 100 && runtime.NumGoroutine() > before; i++ {
-		runtime.Gosched()
+	// The goroutine has called Done but may still be on its way out; under load the scheduler can take longer than a fixed number of
+	// yields, so the wait has a deadline instead (the test failed once, under load, with Gosched only).
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline) && runtime.NumGoroutine() > before; {
+		time.Sleep(5 * time.Millisecond)
 	}
 	if n := runtime.NumGoroutine(); n > before {
 		t.Fatalf("goroutines = %d after the session, want %d (no session goroutine left)", n, before)

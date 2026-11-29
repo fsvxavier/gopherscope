@@ -1,8 +1,9 @@
 # CLI `gopherscope`
 
-O CLI analisa perfis do pprof que já foram coletados e imprime o mesmo relatório que a biblioteca devolve (RFC-0013). Ele não coleta
-nada: o `collect` ainda não existe e chega na F4. Para coletar, use a biblioteca (`gopherscope.Run`) ou a página de um exemplo, e baixe o
-perfil pela rota `profiles/{kind}` (ver [`integration.md`](integration.md)).
+O CLI analisa perfis do pprof que já foram coletados e imprime o mesmo relatório que a biblioteca devolve (RFC-0013). O `collect`
+coleta esses perfis de um processo em execução, pelo `/debug/pprof` dele, e já os analisa (seção `collect`). Para coletar de dentro do
+processo, use a biblioteca (`gopherscope.Run`) ou a página de um exemplo, e baixe o perfil pela rota `profiles/{kind}` (ver
+[`integration.md`](integration.md)).
 
 ## Instalação
 
@@ -24,6 +25,7 @@ go install github.com/fsvxavier/gopherscope/cmd/gopherscope@v0.3.0
 | Subcomando | Função |
 |---|---|
 | `analyze` | analisa um ou mais arquivos de perfil e imprime o relatório (formatos JSON, HTML, CSV, DOCX e PDF) |
+| `collect` | coleta os perfis de uma receita de um processo em execução pelo `/debug/pprof` e os analisa |
 | `version` | imprime a versão do binário |
 
 ## `analyze`
@@ -48,6 +50,62 @@ Os nomes das opções seguem o `flag` da biblioteca padrão: `-format` e `--form
 
 Sem `-user-pkg`, o CLI tenta inferir o prefixo e avisa na saída de erro quando não consegue; sem prefixo, a atribuição usa o quadro mais
 próximo. Passe `-user-pkg` sempre que o código do seu serviço tiver um prefixo conhecido.
+
+## `collect`
+
+```
+gopherscope collect [opções] http://host:6060/debug/pprof
+```
+
+Coleta os perfis da receita escolhida do processo e os analisa, com o mesmo relatório do `analyze`. A URL é a base do pprof do
+processo, já com o prefixo (o CLI não tenta adivinhar o caminho por framework). O processo precisa expor o `/debug/pprof` padrão: a
+biblioteca `gopherscope` não é necessária no alvo.
+
+Pré-requisitos no alvo:
+
+- o pprof do framework montado e acessível ao CLI (tabela abaixo);
+- `block` e `mutex` só têm amostras se o alvo ligou as taxas (`runtime.SetBlockProfileRate` e `runtime.SetMutexProfileFraction`). O
+  CLI não liga nada no alvo: se os perfis vierem vazios, o relatório diz que o alvo não os habilitou;
+- `goroutineleak` pode não existir no alvo (404): a coleta segue sem ele, com um aviso.
+
+Caminhos do pprof por framework (PRJ-06 §5):
+
+| Framework | Pacote | Chamada |
+|---|---|---|
+| `net/http` | `net/http/pprof` | importação anônima registra `/debug/pprof/` no `DefaultServeMux` |
+| chi | `chi/v5/middleware` | `r.Mount("/debug", middleware.Profiler())` |
+| gin | `github.com/gin-contrib/pprof` v1.5.8 | `pprof.Register(r)` |
+| echo v4 | `github.com/labstack/echo-contrib/pprof` v0.50.1 | `pprof.Register(e)` |
+| echo v5 | `github.com/labstack/echo-contrib/v5/pprof` v5.0.1 | `pprof.Register(e)` |
+| fiber v3 | `fiber/v3/middleware/pprof` | `app.Use(pprof.New())` |
+| fiber v2 | `fiber/v2/middleware/pprof` | `app.Use(pprof.New())` |
+| fasthttp | `fasthttp/pprofhandler` | `pprofhandler.PprofHandler` |
+
+Opções:
+
+| Opção | Padrão | O que faz |
+|---|---|---|
+| `-recipe` | `full` | receita de PRJ-04 §4: `cpu-high`, `memory-growth`, `latency-low-cpu`, `gc-latency`, `goroutine-growth`, `stuck` ou `full` |
+| `-window` | (da receita) | janela de CPU, `block`, `mutex` e `trace`, em segundos inteiros de 1s para cima; a da receita é 30 s, e 5 s para o trace |
+| `-header` | (vazio) | cabeçalho `Nome: valor` enviado a cada requisição; pode repetir. O valor não aparece em saída nem em log |
+| `-out-dir` | (temporário) | diretório dos perfis; sem ele, um diretório temporário cujo caminho é impresso em stderr e que fica para você |
+| `-timeout` | `10s` | prazo extra de cada requisição, além da janela |
+| `-format`, `-out`, `-lang`, `-user-pkg`, `-fail-on`, `-verbose` | | iguais ao `analyze`; repassados para a análise |
+
+A coleta segue a ordem da receita: primeiro os retratos do par, depois a janela (CPU, `block` e `mutex` juntos), depois o segundo retrato
+do par, que espera o `PairGap` da receita (60 s), e por último os demais perfis, um por vez. O URL do alvo não aparece no relatório.
+
+Exemplo, com um token no cabeçalho, a receita de `heap` e `goroutine` e a saída em JSON:
+
+```bash
+bin/gopherscope collect -recipe memory-growth -header "Authorization: Bearer $TOKEN" \
+  -out-dir ./perfis -format json http://127.0.0.1:6060/debug/pprof
+```
+
+Não exponha `/debug/pprof` na porta pública do serviço: o pprof mostra o código em execução e, com o cabeçalho certo, qualquer pessoa
+que o alcance também o lê. Deixe-o numa porta interna, ou atrás de autenticação, e aponte o `collect` para ela.
+
+Só `http` e `https` são aceitos. Um certificado que não verifica é erro de leitura (código 2); o CLI não tem opção para ignorá-lo.
 
 ## Códigos de saída
 
