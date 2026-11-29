@@ -15,13 +15,14 @@ for that code, so its `runbook` is empty.
 
 1. Write a type with the four methods of `detector.Detector`: `Code`, `Needs`, `Detect`, and the rule in `Detect`. Declare its threshold in
    `init` with `detector.DeclareThreshold`, when the rule has a limit that the person should be able to change.
-2. Register it with `gopherscope.WithDetectors(bigResponse{})` when the `Scope` is built. A code of the user cannot be a code of the
-   catalog: `New` refuses it.
+2. Register it beside the native ones with `gopherscope.WithDetectors(append(detector.Default(), bigResponse{})...)` when the `Scope` is
+   built; both run together, sorted by code. `WithDetectors` alone replaces the catalog. A code of the user cannot be a code of the
+   catalog: `New` refuses it, and a repeated code too.
 3. Read the report: the findings of the user carry the code of the rule, and the silenced ones (`WithSuppression`, or `--suppress` in the
    CLI) go to `Report.Suppressed` with their justification.
 
 ```go
-s, err := gopherscope.New(gopherscope.WithLang("en-US"), gopherscope.WithDetectors(bigResponse{}))
+s, err := gopherscope.New(gopherscope.WithLang("en-US"), gopherscope.WithDetectors(append(detector.Default(), bigResponse{})...))
 r, err := s.Run(context.Background(), collector.Recipe{Name: "custom-detector", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
 ```
 

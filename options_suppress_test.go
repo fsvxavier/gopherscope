@@ -121,6 +121,27 @@ func TestSuppressedKept(t *testing.T) {
 	}
 }
 
+// TestActiveFindingsHaveNoSuppressFields: with no rule, or with a rule that matches nothing, no key suppress_* is in the JSON (DER-02 §3).
+func TestActiveFindingsHaveNoSuppressFields(t *testing.T) {
+	for name, opts := range map[string][]Option{
+		"no rule":       {WithDetectors(userDetector{code: "acme.big_response", detect: bigResponse})},
+		"rule no match": {WithDetectors(userDetector{code: "acme.big_response", detect: bigResponse}), WithSuppression("acme.big_response", "other.pkg.", "x")},
+	} {
+		s, err := New(opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := s.Analyze(context.Background(), []analysis.Input{heavyCPU()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, _ := json.Marshal(r)
+		if len(r.Findings) != 1 || strings.Contains(string(data), "suppress_") {
+			t.Fatalf("%s: findings = %d, JSON has suppress_ key: %v", name, len(r.Findings), strings.Contains(string(data), "suppress_"))
+		}
+	}
+}
+
 // TestSummaryExcludesSuppressed: the counts by severity ignore the silenced problems, so the summary matches the main list.
 func TestSummaryExcludesSuppressed(t *testing.T) {
 	s, err := New(WithDetectors(userDetector{code: "acme.big_response", detect: bigResponse}),
@@ -154,6 +175,53 @@ func TestCustomDetector(t *testing.T) {
 	f := r.Findings[0]
 	if f.Code != "acme.big_response" || f.Title != "Resposta grande montada em um laço" || f.Runbook != "" {
 		t.Fatalf("finding = %+v, want the user texts and an empty runbook", f)
+	}
+}
+
+// TestCustomDetectorMixedWithNative: WithDetectors(append(detector.Default(), mine)...) is accepted, and the session runs the native
+// rules and the rule of the user together: the user finding is reported and the native rules that lack their profile are listed in
+// NotEvaluated, which proves they ran in the same session (RFC-0003 §4.1, §5 R10).
+func TestCustomDetectorMixedWithNative(t *testing.T) {
+	mine := userDetector{code: "acme.big_response", detect: bigResponse}
+	s, err := New(WithDetectors(append(detector.Default(), mine)...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Analyze(context.Background(), []analysis.Input{heavyCPU()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	user := 0
+	for _, f := range r.Findings {
+		if f.Code == "acme.big_response" {
+			user++
+		}
+	}
+	if user != 1 {
+		t.Fatalf("user findings = %d, want 1 (findings %+v)", user, r.Findings)
+	}
+	native := false
+	for _, n := range r.NotEvaluated {
+		if n.Code != "" && n.Code != "acme.big_response" {
+			native = true
+		}
+	}
+	if !native {
+		t.Fatalf("no native rule ran beside the user rule: not evaluated = %+v", r.NotEvaluated)
+	}
+}
+
+// TestWithDetectorsRefusals: a code repeated in the list and a user detector that reuses a native code are errors of New.
+func TestWithDetectorsRefusals(t *testing.T) {
+	mine := userDetector{code: "acme.big_response", detect: bigResponse}
+	if _, err := New(WithDetectors(mine, mine)); err == nil {
+		t.Fatal("New with a repeated code: no error")
+	}
+	if _, err := New(WithDetectors(append(detector.Default(), userDetector{code: "cpu.hot_path", detect: bigResponse})...)); err == nil {
+		t.Fatal("New with a user detector that reuses a native code: no error")
+	}
+	if _, err := New(WithDetectors(append(detector.Default(), detector.Default()[0])...)); err == nil {
+		t.Fatal("New with a native detector twice: no error")
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"runtime/trace"
 	"slices"
 	"strings"
@@ -140,22 +141,37 @@ func WithThresholds(t detector.Thresholds) Option {
 	}
 }
 
-// WithDetectors replaces the detectors of the default catalog (RFC-0003 §4.1). A detector of the user must declare a code that is not in
-// the catalog: the report has no text or guide for a code of the catalog other than the native one, so a clash is an error. A panic in
-// Detect does not end the session: its rule is listed as not evaluated (RFC-0012 §5 R7). A finding without title, location or evidence is
-// discarded with a warning (PRJ-04 §6).
+// WithDetectors replaces the detectors of the default catalog by ds (RFC-0003 §4.1), so the list is the whole set that runs. To add a
+// rule of the user to the native ones, give both: WithDetectors(append(detector.Default(), mine)...); detector.Run sorts them together
+// by code (RFC-0003 §5 R10). The native detectors of detector.Default are accepted. A detector of the user must declare a code that is
+// not in the catalog, because the report has no text or guide for a code of the catalog other than the native one; a code repeated in
+// the list is an error too. A panic in Detect does not end the session: its rule is listed as not evaluated (RFC-0012 §5 R7). A finding
+// without title, location or evidence is discarded with a warning (PRJ-04 §6).
 func WithDetectors(ds ...detector.Detector) Option {
 	return func(c *config) error {
 		catalog := map[string]bool{}
 		for _, code := range report.Codes() {
 			catalog[code] = true
 		}
+		native := map[string]reflect.Type{}
+		for _, n := range detector.Default() {
+			native[n.Code()] = reflect.TypeOf(n)
+		}
+		seen := map[string]bool{}
 		for _, d := range ds {
 			if d == nil {
 				return fmt.Errorf("gopherscope: option WithDetectors: nil detector")
 			}
-			if catalog[d.Code()] {
-				return fmt.Errorf("gopherscope: option WithDetectors: code %q is already in the catalog", d.Code())
+			code := d.Code()
+			if seen[code] {
+				return fmt.Errorf("gopherscope: option WithDetectors: code %q is repeated", code)
+			}
+			seen[code] = true
+			if t, ok := native[code]; ok && reflect.TypeOf(d) == t {
+				continue
+			}
+			if catalog[code] {
+				return fmt.Errorf("gopherscope: option WithDetectors: code %q is already in the catalog", code)
 			}
 		}
 		c.detectors = ds

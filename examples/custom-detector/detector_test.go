@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/fsvxavier/gopherscope"
+	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/analysis/analysistest"
 	"github.com/fsvxavier/gopherscope/report"
@@ -23,7 +24,7 @@ func cpuWith(value int64) analysis.Input {
 // run analyzes the synthetic profile with the detector of the user and returns the findings of acme.big_response.
 func run(t *testing.T, value int64) []report.Finding {
 	t.Helper()
-	s, err := gopherscope.New(gopherscope.WithDetectors(bigResponse{}))
+	s, err := gopherscope.New(gopherscope.WithDetectors(append(detector.Default(), bigResponse{})...))
 	if err != nil {
 		t.Fatal(err)
 	}

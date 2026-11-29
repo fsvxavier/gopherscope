@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
+	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
@@ -33,7 +34,7 @@ func render(ctx context.Context) uint64 {
 // scenario runs one session of two seconds with the detector of the user, one renderer per core, and returns its report. The test of the
 // example calls it too.
 func scenario(lang string) (*report.Report, error) {
-	s, err := gopherscope.New(gopherscope.WithLang(lang), gopherscope.WithDetectors(bigResponse{}))
+	s, err := gopherscope.New(gopherscope.WithLang(lang), gopherscope.WithDetectors(append(detector.Default(), bigResponse{})...))
 	if err != nil {
 		return nil, err
 	}
