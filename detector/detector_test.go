@@ -345,6 +345,19 @@ func TestMergeRaisesConfidence(t *testing.T) {
 	}
 }
 
+// TestMergeUnknownRankKeepsFirst checks a tie of two values off the scale: every unknown value ranks 0, so the fused finding
+// keeps the Severity and the Confidence of the first finding of the group (R9, "keeps the fields of the first finding").
+func TestMergeUnknownRankKeepsFirst(t *testing.T) {
+	loc := report.Location{Function: "pkg.F"}
+	got := Merge([]report.Finding{
+		{Code: "x", Severity: "sev-a", Confidence: "conf-a", Location: loc},
+		{Code: "x", Severity: "sev-b", Confidence: "conf-b", Location: loc},
+	})
+	if len(got) != 1 || got[0].Severity != "sev-a" || got[0].Confidence != "conf-a" {
+		t.Fatalf("merged = %+v, want the severity and confidence of the first finding", got)
+	}
+}
+
 // TestMergeNoEvidence checks that a finding without evidence counts as 0 in the order.
 func TestMergeNoEvidence(t *testing.T) {
 	got := Merge([]report.Finding{
@@ -633,15 +646,15 @@ func TestMergeTiesKeepInputOrder(t *testing.T) {
 	}
 }
 
-// Mutantes equivalentes de detector/merge.go, detector.go, symbols.go e thresholds.go (ADR-0019 item 7), registrados aqui com o motivo:
-//   - merge.go 34:24 e 37:26 (> vira >= na comparação de posto de Severity e Confidence): com postos iguais, os dois níveis são o mesmo
-//     valor, então a atribuição não muda nada.
+// Mutantes equivalentes de detector/merge.go, detector.go, symbols.go e thresholds.go (ADR-0019 item 7), registrados aqui com o motivo.
+// merge.go 34:24 e 37:26 (> vira >=) não são equivalentes: TestMergeUnknownRankKeepsFirst os mata, porque o posto 0 é compartilhado
+// por todo valor fora da escala.
 //   - merge.go 50:13, 53:13, 56:13 (ra > rb vira ra >= rb) e 59:17, 62:30 (< vira <=): ficam dentro de um if que exige ra != rb ou
 //     a.Code != b.Code, então o >= e o <= nunca são avaliados com operandos iguais.
 //   - detector.go 47:67 e 96:67 (< vira <= na ordenação por Code): os códigos são únicos, porque Register entra em pânico com código
-//     repetido, então o caso de empate não ocorre.
+//     repetido e WithDetectors recusa código repetido (options.go), então o caso de empate não ocorre pela API pública.
 //   - thresholds.go 99:59 (Name < vira <=): os nomes são chaves de mapa, portanto únicos; o empate não ocorre.
-//   - symbols.go 106:44 (i >= 0 vira i > 0 em pkgOf): só difere quando o nome depois da última barra começa com ponto, o que um símbolo
+//   - symbols.go 139:44 (i >= 0 vira i > 0 em pkgOf): só difere quando o nome depois da última barra começa com ponto, o que um símbolo
 //     Go real não tem (o nome do pacote nunca é vazio).
 
 // TestRunTraceKind checks missing for the trace kind (RFC-0008 §5 R5): a whole trace and a truncated one count as present, and are
