@@ -1,0 +1,61 @@
+{
+  "pr": {
+    "numero": 70,
+    "titulo": "BE-F3-008: CLI gopherscope analyze",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/70",
+    "base": "develop",
+    "head": "feat/BE-F3-008"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Relatorio do CLI trazia instance = hostname da maquina do CLI (CORRIGIDO no commit 88efc01)",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "privacidade PRJ-07/ADR-0011",
+      "area": "cmd/gopherscope/analyze.go:124 · gopherscope.go:399",
+      "descricao": "Scope.Analyze usa sessionOf, que preenche Session.Instance com 'hostname pid N' da maquina que roda o CLI. Na analise offline o dado e errado e vaza o host.",
+      "impacto": "JSON e HTML compartilhados pos-incidente expoem o nome da maquina do analista.",
+      "como_reproduzir": "gopherscope analyze --format json arquivo.pprof | grep instance",
+      "exemplo_correcao": "rep.Session.Instance = \"\" logo apos Analyze, junto de Trigger=cli.",
+      "testes_regressao": "TestNoHostInReport: JSON e HTML sem os.Hostname(), home e cwd; instance vazio. Prova negativa feita (falha sem a correcao).",
+      "validacao": "Repro empirico: HTML continha o hostname antes da correcao; verde depois."
+    },
+    {
+      "id": "B1",
+      "titulo": "Demais campos de Session descrevem a maquina do CLI (go_version, gomaxprocs, num_cpu, uptime_ns)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "privacidade/correcao",
+      "area": "gopherscope.go:398-412",
+      "descricao": "Valores nao identificadores mas enganosos na analise offline; nao corrigidos (fora de Arquivos: e de escopo).",
+      "impacto": "Informacao enganosa, sem vazamento de identidade.",
+      "como_reproduzir": "analyze --format json e ler session.",
+      "exemplo_correcao": "Zerar no CLI ou tratar em RFC-0013 §10.1; decisao do owner.",
+      "testes_regressao": "Teste de session do CLI com os campos vazios, se decidido.",
+      "validacao": "Leitura de sessionOf."
+    },
+    {
+      "id": "B2",
+      "titulo": "TestExitCodes aceita 0 ou 3 para --fail-on critical",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA",
+      "area": "cmd/gopherscope/analyze_test.go:~243",
+      "descricao": "A tarefa pede 0 (e high=>3). Assercao frouxa. Verificado manualmente: hotpath high=3, critical=0.",
+      "impacto": "Regressao de severidade nao seria detectada.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Exigir c == 0.",
+      "testes_regressao": "Apertar a assercao.",
+      "validacao": "Execucao do binario: high=3, crit=0."
+    }
+  ],
+  "discarded": []
+}

@@ -3,6 +3,8 @@
 package analysis
 
 import (
+	"time"
+
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/google/pprof/profile"
 )
@@ -55,12 +57,17 @@ type ProfileView struct {
 	samples []StackSample
 	index   map[string]int
 	delta   bool // set only by deltaView: the view is b − a, not a portrait
+	// takenAt is the TimeNanos of the profile, zero when it has none. Load uses it to order the portraits of a kind when the Input gives no TakenAt.
+	takenAt time.Time
 }
 
 // newView builds the ProfileView of p under kind. Every Line of a Location becomes a Frame, innermost first, because
 // profile.proto puts the caller that receives inlined functions last in Location.Line (RFC-0003 §5 R4).
 func newView(kind report.Kind, p *profile.Profile) *ProfileView {
 	v := &ProfileView{kind: kind, index: make(map[string]int, len(p.SampleType))}
+	if p.TimeNanos != 0 {
+		v.takenAt = time.Unix(0, p.TimeNanos)
+	}
 	for i, st := range p.SampleType {
 		v.values = append(v.values, ValueType{Name: st.Type, Unit: st.Unit})
 		v.index[st.Type] = i

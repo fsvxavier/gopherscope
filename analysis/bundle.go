@@ -124,7 +124,12 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 		}
 		v.attribute(opts)
 		v.exclude(opts.Exclude)
-		portraits[v.Kind()] = append(portraits[v.Kind()], portrait{view: v, data: x.Data, takenAt: x.TakenAt})
+		// An explicit TakenAt prevails; without one, the TimeNanos of the profile orders the portraits (the CLI gives no TakenAt).
+		takenAt := x.TakenAt
+		if takenAt.IsZero() {
+			takenAt = v.takenAt
+		}
+		portraits[v.Kind()] = append(portraits[v.Kind()], portrait{view: v, data: x.Data, takenAt: takenAt})
 	}
 	if len(portraits) == 0 && len(errs) > 0 {
 		return nil, errors.Join(errs...)
