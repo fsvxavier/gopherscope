@@ -24,7 +24,7 @@ A toolchain de gravação é a última correção disponível de cada linha no m
   duas versões. Duas exceções: `runtime.scanobject`, que não aparece em nenhum dos dois, e `queueForIdleConn`, que nenhuma cobaia
   amostrou (ver o próximo item). `internal/sync.(*Mutex)` e `sync.(*Mutex).Lock` aparecem nas duas. Nenhuma entrada do catálogo tem limite de versão hoje (`Since` e `Until` vazios): o
   `symcheck` não apontou nenhum símbolo que precise de variante por versão.
-- **Presença em perfil não prova ausência no binário.** `database/sql` e `net/http` (`queueForIdleConn`) não aparecem em nenhum
+- **Presença em perfil não prova ausência no binário.** `net/http.(*Transport).queueForIdleConn` não aparece em nenhum
   perfil gravado. Isso só diz que a cobaia não os amostrou. Para um nome do runtime ou da biblioteca padrão, a conferência na
   fonte da versão (`go doc` ou o código do Go) continua valendo.
 

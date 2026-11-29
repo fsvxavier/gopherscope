@@ -76,7 +76,7 @@ jobs:
       - name: Testes com -race
         run: go test -race -timeout 30s ./...
       - name: Testes de integração
-        run: go test -tags=integration -race -timeout 30s ./...
+        run: make integration  # -p 1: sem ele, a carga de outros pacotes derruba TestBusyLoopLive (BE-F1-007, Makefile)
       - name: Perfis gravados e símbolos dos catálogos
         run: make record-check
 
