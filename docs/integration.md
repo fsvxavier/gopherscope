@@ -281,8 +281,10 @@ s, err := gopherscope.New(
 - `Cooldown` é o tempo, contado a partir do início da sessão, em que o disparo não roda de novo. Zero vale `Every`.
 - Se outra sessão estiver rodando, o disparo é pulado e registrado como `gopherscope.denied` com `reason=busy`. Não há fila: a próxima
   observação tenta de novo.
-- O intervalo mínimo (`MinInterval`) conta a partir do fim da última sessão que o próprio disparo rodou. As sessões das rotas HTTP
-  têm o controle delas e não o veem.
+- O intervalo mínimo (`MinInterval`) conta a partir do fim da última sessão do disparo ou das rotas HTTP (`Run` direto não conta):
+  uma sessão manual logo depois de uma automática (e o contrário) recebe `429` ou é pulada com `reason=rate_limited`.
+- Uma sessão automática não aparece em `GET /sessions` enquanto roda (o relatório entra no armazenamento ao terminar) e não é
+  cancelada por `DELETE`; `Close` a cancela.
 
 Custo: uma goroutine, criada por `New` só com essa opção, e uma leitura de quatro métricas de `runtime/metrics` a cada `Every`. `Close`
 encerra a goroutine e cancela a sessão em andamento. Os relatórios do disparo ficam só na memória, com o mesmo limite de sessões e de

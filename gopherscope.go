@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math"
@@ -17,6 +18,7 @@ import (
 	"runtime/pprof"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
@@ -56,6 +58,9 @@ type Scope struct {
 	flight *collector.Flight // the flight recorder of WithFlightRecorder, nil without it (RFC-0008 §5 R6)
 	closed chan struct{}     // closed by Close: it cancels the session in progress
 	once   sync.Once
+	// lastEnd is the end, in Unix nanoseconds, of the last session of the HTTP API or of the trigger. The MinInterval of both counts from
+	// it (RFC-0012 §5 R2); a direct Run does not move it. Zero until one ends.
+	lastEnd atomic.Int64
 }
 
 // New builds a Scope from the options. It fails early, with the option's error, when an option is not valid (RFC-0001 §5 R1). It fails
@@ -105,6 +110,7 @@ func New(opts ...Option) (*Scope, error) {
 	s.api = httpapi.New(scopeService{s}, httpapi.Config{
 		Logger:         cfg.logger,
 		Busy:           s.coll.Busy,
+		LastEnd:        s.lastSessionEnd,
 		Lang:           cfg.lang,
 		Store:          cfg.store,
 		Authorize:      s.authorize,
@@ -130,9 +136,18 @@ func New(opts ...Option) (*Scope, error) {
 	return s, nil
 }
 
+// lastSessionEnd returns the end of the last session of the API or the trigger, or the zero time when none has ended.
+func (s *Scope) lastSessionEnd() time.Time {
+	if n := s.lastEnd.Load(); n != 0 {
+		return time.Unix(0, n)
+	}
+	return time.Time{}
+}
+
 // Close stops the trigger and the flight recorder of the Scope, and cancels the session in progress, which then ends with the cancellation
 // (ADR-0006).
-// It does not wait for that session to return. It can be called again.
+// It does not wait for that session, nor for the trigger goroutine, to return: both end on their own right after Close, and the goroutine
+// cannot be waited for here because an Observer, which runs on it, may call Close itself. It can be called again.
 func (s *Scope) Close() error {
 	s.once.Do(func() { close(s.closed) })
 	if s.flight == nil {
@@ -154,6 +169,7 @@ type sessionMeta struct {
 	actor   string
 	trigger report.Trigger
 	parent  context.Context
+	limited bool // the session of the HTTP API or of the trigger: its end counts for MinInterval; a direct Run is not limited (RFC-0012 §5 R2)
 }
 
 // session collects the recipe, analyzes it and returns the report with the raw profiles it was made of. The raw profiles come back
@@ -196,6 +212,10 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 		}
 		raws, err = s.coll.CollectWith(lctx, rc, hooks)
 	})
+	// A session refused as busy never ran, so it does not move the end that MinInterval counts from (RFC-0012 §5 R2).
+	if m.limited && !errors.Is(err, collector.ErrBusy) {
+		defer func() { s.lastEnd.Store(now().UnixNano()) }()
+	}
 	// The raws are masked before the error is looked at: a cancelled or failed session keeps the profiles already taken, and a download
 	// serves them in any final state (RFC-0012 §5 R5).
 	s.maskRaws(raws)
@@ -305,7 +325,7 @@ type scopeService struct {
 
 // Session implements httpapi.Service. The report carries the id and the actor that the HTTP layer gave the session.
 func (ss scopeService) Session(ctx context.Context, rc collector.Recipe, meta httpapi.Meta) httpapi.Result {
-	rep, raws, err := ss.s.session(ctx, rc, sessionMeta{id: meta.ID, actor: meta.Actor, trigger: report.Trigger(meta.Trigger), parent: meta.Parent})
+	rep, raws, err := ss.s.session(ctx, rc, sessionMeta{id: meta.ID, actor: meta.Actor, trigger: report.Trigger(meta.Trigger), parent: meta.Parent, limited: true})
 	return httpapi.Result{Report: rep, Raw: raws, Err: err}
 }
 

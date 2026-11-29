@@ -33,6 +33,9 @@ type Config struct {
 	// the request. It does not change the response (RFC-0014 §4.1 EventDenied).
 	OnDenied func(reason string, r *http.Request)
 	Busy     func() bool
+	// LastEnd, when set, returns the end of the last session that ran outside this API, such as one of the automatic trigger; the zero
+	// time means none. The interval of MinInterval counts from the later of it and the last session of the API (RFC-0012 §5 R2).
+	LastEnd func() time.Time
 	// Lang is the language of the report page (RFC-0010 R6): "pt-BR", "en-US" or "es-ES" (html.Langs); empty means pt-BR.
 	Lang string
 
@@ -81,6 +84,7 @@ func New(svc Service, cfg Config) http.Handler {
 	run.log = cfg.Logger
 	run.now = cfg.Now
 	run.lim.minInterval = cfg.MinInterval
+	run.extEnd = cfg.LastEnd
 	a := &api{cfg: cfg, store: cfg.Store, run: run}
 	a.mux = a.routes()
 	return securityHeaders(authorize(cfg, checkOrigin(cfg, a)))

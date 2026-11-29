@@ -310,8 +310,8 @@ func WithLimits(l Limits) Option {
 // option that makes New start a goroutine: one, which reads the metrics every Every and ends with Close. Every is 30 s when zero, and at
 // least 5 s otherwise. Cooldown is the time after a session starts in which the trigger does not fire again: zero means Every, and a
 // Cooldown shorter than Every is an error. A nil Condition is an error. A fire that finds another session running, or the MinInterval not
-// passed, is logged and skipped, with no queue. MinInterval counts from the end of the last session this trigger ran; the sessions of the
-// HTTP API are counted by the API alone.
+// passed, is logged and skipped, with no queue. MinInterval counts from the end of the last session of the trigger or of the HTTP API, and the
+// HTTP API counts the sessions of the trigger the same way; a direct Run is not counted.
 func WithTrigger(t Trigger) Option {
 	return func(c *config) error {
 		if t.Condition == nil {

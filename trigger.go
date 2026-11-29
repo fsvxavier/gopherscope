@@ -26,11 +26,12 @@ const (
 	historySize = 10
 )
 
-// Seams of the trigger: the clock, the metrics reader, the ticker and the recipe lookup. The tests replace them; the code does not.
+// Seams of the trigger: the clock, the metrics reader, the ticker, the recipe lookup and the busy check. The tests replace them; the code does not.
 var (
 	now          = time.Now
 	read         = readMetrics
 	lookupRecipe = collector.Named
+	isBusy       = func(s *Scope) bool { return s.coll.Busy() }
 	newTicker    = func(every time.Duration) (<-chan time.Time, func()) {
 		t := time.NewTicker(every)
 		return t.C, t.Stop
@@ -119,7 +120,6 @@ func (s *Scope) watch(t Trigger, tick <-chan time.Time, stop func()) {
 	var (
 		hist    []MetricsSnapshot // the last observations, oldest first, each without its own History
 		fired   time.Time         // when the last session this trigger started began; zero until one does
-		ended   time.Time         // when the last session this trigger ran ended; zero until one does
 		noRecip = map[string]bool{}
 	)
 	for {
@@ -149,7 +149,7 @@ func (s *Scope) watch(t Trigger, tick <-chan time.Time, stop func()) {
 		if !fired.IsZero() && cur.Time.Before(fired.Add(t.Cooldown)) {
 			continue
 		}
-		if !ended.IsZero() && s.cfg.limits.MinInterval > 0 && cur.Time.Sub(ended) < s.cfg.limits.MinInterval {
+		if ended := s.lastSessionEnd(); !ended.IsZero() && s.cfg.limits.MinInterval > 0 && cur.Time.Sub(ended) < s.cfg.limits.MinInterval {
 			s.denyAuto("rate_limited")
 			continue
 		}
@@ -165,7 +165,7 @@ func (s *Scope) watch(t Trigger, tick <-chan time.Time, stop func()) {
 			s.denyAuto("busy")
 			continue
 		}
-		fired, ended = cur.Time, now()
+		fired = cur.Time
 	}
 }
 
@@ -183,13 +183,13 @@ func (s *Scope) check(cond func(MetricsSnapshot) (string, bool), m MetricsSnapsh
 // runAuto runs rc as a session of the trigger and stores its outcome, as the runner of the HTTP API stores a manual one (RFC-0009 §5 R2).
 // When another session runs, it returns collector.ErrBusy at once: then nothing is logged or stored.
 func (s *Scope) runAuto(rc collector.Recipe) error {
-	if s.coll.Busy() {
+	if isBusy(s) {
 		return collector.ErrBusy
 	}
 	id := newSessionID()
 	started := time.Now()
 	s.cfg.logger.Info("gopherscope.session.start", "session_id", id, "recipe", rc.Name, "actor", "", "trigger", string(report.TriggerAuto))
-	rep, _, err := s.session(context.Background(), rc, sessionMeta{id: id, trigger: report.TriggerAuto, parent: context.Background()})
+	rep, _, err := s.session(context.Background(), rc, sessionMeta{id: id, trigger: report.TriggerAuto, parent: context.Background(), limited: true})
 	if errors.Is(err, collector.ErrBusy) {
 		return err
 	}

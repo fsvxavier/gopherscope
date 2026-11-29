@@ -9,6 +9,8 @@ import (
 	"bytes"
 	"context"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"runtime"
 	"runtime/metrics"
 	"strings"
@@ -526,4 +528,74 @@ func TestTickAfterCloseDoesNothing(t *testing.T) {
 	if n := len(r.entries()); n != 0 {
 		t.Fatalf("a tick after Close started %d sessions", n)
 	}
+}
+
+// TestBusyRaceSkips proves the race between the busy check and the session: when the slot is taken after runAuto looked at it, the session
+// returns ErrBusy, the fire is denied as busy, and no entry is stored for it.
+func TestBusyRaceSkips(t *testing.T) {
+	origBusy := isBusy
+	t.Cleanup(func() { isBusy = origBusy })
+	isBusy = func(*Scope) bool { return false } // the check passes although a manual session holds the slot
+	r := newRig(t, Trigger{Every: 30 * time.Second, Condition: always})
+	done := make(chan error, 1)
+	go func() {
+		_, err := r.s.Run(context.Background(), collector.Recipe{Name: "manual", Window: time.Second, Kinds: []report.Kind{report.KindCPU}})
+		done <- err
+	}()
+	waitFor(t, "the manual session", func() bool { return r.s.coll.Busy() })
+	r.tick <- r.clock()
+	waitFor(t, "the busy record", func() bool { return strings.Contains(r.logBuf.String(), "reason=busy") })
+	if n := len(r.entries()); n != 0 {
+		t.Fatalf("a refused session left %d entries", n)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("manual session: %v", err)
+	}
+}
+
+// postSession starts a session of the recipe with the given window through the HTTP API of s and returns the response.
+func postSession(s *Scope) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
+	req.Header.Set("Content-Type", "application/json")
+	rr := httptest.NewRecorder()
+	s.Handler().ServeHTTP(rr, req)
+	return rr
+}
+
+// TestMinIntervalAfterAuto proves RFC-0012 §5 R2 across the two paths: a manual session through the API right after an automatic one is
+// refused with 429, because the interval counts from the end of any session of the Scope.
+func TestMinIntervalAfterAuto(t *testing.T) {
+	r := newRig(t, Trigger{Every: 30 * time.Second, Condition: always},
+		WithAuthorizer(func(*http.Request) error { return nil }), WithLimits(Limits{MinInterval: time.Hour}))
+	r.mu.Lock()
+	r.at = time.Now() // the API runner reads the real clock, so the stamp of the session must be real too
+	r.mu.Unlock()
+	r.tick <- r.clock()
+	waitFor(t, "the automatic session", func() bool { return len(r.entries()) == 1 })
+	if rr := postSession(r.s); rr.Code != http.StatusTooManyRequests {
+		t.Fatalf("POST /sessions after an automatic session = %d, want 429; body %s", rr.Code, rr.Body)
+	}
+}
+
+// TestMinIntervalAfterAPI proves the other way: a fire right after a session of the API is denied as rate_limited, and fires once the
+// interval has passed.
+func TestMinIntervalAfterAPI(t *testing.T) {
+	r := newRig(t, Trigger{Every: 30 * time.Second, Condition: always},
+		WithAuthorizer(func(*http.Request) error { return nil }), WithLimits(Limits{MinInterval: time.Minute}))
+	if rr := postSession(r.s); rr.Code != http.StatusAccepted {
+		t.Fatalf("POST /sessions = %d, want 202; body %s", rr.Code, rr.Body)
+	}
+	waitFor(t, "the API session to end", func() bool { return !r.s.lastSessionEnd().IsZero() && !r.s.coll.Busy() })
+	r.tick <- r.clock()
+	waitFor(t, "the rate_limited record", func() bool { return strings.Contains(r.logBuf.String(), "reason=rate_limited") })
+	r.advance(2 * time.Minute)
+	r.tick <- r.clock()
+	waitFor(t, "the automatic session", func() bool {
+		for _, e := range r.entries() {
+			if e.Recipe == "test-heap" {
+				return true
+			}
+		}
+		return false
+	})
 }
