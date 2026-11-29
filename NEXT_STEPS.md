@@ -30,9 +30,9 @@ tidy-check apicheck record-check`) and that the F4 gate of `Arch/Plano/Backend/r
 The exported identifiers that are not part of the compatibility promise are listed in `docs/api-stability.md` §6, in the three
 languages. They are kept in v1.0.0, because removing an exported identifier is a breaking change, and they carry no guarantee.
 
-Still under review (they stay inside the promise until the owner decides): the root package's `Event.Parent` (a context stored in a
-struct), `ActorFrom` and `WithActor`, and the trigger helpers `Trigger.Condition`, `GoroutinesAbove`, `GrowingFor`, `HeapAbove` and
-`AnyOf`. The `report.Text` fields are also in the promise.
+Decided by the owner on 2026-11-29: the root package's `Event.Parent` (a context stored in a struct), `ActorFrom` and `WithActor`, and
+the trigger helpers `Trigger.Condition`, `GoroutinesAbove`, `GrowingFor`, `HeapAbove` and `AnyOf` are inside the compatibility promise
+of v1.0.0. The `report.Text` fields are also in the promise.
 
 The OpenTelemetry module exports `ScopeVersion` as `1.0.0` for this release.
 

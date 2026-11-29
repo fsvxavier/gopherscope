@@ -30,9 +30,9 @@ rbcheck tidy-check apicheck record-check`) y que el gate de la F4 de `Arch/Plano
 Los identificadores exportados que no forman parte de la promesa de compatibilidad están listados en `docs/api-stability.es-ES.md`
 §6. Se mantienen en la v1.0.0, porque eliminar un identificador exportado es un cambio incompatible, y no tienen garantía.
 
-Todavía en análisis (quedan dentro de la promesa hasta que el owner decida): `Event.Parent` del paquete raíz (un contexto guardado en un
-struct), `ActorFrom` y `WithActor`, y los auxiliares de disparo `Trigger.Condition`, `GoroutinesAbove`, `GrowingFor`, `HeapAbove` y
-`AnyOf`. Los campos de `report.Text` también están en la promesa.
+Decidido por el owner el 2026-11-29: `Event.Parent` del paquete raíz (un contexto guardado en un struct), `ActorFrom` y `WithActor`, y
+los auxiliares de disparo `Trigger.Condition`, `GoroutinesAbove`, `GrowingFor`, `HeapAbove` y `AnyOf` quedan dentro de la promesa de
+compatibilidad de la v1.0.0. Los campos de `report.Text` también están en la promesa.
 
 El módulo de OpenTelemetry exporta `ScopeVersion` como `1.0.0` en esta release.
 
