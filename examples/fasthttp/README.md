@@ -47,7 +47,7 @@ A finding has four parts that a junior developer can act on.
 grep '"title"' output/report.json
 ```
 
-**Where.** `location` gives the function `main.compileSlug`, the file `main.go` and the line 103, which is the `regexp.MustCompile`
+**Where.** `location` gives the function `main.compileSlug`, the file `main.go` and the line 105, which is the `regexp.MustCompile`
 call of the route. The line in the source is the same one:
 
 <!-- verify expect="main\.compileSlug" -->
@@ -57,7 +57,7 @@ grep -A4 '"location"' output/report.json
 
 <!-- verify expect="MustCompile" -->
 ```sh
-sed -n '103p' main.go
+sed -n '105p' main.go
 ```
 
 **Evidence.** `evidence` holds the share of the CPU that the function took in the window of 2 s, and the threshold of the rule,

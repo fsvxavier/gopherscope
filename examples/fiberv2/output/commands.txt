@@ -17,16 +17,16 @@ $ grep '"code"' output/report.json
       "code": "rt.sched_latency",
 
 $ grep '"title"' output/report.json
-      "title": "Regex compilation during warm-up uses 14% of the CPU",
+      "title": "Regex compilation during warm-up uses 13% of the CPU",
 
 $ grep -A4 '"location"' output/report.json
       "location": {
         "function": "main.compileSlug",
         "package": "main",
         "file": "main.go",
-        "line": 95
+        "line": 97
 
-$ sed -n '95p' main.go
+$ sed -n '97p' main.go
 	return regexp.MustCompile(slugPattern).MatchString(name)
 
 $ grep '"threshold"' output/report.json
@@ -39,10 +39,10 @@ $ grep '"subtype"' output/report.json
       "subtype": "warmup",
 
 $ ./fiberv2 -record "$(mktemp -d)"
-listening on 127.0.0.1:42077
+listening on 127.0.0.1:35097
 
 $ timeout 2 ./fiberv2 -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:40099
+listening on 127.0.0.1:32853
 
 $ log=$(mktemp); ./fiberv2 -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -55,6 +55,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session f5c24ebbcb5f2a46dfe81ae4a2133680 done
+session 681685c57486742eeec51a260d12c783 done
 report page: 200
 

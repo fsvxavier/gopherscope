@@ -49,7 +49,7 @@ archtest:
 # internal/archtest/testdata (que são entradas do teste de arquitetura, não módulos do produto). O passo de tidy do CI cobria só a raiz; adapters/*, examples/* e tests/live não tinham
 # nenhum, e o go.sum dos exemplos ficou sem golang.org/x/exp/trace depois da BE-F3-007.
 tidy-check:
-	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod exporters/*/go.mod integrations/*/go.mod cmd/*/go.mod tests/live/go.mod; do \
+	@set -e; for m in go.mod adapters/*/go.mod examples/*/go.mod exporters/*/go.mod integrations/*/go.mod cmd/*/go.mod tests/live/go.mod tools/e2e/pdfref/go.mod; do \
 		d=$$(dirname $$m); (cd $$d && go mod tidy -diff) || { echo "go mod tidy -diff falhou em $$d"; exit 1; }; \
 	done
 
@@ -57,6 +57,7 @@ tidy-check:
 # Para no primeiro erro e cita o nome do exemplo. bin/examples/<nome> é o binário que o README executa.
 examples: tidy-check
 	@set -e; mkdir -p bin/examples; \
+	(cd cmd/gopherscope && go build -o ../../bin/gopherscope .); \
 	for m in examples/*/go.mod; do \
 		d=$$(dirname $$m); n=$$(basename $$d); echo "exemplo $$n"; \
 		(cd $$d && go build -o ../../bin/examples/$$n . && go vet ./... && go test -race -timeout 30s ./...) || { echo "exemplo $$n falhou"; exit 1; }; \
@@ -65,6 +66,7 @@ examples: tidy-check
 
 # Teste ponta a ponta por framework (BE-F2-010, RFC-0009 §9 T7): sobe os binários que examples compila em bin/examples/.
 e2e: examples
+	(cd tools/e2e/pdfref && go build -o ../../../bin/pdfref .)
 	go test -tags=e2e -race -timeout 30s -count=1 ./tools/e2e/...
 
 # Regrava output/ e output-fixed/ dos exemplos (RFC-0016 §5 R5). EXAMPLE=<nome> regrava um só; sem ele, todos. Não roda no CI.

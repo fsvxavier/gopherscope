@@ -237,6 +237,25 @@ Cada trecho monta a biblioteca com as mesmas opções: o serviço, o idioma e o 
 ```
 
 
+## Exportação, trace e gravador de voo
+
+O relatório de uma sessão sai também em CSV, DOCX e PDF, pela página e pela rota `GET /sessions/{id}/report.{json,csv,docx,pdf}`. O
+CSV e o DOCX estão registrados por padrão; o PDF precisa de `WithExporter(pdf.New())`, do módulo `exporters/pdf`. Os formatos, as
+colunas do CSV e o nome do arquivo estão em [`export.md`](export.md).
+
+O relatório também pode trazer o trace de execução do runtime. Duas receitas coletam trace: `gc-latency` e `full`, com uma janela de trace
+de 5 s (`traceWindow` em `collector/recipe.go`). O teto da janela de trace é o `MaxTraceWindow` dos limites, 30 s por padrão.
+
+O gravador de voo guarda o trace recente do processo sem abrir uma janela de coleta. Liga-se com `gopherscope.WithFlightRecorder`, que
+recebe um `runtime/trace.FlightRecorderConfig` (`MinAge` e `MaxBytes`, como na documentação do pacote `runtime/trace`):
+
+- o gravador vive de `gopherscope.New` até `Close`;
+- só pode haver um gravador no processo: outro `Scope`, ou a própria aplicação com um gravador, faz `New` falhar com um erro que
+  envolve `collector.ErrFlightActive`;
+- `MinAge` negativo é erro de configuração.
+
+Para o OpenTelemetry, veja [`opentelemetry.md`](opentelemetry.md). Para o CLI que analisa perfis já baixados, veja [`cli.md`](cli.md).
+
 ## Rotas
 
 As rotas são as de RFC-0009 §4.2, relativas ao prefixo. Toda rota passa pela autorização antes de ser atendida (RFC-0012 §5 R1). Os

@@ -405,3 +405,25 @@ func TestDocsMatchExamples(t *testing.T) {
 		}
 	}
 }
+
+// TestDocsMatchOTel checks that the Go block of docs/opentelemetry.md marked <!-- example: otel --> is an in-order part of
+// examples/otel/main.go, so that the OpenTelemetry guide never shows code that differs from the example (BE-F3-011).
+func TestDocsMatchOTel(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join("..", "..", "docs", "opentelemetry.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	snippets := exampleBlocks(string(doc))["otel"]
+	if len(snippets) == 0 {
+		t.Fatal("docs/opentelemetry.md has no <!-- example: otel --> block")
+	}
+	src, err := os.ReadFile(filepath.Join("..", "..", "examples", "otel", "main.go"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, snip := range snippets {
+		if !isSubsequence(nonBlank(snip), nonBlank(string(src))) {
+			t.Errorf("docs/opentelemetry.md block %d is not in examples/otel/main.go", i+1)
+		}
+	}
+}

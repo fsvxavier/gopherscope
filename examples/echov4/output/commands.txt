@@ -24,9 +24,9 @@ $ grep -A4 '"location"' output/report.json
         "function": "main.compileSlug",
         "package": "main",
         "file": "main.go",
-        "line": 87
+        "line": 89
 
-$ sed -n '87p' main.go
+$ sed -n '89p' main.go
 	return regexp.MustCompile(slugPattern).MatchString(name)
 
 $ grep '"threshold"' output/report.json
@@ -39,10 +39,10 @@ $ grep '"subtype"' output/report.json
       "subtype": "warmup",
 
 $ ./echov4 -record "$(mktemp -d)"
-listening on 127.0.0.1:45327
+listening on 127.0.0.1:38921
 
 $ timeout 2 ./echov4 -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:38967
+listening on 127.0.0.1:44907
 
 $ log=$(mktemp); ./echov4 -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -55,6 +55,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session 2ced950180fd6fda795dfdb63531aa8f done
+session 1dfc78f9f972883b046b4349e7d222e5 done
 report page: 200
 

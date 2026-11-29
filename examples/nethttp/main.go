@@ -25,6 +25,7 @@ import (
 	"time"
 
 	"github.com/fsvxavier/gopherscope"
+	"github.com/fsvxavier/gopherscope/exporters/pdf"
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
 )
@@ -58,6 +59,7 @@ func newService(token string, fixed bool) (http.Handler, *gopherscope.Scope, err
 		gopherscope.WithService("nethttp-example"),
 		gopherscope.WithLang("en-US"),
 		gopherscope.WithAuthorizer(authorizer(token)),
+		gopherscope.WithExporter(pdf.New()), // the PDF format of report.pdf (RFC-0011 §6); the DOCX and CSV are default
 	)
 	if err != nil {
 		return nil, nil, err

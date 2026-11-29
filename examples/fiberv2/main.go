@@ -29,6 +29,7 @@ import (
 
 	"github.com/fsvxavier/gopherscope"
 	gsfiberv2 "github.com/fsvxavier/gopherscope/adapters/fiberv2"
+	"github.com/fsvxavier/gopherscope/exporters/pdf"
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
 )
@@ -62,6 +63,7 @@ func newService(token string, fixed bool) (*fiber.App, *gopherscope.Scope, error
 		gopherscope.WithService("fiberv2-example"),
 		gopherscope.WithLang("en-US"),
 		gopherscope.WithAuthorizer(authorizer(token)),
+		gopherscope.WithExporter(pdf.New()), // the PDF format of report.pdf (RFC-0011 §6); the DOCX and CSV are default
 	)
 	if err != nil {
 		return nil, nil, err
