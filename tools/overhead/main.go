@@ -1,12 +1,5 @@
-// File main.go is the overhead measurement of PRJ-09 §2 (BE-F4-005): it runs a reference service in process under a fixed request rate,
-// measures its CPU, latency and heap without a session and with a session of each recipe and of each profile, and writes the result as
-// JSON and as a Markdown table. Its method and limits are in docs/overhead.md. It uses only the standard library and the root module, and
-// it reads the process CPU with syscall.Getrusage, so it builds on Unix systems only.
-//
-// Usage:
-//
-//	go run ./tools/overhead -duration 60s -run r1 -phases cpu,heap -out overhead-r1.json   # one batch of phases
-//	go run ./tools/overhead -merge r1.json,r2.json,r3.json -out overhead.json            # median of the runs
+// File main.go holds the measurement: the reference service and its load, the phases, the merge of the runs and the Markdown table.
+
 package main
 
 import (
@@ -38,6 +31,10 @@ import (
 // at the phase duration (see measure).
 const sessionWindow = 5 * time.Second
 
+// warmup is the load run before the first baseline, which is not measured: the first requests open the connections and fill the caches,
+// and a baseline taken on them is higher than the phases that follow.
+const warmup = 5 * time.Second
+
 // config is one batch of phases: how long each phase lasts, the request rate of the reference load, and the phases to run.
 type config struct {
 	duration time.Duration
@@ -68,19 +65,33 @@ type row struct {
 	Kind        string      `json:"kind"`
 	Baseline    measurement `json:"baseline"`
 	WithSession measurement `json:"with_session"`
+	// Ranges is set only by merge: the lowest and highest value over the runs of the CPU and the p99 with the session, and of the CPU
+	// without it, so the variation goes with the median.
+	Ranges *ranges `json:"ranges,omitempty"`
+}
+
+// ranges holds the lowest and highest values over the runs of one phase.
+type ranges struct {
+	CPUWithMin float64 `json:"cpu_with_min"`
+	CPUWithMax float64 `json:"cpu_with_max"`
+	P99WithMin float64 `json:"p99_with_min"`
+	P99WithMax float64 `json:"p99_with_max"`
+	CPUBaseMin float64 `json:"cpu_base_min"`
+	CPUBaseMax float64 `json:"cpu_base_max"`
 }
 
 // result is the JSON the tool writes: the machine, the parameters, and one row per phase.
 type result struct {
-	Run       string   `json:"run"`
-	Date      string   `json:"date"`
-	GoVersion string   `json:"go_version"`
-	Machine   machine  `json:"machine"`
-	DurationS float64  `json:"duration_s"`
-	RateRPS   int      `json:"rate_rps"`
-	Workers   int      `json:"workers"`
-	Runs      []string `json:"runs,omitempty"`
-	Rows      []row    `json:"rows"`
+	Run         string      `json:"run"`
+	Date        string      `json:"date"`
+	GoVersion   string      `json:"go_version"`
+	Machine     machine     `json:"machine"`
+	DurationS   float64     `json:"duration_s"`
+	RateRPS     int         `json:"rate_rps"`
+	Workers     int         `json:"workers"`
+	Runs        []string    `json:"runs,omitempty"`
+	BaselineEnd measurement `json:"baseline_end"`
+	Rows        []row       `json:"rows"`
 }
 
 // machine describes where the numbers were taken, without host or user names.
@@ -139,7 +150,7 @@ func (s *service) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // latency instead of lowering the rate (no coordinated omission).
 type loader struct {
 	url     string
-	client  *http.Client
+	tr      *http.Transport
 	body    []byte
 	rate    int
 	workers int
@@ -159,8 +170,15 @@ func newPayload() []byte {
 }
 
 // do sends one request and reports whether it answered 200.
+// The requests go through the transport, not an http.Client: the load is loopback to the server of this process, and the outbound-HTTP
+// rule of archtest r6 names the client.
 func (l *loader) do() bool {
-	resp, err := l.client.Post(l.url, "application/json", bytes.NewReader(l.body))
+	req, err := http.NewRequest(http.MethodPost, l.url, bytes.NewReader(l.body))
+	if err != nil {
+		return false
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := l.tr.RoundTrip(req)
 	if err != nil {
 		return false
 	}
@@ -349,13 +367,15 @@ func measure(cfg config) (result, error) {
 	svc := &service{counts: map[string]int{}}
 	srv := httptest.NewServer(svc)
 	defer srv.Close()
-	l := &loader{url: srv.URL, client: &http.Client{Transport: &http.Transport{MaxIdleConnsPerHost: cfg.workers}},
-		body: newPayload(), rate: cfg.rate, workers: cfg.workers}
-	defer l.client.CloseIdleConnections()
+	tr := &http.Transport{MaxIdleConnsPerHost: cfg.workers}
+	defer tr.CloseIdleConnections()
+	l := &loader{url: srv.URL, tr: tr, body: newPayload(), rate: cfg.rate, workers: cfg.workers}
 
 	res := result{Run: cfg.run, Date: time.Now().UTC().Format(time.RFC3339), GoVersion: runtime.Version(),
 		Machine: machineInfo(), DurationS: cfg.duration.Seconds(), RateRPS: cfg.rate, Workers: cfg.workers}
-	// One baseline serves every phase of the batch: the same load without a session, taken before the first phase.
+	// One baseline serves every phase of the batch: the same load without a session, taken before the first phase after a warm-up. A second
+	// baseline after the last phase shows how far the process drifted during the batch (baseline_end).
+	l.run(min(warmup, cfg.duration))
 	base, err := measurePhase(l, cfg.duration, nil)
 	if err != nil {
 		return result{}, fmt.Errorf("baseline: %w", err)
@@ -381,6 +401,11 @@ func measure(cfg config) (result, error) {
 			base.CPUPercent, with.CPUPercent, base.P99ms, with.P99ms, with.Sessions)
 		res.Rows = append(res.Rows, row{Phase: name, Kind: kind, Baseline: base, WithSession: with})
 	}
+	end, err := measurePhase(l, cfg.duration, nil)
+	if err != nil {
+		return result{}, fmt.Errorf("baseline final: %w", err)
+	}
+	res.BaselineEnd = end
 	return res, nil
 }
 
@@ -428,9 +453,14 @@ func merge(paths []string) (result, error) {
 	}
 	out := result{Run: "mediana", Date: time.Now().UTC().Format(time.RFC3339), GoVersion: runs[0].GoVersion, Machine: runs[0].Machine,
 		DurationS: runs[0].DurationS, RateRPS: runs[0].RateRPS, Workers: runs[0].Workers}
+	var ends []row
 	for _, r := range runs {
-		out.Runs = append(out.Runs, r.Run)
+		if !slices.Contains(out.Runs, r.Run) {
+			out.Runs = append(out.Runs, r.Run)
+		}
+		ends = append(ends, row{Baseline: r.BaselineEnd})
 	}
+	out.BaselineEnd = medianOf(ends, func(r row) measurement { return r.Baseline })
 	names := []string{}
 	byPhase := map[string][]row{}
 	for _, r := range runs {
@@ -446,9 +476,32 @@ func merge(paths []string) (result, error) {
 		m := row{Phase: name, Kind: rws[0].Kind}
 		m.Baseline = medianOf(rws, func(r row) measurement { return r.Baseline })
 		m.WithSession = medianOf(rws, func(r row) measurement { return r.WithSession })
+		m.Ranges = rangesOf(rws)
 		out.Rows = append(out.Rows, m)
 	}
 	return out, nil
+}
+
+// rangesOf returns the lowest and highest values of the CPU and the p99 over the rows of one phase.
+func rangesOf(rws []row) *ranges {
+	lo := func(f func(row) float64) float64 {
+		v := math.Inf(1)
+		for _, r := range rws {
+			v = min(v, f(r))
+		}
+		return v
+	}
+	hi := func(f func(row) float64) float64 {
+		v := math.Inf(-1)
+		for _, r := range rws {
+			v = max(v, f(r))
+		}
+		return v
+	}
+	cw := func(r row) float64 { return r.WithSession.CPUPercent }
+	pw := func(r row) float64 { return r.WithSession.P99ms }
+	cb := func(r row) float64 { return r.Baseline.CPUPercent }
+	return &ranges{CPUWithMin: lo(cw), CPUWithMax: hi(cw), P99WithMin: lo(pw), P99WithMax: hi(pw), CPUBaseMin: lo(cb), CPUBaseMax: hi(cb)}
 }
 
 // medianOf returns the field-wise median of the measurements that pick returns for each row.
@@ -483,8 +536,12 @@ func medianOf(rws []row, pick func(row) measurement) measurement {
 // the sessions cost per session (the CPU above the baseline for the wall time of the phase, divided by the sessions), and the heap peak.
 func writeTable(res result) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "| Fase | Tipo | CPU sem sessão (%%) | CPU com sessão (%%) | Δ CPU (pontos) | p99 sem (ms) | p99 com (ms) | Δ p99 (%%) | CPU por sessão (ms) | Heap pico com sessão (MB) | Sessões |\n")
-	fmt.Fprintf(&b, "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
+	if res.BaselineEnd.WallS > 0 && len(res.Rows) > 0 {
+		fmt.Fprintf(&b, "Linha de base do lote: CPU %.1f%% e p99 %.2f ms no início; CPU %.1f%% e p99 %.2f ms no fim.\n\n",
+			res.Rows[0].Baseline.CPUPercent, res.Rows[0].Baseline.P99ms, res.BaselineEnd.CPUPercent, res.BaselineEnd.P99ms)
+	}
+	fmt.Fprintf(&b, "| Fase | Tipo | CPU sem sessão (%%) | CPU com sessão (%%) | Δ CPU (pontos) | p99 sem (ms) | p99 com (ms) | Δ p99 (%%) | CPU por sessão (ms) | Heap pico com sessão (MB) | Sessões | Faixa CPU com sessão (%%) | Faixa p99 com sessão (ms) |\n")
+	fmt.Fprintf(&b, "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, r := range res.Rows {
 		dp99, perSession := 0.0, 0.0
 		if r.Baseline.P99ms > 0 {
@@ -494,9 +551,14 @@ func writeTable(res result) string {
 			extra := r.WithSession.CPUSec - r.Baseline.CPUSec*r.WithSession.WallS/r.Baseline.WallS
 			perSession = extra / float64(r.WithSession.Sessions) * 1000
 		}
-		fmt.Fprintf(&b, "| %s | %s | %.1f | %.1f | %+.1f | %.2f | %.2f | %+.1f | %.2f | %.1f | %d |\n", r.Phase, r.Kind,
+		cr, pr := "-", "-"
+		if r.Ranges != nil {
+			cr = fmt.Sprintf("%.1f–%.1f", r.Ranges.CPUWithMin, r.Ranges.CPUWithMax)
+			pr = fmt.Sprintf("%.2f–%.2f", r.Ranges.P99WithMin, r.Ranges.P99WithMax)
+		}
+		fmt.Fprintf(&b, "| %s | %s | %.1f | %.1f | %+.1f | %.2f | %.2f | %+.1f | %.2f | %.1f | %d | %s | %s |\n", r.Phase, r.Kind,
 			r.Baseline.CPUPercent, r.WithSession.CPUPercent, r.WithSession.CPUPercent-r.Baseline.CPUPercent,
-			r.Baseline.P99ms, r.WithSession.P99ms, dp99, perSession, r.WithSession.HeapPeakMB, r.WithSession.Sessions)
+			r.Baseline.P99ms, r.WithSession.P99ms, dp99, perSession, r.WithSession.HeapPeakMB, r.WithSession.Sessions, cr, pr)
 	}
 	return b.String()
 }

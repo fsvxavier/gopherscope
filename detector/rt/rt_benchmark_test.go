@@ -31,11 +31,11 @@ func BenchmarkDetectRT(b *testing.B) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	b.ReportMetric(float64(len(fs)), "findings")
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, _, err := detector.Run(context.Background(), ds, bun, th); err != nil {
 			b.Fatal(err)
 		}
 	}
+	b.ReportMetric(float64(len(fs)), "findings")
 }

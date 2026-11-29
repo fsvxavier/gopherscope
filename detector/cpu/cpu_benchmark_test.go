@@ -33,13 +33,13 @@ func benchDetect(b *testing.B, ds []detector.Detector, bun *analysis.Bundle) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	b.ReportMetric(float64(len(fs)), "findings")
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, _, err := detector.Run(context.Background(), ds, bun, th); err != nil {
 			b.Fatal(err)
 		}
 	}
+	b.ReportMetric(float64(len(fs)), "findings")
 }
 
 // BenchmarkDetectCPU runs the cpu rules over the recorded cpu profile of gcpressure (go1.27, the two-second window of tools/record).

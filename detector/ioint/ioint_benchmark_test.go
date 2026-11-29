@@ -53,11 +53,11 @@ func benchIO(b *testing.B, ds []detector.Detector, th detector.Thresholds, bun *
 	if err != nil {
 		b.Fatal(err)
 	}
-	b.ReportMetric(float64(len(fs)), "findings")
 	b.ReportAllocs()
 	for b.Loop() {
 		if _, _, err := detector.Run(context.Background(), ds, bun, th); err != nil {
 			b.Fatal(err)
 		}
 	}
+	b.ReportMetric(float64(len(fs)), "findings")
 }
