@@ -63,7 +63,7 @@ JSON of a full report equals `report/testdata/schema_v1.golden.json`.
 | JSON schema 1 | `report.TestSchemaV1Golden`, `report.TestSchemaReadsOnlyVersion1` |
 | CSV columns | `internal/archtest.TestCSVColumnsFrozen` |
 | Problem codes | `internal/archtest.TestCodesFrozen` |
-| Satellites published without `replace` and with one root version | `internal/archtest.TestNoReplaceInPublishedModules`, `TestModulesRequireSameRoot` |
+| Satellites published without `replace` and with one root version | `internal/archtest.TestNoReplaceInPublishedModules` (with `GOPHERSCOPE_RELEASE=1`), `TestModulesRequireSameRoot` |
 
 ## 5. Release order
 
