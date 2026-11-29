@@ -22,6 +22,7 @@ import (
 
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/render/csv"
+	"github.com/fsvxavier/gopherscope/render/docx"
 	"github.com/fsvxavier/gopherscope/render/html"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -595,5 +596,28 @@ func TestExportCSVRoute(t *testing.T) {
 		t.Errorf("profile not taken: status %d, want 404", rec.Code)
 	} else {
 		checkErrCode(t, rec, "not_found")
+	}
+}
+
+// TestExportDOCXRoute serves report.docx with the media type and the attachment name of RFC-0011 R4 and R7, as a ZIP package.
+func TestExportDOCXRoute(t *testing.T) {
+	cfg := testCfg()
+	cfg.Exporters = map[string]report.Exporter{"docx": docx.New()}
+	h := New(fakeSvc{}, cfg)
+	id := startSession(t, h, `{"recipe":"cpu-high"}`)
+	waitState(t, h, id, "done")
+
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report.docx", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("report.docx: status %d, body %s", rec.Code, rec.Body)
+	}
+	if ct := rec.Header().Get("Content-Type"); ct != "application/vnd.openxmlformats-officedocument.wordprocessingml.document" {
+		t.Errorf("Content-Type = %q", ct)
+	}
+	if cd := rec.Header().Get("Content-Disposition"); !fileNameOK(cd, "docx") {
+		t.Errorf("Content-Disposition = %q", cd)
+	}
+	if !bytes.HasPrefix(rec.Body.Bytes(), []byte("PK\x03\x04")) {
+		t.Errorf("body is not a ZIP package")
 	}
 }
