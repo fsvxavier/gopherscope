@@ -60,6 +60,26 @@ jobs:
           name: licenses-go-${{ matrix.go }}
           path: licenses-go-${{ matrix.go }}.csv
 
+  go-matrix:
+    # Matriz de versões do Go (BE-F4-007, ADR-0012): em cada versão suportada, os testes com -race, os de integração e a conferência
+    # dos perfis gravados e dos símbolos dos catálogos (make record-check). Procedimento para versão nova: docs/go-versions.md.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.26', '1.27']
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: ${{ matrix.go }}
+      - name: Testes com -race
+        run: go test -race -timeout 30s ./...
+      - name: Testes de integração
+        run: go test -tags=integration -race -timeout 30s ./...
+      - name: Perfis gravados e símbolos dos catálogos
+        run: make record-check
+
   satellites:
     # Módulos satélites (ADR-0002, RFC-0016 §3): cada um é um job da matriz, com vet, gofmt, lint, testes com -race e tidy/verify.
     runs-on: ubuntu-latest
