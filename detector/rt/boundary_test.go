@@ -85,7 +85,7 @@ func TestParallelTieKeepsFirst(t *testing.T) {
 	}
 }
 
-// TestOriginUser: a function of the main module is user code and a runtime or dependency function is not.
+// TestOriginUser: a function of the main module is user code, and a runtime or dependency function is not user code.
 func TestOriginUser(t *testing.T) {
 	b, err := analysis.Load(nil, analysis.Meta{}, analysis.Options{MainModule: "example.com/app"})
 	if err != nil {
@@ -99,6 +99,12 @@ func TestOriginUser(t *testing.T) {
 	for fn, want := range cases {
 		if got := originUser(b)(fn); got != want {
 			t.Errorf("originUser(%s) = %v, want %v", fn, got, want)
+		}
+	}
+	// originProgram is the complement of the runtime: a dependency is program code, the runtime is not.
+	for fn, want := range map[string]bool{"example.com/lib.Helper": true, "runtime.gopark": false} {
+		if got := originProgram(b)(fn); got != want {
+			t.Errorf("originProgram(%s) = %v, want %v", fn, got, want)
 		}
 	}
 }

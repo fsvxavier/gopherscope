@@ -44,7 +44,10 @@ for rel in $pacotes; do
 	: >"$arquivo" # zera a saída anterior: o gremlins não grava arquivo quando não há mutante
 	# gremlins v0.6.0 às vezes aborta com "error, this is temporary" (falha de go test no worker): uma nova tentativa basta
 	for tentativa in 1 2; do
-		if "$gremlins" unleash --output "$arquivo" ${excluir[@]+"${excluir[@]}"} "./$rel"; then
+		# O limite de tempo por mutante é um múltiplo do tempo do go test sem mutação. Com o padrão do gremlins (3), mutantes que só
+	# alongam um laço ou uma espera passavam do limite sob a carga do -race e ficavam como TIMED OUT, fora da conta da eficácia:
+	# detector/rt tinha 40 de 43 mutantes nessa situação (BE-F4-008). Com 10 eles terminam e são contados como mortos ou vivos.
+	if "$gremlins" unleash --output "$arquivo" --timeout-coefficient "${MUTATION_TIMEOUT_COEF:-10}" ${excluir[@]+"${excluir[@]}"} "./$rel"; then
 			break
 		fi
 		if [ "$tentativa" -eq 2 ]; then
