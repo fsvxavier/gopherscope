@@ -1,5 +1,7 @@
 # grpc
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A gRPC server on the standard health service of `google.golang.org/grpc`, with the GopherScope on a diagnostic port in the same process.
 
 ## What it shows

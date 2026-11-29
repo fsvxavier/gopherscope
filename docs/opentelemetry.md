@@ -1,32 +1,29 @@
-# Integração com OpenTelemetry
+# OpenTelemetry integration
 
-O módulo `integrations/otel` (pacote `otelscope`) liga o GopherScope ao OpenTelemetry em duas partes (ADR-0016, RFC-0014):
+[English](opentelemetry.md) · [Português (Brasil)](opentelemetry.pt-BR.md) · [Español](opentelemetry.es-ES.md)
 
-- **Observador (parte A):** `otelscope.Observer` recebe os eventos de cada sessão e os traduz em um span da sessão, um span por passo
-  (coleta e análise), os contadores e histogramas do catálogo, e um registro de log por problema.
-- **Rótulos de pprof (parte B):** `otelscope.NewTracerProvider` escreve `trace_id` e `span_id` de um span de requisição como rótulos
-  de pprof nas goroutines que rodam sob ele. A análise lê esses rótulos e aponta, em cada problema, o trace da requisição que o causou
-  (exemplares).
+The `integrations/otel` module (package `otelscope`) connects GopherScope to OpenTelemetry in two parts (ADR-0016, RFC-0014):
 
-O módulo usa só a API do OpenTelemetry. O SDK e os exportadores ficam na aplicação, não no módulo: o exemplo
-[`examples/otel`](../examples/otel/README.md) é quem os monta.
+- **Observer (part A):** `otelscope.Observer` receives the events of each session and turns them into a session span, one span per step (collection and analysis), the counters and histograms of the catalog, and a log record per problem.
+- **pprof labels (part B):** `otelscope.NewTracerProvider` writes the `trace_id` and `span_id` of a request span as pprof labels on the goroutines that run under it. The analysis reads those labels and points, for each problem, to the trace of the request that caused it (exemplars).
 
-## Instalação
+The module uses only the OpenTelemetry API. The SDK and the exporters stay in the application, not in the module: the example [`examples/otel`](../examples/otel/README.md) is the one that assembles them.
+
+## Installation
 
 ```bash
 go get github.com/fsvxavier/gopherscope/integrations/otel
 ```
 
-O módulo tem `go.mod` próprio. A versão do escopo de instrumentação é `otelscope.ScopeVersion` (`0.3.0` nesta linha), e o nome do escopo
-é `github.com/fsvxavier/gopherscope/integrations/otel`.
+The module has its own `go.mod`. The instrumentation scope version is `otelscope.ScopeVersion` (`0.3.0` in this line), and the scope name is `github.com/fsvxavier/gopherscope/integrations/otel`.
 
-## Montagem em três passos
+## Setup in three steps
 
-1. Crie os provedores do SDK (traces, métricas e logs) com os seus exportadores.
-2. Envolva o provedor de traces com `otelscope.NewTracerProvider`, para que os spans de requisição rotulem as goroutines.
-3. Passe o observador ao `Scope` com `gopherscope.WithObserver`.
+1. Create the SDK providers (traces, metrics, and logs) with their exporters.
+2. Wrap the trace provider with `otelscope.NewTracerProvider`, so that the request spans label the goroutines.
+3. Pass the observer to the `Scope` with `gopherscope.WithObserver`.
 
-O trecho abaixo é o de `examples/otel/main.go` (`TestDocsMatchExamples` confere que ele continua no arquivo):
+The excerpt below is from `examples/otel/main.go` (`TestDocsMatchExamples` checks that it remains in the file):
 
 <!-- example: otel -->
 ```go
@@ -38,61 +35,55 @@ O trecho abaixo é o de `examples/otel/main.go` (`TestDocsMatchExamples` confere
 	ctx, span := otelscope.NewTracerProvider(tel.tp).Tracer("example").Start(context.Background(), "GET /spin")
 ```
 
-Rodar o exemplo, na raiz do repositório:
+Running the example, from the root of the repository:
 
 ```bash
 make examples
 bin/examples/otel
 ```
 
-A saída mostra o relatório e a telemetria que o SDK exporta para a saída padrão (`-lang` escolhe o idioma do texto, `en-US` por padrão).
+The output shows the report and the telemetry that the SDK exports to the standard output (`-lang` chooses the text language, `en-US` by default).
 
-## Opções
+## Options
 
-Todas conferidas com `go doc` do pacote `otelscope`. Sem opção nenhuma, `otelscope.Observer()` usa os provedores globais da API do
-OpenTelemetry (os que `otel.SetTracerProvider` e os irmãos definem).
+All checked with `go doc` of the `otelscope` package. Without any option, `otelscope.Observer()` uses the global providers of the OpenTelemetry API (the ones that `otel.SetTracerProvider` and its siblings set).
 
-| Opção | Vale para | O que faz |
+| Option | Applies to | What it does |
 |---|---|---|
-| `WithTracerProvider(tp)`, `WithMeterProvider(mp)`, `WithLoggerProvider(lp)` | `Observer` | usa o provedor dado no lugar do global |
-| `WithoutTraces()`, `WithoutMetrics()`, `WithoutLogs()` | `Observer` | desliga o sinal; os outros continuam ligados |
-| `WithMinSeverity(s)` | `Observer` | menor severidade que vira registro de log (padrão `info`, todos); não muda os contadores |
-| `WithAllSpans()` | `NewTracerProvider` | rotula todo span amostrado, e não só a raiz local do trace |
+| `WithTracerProvider(tp)`, `WithMeterProvider(mp)`, `WithLoggerProvider(lp)` | `Observer` | uses the given provider in place of the global one |
+| `WithoutTraces()`, `WithoutMetrics()`, `WithoutLogs()` | `Observer` | turns off that signal; the others stay on |
+| `WithMinSeverity(s)` | `Observer` | lowest severity that becomes a log record (default `info`, all); does not change the counters |
+| `WithAllSpans()` | `NewTracerProvider` | labels every sampled span, not only the local root of the trace |
 
-## Catálogo de nomes
+## Name catalog
 
-Os nomes que o módulo emite estão fixos em `integrations/otel/catalog.go`. A rubrica T7 de RFC-0014 §9 confere que todo nome emitido está na
-tabela de §3, que esta seção copia:
+The names the module emits are fixed in `integrations/otel/catalog.go`. The RFC-0014 §9 T7 rubric checks that every emitted name is in the table of §3, which this section copies:
 
-| Sinal | Nome | Unidade | Atributos |
+| Signal | Name | Unit | Attributes |
 |---|---|---|---|
-| span | `gopherscope.session` | interno | `gopherscope.session.id`, `gopherscope.recipe`, `gopherscope.trigger`, `gopherscope.session.state`, `gopherscope.findings.count`, `gopherscope.max_severity` |
-| span | `gopherscope.collect` | interno | `gopherscope.profile.kind`, `gopherscope.step.skipped` |
-| span | `gopherscope.analyze` | interno | `gopherscope.step.skipped`, quando o passo é pulado |
-| contador | `gopherscope.sessions` | `{session}` | `gopherscope.recipe`, `gopherscope.session.state`, `gopherscope.trigger` |
-| histograma | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
-| contador | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
-| contador | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
-| log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number` |
+| span | `gopherscope.session` | internal | `gopherscope.session.id`, `gopherscope.recipe`, `gopherscope.trigger`, `gopherscope.session.state`, `gopherscope.findings.count`, `gopherscope.max_severity` |
+| span | `gopherscope.collect` | internal | `gopherscope.profile.kind`, `gopherscope.step.skipped` |
+| span | `gopherscope.analyze` | internal | `gopherscope.step.skipped`, when the step is skipped |
+| counter | `gopherscope.sessions` | `{session}` | `gopherscope.recipe`, `gopherscope.session.state`, `gopherscope.trigger` |
+| histogram | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
+| counter | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
+| counter | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
+| log | `gopherscope.finding` | event | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number` |
 
-RFC-0014 §3 lista `gopherscope.detectors.count` no span de análise, mas o módulo não o emite: o evento não traz a contagem de detectores
-(RFC-0014 §4.1), e o módulo não a inventa (`integrations/otel/traces.go`). Esta é uma diferença registrada, não um nome faltando no catálogo.
+RFC-0014 §3 lists `gopherscope.detectors.count` on the analysis span, but the module does not emit it: the event does not carry the detector count (RFC-0014 §4.1), and the module does not invent it (`integrations/otel/traces.go`). This is a recorded difference, not a missing name in the catalog.
 
-Os atributos `code.*` seguem as convenções semânticas do OpenTelemetry (versão 1.47.0 do módulo de semântica, PRJ-12 V20). O módulo
-escreve as chaves como texto, sem importar o pacote de semântica.
+The `code.*` attributes follow the OpenTelemetry semantic conventions (version 1.47.0 of the semantic module, PRJ-12 V20). The module writes the keys as text, without importing the semantic package.
 
-## Quando cada sinal dispara
+## When each signal fires
 
-- Abertura da sessão: abre o span `gopherscope.session`.
-- Fim de cada passo: um span filho `gopherscope.collect` ou `gopherscope.analyze`, com início e fim.
-- Fim da sessão: fecha o span, soma `gopherscope.sessions` e registra `gopherscope.session.duration`; soma `gopherscope.findings` um por
-  problema e emite um `gopherscope.finding` por problema.
-- Requisição negada pela autorização: soma `gopherscope.denied` com o motivo.
+- Session start: opens the `gopherscope.session` span.
+- End of each step: a child span `gopherscope.collect` or `gopherscope.analyze`, with start and end.
+- End of the session: closes the span, adds to `gopherscope.sessions`, and records `gopherscope.session.duration`; adds to `gopherscope.findings` one per problem and emits one `gopherscope.finding` per problem.
+- Request denied by authorization: adds to `gopherscope.denied` with the reason.
 
-## O que não é feito
+## What is not done
 
-- Exportação de perfis pelo sinal de profiles do OpenTelemetry. O sinal está em alfa (PRJ-12 V16) e depende do gatilho do ADR-0016; os
-  perfis continuam saindo pela rota `profiles/{kind}`.
-- Configuração do SDK, exportador, coletor e backend: são da aplicação.
-- Propagação de contexto de trace nas requisições da aplicação: a integração só rotula as goroutines do span que a aplicação abriu.
-- Os registros `slog` do núcleo (RFC-0012 §8) continuam como estão.
+- Exporting profiles through the OpenTelemetry profiles signal. The signal is in alpha (PRJ-12 V16) and depends on the trigger of ADR-0016; profiles keep leaving through the `profiles/{kind}` route.
+- SDK, exporter, collector, and backend configuration: these belong to the application.
+- Propagation of trace context in the application's requests: the integration only labels the goroutines of the span that the application opened.
+- The `slog` records of the core (RFC-0012 §8) stay as they are.

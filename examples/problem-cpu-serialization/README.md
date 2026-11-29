@@ -1,5 +1,7 @@
 # problem-cpu-serialization
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop encodes the same payload to JSON again on each round, so the window is spent in `encoding/json`.
 
 ## What it shows

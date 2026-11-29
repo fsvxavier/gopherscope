@@ -1,5 +1,7 @@
 # problem-conc-deadlock
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 Two goroutines take two mutexes in opposite orders and stay blocked on each other, and fifty more wait for the first mutex behind them.
 
 ## What it shows

@@ -1,5 +1,7 @@
 # problem-conc-goroutine-leak
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 Goroutines are started at a steady pace and each one stays blocked on a send that nothing receives, so their count grows with the window.
 
 ## What it shows

@@ -1,5 +1,7 @@
 # problem-io-slow-external-call
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 Eighty goroutines call a server that answers late, with no deadline, so each one waits on the network for the whole time the server takes.
 
 ## What it shows

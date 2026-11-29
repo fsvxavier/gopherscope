@@ -1,5 +1,7 @@
 # problem-cpu-busy-loop
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop never waits and keeps one core busy, so the report names the loop as a busy loop.
 
 ## What it shows

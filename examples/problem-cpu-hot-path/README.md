@@ -1,5 +1,7 @@
 # problem-cpu-hot-path
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop in one function takes nearly all the CPU of the window, and the report points to its line.
 
 ## What it shows

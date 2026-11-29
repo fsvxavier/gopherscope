@@ -1,5 +1,7 @@
 # problem-io-n-plus-one
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A list makes one query for each of its fifty items, in a loop, where one query for the whole list would do.
 
 ## What it shows

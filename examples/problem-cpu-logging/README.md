@@ -1,5 +1,7 @@
 # problem-cpu-logging
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A loop writes one log line per item on the hot path, and the time goes to the logger's formatting.
 
 ## What it shows
