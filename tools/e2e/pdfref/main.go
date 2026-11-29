@@ -42,6 +42,6 @@ func run(lang string) error {
 	if err := pdf.New().Export(context.Background(), &buf, rep, report.ExportOptions{Lang: lang}); err != nil {
 		return err
 	}
-	_, err = os.Stdout.Write(buf.Bytes())
+	_, err = os.Stdout.Write(buf.Bytes()) //nolint:forbidigo // the helper is a command: the PDF goes to the standard output for the test (BE-F3-011)
 	return err
 }
