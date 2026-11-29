@@ -502,3 +502,35 @@ func TestOutExistingNotInput(t *testing.T) {
 		t.Fatal("truncated gzip classified without error")
 	}
 }
+
+// TestLoadSuppressions reads the rules of --suppress and refuses a file that is not a JSON array (BE-F4-002, FR-028).
+func TestLoadSuppressions(t *testing.T) {
+	dir := t.TempDir()
+	good := filepath.Join(dir, "ok.json")
+	if err := os.WriteFile(good, []byte(`[{"code":"mem.alloc_churn","function_prefix":"a.","reason":"aquecido"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rules, err := loadSuppressions(good)
+	if err != nil || len(rules) != 1 || rules[0].Code != "mem.alloc_churn" || rules[0].Reason != "aquecido" {
+		t.Fatalf("loadSuppressions = %+v, %v; want the one rule", rules, err)
+	}
+	bad := filepath.Join(dir, "bad.json")
+	if err := os.WriteFile(bad, []byte(`{"code":"x"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadSuppressions(bad); err == nil {
+		t.Fatal("loadSuppressions of an object: no error")
+	}
+	if _, err := loadSuppressions(filepath.Join(dir, "missing.json")); err == nil {
+		t.Fatal("loadSuppressions of a missing file: no error")
+	}
+}
+
+// TestExitCodeIgnoresSuppressed: a silenced high problem does not make --fail-on high exit with 3, because the exit code reads the
+// main list only (BE-F4-002). The report is built as Analyze builds it: the silenced finding is in Suppressed, not in Findings.
+func TestExitCodeIgnoresSuppressed(t *testing.T) {
+	r := &report.Report{Suppressed: []report.Finding{{Code: "cpu.hot_path", Severity: report.SeverityHigh}}}
+	if w := worst(r); w != 0 {
+		t.Fatalf("worst = %d with only a silenced high problem, want 0", w)
+	}
+}

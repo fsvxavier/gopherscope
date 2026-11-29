@@ -305,6 +305,10 @@ func (r *Report) Localize(lang string) {
 // localizeOne fills the empty fields of one finding. The location is added to the fix after the template (RFC-0015
 // §10.1, 2026-11-27), so the function name and the file never reach the catalog templates (R2, §7).
 func (r *Report) localizeOne(f *Finding, lang string) {
+	if _, known := Lookup(lang, f.Code); !known && f.Title != "" && f.Why != "" && f.Fix != "" {
+		// A code of a detector of the user brings its own texts and has no guide: it keeps them, with an empty runbook (BE-F4-002).
+		return
+	}
 	t, err := RenderText(*f, lang)
 	if err != nil {
 		if f.Title == "" {
