@@ -119,12 +119,12 @@ Dossiês em `Arch/Concorrentes/`. Bibliotecas de apoio vistas: `github.com/felix
 
 | Item | Onde pesa | Quando verificar |
 |---|---|---|
-| Custo real de cada perfil | PRJ-09 §2 | tarefa de benchmark da F4 |
+| ~~Custo real de cada perfil~~ medido em BE-F4-005 (2026-11-29): mediana de 3 rodadas e linha de base do mesmo lote; método e números em `docs/overhead.md`. Resta `[não verificado]` a parada do mundo do perfil `goroutine` (PRJ-09 §2), que não foi medida à parte | PRJ-09 §2 | — |
 | ~~API de `signintech/gopdf` e de `maroto/v2`~~ conferida em 2026-11-28 (BE-F3-003, RFC-0011 §10.1); resta `[não verificado]` o comportamento de acento das fontes core do maroto, que ficou fora da decisão | ADR-0010 | — |
 | Se o subconjunto da Go font embutido em cada PDF exige o aviso da BSD-3 no próprio PDF | RFC-0011 §10.1 (2026-11-28) | owner |
 | Viabilidade do DOCX mínimo no Word, LibreOffice e Google Docs | ADR-0010 | primeira tarefa de DOCX (F3) |
 | Eventos exatos do trace para latência de GC e de escalonador | RFC-0008 | primeira tarefa de trace (F3) |
 | Licença de cada dependência | PRJ-07 §5 | tarefa de CI da F0 |
-| Custo de gravar rótulos de pprof a cada span | PRJ-09 §5; RFC-0014 §10 | tarefa de custo da F4 |
+| ~~Custo de gravar rótulos de pprof a cada span~~ medido em BE-F4-005 (2026-11-29): `BenchmarkSpanLabeled` contra `BenchmarkSpanPlain`, mediana de 10 execuções; número e limite em `docs/overhead.md` §4 | PRJ-09 §5; RFC-0014 §10 | — |
 | Assinaturas do OTel além das de V16 (instrumentos de métrica, montagem do registro de log) | RFC-0014 §4.1 | tarefas de OpenTelemetry da F3 |
 | Como hertz, beego, go-zero, kratos e GoFrame integram `http.Handler` | PRJ-06 §4 | quando houver pedido |

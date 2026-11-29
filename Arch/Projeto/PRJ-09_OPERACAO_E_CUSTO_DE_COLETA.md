@@ -8,18 +8,28 @@ Com a biblioteca importada e nenhuma sessão ativa, o GopherScope não cria goro
 
 ## 2. Custo de cada perfil
 
-A documentação oficial do Go não dá números de custo; ela só avisa que coletar perfil em produção pode afetar o desempenho e recomenda um perfil por vez (PRJ-12 §2 V11). Os valores abaixo são, portanto, **a medir** na tarefa de benchmark (PRJ-08 §5), e a coluna de cuidado vem do comportamento documentado.
+A documentação oficial do Go não dá números de custo; ela só avisa que coletar perfil em produção pode afetar o desempenho e recomenda um perfil por vez (PRJ-12 §2 V11). Os valores abaixo foram medidos na tarefa de custo da F4 (BE-F4-005): mediana de três rodadas, cada perfil isolado com a sessão ativa durante 60 s, contra a linha de base da mesma carga sem sessão. O método, a máquina e os limites estão em `docs/overhead.md`. A máquina é de desenvolvimento (VM Linux sobre WSL2, 8 vCPUs visíveis): os números comparam perfis entre si e dão a ordem de grandeza, não garantem produção.
 
-| Perfil | Natureza do custo | Cuidado | Aviso na página |
-|---|---|---|---|
-| `cpu` | amostragem a 100 Hz durante a janela | janela padrão 30 s, máxima 120 s | não |
-| `heap`, `allocs` | leitura de dado que o runtime já mantém | o retrato reflete o último GC concluído; a receita de vazamento pode forçar um GC antes de cada retrato | não |
-| `goroutine` | percorre todas as goroutines; para o mundo brevemente `[não verificado]` | com centenas de milhares de goroutines o retrato fica caro | acima de 100 mil goroutines |
-| `goroutineleak` | roda um ciclo de GC especial; no pior caso pode custar O(n²) passos em n goroutines | não coletar em sequência; a fonte sugere coleta periódica espaçada (PRJ-12 §2 V4) | sim |
-| `block` | registra eventos de bloqueio enquanto a taxa está ligada | ligado só na janela; taxa padrão amostrada, não `1` | sim |
-| `mutex` | registra eventos de contenção enquanto a fração está ligada | ligado só na janela | sim |
-| `threadcreate` | leitura de dado já mantido | nenhum | não |
-| `trace` | registra todo evento do escalonador; gera muito dado | janela padrão 5 s, máxima 30 s | sim |
+> **Leia isto antes da tabela.** A coluna **Δ CPU, sessão contínua** é um **pior caso artificial**: a ferramenta de medição repete a sessão sem parar durante 60 s. Para `heap`, `allocs`, `goroutine`, `goroutineleak`, `threadcreate` e `stuck` (perfis instantâneos, de poucos milissegundos), isso dá de 1 000 a 29 000 sessões por minuto e os +190 a +270 pontos de CPU. **Esse não é o custo de usar a ferramenta**: ninguém coleta milhares de sessões por minuto (o intervalo mínimo padrão é 60 s, §3). O número que estima o uso real é a coluna **CPU por sessão**, multiplicada pelas sessões que você de fato roda. Exemplo: uma sessão de `heap` por minuto custa 69 ms ÷ 60 000 ms ≈ **0,1 ponto de um núcleo**, e não +196. Δ p99 e heap pico também vêm da sessão contínua: o Δ p99 medido não vale para o uso real, que não foi medido.
+
+Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem sessão, em pontos de um núcleo, com a sessão ativa o tempo todo; **CPU por sessão** é a CPU que cada sessão adiciona (conta sobre o número de sessões da fase); **Δ p99** é a variação da latência de cauda da carga de referência; **Heap pico** é o maior `HeapInuse` da fase. Os perfis com janela (`cpu`, `block`, `mutex`, `trace`) rodaram sessões de 5 s, uma após a outra, ocupação de quase 100%; no padrão (janela de 30 s, intervalo de 60 s) a ocupação é menor.
+
+| Perfil | Natureza do custo | Cuidado | Aviso na página | Δ CPU, sessão contínua (pontos) | CPU por sessão (ms) | Δ p99 | Heap pico com sessão (MB) |
+|---|---|---|---|---|---|---|---|
+| `cpu` | amostragem a 100 Hz durante a janela | janela padrão 30 s, máxima 120 s | não | +0,4 | 21 | +0,4% | 8,4 |
+| `heap`, `allocs` | leitura de dado que o runtime já mantém | o retrato reflete o último GC concluído; a receita de vazamento pode forçar um GC antes de cada retrato | não | heap +196; allocs +190 | heap 69; allocs 96 | heap +69%; allocs +20% | heap 14,3; allocs 17,1 |
+| `goroutine` | percorre todas as goroutines; para o mundo brevemente `[não verificado]` (a parada não foi medida separadamente) | com centenas de milhares de goroutines o retrato fica caro | acima de 100 mil goroutines | +223 | 8 | +22% | 10,3 |
+| `goroutineleak` | roda um ciclo de GC especial; no pior caso pode custar O(n²) passos em n goroutines | não coletar em sequência; a fonte sugere coleta periódica espaçada (PRJ-12 §2 V4) | sim | +268 | 9,5 | +16% | 6,4 |
+| `threadcreate` | leitura de dado já mantido | nenhum | não | +269 | 5,5 | +36% | 9,6 |
+| `block` | registra eventos de bloqueio enquanto a taxa está ligada | ligado só na janela; taxa padrão amostrada, não `1` | sim | +1,4 | 70 | +1% | 6,4 |
+| `mutex` | registra eventos de contenção enquanto a fração está ligada | ligado só na janela | sim | +1,1 | 55 | +0,4% | 6,3 |
+| `trace` | registra todo evento do escalonador; gera muito dado | janela padrão 5 s, máxima 30 s | sim | +3,3 (faixa de +3 a +10 entre rodadas) | 167 | +10% (faixa de 0% a +67%) | 11,6 |
+
+**Estimativa de uso real (CPU por sessão × sessões por minuto ÷ 60 000, em pontos de um núcleo, uma sessão por minuto):** `heap` 0,12; `allocs` 0,16; `goroutine` 0,01; `goroutineleak` 0,02; `threadcreate` 0,01; `cpu` 0,04 (janela de 5 s; com 30 s o custo muda e não foi medido); `block` 0,12; `mutex` 0,09; `trace` 0,28. A conta supõe que o custo por sessão se mantém fora do ambiente de medição (carga em loopback, sessões seguidas, mesmo processo), o que não foi verificado; o custo por sessão sob sessão contínua pode estar inflado por disputa com a carga.
+
+**Sobre o limiar de "5% de CPU":** a palavra tem duas leituras (pontos de um núcleo ou aumento relativo à linha de base) e o acervo não escolhe; ver `docs/overhead.md` §6. A decisão é do owner.
+
+**Custo de análise por megabyte:** não medido para perfis de 1 MB ou mais nesta tarefa. Os perfis de `testdata` têm 0,9 KB a 12,7 KB, e o custo deles é dominado pelo custo fixo de cada carga (`BenchmarkLoadCPU` 85 µs, `BenchmarkLoadHeap` 70 µs, `BenchmarkLoadGoroutine` 118 µs; `BenchmarkSummarize` 14,2 MB/s sobre 68 KB de trace). Ver `docs/overhead.md` §4 e §6.
 
 ## 3. Limites de segurança (padrões)
 
@@ -43,4 +53,4 @@ Todos configuráveis. Os valores são propostas iniciais.
 
 Log estruturado por sessão (quem, receita, duração, quantidade de problemas) e, opcionalmente, um gancho de eventos (RFC-0012 §8). O módulo raiz não importa cliente de métricas.
 
-Com o módulo `integrations/otel`, o gancho vira spans, métricas e logs do OpenTelemetry, enviados pelo SDK que a aplicação já configurou (ADR-0016; RFC-0014). A correlação entre perfil e trace grava rótulos de pprof a cada span selecionado; o custo dessa troca de rótulos está por medir `[não verificado]` e entra na tabela de §2 pela tarefa de custo da F4.
+Com o módulo `integrations/otel`, o gancho vira spans, métricas e logs do OpenTelemetry, enviados pelo SDK que a aplicação já configurou (ADR-0016; RFC-0014). A correlação entre perfil e trace grava rótulos de pprof a cada span selecionado; o custo dessa troca de rótulos foi medido em BE-F4-005 (`BenchmarkSpanPlain` e `BenchmarkSpanLabeled`, em `integrations/otel`): cerca de 15,2 µs a mais por span raiz amostrado (15,7 µs contra 0,46 µs), com 12 alocações e 680 B a mais; ver `docs/overhead.md` §4.

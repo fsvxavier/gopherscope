@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record
+.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record bench
 
 # Módulo do CLI gopherscope (BE-F3-008, RFC-0013 §3): tem go.mod próprio, por isso o go build ./... da raiz não o alcança. O binário
 # vai para bin/gopherscope, e a versão confere a saída do binário.
@@ -99,6 +99,18 @@ record:
 	/tmp/gopherscope-record
 	/tmp/gopherscope-record traces
 	/tmp/gopherscope-record rt
+
+# Benchmarks de custo (BE-F4-005, PRJ-08 §5, PRJ-09 §2). O benchmark é a única exceção ao -race (AGENTS.md §2): a instrumentação do
+# -race distorce o tempo. Cada pacote roda à parte com -timeout de 20 min, porque -count 10 com o benchtime padrão passa de 30 s em
+# pacotes com três benchmarks, e o -timeout de 30 s do go test cortaria a medição. BENCHOUT recebe a saída bruta. O benchstat é fixado
+# por versão e não entra no go.mod (BE-F4-005). Leva vários minutos e não roda no CI.
+BENCHOUT ?= bench.txt
+BENCHSTAT = go run golang.org/x/perf/cmd/benchstat@v0.0.0-20260929162123-406019bb8b68
+bench:
+	: > $(BENCHOUT)
+	for p in $$(go list ./...); do go test -run '^$$' -bench . -benchmem -timeout 20m -count 10 $$p >> $(BENCHOUT) || exit 1; done
+	cd integrations/otel && go test -run '^$$' -bench . -benchmem -timeout 20m -count 10 ./... >> $(abspath $(BENCHOUT)) || exit 1
+	$(BENCHSTAT) $(BENCHOUT)
 
 # Mutation testing (ADR-0019): gremlins fixado fora do go.mod. PKG lista os pacotes (padrão: detector e analysis);
 # OUT recebe o JSON; o gate bloqueante só vale em detector/** (tools/mutation/gate.sh, piso 0.80).
