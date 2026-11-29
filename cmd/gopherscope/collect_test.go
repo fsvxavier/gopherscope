@@ -103,6 +103,13 @@ func (tg *target) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// hitCount is the number of requests the target has received.
+func (tg *target) hitCount() int {
+	tg.mu.Lock()
+	defer tg.mu.Unlock()
+	return len(tg.hits)
+}
+
 // setPairGap shortens the wait between the two snapshots of a pair for one test (RFC-0013 §10.1).
 func setPairGap(t *testing.T, d time.Duration) {
 	t.Helper()

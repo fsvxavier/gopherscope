@@ -162,3 +162,97 @@ func TestBodyReadError(t *testing.T) {
 		t.Fatal("corpo cortado: quer erro")
 	}
 }
+
+// TestRedirectDowngradeDropsHeader: a redirect from https to http keeps the host (default ports) and still drops the user headers, so
+// that they do not go out in clear; a redirect inside https keeps them.
+func TestRedirectDowngradeDropsHeader(t *testing.T) {
+	h := http.Header{}
+	h.Set("Authorization", "Bearer tk-9Q2z")
+	c := New(time.Second, h)
+	first, _ := http.NewRequest(http.MethodGet, "https://alvo.example/debug/pprof/heap", nil)
+	for _, tc := range []struct {
+		to   string
+		keep bool
+	}{{"https://alvo.example/outro", true}, {"http://alvo.example/outro", false}, {"https://outro.example/x", false}} {
+		next, _ := http.NewRequest(http.MethodGet, tc.to, nil)
+		next.Header = h.Clone()
+		if err := c.checkRedirect(next, []*http.Request{first}); err != nil {
+			t.Fatal(err)
+		}
+		if got := next.Header.Get("Authorization") != ""; got != tc.keep {
+			t.Errorf("redirect para %s: cabeçalho mantido = %v; quer %v", tc.to, got, tc.keep)
+		}
+	}
+}
+
+// TestRedirectDropsNonCanonicalHeader: a header given with a lower-case name reaches the first host and not the second.
+func TestRedirectDropsNonCanonicalHeader(t *testing.T) {
+	var first, second string
+	other := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { second = r.Header.Get("X-Token") }))
+	defer other.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		first = r.Header.Get("X-Token")
+		http.Redirect(w, r, other.URL, http.StatusFound)
+	}))
+	defer srv.Close()
+	c := New(time.Second, http.Header{"x-token": {"tk-9Q2z"}})
+	if _, _, err := c.Get(context.Background(), mustURL(t, srv.URL), 1024); err != nil {
+		t.Fatal(err)
+	}
+	if first == "" || second != "" {
+		t.Errorf("X-Token: primeiro host %q, segundo host %q; quer o valor e vazio", first, second)
+	}
+}
+
+// TestErrorsHaveNoUserinfo: neither the user name nor the password of the URL, nor a header value, reaches an error.
+func TestErrorsHaveNoUserinfo(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	raw := strings.Replace(srv.URL, "http://", "http://tok-7Kq:pw-3Zx@", 1)
+	srv.Close()
+	h := http.Header{}
+	h.Set("Authorization", "Bearer tk-9Q2z")
+	_, _, err := New(time.Second, h).Get(context.Background(), mustURL(t, raw+"/x"), 1024)
+	if err == nil {
+		t.Fatal("alvo fora do ar: quer erro")
+	}
+	for _, s := range []string{"tok-7Kq", "pw-3Zx", "tk-9Q2z"} {
+		if strings.Contains(err.Error(), s) {
+			t.Errorf("o erro traz %q: %v", s, err)
+		}
+	}
+}
+
+// TestSlowBodyTimesOut (slowloris): a body that trickles in is cut by the deadline of the request, not read for ever.
+func TestSlowBodyTimesOut(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for i := 0; i < 100 && r.Context().Err() == nil; i++ {
+			_, _ = io.WriteString(w, "x")
+			w.(http.Flusher).Flush()
+			time.Sleep(50 * time.Millisecond)
+		}
+	}))
+	defer srv.Close()
+	start := time.Now()
+	_, _, err := New(300*time.Millisecond, nil).Get(context.Background(), mustURL(t, srv.URL), 1<<20)
+	if err == nil || time.Since(start) > 2*time.Second {
+		t.Errorf("corpo lento: erro %v depois de %v; quer erro em cerca de 300 ms", err, time.Since(start))
+	}
+}
+
+// TestContentLengthOverLimit: a declared length over the limit is refused before the body is read.
+func TestContentLengthOverLimit(t *testing.T) {
+	read := make(chan struct{}, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Length", "1000000")
+		w.WriteHeader(http.StatusOK)
+		w.(http.Flusher).Flush()
+		<-read
+	}))
+	defer srv.Close()
+	defer close(read)
+	start := time.Now()
+	_, _, err := New(5*time.Second, nil).Get(context.Background(), mustURL(t, srv.URL), 1024)
+	if err == nil || time.Since(start) > 2*time.Second {
+		t.Errorf("Content-Length acima do limite: erro %v depois de %v", err, time.Since(start))
+	}
+}

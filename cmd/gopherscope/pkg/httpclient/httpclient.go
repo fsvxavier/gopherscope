@@ -27,7 +27,13 @@ type Client struct {
 // New returns a Client whose requests end after timeout, the whole exchange included, body too. userHeaders go to every request
 // to the first host; a redirect to another host drops them.
 func New(timeout time.Duration, userHeaders http.Header) *Client {
-	c := &Client{user: userHeaders.Clone()}
+	c := &Client{user: http.Header{}}
+	// Canonical names, so that the removal on a redirect finds the key that net/http copied.
+	for name, vals := range userHeaders {
+		for _, v := range vals {
+			c.user.Add(name, v)
+		}
+	}
 	c.hc = &http.Client{Timeout: timeout, CheckRedirect: c.checkRedirect}
 	return c
 }
@@ -39,7 +45,8 @@ func (c *Client) checkRedirect(req *http.Request, via []*http.Request) error {
 	if len(via) >= maxRedirects {
 		return errors.New("muitos redirecionamentos")
 	}
-	if req.URL.Host != via[0].URL.Host {
+	// A step down from https to http keeps the host but sends in clear what went encrypted, so it drops the headers too.
+	if req.URL.Host != via[0].URL.Host || (via[0].URL.Scheme == "https" && req.URL.Scheme != "https") {
 		for name := range c.user {
 			req.Header.Del(name)
 		}
@@ -48,31 +55,48 @@ func (c *Client) checkRedirect(req *http.Request, via []*http.Request) error {
 }
 
 // Get fetches u and returns the body, the status code and an error. A body with more than maxBytes bytes is an error, so the caller
-// never holds more than maxBytes of it. Only http and https are accepted (RFC-0013 §7). The errors name the URL without the password
-// of its userinfo, and never carry the user headers.
+// never holds more than maxBytes of it. Only http and https are accepted (RFC-0013 §7). The errors name the URL without its userinfo, and
+// never carry the user headers.
 func (c *Client) Get(ctx context.Context, u *url.URL, maxBytes int64) ([]byte, int, error) {
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return nil, 0, fmt.Errorf("esquema %q não aceito; use http ou https", u.Scheme)
 	}
+	shown := noUserinfo(u)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		// The parse error of the URL echoes the userinfo, so it is not wrapped.
-		return nil, 0, fmt.Errorf("requisição a %s não pôde ser montada", u.Redacted())
+		return nil, 0, fmt.Errorf("requisição a %s não pôde ser montada", shown)
 	}
 	for name, vals := range c.user {
 		req.Header[name] = slices.Clone(vals)
 	}
 	resp, err := c.hc.Do(req)
 	if err != nil {
-		return nil, 0, fmt.Errorf("requisição a %s: %w", u.Redacted(), err)
+		// url.Error repeats the URL with its user name; the cause alone is enough.
+		var ue *url.Error
+		if errors.As(err, &ue) {
+			err = ue.Err
+		}
+		return nil, 0, fmt.Errorf("requisição a %s: %w", shown, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.ContentLength > maxBytes {
+		return nil, resp.StatusCode, fmt.Errorf("corpo de %s maior que %d bytes", shown, maxBytes)
+	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
 	if err != nil {
-		return nil, resp.StatusCode, fmt.Errorf("corpo de %s: %w", u.Redacted(), err)
+		return nil, resp.StatusCode, fmt.Errorf("corpo de %s: %w", shown, err)
 	}
 	if int64(len(body)) > maxBytes {
-		return nil, resp.StatusCode, fmt.Errorf("corpo de %s maior que %d bytes", u.Redacted(), maxBytes)
+		return nil, resp.StatusCode, fmt.Errorf("corpo de %s maior que %d bytes", shown, maxBytes)
 	}
 	return body, resp.StatusCode, nil
+}
+
+// noUserinfo returns u as text without its userinfo: the user name may be a token (https://TOKEN@host), so Redacted, which keeps it,
+// is not enough for messages.
+func noUserinfo(u *url.URL) string {
+	c := *u
+	c.User = nil
+	return c.String()
 }

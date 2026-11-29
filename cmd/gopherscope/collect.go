@@ -193,7 +193,8 @@ func collectWith(ctx context.Context, args []string, stdout, stderr io.Writer) i
 	return analyzeWith(append(args, s.files...), stdout, stderr, s.notes())
 }
 
-// collectDir returns the directory of the profiles: the one given, created if needed, or a temporary one. The temporary directory is
+// collectDir returns the directory of the profiles: the one given, created if needed with mode 0700 (the profiles hold function names
+// and goroutine dumps of the target), or a temporary one. The temporary directory is
 // not removed, so the user keeps the profiles; its path is printed (RFC-0013 §8).
 func collectDir(dir string, stderr io.Writer) (string, error) {
 	if dir == "" {
@@ -204,7 +205,7 @@ func collectDir(dir string, stderr io.Writer) (string, error) {
 		say(stderr, "perfis em %s\n", tmp)
 		return tmp, nil
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
 	}
 	return dir, nil
