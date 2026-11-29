@@ -46,8 +46,8 @@ type Thresholds map[string]float64
 // the name is malformed or already declared, or when def is outside dom, because a second declaration would hide
 // the first and a default outside its domain could never be valid. Call it from init only, as Register (no lock:
 // shortcut, upgrade when thresholds are declared while a session runs).
-// Example: DeclareThreshold("cpu.hot_flat_share", 0.25, "ratio", Domain{Min: 0, Max: 1}) makes a flat share
-// of 0.25 the default, and any value outside [0, 1] invalid.
+// Example: DeclareThreshold("cpu.hot_flat_share", 0.15, "ratio", Domain{Min: 0, Max: 1}) makes a flat share
+// of 0.15 the default (RFC-0004 §5, 15%), and any value outside [0, 1] invalid.
 func DeclareThreshold(name string, def float64, unit string, dom Domain) {
 	if !validName(name) {
 		panic(fmt.Sprintf("detector: threshold name %q is not <area>.<name>", name))
