@@ -32,6 +32,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/jsonheavy"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/logspam"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/reference"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	"github.com/fsvxavier/gopherscope/report"
@@ -56,7 +57,7 @@ type sample struct {
 	gap    string
 }
 
-// samples are the thresholds calibrated in BE-F4-006: the cpu rules and mem.alloc_churn, each with its sample pair.
+// samples are the thresholds calibrated in BE-F4-006: the cpu rules, mem.alloc_churn and io.n_plus_one, each with its sample pair.
 var samples = []sample{
 	{prog: "hotpath", code: "cpu.hot_path", thr: "cpu.hot_flat_share", metric: "flat_share", cpu: true},
 	{prog: "jsonheavy", code: "cpu.serialization", thr: "cpu.serialization_share", metric: "share", cpu: true,
@@ -66,6 +67,7 @@ var samples = []sample{
 	{prog: "gcpressure", code: "cpu.gc_pressure", thr: "cpu.gc_share", metric: "gc_share", cpu: true, allocs: true},
 	{prog: "churn", code: "mem.alloc_churn", thr: "mem.churn_share", metric: "alloc_share", cpu: true, pair: true,
 		gap: "a referência tem um sítio de alocação com fração perto da do defeito e retenção zero; nenhum padrão dá 1,5 dos dois lados (PRJ-11)"},
+	{prog: "nplus", code: "io.n_plus_one", thr: "io.nplus_share", metric: "sql_share", cpu: true},
 }
 
 // goMinor is the go1.X form of the running toolchain, the form of the recorded file names (make record).
@@ -187,14 +189,17 @@ func TestMargins(t *testing.T) {
 			ref, _ := measured(t, inputs(t, "reference", s, gv), s, source(t, "reference"), false)
 			t.Logf("%s: padrão %g; defeito %.4g (margem %.2f); corrigida %.4g (com evidência: %v); referência %.4g (margem %s)",
 				s.thr, def, defect, defect/def, fixed, fixedFound, ref, marginOf(def, ref))
-			if s.gap != "" {
-				t.Skipf("lacuna PRJ-11: %s", s.gap)
-			}
 			if defect < minMargin*def {
 				t.Errorf("defeito %.4g a menos de %.1f vezes o padrão %g", defect, minMargin, def)
 			}
+			// A corrected sample without evidence at threshold 0 has no site of the metric at all: its value is 0, which is the
+			// quiet side by construction, not a measured margin (RFC-0004 §10.1 2026-11-29).
 			if fixed > def/minMargin {
 				t.Errorf("versão corrigida %.4g acima de %g (padrão dividido por %.1f)", fixed, def, minMargin)
+			}
+			// A gap of PRJ-11 fails only on the reference side; the defect and corrected sides above stay checked.
+			if s.gap != "" {
+				t.Skipf("lacuna PRJ-11 (só o lado da referência): %s", s.gap)
 			}
 			if ref > def/minMargin {
 				t.Errorf("referência %.4g acima de %g (padrão dividido por %.1f)", ref, def, minMargin)
@@ -243,9 +248,6 @@ func TestFixedStaysQuiet(t *testing.T) {
 	gv := goMinor(t)
 	for _, s := range samples {
 		t.Run(s.thr, func(t *testing.T) {
-			if s.gap != "" {
-				t.Skipf("lacuna PRJ-11: %s", s.gap)
-			}
 			for _, f := range findings(t, inputs(t, s.prog+".fixed", s, gv), detector.DefaultThresholds()) {
 				if f.Code == s.code {
 					t.Errorf("versão corrigida de %s gerou %s em %s:%d", s.prog, s.code, f.Location.File, f.Location.Line)
@@ -385,8 +387,10 @@ func areaOf(name string) string {
 }
 
 // TestDefaultsMatchRFC checks that every row of the §5 table of RFC-0004 to RFC-0008 names one declared threshold, and that its value is
-// the declared default (ADR-0013). The §10.1 revisions of the RFCs are applied after the tables: a value changed by a revision is the value
-// the RFC gives, and the table row has to match it. Rows that name no declared threshold fail, except the ones in rfcUndeclared.
+// the declared default (ADR-0013). Rows that name no declared threshold fail, except the ones in rfcUndeclared.
+//
+// Limits: only the "| Limiar | Padrão |" table is read, not the §10.1 revisions, so a revision that changes a value without updating
+// the table is not caught here; the rule of the acervo is that a revision updates the table too (AGENTS.md §3).
 func TestDefaultsMatchRFC(t *testing.T) {
 	defaults := detector.DefaultThresholds()
 	declared := detector.Declared()
@@ -427,6 +431,9 @@ func TestDefaultsMatchRFC(t *testing.T) {
 
 // TestEveryThresholdDocumented checks both directions: every declared threshold of a detector area has its name in some RFC (as a
 // backticked name in the text or a table), and every RFC table row names a declared threshold (TestDefaultsMatchRFC).
+//
+// Limits: only the thresholds of the detector areas (conc, cpu, ioint, mem, rt) are checked, not those of render, analysis or report,
+// and a mention anywhere in any RFC counts, prose included.
 func TestEveryThresholdDocumented(t *testing.T) {
 	var text strings.Builder
 	entries, err := os.ReadDir(filepath.Join("..", "Arch", "RFC"))
