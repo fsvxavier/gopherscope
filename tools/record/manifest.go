@@ -132,19 +132,19 @@ func check(w io.Writer) error {
 		}
 		data, err := os.ReadFile(filepath.FromSlash(e.File))
 		if err != nil {
-			fmt.Fprintf(w, "%s: %v\n", e.File, err)
+			_, _ = fmt.Fprintf(w, "%s: %v\n", e.File, err)
 			bad++
 			continue
 		}
 		sum := sha256.Sum256(data)
 		if got := hex.EncodeToString(sum[:]); got != e.SHA256 {
-			fmt.Fprintf(w, "%s: sha256 %s; o MANIFEST diz %s\n", e.File, got, e.SHA256)
+			_, _ = fmt.Fprintf(w, "%s: sha256 %s; o MANIFEST diz %s\n", e.File, got, e.SHA256)
 			bad++
 		}
 	}
 	if bad > 0 {
 		return fmt.Errorf("%d arquivo(s) gravado(s) não conferem com %s", bad, manifestPath)
 	}
-	fmt.Fprintf(w, "record-check: %d entradas conferidas\n", len(files))
+	_, _ = fmt.Fprintf(w, "record-check: %d entradas conferidas\n", len(files))
 	return nil
 }

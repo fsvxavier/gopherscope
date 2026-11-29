@@ -405,7 +405,7 @@ func main() {
 	tb := recorderTB{}
 	ver := goVersion()
 	if len(os.Args) > 1 && os.Args[1] == "check" {
-		if err := check(os.Stdout); err != nil {
+		if err := check(os.Stdout); err != nil { //nolint:forbidigo // the check is a command: its report goes to the terminal (make record-check)
 			log.Fatal(err)
 		}
 		return

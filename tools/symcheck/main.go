@@ -205,22 +205,22 @@ func realCatalogs() map[string][]detector.SymbolEntry {
 func check(w io.Writer, root string, cats map[string][]detector.SymbolEntry, versions []string) int {
 	funcs, err := loadFunctions(root, versions)
 	if err != nil {
-		fmt.Fprintf(w, "symcheck: %v\n", err)
+		_, _ = fmt.Fprintf(w, "symcheck: %v\n", err)
 		return 2
 	}
 	for _, m := range absent(cats, versions, funcs) {
 		if thirdParty(m.entry) || notSampled[m.entry] != "" {
-			fmt.Fprintf(w, "não conferido em %s: %s (catálogo %s): %s\n", m.version, m.entry, m.catalog, uncheckedReason(m.entry))
+			_, _ = fmt.Fprintf(w, "não conferido em %s: %s (catálogo %s): %s\n", m.version, m.entry, m.catalog, uncheckedReason(m.entry))
 		}
 	}
 	miss := missingSymbols(cats, versions, funcs)
 	for _, m := range miss {
-		fmt.Fprintf(w, "catálogo %s: %s não aparece em nenhum perfil gravado de %s (ver docs/go-versions.md)\n", m.catalog, m.entry, m.version)
+		_, _ = fmt.Fprintf(w, "catálogo %s: %s não aparece em nenhum perfil gravado de %s (ver docs/go-versions.md)\n", m.catalog, m.entry, m.version)
 	}
 	if len(miss) > 0 {
 		return 1
 	}
-	fmt.Fprintf(w, "symcheck: %d catálogos conferidos em %s\n", len(cats), strings.Join(versions, ", "))
+	_, _ = fmt.Fprintf(w, "symcheck: %d catálogos conferidos em %s\n", len(cats), strings.Join(versions, ", "))
 	return 0
 }
 
@@ -231,5 +231,5 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	os.Exit(check(os.Stdout, root, realCatalogs(), supportedVersions))
+	os.Exit(check(os.Stdout, root, realCatalogs(), supportedVersions)) //nolint:forbidigo // the check is a command: its report goes to the terminal
 }
