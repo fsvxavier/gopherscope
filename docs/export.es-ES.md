@@ -42,7 +42,7 @@ gopherscope-<serviço>-<AAAAMMDD-HHMMSS>-INTERNO.<extensão>
 
 `<serviço>` es el valor de `WithService` en minúsculas, solo con letras y dígitos ASCII (lo demás se convierte en guion, sin guiones en los extremos, hasta 64 caracteres); sin servicio, se usa `unknown`. La fecha es el fin de la sesión en UTC.
 
-El sufijo `-INTERNO` avisa que el archivo es un documento interno: trae nombres de función, de archivo y de línea del código del usuario (ADR-0011, PRJ-07). No lo publique fuera del equipo sin revisar el contenido.
+El sufijo `-INTERNO` avisa que el archivo es un documento interno: trae nombres de función, de archivo y de línea del código del usuario (ADR-0011, PRJ-07). No se publica fuera del equipo sin revisar el contenido.
 
 ## CSV
 

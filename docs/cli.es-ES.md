@@ -2,7 +2,7 @@
 
 [English](cli.md) · [Português (Brasil)](cli.pt-BR.md) · [Español](cli.es-ES.md)
 
-La CLI analiza perfiles de pprof que ya fueron recolectados e imprime el mismo informe que devuelve la biblioteca (RFC-0013). El subcomando `collect` recolecta esos perfiles de un proceso en ejecución, por su `/debug/pprof`, y ya los analiza (sección `collect`). Para recolectar desde dentro del proceso, use la biblioteca (`gopherscope.Run`) o la página de un ejemplo, y descargue el perfil por la ruta `profiles/{kind}` (véase [`integration.es-ES.md`](integration.es-ES.md)).
+La CLI analiza perfiles de pprof que ya fueron recolectados e imprime el mismo informe que devuelve la biblioteca (RFC-0013). El subcomando `collect` recolecta esos perfiles de un proceso en ejecución, por su `/debug/pprof`, y ya los analiza (sección `collect`). Para recolectar desde dentro del proceso, se usa la biblioteca (`gopherscope.Run`) o la página de un ejemplo, y el perfil se descarga por la ruta `profiles/{kind}` (véase [`integration.es-ES.md`](integration.es-ES.md)).
 
 ## Instalación
 
@@ -47,7 +47,7 @@ Opciones (salida de `analyze -h`, sin cambios):
 
 Los nombres de las opciones siguen el `flag` de la biblioteca estándar: `-format` y `--format` son aceptados.
 
-Sin `-user-pkg`, la CLI intenta inferir el prefijo y advierte en la salida de error cuando no puede; sin prefijo, la atribución usa el marco más cercano. Pase `-user-pkg` siempre que el código de su servicio tenga un prefijo conocido.
+Sin `-user-pkg`, la CLI intenta inferir el prefijo y advierte en la salida de error cuando no puede; sin prefijo, la atribución usa el marco más cercano. Conviene pasar `-user-pkg` siempre que el código del servicio tenga un prefijo conocido.
 
 ## `collect`
 
@@ -96,7 +96,7 @@ bin/gopherscope collect -recipe memory-growth -header "Authorization: Bearer $TO
   -out-dir ./perfis -format json http://127.0.0.1:6060/debug/pprof
 ```
 
-No exponga `/debug/pprof` en el puerto público del servicio: pprof muestra el código en ejecución y, con el encabezado correcto, cualquiera que lo alcance también puede leerlo. Déjelo en un puerto interno, o detrás de autenticación, y apunte `collect` hacia él.
+No se debe exponer `/debug/pprof` en el puerto público del servicio: pprof muestra el código en ejecución y, con el encabezado correcto, cualquiera que lo alcance también puede leerlo. Debe dejarse en un puerto interno, o detrás de autenticación, y `collect` debe apuntar hacia él.
 
 Solo se aceptan `http` y `https`. Un certificado que no verifica es un error de lectura (código 2); la CLI no tiene opción para ignorarlo.
 

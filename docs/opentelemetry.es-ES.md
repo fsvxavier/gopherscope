@@ -19,9 +19,9 @@ El módulo tiene su propio `go.mod`. La versión del ámbito de instrumentación
 
 ## Montaje en tres pasos
 
-1. Cree los proveedores del SDK (traces, métricas y logs) con sus exportadores.
-2. Envuelva el proveedor de traces con `otelscope.NewTracerProvider`, para que los spans de solicitud etiqueten las goroutines.
-3. Pase el observador al `Scope` con `gopherscope.WithObserver`.
+1. Crear los proveedores del SDK (traces, métricas y logs) con sus exportadores.
+2. Envolver el proveedor de traces con `otelscope.NewTracerProvider`, para que los spans de solicitud etiqueten las goroutines.
+3. Pasar el observador al `Scope` con `gopherscope.WithObserver`.
 
 El fragmento de abajo es el de `examples/otel/main.go` (`TestDocsMatchExamples` verifica que sigue en el archivo):
 

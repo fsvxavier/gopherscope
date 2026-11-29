@@ -5,7 +5,7 @@
 GopherScope es un `http.Handler`: la página, la API JSON y las descargas se levantan en una línea, en el framework que su aplicación ya usa.
 Esta guía muestra el montaje en ocho frameworks. Cada uno tiene un ejemplo ejecutable en `examples/<nombre>/`, y los fragmentos de abajo son copias de los ejemplos: la prueba `TestDocsMatchExamples` (en `tools/e2e/frameworks_test.go`) falla si un fragmento deja de estar en el archivo del ejemplo. La prueba de extremo a extremo `TestFrameworks` levanta los ocho ejemplos y verifica la misma página y las mismas rutas en todos.
 
-Para la política de autorización, lea [`security.md`](security.es-ES.md) antes de exponer el endpoint.
+Para la política de autorización, conviene leer [`security.md`](security.es-ES.md) antes de exponer el endpoint.
 
 ## Requisitos
 
@@ -42,7 +42,7 @@ En la raíz del repositorio, `make examples` compila cada ejemplo en `bin/exampl
 bin/examples/nethttp -addr 127.0.0.1:8080 -token segredo
 ```
 
-La primera línea de la salida es `listening on <dirección>`. Abra `http://127.0.0.1:8080/debug/gopherscope/` con el encabezado `Authorization: Bearer segredo`. Sin el token, el ejemplo responde `403`. Los ejemplos aceptan `-addr`, `-token`, `-record` y `-fixed` (`-fixed` sirve la ruta corregida, que no compila la expresión regular en cada solicitud).
+La primera línea de la salida es `listening on <dirección>`. Se abre `http://127.0.0.1:8080/debug/gopherscope/` con el encabezado `Authorization: Bearer segredo`. Sin el token, el ejemplo responde `403`. Los ejemplos aceptan `-addr`, `-token`, `-record` y `-fixed` (`-fixed` sirve la ruta corregida, que no compila la expresión regular en cada solicitud).
 
 ## Prefijo de montaje y proxy inverso
 
@@ -51,7 +51,7 @@ La primera línea de la salida es `listening on <dirección>`. Abra `http://127.
 - La raíz del prefijo sin barra final (`/debug/gopherscope`) recibe `308` hacia `/debug/gopherscope/`, porque los enlaces relativos de la página necesitan la barra (`httpapi/basepath.go`).
 - Detrás de un proxy que envía `X-Forwarded-Prefix`, el prefijo público viene de ese encabezado, siempre que la opción `WithTrustProxy()` esté activa. Sin la opción, el encabezado se ignora. Un valor que no es un prefijo limpio también se ignora y se registra como `httpapi.prefix.ignored`.
 - Precedencia del prefijo público (`httpapi/basepath.go`): `Config.BasePath` (opción del paquete `httpapi`, no de `gopherscope`); luego el encabezado `X-Forwarded-Prefix`, solo con `WithTrustProxy()`; luego el prefijo de montaje de `HandlerAt` y de los `Mount`; por último, el tramo de la ruta que precede a la ruta interna. Quien usa `Handler`/`HandlerAt` por el módulo raíz solo tiene las tres últimas formas.
-- Active `WithTrustProxy()` solo detrás de un proxy que defina el encabezado por cuenta propia: sin él, cualquier cliente puede enviarlo.
+- Activar `WithTrustProxy()` solo detrás de un proxy que defina el encabezado por cuenta propia: sin él, cualquier cliente puede enviarlo.
 
 ## Ejemplos por framework
 
@@ -243,7 +243,7 @@ Para OpenTelemetry, véase [`opentelemetry.es-ES.md`](opentelemetry.es-ES.md). P
 
 ## Disparo automático
 
-`gopherscope.WithTrigger` ejecuta una receta por sí solo cuando se cruza un umbral, y guarda el informe en el almacenamiento de sesiones (RFC-0012 §5 R8). Úselo cuando el problema desaparece antes de que alguien abra la página: la recolección ocurre en el momento en que la condición se cumple.
+`gopherscope.WithTrigger` ejecuta una receta por sí solo cuando se cruza un umbral, y guarda el informe en el almacenamiento de sesiones (RFC-0012 §5 R8). Conviene usarlo cuando el problema desaparece antes de que alguien abra la página: la recolección ocurre en el momento en que la condición se cumple.
 
 ```go
 s, err := gopherscope.New(

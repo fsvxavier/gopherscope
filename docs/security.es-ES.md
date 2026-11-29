@@ -16,7 +16,7 @@ curl -i http://127.0.0.1:8080/debug/gopherscope/    # 403 sem o autorizador conf
 
 `Authorizer` es `func(*http.Request) error`. Devolver `nil` deja pasar la solicitud; devolver un error la rechaza, y el error va solo al log. El servicio usa lo que ya tiene para decidir: sesión, token, mTLS o red interna. La biblioteca no implementa inicio de sesión (PRJ-07 §2.2).
 
-Para registrar quién inició la sesión en el log de auditoría, llame a `gopherscope.WithActor(r.Context(), nombre)` dentro del autorizador. El nombre llega al log aunque el autorizador descarte el contexto devuelto (RFC-0012 §8).
+Para registrar quién inició la sesión en el log de auditoría, se llama a `gopherscope.WithActor(r.Context(), nombre)` dentro del autorizador. El nombre llega al log aunque el autorizador descarte el contexto devuelto (RFC-0012 §8).
 
 El autorizador del ejemplo `examples/nethttp` compara el token en tiempo constante y, sin token configurado, deja pasar solo el origen `127.0.0.1`. Ese comportamiento es del ejemplo, no de la biblioteca: la biblioteca no tiene excepción para loopback.
 
@@ -38,11 +38,11 @@ func authorizer(token string) gopherscope.Authorizer {
 }
 ```
 
-Recomendación: sirva GopherScope en un puerto o en una ruta administrativa separada, detrás de una red interna o de un proxy con autenticación, y no junto al tráfico público de la aplicación.
+Recomendación: servir GopherScope en un puerto o en una ruta administrativa separada, detrás de una red interna o de un proxy con autenticación, y no junto al tráfico público de la aplicación.
 
 ## Modo sin autorización
 
-`WithInsecureNoAuth()` deja pasar toda solicitud, sin actor. Existe para ejecución local y para pruebas. Al crear el `Scope`, la biblioteca registra una advertencia `gopherscope.insecure`, y la opción no puede combinarse con `WithAuthorizer` (`options.go`). No la use en producción.
+`WithInsecureNoAuth()` deja pasar toda solicitud, sin actor. Existe para ejecución local y para pruebas. Al crear el `Scope`, la biblioteca registra una advertencia `gopherscope.insecure`, y la opción no puede combinarse con `WithAuthorizer` (`options.go`). No debe usarse en producción.
 
 ## Límites de uso
 
@@ -56,11 +56,11 @@ Los valores predeterminados están en `DefaultLimits()` (PRJ-09 §3):
 | sesiones guardadas en memoria | 5 | `MaxSessions` |
 | memoria total de las sesiones guardadas | 64 MiB | `MaxStoreBytes` |
 
-Una sola sesión se ejecuta a la vez: la segunda devuelve `409 busy`, y una sesión iniciada antes del intervalo mínimo devuelve `429 rate_limited` con `Retry-After`. Configúrelo con `WithLimits(Limits{...})`: un campo en cero mantiene el predeterminado, y un campo negativo es un error. El tamaño máximo de un perfil leído por el análisis es 64 MiB y cambia con `WithMaxProfileBytes`; un perfil mayor se omite con una advertencia.
+Una sola sesión se ejecuta a la vez: la segunda devuelve `409 busy`, y una sesión iniciada antes del intervalo mínimo devuelve `429 rate_limited` con `Retry-After`. Se configura con `WithLimits(Limits{...})`: un campo en cero mantiene el predeterminado, y un campo negativo es un error. El tamaño máximo de un perfil leído por el análisis es 64 MiB y cambia con `WithMaxProfileBytes`; un perfil mayor se omite con una advertencia.
 
 ## Enmascaramiento de etiquetas
 
-Las etiquetas de pprof (por ejemplo, `user` o `tenant`) pueden contener datos personales o de clientes. El informe muestra la clave y el valor, con el valor reemplazado por `***` cuando la clave contiene una de las palabras sensibles, sin distinguir mayúsculas. Las palabras predeterminadas son `analysis.DefaultMaskedKeys`: `user`, `email`, `token`, `tenant` y `authorization`. Cambie la lista con `WithMaskedLabels(...)`; una palabra vacía es un error.
+Las etiquetas de pprof (por ejemplo, `user` o `tenant`) pueden contener datos personales o de clientes. El informe muestra la clave y el valor, con el valor reemplazado por `***` cuando la clave contiene una de las palabras sensibles, sin distinguir mayúsculas. Las palabras predeterminadas son `analysis.DefaultMaskedKeys`: `user`, `email`, `token`, `tenant` y `authorization`. Para cambiar la lista se usa `WithMaskedLabels(...)`; una palabra vacía es un error.
 
 ## Lo que el informe nunca incluye
 
@@ -78,7 +78,7 @@ La página y la API responden con `X-Content-Type-Options: nosniff`, `Referrer-P
 
 ## Proxy inverso
 
-`WithTrustProxy()` hace que la API lea `X-Forwarded-Prefix` para armar los enlaces. Active la opción solo detrás de un proxy que defina el encabezado (véase [`integration.es-ES.md`](integration.es-ES.md#prefijo-de-montaje-y-proxy-inverso)).
+`WithTrustProxy()` hace que la API lea `X-Forwarded-Prefix` para armar los enlaces. Activar la opción solo detrás de un proxy que defina el encabezado (véase [`integration.es-ES.md`](integration.es-ES.md#prefijo-de-montaje-y-proxy-inverso)).
 
 ## Idioma
 
