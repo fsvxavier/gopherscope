@@ -10,10 +10,17 @@ require (
 )
 
 require (
+	github.com/phpdave11/gofpdi v1.0.14-0.20211212211723-1f10f9844311 // indirect
+	github.com/pkg/errors v0.8.1 // indirect
+	github.com/signintech/gopdf v0.38.6 // indirect
+)
+
+require (
 	github.com/bytedance/gopkg v0.1.3 // indirect
 	github.com/bytedance/sonic v1.15.0 // indirect
 	github.com/bytedance/sonic/loader v0.5.0 // indirect
 	github.com/cloudwego/base64x v0.1.6 // indirect
+	github.com/fsvxavier/gopherscope/exporters/pdf v0.0.0
 	github.com/gabriel-vasile/mimetype v1.4.12 // indirect
 	github.com/gin-contrib/sse v1.1.0 // indirect
 	github.com/go-playground/locales v0.14.1 // indirect
@@ -46,3 +53,5 @@ require (
 replace github.com/fsvxavier/gopherscope => ../..
 
 replace github.com/fsvxavier/gopherscope/adapters/gin => ../../adapters/gin
+
+replace github.com/fsvxavier/gopherscope/exporters/pdf => ../../exporters/pdf

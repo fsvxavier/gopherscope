@@ -43,25 +43,10 @@ func TestCLIMatchesHTTP(t *testing.T) {
 	base := start(t, "nethttp", token)
 	root := base + mount
 
-	// The load runs on the application's route until the session is over; the defect is in that route (examples/nethttp).
-	stop := make(chan struct{})
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for {
-			select {
-			case <-stop:
-				return
-			default:
-			}
-			if resp, err := client.Get(base + "/slug?name=checkout-v2"); err == nil {
-				_ = resp.Body.Close()
-			}
-		}
-	}()
-	id := cpuSession(t, root, token)
-	close(stop)
-	<-done
+	// The load runs on the application route while the session lasts; the planted defect is in that route (examples/nethttp).
+	stop := startLoad(base)
+	id := cpuSession(t, root, token, "2s")
+	stop()
 
 	_, rep := fetchReport(t, root, id, token)
 	if len(rep.Findings) == 0 {

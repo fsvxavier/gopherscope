@@ -23,6 +23,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope"
@@ -40,11 +41,39 @@ var docxParts = []string{"[Content_Types].xml", "_rels/.rels", "word/_rels/docum
 // flameRE is the flame graph of the CPU profile in the page: a div of class gs-flame with the svg inside (profiles.tmpl).
 var flameRE = regexp.MustCompile(`<div class="gs-flame" data-kind="cpu"><h4>[^<]*</h4><svg `)
 
-// cpuSession starts a session of the cpu-high recipe with a one-second window on the example at root, waits for it to end and returns
+// startLoad keeps four clients busy on the planted route of the net/http example while a session runs, as examples/nethttp does
+// (RFC-0016 §5 R4). The returned function stops them and waits for them.
+func startLoad(base string) (stop func()) {
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				select {
+				case <-done:
+					return
+				default:
+				}
+				if resp, err := client.Get(base + "/slug?name=api-gateway-v2"); err == nil {
+					_ = resp.Body.Close()
+				}
+			}
+		}()
+	}
+	return func() {
+		close(done)
+		wg.Wait()
+		client.CloseIdleConnections()
+	}
+}
+
+// cpuSession starts a session of the cpu-high recipe with the window given on the example at root, waits for it to end and returns
 // its id.
-func cpuSession(t *testing.T, root, token string) string {
+func cpuSession(t *testing.T, root, token, window string) string {
 	t.Helper()
-	created := call(t, http.MethodPost, root+"/sessions", token, []byte(`{"recipe":"cpu-high","window":"1s"}`))
+	created := call(t, http.MethodPost, root+"/sessions", token, []byte(`{"recipe":"cpu-high","window":"`+window+`"}`))
 	if created.status != http.StatusAccepted {
 		t.Fatalf("POST /sessions: status %d, want 202: %s", created.status, created.body)
 	}
@@ -208,7 +237,7 @@ func TestExportAllFrameworks(t *testing.T) {
 			t.Parallel()
 			token := newToken(t)
 			root := start(t, name, token) + mount
-			id := cpuSession(t, root, token)
+			id := cpuSession(t, root, token, "1s")
 			js, rep := fetchReport(t, root, id, token)
 			checkFormats(t, root, id, token, js.body, rep)
 		})
@@ -221,7 +250,7 @@ func TestExportButtons(t *testing.T) {
 	t.Run("with pdf", func(t *testing.T) {
 		token := newToken(t)
 		root := start(t, "nethttp", token) + mount
-		id := cpuSession(t, root, token)
+		id := cpuSession(t, root, token, "1s")
 		page := call(t, http.MethodGet, root+"/sessions/"+id+"/report", token, nil)
 		for _, ext := range []string{"json", "csv", "docx", "pdf"} {
 			if !bytes.Contains(page.body, []byte(`href="report.`+ext+`"`)) {
@@ -240,7 +269,7 @@ func TestExportButtons(t *testing.T) {
 		t.Cleanup(func() { _ = s.Close() })
 		ts := httptest.NewServer(s.Handler())
 		t.Cleanup(ts.Close)
-		id := cpuSession(t, ts.URL, "")
+		id := cpuSession(t, ts.URL, "", "1s")
 		page := call(t, http.MethodGet, ts.URL+"/sessions/"+id+"/report", "", nil)
 		if bytes.Contains(page.body, []byte(`href="report.pdf"`)) {
 			t.Fatal("report page links to report.pdf without a PDF exporter")
@@ -258,8 +287,11 @@ func TestExportButtons(t *testing.T) {
 // TestFlameInPage checks that the report page of a CPU session draws the flame graph in div.gs-flame (BE-F3-004).
 func TestFlameInPage(t *testing.T) {
 	token := newToken(t)
-	root := start(t, "nethttp", token) + mount
-	id := cpuSession(t, root, token)
+	base := start(t, "nethttp", token)
+	root := base + mount
+	stop := startLoad(base)
+	id := cpuSession(t, root, token, "2s")
+	stop()
 	page := call(t, http.MethodGet, root+"/sessions/"+id+"/report", token, nil)
 	if !flameRE.Match(page.body) {
 		t.Fatalf("report page: no <svg> in div.gs-flame for the cpu profile")
@@ -271,7 +303,7 @@ func TestFlameInPage(t *testing.T) {
 func TestEmptyReportExports(t *testing.T) {
 	token := newToken(t)
 	root := start(t, "nethttp", token) + mount
-	id := cpuSession(t, root, token)
+	id := cpuSession(t, root, token, "1s")
 	js, rep := fetchReport(t, root, id, token)
 	if n := len(rep.Findings); n != 0 {
 		t.Fatalf("idle session has %d findings; the empty report needs none", n)
