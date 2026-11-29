@@ -6,10 +6,10 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: em construção.** Os 22 ADRs estão aceitos pelo owner. As fases F0 (fundação) e F1 (coleta e detectores) estão concluídas, e a F2
-> (página HTML e API HTTP em `net/http`, chi, gin, echo, fiber e fasthttp) fecha com a BE-F2-010, que publica a v0.2.0 depois da
-> integração (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`). Da F3, só o trace e os detectores de trace estão prontos (BE-F3-005 a
-> BE-F3-007); a exportação em CSV, DOCX e PDF, o CLI e o módulo OpenTelemetry ainda não existem, e a F4 (maturidade) não começou.
+> **Estado: v0.3.0, não publicada.** As fases F0 a F3 estão concluídas no código: a coleta e os detectores (F1), a página HTML e a API
+> em `net/http`, chi, gin, echo, fiber e fasthttp (F2), e a exportação em CSV, DOCX e PDF, o flame graph, o trace, o CLI e o módulo
+> OpenTelemetry (F3). A publicação (tags `v0.3.0` e as dos módulos) depende do owner. A F4 (maturidade, com o `collect` do CLI) não começou
+> (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalação
 
@@ -80,6 +80,19 @@ Em `/debug/gopherscope/` a página lista as receitas e inicia uma sessão; o rel
 
 Guias: [`docs/integration.md`](docs/integration.md) (montagem em cada framework, prefixo e proxy) e [`docs/security.md`](docs/security.md)
 (autorização, limites, máscara de rótulos e o que o relatório não traz).
+
+## Exportação e CLI
+
+| Formato | Rota | Como sai |
+|---|---|---|
+| JSON | `GET /sessions/{id}/report.json` | sempre |
+| CSV | `GET /sessions/{id}/report.csv` | padrão; 18 colunas (DER-02 §5) |
+| DOCX | `GET /sessions/{id}/report.docx` | padrão; só biblioteca padrão |
+| PDF | `GET /sessions/{id}/report.pdf` | com `gopherscope.WithExporter(pdf.New())` |
+
+Detalhes em [`docs/export.md`](docs/export.md). O CLI `gopherscope analyze` analisa perfis já baixados, em JSON, HTML, CSV, DOCX ou PDF,
+com códigos de saída para pipeline (`--fail-on`); veja [`docs/cli.md`](docs/cli.md). A integração com OpenTelemetry está em
+[`docs/opentelemetry.md`](docs/opentelemetry.md).
 
 ## Idioma da documentação do código
 
