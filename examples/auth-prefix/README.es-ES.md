@@ -26,10 +26,6 @@ La integración son tres llamadas, escritas en `newBackend` y `newProxy` en `mai
    `X-Forwarded-Prefix` (sobrescribiendo cualquier valor que el cliente haya enviado) y reenviar la cabecera `Authorization`.
 3. Abrir la página en `/svc/gs/` a través del proxy. La página de inicio lista las recetas y tiene el formulario que inicia una sesión.
 
-Hmm, I said impersonal earlier but here I used "Cree/Móntelo" (usted form). Consistency: decide es-ES uses impersonal "se" + infinitive? Mixed usage is inconsistent. I'll make es-ES use infinitive/impersonal style. Step texts: "Crear el `Scope`..." infinitive "Crear" fine as step text. Let's correct: use infinitives for steps: "Crear el `Scope` con ...", "Montarlo con `s.HandlerAt`..., y poner delante...", "Abrir la página en ...". Good: infinitive imperatives are fine. And "se ignora", "se rechaza". Consistent: infinitives for steps, impersonal "se" for passive. I'll use that for es-ES. Similarly for pt-BR, imperative "Crie" is standard; OK.
-
-Also "`Replace the busy wait...`" stays.
-
 ```go
 s, err := gopherscope.New(gopherscope.WithAuthorizer(authorize), gopherscope.WithTrustProxy())
 mux.Handle("/internal/gs/", s.HandlerAt("/internal/gs"))
