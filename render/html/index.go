@@ -46,6 +46,9 @@ type SessionRow struct {
 	Duration    time.Duration
 	Problems    int
 	MaxSeverity string
+	// CompareWith is the ID of the session that ended before this one, the reference of the "compare" link; empty when there is none
+	// (RFC-0009 §10.1, BE-F4-001).
+	CompareWith string
 }
 
 // LimitsInfo holds the limits the home page shows: the time between two sessions and the largest windows (RFC-0012 §5 R2, R3).
@@ -67,6 +70,7 @@ type recipeView struct {
 // sessionView is one session row, ready for index.tmpl.
 type sessionView struct {
 	ID, State, Recipe, Started, Duration, Problems, MaxSeverity string
+	CompareWith                                                 string
 }
 
 // indexPage is the data of index.tmpl.
@@ -119,6 +123,7 @@ func RenderIndex(w io.Writer, d IndexData, opts Options) error {
 			Duration:    report.FormatDuration(lang, s.Duration.Nanoseconds()),
 			Problems:    report.FormatCount(lang, int64(s.Problems)),
 			MaxSeverity: sev,
+			CompareWith: s.CompareWith,
 		})
 	}
 	p.Limits = []labelValue{
