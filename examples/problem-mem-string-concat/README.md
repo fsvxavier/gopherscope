@@ -1,5 +1,7 @@
 # problem-mem-string-concat
 
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
 A string grows with `+=` on each step, so each step allocates a copy of the whole string.
 
 ## What it shows
