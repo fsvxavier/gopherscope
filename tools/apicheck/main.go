@@ -5,6 +5,7 @@
 //
 // The tool uses only the standard library (go/parser, go/printer, go/build), so it adds no dependency to the root module
 // (PRJ-05 §3). The surface is syntactic: it names the declarations as written, it does not resolve types across packages.
+
 package main
 
 import (
