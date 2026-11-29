@@ -528,7 +528,9 @@ func wantsHTML(r *http.Request) bool {
 // as an attachment named by report.FileName (RFC-0011 R7). The exporter writes into the response as it goes (R8); the table of one
 // profile is the csv variant ?table=top&profile=<kind> (RFC-0011 R2). Responses: 404 not_found for an unknown session, extension, table
 // or profile; 404 exporter_unavailable for a known format with no exporter registered; 409 not_ready while the session runs; 500
-// internal when the exporter or the JSON encoder fails before its first byte.
+// internal when the exporter or the JSON encoder fails before its first byte. On report.json, ?compare={id} marks the findings against
+// that session (RFC-0010 §5 R8, BE-F4-001); its refusals are those of compareWith (400 invalid_compare, 404, 409). The other formats
+// take no comparison.
 func (a *api) export(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
 	if !ok {
