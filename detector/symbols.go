@@ -5,6 +5,7 @@ package detector
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -60,6 +61,38 @@ func Symbols(name string) Catalog {
 		panic(fmt.Sprintf("detector: symbol catalog %q not declared", name))
 	}
 	return Catalog{entries: entries}
+}
+
+// CatalogNames returns the names of the declared catalogs, sorted, so that a tool such as symcheck reports them in a stable order.
+func CatalogNames() []string {
+	names := make([]string, 0, len(symbolCatalogs))
+	for name := range symbolCatalogs {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// Entries returns a copy of the entries of the catalog, in the order they were declared.
+func (c Catalog) Entries() []SymbolEntry {
+	return append([]SymbolEntry(nil), c.entries...)
+}
+
+// Covers reports whether the entry names the function fn for goVersion: it applies to goVersion under the same rule as Matcher (an
+// entry with bounds needs a go<major>.<minor> version that its bounds include), and fn matches its name. Example: an entry with
+// Until "go1.26" covers runtime.scanobject for go1.26.3, and does not cover it for go1.27.
+func (e SymbolEntry) Covers(goVersion, fn string) bool {
+	return e.AppliesTo(goVersion) && matches(fn, e)
+}
+
+// AppliesTo reports whether the entry applies to goVersion: an entry without bounds applies to every version, and an entry with bounds
+// applies only to a go<major>.<minor> version that its bounds include.
+func (e SymbolEntry) AppliesTo(goVersion string) bool {
+	if e.Since == "" && e.Until == "" {
+		return true
+	}
+	line, known := parseGoVersion(goVersion)
+	return known && applies(line, e)
 }
 
 // Matcher returns a matcher for the samples whose stack has a frame named by an entry that applies to

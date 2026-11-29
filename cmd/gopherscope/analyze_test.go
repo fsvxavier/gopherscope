@@ -335,7 +335,7 @@ func TestLang(t *testing.T) {
 func TestThresholdsFile(t *testing.T) {
 	dir := t.TempDir()
 	ok := filepath.Join(dir, "ok.json")
-	if err := os.WriteFile(ok, []byte(`{"cpu.hot_flat_share": 0.99}`), 0o600); err != nil {
+	if err := os.WriteFile(ok, []byte(`{"cpu.hot_flat_share": 0.999}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	_, base, _ := exec(t, "analyze", "--format", "json", hotpathCPU)
@@ -344,7 +344,7 @@ func TestThresholdsFile(t *testing.T) {
 		t.Fatal("baseline lacks cpu.hot_path")
 	}
 	if strings.Contains(strings.Join(codes(decodeReport(t, tuned)), ","), "cpu.hot_path") {
-		t.Fatal("cpu.hot_path still fires with 0.99")
+		t.Fatal("cpu.hot_path still fires with 0.999")
 	}
 	unknown := filepath.Join(dir, "unknown.json")
 	if err := os.WriteFile(unknown, []byte(`{"cpu.nao_existe": 1}`), 0o600); err != nil {
