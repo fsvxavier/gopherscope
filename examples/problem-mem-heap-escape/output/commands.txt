@@ -2,7 +2,7 @@ $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
       "code": "mem.heap_escape",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
-      "title": "Line sends 98,829,796 small objects to the heap",
+      "title": "Line sends 117,802,757 small objects to the heap",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
       "location": {
@@ -22,6 +22,7 @@ $ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'mem.
 0
 
 $ ./problem-mem-heap-escape
+cpu.gc_pressure (process)
 mem.heap_escape main.newItem main.go:35
 
 $ ./problem-mem-heap-escape -fixed

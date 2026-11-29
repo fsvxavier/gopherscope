@@ -44,21 +44,21 @@
       "evidence": [
         {
           "metric": "sql_share",
-          "value": 0.9952,
+          "value": 0.9949,
           "unit": "ratio",
           "threshold": 0.6,
           "note": "check whether the call is inside a for loop"
         },
         {
           "metric": "sql_total_share",
-          "value": 0.9244,
+          "value": 0.8959,
           "unit": "ratio",
           "threshold": 0.1
         }
       ],
       "stack": null,
-      "title": "One line accounts for 100% of the CPU samples in database calls",
-      "why": "There are signs that this point in the code accounts for 100% of the database/sql calls; check the code before changing it. One request can make dozens or hundreds of queries, and latency grows with the size of the list.",
+      "title": "One line accounts for 99% of the CPU samples in database calls",
+      "why": "There are signs that this point in the code accounts for 99% of the database/sql calls; check the code before changing it. One request can make dozens or hundreds of queries, and latency grows with the size of the list.",
       "fix": "Fetch everything at once with WHERE id = ANY($1) or a JOIN, and load in batches. Location: main.listOrders (main.go:66).",
       "runbook": "io-n-plus-one"
     }
@@ -78,75 +78,65 @@
         }
       ],
       "totals": {
-        "cpu": 2250000000,
-        "samples": 225
+        "cpu": 2210000000,
+        "samples": 221
       },
-      "samples": 37,
-      "stacks": 15,
-      "user_attributed_ratio": 0.92,
+      "samples": 41,
+      "stacks": 14,
+      "user_attributed_ratio": 0.8914,
       "top_flat": [
         {
           "function": "runtime.nanotime",
-          "value": 1520000000,
+          "value": 1490000000,
           "origin": "runtime"
         },
         {
           "function": "time.Since",
-          "value": 170000000,
+          "value": 220000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.nanotime1",
-          "value": 110000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "time.subMono",
-          "value": 110000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.futex",
-          "value": 100000000,
+          "value": 140000000,
           "origin": "runtime"
         },
         {
           "function": "time.runtimeNano",
-          "value": 70000000,
+          "value": 100000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 90000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "time.subMono",
+          "value": 60000000,
           "origin": "stdlib"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
-          "value": 60000000,
+          "value": 50000000,
           "origin": "dependency"
         },
         {
+          "function": "runtime.usleep",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
           "function": "time.runtimeIsBubbled",
-          "value": 60000000,
+          "value": 20000000,
           "origin": "stdlib"
         },
         {
-          "function": "indexbytebody",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "runtime.(*atomicHeadTailIndex).incTail",
+          "function": "runtime.(*randomEnum).next",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*listHeadManual).push",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.selectgo",
+          "function": "runtime.mallocgcSmallScanNoHeaderSC2",
           "value": 10000000,
           "origin": "runtime"
         }
@@ -154,244 +144,237 @@
       "top_cum": [
         {
           "function": "database/sql.(*DB).QueryContext",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).QueryContext.func1",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).query",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).queryDC",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).retry",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "stdlib"
         },
         {
           "function": "main.getItem",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "user"
         },
         {
           "function": "main.listOrders",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "user"
         },
         {
           "function": "main.scenario.func2",
-          "value": 2070000000,
+          "value": 1970000000,
           "origin": "user"
         },
         {
           "function": "database/sql.(*DB).queryDC.func1",
-          "value": 1990000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "database/sql.ctxDriverQuery",
-          "value": 1990000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "database/sql.withLock",
-          "value": 1990000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
-          "value": 1990000000,
-          "origin": "dependency"
-        },
-        {
-          "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
-          "value": 1990000000,
-          "origin": "dependency"
-        },
-        {
-          "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
-          "value": 1990000000,
-          "origin": "dependency"
-        },
-        {
-          "function": "time.Since",
           "value": 1930000000,
           "origin": "stdlib"
         },
         {
+          "function": "database/sql.ctxDriverQuery",
+          "value": 1930000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "database/sql.withLock",
+          "value": 1930000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
+          "value": 1930000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
+          "value": 1930000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
+          "value": 1930000000,
+          "origin": "dependency"
+        },
+        {
+          "function": "time.Since",
+          "value": 1880000000,
+          "origin": "stdlib"
+        },
+        {
           "function": "time.runtimeNano",
-          "value": 1590000000,
+          "value": 1580000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.nanotime",
-          "value": 1520000000,
+          "value": 1490000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.nanotime1",
-          "value": 110000000,
+          "value": 140000000,
           "origin": "runtime"
         },
         {
-          "function": "time.subMono",
-          "value": 110000000,
-          "origin": "stdlib"
+          "function": "runtime.futex",
+          "value": 90000000,
+          "origin": "runtime"
         },
         {
-          "function": "runtime.futex",
-          "value": 100000000,
+          "function": "runtime.goexit0",
+          "value": 90000000,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2250000000,
+        "value": 2210000000,
         "children": [
           {
             "function": "main.scenario.func2",
             "file": "main.go",
             "line": 119,
             "origin": "user",
-            "value": 2070000000,
+            "value": 1970000000,
             "children": [
               {
                 "function": "main.listOrders",
                 "file": "main.go",
                 "line": 66,
                 "origin": "user",
-                "value": 2070000000,
+                "value": 1970000000,
                 "children": [
                   {
                     "function": "main.getItem",
                     "file": "main.go",
                     "line": 56,
                     "origin": "user",
-                    "value": 2070000000,
+                    "value": 1970000000,
                     "children": [
                       {
                         "function": "database/sql.(*DB).QueryContext",
                         "file": "database/sql/sql.go",
                         "line": 1746,
                         "origin": "stdlib",
-                        "value": 2070000000,
+                        "value": 1970000000,
                         "children": [
                           {
                             "function": "database/sql.(*DB).retry",
                             "file": "database/sql/sql.go",
                             "line": 1581,
                             "origin": "stdlib",
-                            "value": 2070000000,
+                            "value": 1970000000,
                             "children": [
                               {
                                 "function": "database/sql.(*DB).QueryContext.func1",
                                 "file": "database/sql/sql.go",
                                 "line": 1747,
                                 "origin": "stdlib",
-                                "value": 2070000000,
+                                "value": 1970000000,
                                 "children": [
                                   {
                                     "function": "database/sql.(*DB).query",
                                     "file": "database/sql/sql.go",
                                     "line": 1769,
                                     "origin": "stdlib",
-                                    "value": 2070000000,
+                                    "value": 1970000000,
                                     "children": [
                                       {
                                         "function": "database/sql.(*DB).queryDC",
                                         "file": "database/sql/sql.go",
                                         "line": 1786,
                                         "origin": "stdlib",
-                                        "value": 1990000000,
+                                        "value": 1930000000,
                                         "children": [
                                           {
                                             "function": "database/sql.withLock",
                                             "file": "database/sql/sql.go",
                                             "line": 3621,
                                             "origin": "stdlib",
-                                            "value": 1990000000,
+                                            "value": 1930000000,
                                             "children": [
                                               {
                                                 "function": "database/sql.(*DB).queryDC.func1",
                                                 "file": "database/sql/sql.go",
                                                 "line": 1791,
                                                 "origin": "stdlib",
-                                                "value": 1990000000,
+                                                "value": 1930000000,
                                                 "children": [
                                                   {
                                                     "function": "database/sql.ctxDriverQuery",
                                                     "file": "database/sql/ctxutil.go",
                                                     "line": 48,
                                                     "origin": "stdlib",
-                                                    "value": 1990000000,
+                                                    "value": 1930000000,
                                                     "children": [
                                                       {
                                                         "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
                                                         "file": "github.com/fsvxavier/gopherscope@v0.0.0/pkg/sqltest/driver.go",
                                                         "line": 70,
                                                         "origin": "dependency",
-                                                        "value": 1990000000,
+                                                        "value": 1930000000,
                                                         "children": [
                                                           {
                                                             "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
                                                             "file": "github.com/fsvxavier/gopherscope@v0.0.0/pkg/sqltest/driver.go",
                                                             "line": 78,
                                                             "origin": "dependency",
-                                                            "value": 1990000000,
+                                                            "value": 1930000000,
                                                             "children": [
                                                               {
                                                                 "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
                                                                 "file": "github.com/fsvxavier/gopherscope@v0.0.0/pkg/sqltest/driver.go",
                                                                 "line": 100,
                                                                 "origin": "dependency",
-                                                                "value": 1990000000,
+                                                                "value": 1930000000,
                                                                 "children": [
                                                                   {
                                                                     "function": "time.Since",
                                                                     "file": "time/time.go",
                                                                     "line": 1230,
                                                                     "origin": "stdlib",
-                                                                    "value": 1740000000,
+                                                                    "value": 1680000000,
                                                                     "children": [
                                                                       {
                                                                         "function": "time.runtimeNano",
                                                                         "file": "runtime/time.go",
                                                                         "line": 44,
                                                                         "origin": "stdlib",
-                                                                        "value": 1550000000,
+                                                                        "value": 1520000000,
                                                                         "children": [
                                                                           {
                                                                             "function": "runtime.nanotime",
                                                                             "file": "runtime/time_nofake.go",
                                                                             "line": 33,
                                                                             "origin": "runtime",
-                                                                            "value": 1520000000
+                                                                            "value": 1480000000
                                                                           }
                                                                         ]
-                                                                      },
-                                                                      {
-                                                                        "function": "time.subMono",
-                                                                        "file": "time/time.go",
-                                                                        "line": 1215,
-                                                                        "origin": "stdlib",
-                                                                        "value": 70000000
                                                                       },
                                                                       {
                                                                         "function": "time.runtimeNano",
                                                                         "file": "runtime/time.go",
                                                                         "line": 39,
                                                                         "origin": "stdlib",
-                                                                        "value": 40000000
+                                                                        "value": 60000000
                                                                       },
                                                                       {
                                                                         "function": "time.subMono",
@@ -399,6 +382,13 @@
                                                                         "line": 1219,
                                                                         "origin": "stdlib",
                                                                         "value": 30000000
+                                                                      },
+                                                                      {
+                                                                        "function": "time.subMono",
+                                                                        "file": "time/time.go",
+                                                                        "line": 1215,
+                                                                        "origin": "stdlib",
+                                                                        "value": 20000000
                                                                       },
                                                                       {
                                                                         "function": "time.subMono",
@@ -414,14 +404,14 @@
                                                                     "file": "time/time.go",
                                                                     "line": 1228,
                                                                     "origin": "stdlib",
-                                                                    "value": 140000000,
+                                                                    "value": 110000000,
                                                                     "children": [
                                                                       {
                                                                         "function": "time.runtimeIsBubbled",
                                                                         "file": "runtime/time.go",
                                                                         "line": 49,
                                                                         "origin": "stdlib",
-                                                                        "value": 60000000
+                                                                        "value": 20000000
                                                                       }
                                                                     ]
                                                                   },
@@ -430,7 +420,7 @@
                                                                     "file": "time/time.go",
                                                                     "line": 1227,
                                                                     "origin": "stdlib",
-                                                                    "value": 50000000
+                                                                    "value": 90000000
                                                                   }
                                                                 ]
                                                               }
@@ -451,228 +441,70 @@
                                         "file": "database/sql/sql.go",
                                         "line": 1805,
                                         "origin": "stdlib",
-                                        "value": 80000000,
+                                        "value": 40000000,
                                         "children": [
                                           {
                                             "function": "database/sql.(*Rows).initContextClose",
                                             "file": "database/sql/sql.go",
                                             "line": 3007,
                                             "origin": "stdlib",
-                                            "value": 80000000,
+                                            "value": 40000000,
                                             "children": [
                                               {
                                                 "function": "runtime.newproc",
                                                 "file": "runtime/proc.go",
                                                 "line": 5337,
                                                 "origin": "runtime",
-                                                "value": 80000000,
+                                                "value": 40000000,
                                                 "children": [
                                                   {
                                                     "function": "runtime.systemstack",
                                                     "file": "runtime/asm_amd64.s",
                                                     "line": 531,
                                                     "origin": "runtime",
-                                                    "value": 80000000,
+                                                    "value": 40000000,
                                                     "children": [
                                                       {
                                                         "function": "runtime.newproc.func1",
                                                         "file": "runtime/proc.go",
                                                         "line": 5344,
                                                         "origin": "runtime",
-                                                        "value": 60000000,
+                                                        "value": 40000000,
                                                         "children": [
                                                           {
                                                             "function": "runtime.wakep",
                                                             "file": "runtime/proc.go",
                                                             "line": 3258,
                                                             "origin": "runtime",
-                                                            "value": 60000000,
+                                                            "value": 40000000,
                                                             "children": [
                                                               {
                                                                 "function": "runtime.startm",
                                                                 "file": "runtime/proc.go",
                                                                 "line": 3136,
                                                                 "origin": "runtime",
-                                                                "value": 60000000,
+                                                                "value": 40000000,
                                                                 "children": [
                                                                   {
                                                                     "function": "runtime.notewakeup",
                                                                     "file": "runtime/lock_futex.go",
                                                                     "line": 32,
                                                                     "origin": "runtime",
-                                                                    "value": 60000000,
+                                                                    "value": 40000000,
                                                                     "children": [
                                                                       {
                                                                         "function": "runtime.futexwakeup",
                                                                         "file": "runtime/os_linux.go",
                                                                         "line": 86,
                                                                         "origin": "runtime",
-                                                                        "value": 60000000,
+                                                                        "value": 40000000,
                                                                         "children": [
                                                                           {
                                                                             "function": "runtime.futex",
                                                                             "file": "runtime/sys_linux_amd64.s",
                                                                             "line": 576,
                                                                             "origin": "runtime",
-                                                                            "value": 60000000
-                                                                          }
-                                                                        ]
-                                                                      }
-                                                                    ]
-                                                                  }
-                                                                ]
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      },
-                                                      {
-                                                        "function": "runtime.newproc.func1",
-                                                        "file": "runtime/proc.go",
-                                                        "line": 5338,
-                                                        "origin": "runtime",
-                                                        "value": 20000000,
-                                                        "children": [
-                                                          {
-                                                            "function": "runtime.newproc1",
-                                                            "file": "runtime/proc.go",
-                                                            "line": 5361,
-                                                            "origin": "runtime",
-                                                            "value": 10000000,
-                                                            "children": [
-                                                              {
-                                                                "function": "runtime.malg",
-                                                                "file": "runtime/proc.go",
-                                                                "line": 5313,
-                                                                "origin": "runtime",
-                                                                "value": 10000000,
-                                                                "children": [
-                                                                  {
-                                                                    "function": "runtime.newobject",
-                                                                    "file": "runtime/malloc.go",
-                                                                    "line": 2141,
-                                                                    "origin": "runtime",
-                                                                    "value": 10000000,
-                                                                    "children": [
-                                                                      {
-                                                                        "function": "runtime.mallocgc",
-                                                                        "file": "runtime/malloc.go",
-                                                                        "line": 1131,
-                                                                        "origin": "runtime",
-                                                                        "value": 10000000,
-                                                                        "children": [
-                                                                          {
-                                                                            "function": "runtime.mallocgcSmallScanNoHeader",
-                                                                            "file": "runtime/malloc.go",
-                                                                            "line": 1535,
-                                                                            "origin": "runtime",
-                                                                            "value": 10000000,
-                                                                            "children": [
-                                                                              {
-                                                                                "function": "runtime.(*mcache).nextFree",
-                                                                                "file": "runtime/malloc.go",
-                                                                                "line": 1006,
-                                                                                "origin": "runtime",
-                                                                                "value": 10000000,
-                                                                                "children": [
-                                                                                  {
-                                                                                    "function": "runtime.(*mcache).refill",
-                                                                                    "file": "runtime/mcache.go",
-                                                                                    "line": 182,
-                                                                                    "origin": "runtime",
-                                                                                    "value": 10000000,
-                                                                                    "children": [
-                                                                                      {
-                                                                                        "function": "runtime.(*mcentral).uncacheSpan",
-                                                                                        "file": "runtime/mcentral.go",
-                                                                                        "line": 245,
-                                                                                        "origin": "runtime",
-                                                                                        "value": 10000000,
-                                                                                        "children": [
-                                                                                          {
-                                                                                            "function": "runtime.(*spanSet).push",
-                                                                                            "file": "runtime/mspanset.go",
-                                                                                            "line": 85,
-                                                                                            "origin": "runtime",
-                                                                                            "value": 10000000,
-                                                                                            "children": [
-                                                                                              {
-                                                                                                "function": "runtime.(*atomicHeadTailIndex).incTail",
-                                                                                                "file": "runtime/mspanset.go",
-                                                                                                "line": 398,
-                                                                                                "origin": "runtime",
-                                                                                                "value": 10000000
-                                                                                              }
-                                                                                            ]
-                                                                                          }
-                                                                                        ]
-                                                                                      }
-                                                                                    ]
-                                                                                  }
-                                                                                ]
-                                                                              }
-                                                                            ]
-                                                                          }
-                                                                        ]
-                                                                      }
-                                                                    ]
-                                                                  }
-                                                                ]
-                                                              }
-                                                            ]
-                                                          },
-                                                          {
-                                                            "function": "runtime.newproc1",
-                                                            "file": "runtime/proc.go",
-                                                            "line": 5397,
-                                                            "origin": "runtime",
-                                                            "value": 10000000,
-                                                            "children": [
-                                                              {
-                                                                "function": "runtime.isSystemGoroutine",
-                                                                "file": "runtime/traceback.go",
-                                                                "line": 1519,
-                                                                "origin": "runtime",
-                                                                "value": 10000000,
-                                                                "children": [
-                                                                  {
-                                                                    "function": "runtime.funcname",
-                                                                    "file": "runtime/symtab.go",
-                                                                    "line": 1149,
-                                                                    "origin": "runtime",
-                                                                    "value": 10000000,
-                                                                    "children": [
-                                                                      {
-                                                                        "function": "runtime.(*moduledata).funcName",
-                                                                        "file": "runtime/symtab.go",
-                                                                        "line": 761,
-                                                                        "origin": "runtime",
-                                                                        "value": 10000000,
-                                                                        "children": [
-                                                                          {
-                                                                            "function": "runtime.gostringnocopy",
-                                                                            "file": "runtime/string.go",
-                                                                            "line": 547,
-                                                                            "origin": "runtime",
-                                                                            "value": 10000000,
-                                                                            "children": [
-                                                                              {
-                                                                                "function": "runtime.findnull",
-                                                                                "file": "runtime/string.go",
-                                                                                "line": 523,
-                                                                                "origin": "runtime",
-                                                                                "value": 10000000,
-                                                                                "children": [
-                                                                                  {
-                                                                                    "function": "indexbytebody",
-                                                                                    "file": "internal/bytealg/indexbyte_amd64.s",
-                                                                                    "line": 32,
-                                                                                    "origin": "stdlib",
-                                                                                    "value": 10000000
-                                                                                  }
-                                                                                ]
-                                                                              }
-                                                                            ]
+                                                                            "value": 40000000
                                                                           }
                                                                         ]
                                                                       }
@@ -711,54 +543,113 @@
             "file": "runtime/asm_amd64.s",
             "line": 463,
             "origin": "runtime",
-            "value": 60000000,
+            "value": 90000000,
             "children": [
               {
                 "function": "runtime.goexit0",
                 "file": "runtime/proc.go",
                 "line": 4515,
                 "origin": "runtime",
-                "value": 60000000,
+                "value": 90000000,
                 "children": [
                   {
                     "function": "runtime.schedule",
                     "file": "runtime/proc.go",
                     "line": 4179,
                     "origin": "runtime",
-                    "value": 30000000,
+                    "value": 50000000,
                     "children": [
                       {
                         "function": "runtime.findRunnable",
                         "file": "runtime/proc.go",
-                        "line": 3811,
+                        "line": 3537,
                         "origin": "runtime",
-                        "value": 20000000,
+                        "value": 40000000,
                         "children": [
                           {
-                            "function": "runtime.stopm",
+                            "function": "runtime.stealWork",
                             "file": "runtime/proc.go",
-                            "line": 3021,
+                            "line": 3899,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.runqsteal",
+                                "file": "runtime/proc.go",
+                                "line": 7783,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.runqgrab",
+                                    "file": "runtime/proc.go",
+                                    "line": 7746,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.usleep",
+                                        "file": "runtime/sys_linux_amd64.s",
+                                        "line": 135,
+                                        "origin": "runtime",
+                                        "value": 20000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3852,
                             "origin": "runtime",
                             "value": 10000000,
                             "children": [
                               {
-                                "function": "runtime.mput",
+                                "function": "runtime.(*randomEnum).next",
                                 "file": "runtime/proc.go",
-                                "line": 7254,
+                                "line": 8086,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3876,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*timers).check",
+                                "file": "runtime/time.go",
+                                "line": 993,
                                 "origin": "runtime",
                                 "value": 10000000,
                                 "children": [
                                   {
-                                    "function": "runtime.(*listHeadManual).push",
-                                    "file": "runtime/list_manual.go",
-                                    "line": 79,
+                                    "function": "runtime.nanotime",
+                                    "file": "runtime/time_nofake.go",
+                                    "line": 33,
                                     "origin": "runtime",
                                     "value": 10000000
                                   }
                                 ]
                               }
                             ]
-                          },
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3811,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
                           {
                             "function": "runtime.stopm",
                             "file": "runtime/proc.go",
@@ -803,13 +694,6 @@
                             ]
                           }
                         ]
-                      },
-                      {
-                        "function": "runtime.findRunnable",
-                        "file": "runtime/proc.go",
-                        "line": 3415,
-                        "origin": "runtime",
-                        "value": 10000000
                       }
                     ]
                   },
@@ -818,49 +702,49 @@
                     "file": "runtime/proc.go",
                     "line": 4214,
                     "origin": "runtime",
-                    "value": 30000000,
+                    "value": 40000000,
                     "children": [
                       {
                         "function": "runtime.resetspinning",
                         "file": "runtime/proc.go",
                         "line": 4049,
                         "origin": "runtime",
-                        "value": 30000000,
+                        "value": 40000000,
                         "children": [
                           {
                             "function": "runtime.wakep",
                             "file": "runtime/proc.go",
                             "line": 3258,
                             "origin": "runtime",
-                            "value": 30000000,
+                            "value": 40000000,
                             "children": [
                               {
                                 "function": "runtime.startm",
                                 "file": "runtime/proc.go",
                                 "line": 3136,
                                 "origin": "runtime",
-                                "value": 30000000,
+                                "value": 40000000,
                                 "children": [
                                   {
                                     "function": "runtime.notewakeup",
                                     "file": "runtime/lock_futex.go",
                                     "line": 32,
                                     "origin": "runtime",
-                                    "value": 30000000,
+                                    "value": 40000000,
                                     "children": [
                                       {
                                         "function": "runtime.futexwakeup",
                                         "file": "runtime/os_linux.go",
                                         "line": 86,
                                         "origin": "runtime",
-                                        "value": 30000000,
+                                        "value": 40000000,
                                         "children": [
                                           {
                                             "function": "runtime.futex",
                                             "file": "runtime/sys_linux_amd64.s",
                                             "line": 576,
                                             "origin": "runtime",
-                                            "value": 30000000
+                                            "value": 40000000
                                           }
                                         ]
                                       }
@@ -881,58 +765,81 @@
           {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
+            "line": 294,
+            "origin": "runtime",
+            "value": 40000000
+          },
+          {
+            "function": "runtime.nanotime1",
+            "file": "runtime/sys_linux_amd64.s",
             "line": 223,
             "origin": "runtime",
-            "value": 30000000
+            "value": 20000000
           },
           {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
-            "line": 252,
+            "line": 287,
             "origin": "runtime",
-            "value": 30000000
+            "value": 20000000
           },
           {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
-            "line": 243,
+            "line": 292,
             "origin": "runtime",
             "value": 20000000
           },
           {
             "function": "database/sql.(*Rows).awaitDone",
             "file": "database/sql/sql.go",
-            "line": 3020,
+            "line": 3031,
             "origin": "stdlib",
             "value": 10000000,
             "children": [
               {
-                "function": "runtime.selectgo",
-                "file": "runtime/select.go",
-                "line": 175,
-                "origin": "runtime",
-                "value": 10000000
+                "function": "database/sql.(*Rows).close",
+                "file": "database/sql/sql.go",
+                "line": 3491,
+                "origin": "stdlib",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.mallocgcSmallScanNoHeaderSC2",
+                    "file": "runtime/malloc_generated.go",
+                    "line": 211,
+                    "origin": "runtime",
+                    "value": 10000000
+                  }
+                ]
               }
             ]
           },
           {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
-            "line": 251,
+            "line": 252,
             "origin": "runtime",
             "value": 10000000
           },
           {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
-            "line": 253,
+            "line": 255,
             "origin": "runtime",
             "value": 10000000
           },
           {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
-            "line": 294,
+            "line": 257,
+            "origin": "runtime",
+            "value": 10000000
+          },
+          {
+            "function": "runtime.nanotime1",
+            "file": "runtime/sys_linux_amd64.s",
+            "line": 288,
             "origin": "runtime",
             "value": 10000000
           }
@@ -1052,6 +959,7 @@
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
     "mem.readall_min_bytes": 33554432,
+    "report.compare_tolerance": 0.1,
     "rt.gc_assist_share": 0.05,
     "rt.gc_time_share": 0.1,
     "rt.sched_min_samples": 100,

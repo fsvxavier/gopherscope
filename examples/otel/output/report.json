@@ -44,23 +44,23 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 7.83,
+          "value": 7.735,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 783% of the CPU",
-      "why": "Probably this point in the code spends 783% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 774% of the CPU",
+      "why": "Probably this point in the code spends 774% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:73).",
       "runbook": "cpu-busy-loop",
       "exemplars": [
         {
           "label": "trace_id",
-          "value": "8e6954df756b81983b125fe7d4d6d31f",
+          "value": "58067da3a87d8233ed5517ce8dbe14cc",
           "share": 1,
-          "samples": 7
+          "samples": 8
         }
       ]
     }
@@ -80,16 +80,16 @@
         }
       ],
       "totals": {
-        "cpu": 15840000000,
-        "samples": 1584
+        "cpu": 15650000000,
+        "samples": 1565
       },
-      "samples": 12,
+      "samples": 13,
       "stacks": 2,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 15660000000,
+          "value": 15470000000,
           "origin": "user"
         },
         {
@@ -101,7 +101,7 @@
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 15840000000,
+          "value": 15650000000,
           "origin": "user"
         },
         {
@@ -113,14 +113,14 @@
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 15840000000,
+        "value": 15650000000,
         "children": [
           {
             "function": "main.spin",
             "file": "main.go",
             "line": 73,
             "origin": "user",
-            "value": 10100000000,
+            "value": 9950000000,
             "children": [
               {
                 "function": "runtime.asyncPreempt",
@@ -136,7 +136,7 @@
             "file": "main.go",
             "line": 72,
             "origin": "user",
-            "value": 5730000000,
+            "value": 5690000000,
             "children": [
               {
                 "function": "runtime.asyncPreempt",
@@ -270,6 +270,7 @@
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
     "mem.readall_min_bytes": 33554432,
+    "report.compare_tolerance": 0.1,
     "rt.gc_assist_share": 0.05,
     "rt.gc_time_share": 0.1,
     "rt.sched_min_samples": 100,
