@@ -241,8 +241,8 @@ func TestExitCodes(t *testing.T) {
 	if c, _, _ := exec(t, "analyze", "--fail-on", "info", hotpathCPU); c != 3 {
 		t.Errorf("problem at info with --fail-on info: exit %d, want 3", c)
 	}
-	if c, _, _ := exec(t, "analyze", "--fail-on", "critical", hotpathCPU); c != 0 && c != 3 {
-		t.Errorf("--fail-on critical: exit %d", c)
+	if c, _, _ := exec(t, "analyze", "--fail-on", "critical", hotpathCPU); c != 0 {
+		t.Errorf("--fail-on critical: exit %d, want 0 (hotpath has no critical problem)", c)
 	}
 }
 
