@@ -1,0 +1,131 @@
+{
+  "pr": {
+    "numero": 66,
+    "titulo": "BE-F3-003: exportador PDF em módulo separado",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/66",
+    "base": "develop",
+    "head": "feat/BE-F3-003"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Célula vazia faz report.pdf responder 500 de forma intermitente",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "reviewer (Sonnet 5.5) + execução dos testes",
+      "area": "exporters/pdf/content.go:wrap · content.go:row",
+      "descricao": "SplitTextWithWordWrap do gopdf v0.38.6 devolve ErrEmptyString (gopdf.go:1353) para texto vazio. A tabela do topo deixa vazias as colunas cumulativas de função fora de TopCum, e o título ou a origem podem vir vazios; o erro subia como falha do export.",
+      "impacto": "A rota GET /sessions/{id}/report.pdf responde 500 'the report could not be exported' conforme o perfil coletado; TestWithScope falhou em 2 de ~8 execuções locais.",
+      "como_reproduzir": "go test -race -count=1 -run TestWithScope ./exporters/pdf (repetir); ou exportar um Report com TopFlat sem TopCum correspondente.",
+      "exemplo_correcao": "func (d *document) wrap(text string, width float64) ([]string, error) {\n\tif text == \"\" {\n\t\treturn nil, nil\n\t}\n\treturn d.pdf.SplitTextWithWordWrap(text, width)\n}",
+      "testes_regressao": "TestEmptyFieldsAndHostileText (título vazio, Fix vazio, função sem TopCum); falha com 'Export: empty string' sem a correção.",
+      "validacao": "Reproduzido com um espião no exportador: 'EXPORT ERR: empty string' em 2 de 8 execuções; depois da correção 6/6 verdes. Corrigido no commit 6d81ee7."
+    },
+    {
+      "id": "M1",
+      "titulo": "Tabela do topo no PDF diverge da página e do DOCX",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "reviewer (Sonnet 5.5) + execução dos testes",
+      "area": "exporters/pdf/content.go:topRowsOf",
+      "descricao": "O PDF escrevia valores inteiros crus e a fatia com ponto e duas casas ('40.00'). A página e o DOCX (feat/BE-F3-002) usam report.FormatValue na unidade da amostra padrão e report.FormatPercent no idioma ('40%', '3,5%').",
+      "impacto": "O mesmo relatório mostra números diferentes por formato, contra RFC-0011 §5 R5 (mesmo conteúdo do DOCX) e RFC-0015 §5 R3.",
+      "como_reproduzir": "Exportar sample() em pt-BR e ler a tabela: '400' e '40.00'.",
+      "exemplo_correcao": "own, ownPct := measuredShare(lang, unit, f.Value, total) // FormatValue + FormatPercent, como render/docx",
+      "testes_regressao": "TestFontsAndBranches (afirma '40%', '0%', '25%' e valor cru para unidade sem formato).",
+      "validacao": "Comparado com render/docx/docx.go da branch feat/BE-F3-002 (topRowsOf, measuredShare). Corrigido no commit 6d81ee7."
+    },
+    {
+      "id": "B1",
+      "titulo": "Sessão sem data de fim mostrava o tempo zero",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "reviewer (Sonnet 5.5) + execução dos testes",
+      "area": "exporters/pdf/content.go:build",
+      "descricao": "O DOCX mostra '—' para FinishedAt zero; o PDF formatava 0001-01-01.",
+      "impacto": "Rodapé e cabeçalho com data absurda.",
+      "como_reproduzir": "Exportar Report sem FinishedAt.",
+      "exemplo_correcao": "d.date = sessionDate(r.Session.FinishedAt)",
+      "testes_regressao": "TestEmptyFieldsAndHostileText (sessionDate zero).",
+      "validacao": "Corrigido no commit 6d81ee7."
+    },
+    {
+      "id": "B2",
+      "titulo": "clean não cobria controles C1, separadores de linha e controles bidi",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "reviewer (Sonnet 5.5) + execução dos testes",
+      "area": "exporters/pdf/content.go:clean",
+      "descricao": "Só C0 e DEL viravam espaço. U+0080 a U+009F, U+2028/2029, U+200E/F, U+202A a U+202E e U+2066 a U+2069 passavam para o PDF. O gopdf não reordena bidi, então não há inversão visual, mas o caractere chega ao arquivo e ao texto extraído.",
+      "impacto": "Texto de função ou arquivo hostil pode confundir quem copia o texto do PDF.",
+      "como_reproduzir": "Nome de função com U+202E.",
+      "exemplo_correcao": "estender o filtro de strings.Map de clean",
+      "testes_regressao": "TestEmptyFieldsAndHostileText (U+202E e NUL ausentes do texto lido).",
+      "validacao": "Corrigido no commit 6d81ee7. NUL e demais C0 já eram tratados."
+    },
+    {
+      "id": "B3",
+      "titulo": "testdata/sample.pdf ficou desatualizado em relação à tabela",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "reviewer (Sonnet 5.5) + execução dos testes",
+      "area": "exporters/pdf/testdata/sample.pdf",
+      "descricao": "O arquivo para o teste manual do owner (T7) foi gerado antes da correção M1 e mostra a tabela no formato antigo. Nenhum teste o lê.",
+      "impacto": "O owner confere em dois leitores um arquivo que não é mais o que o exportador gera.",
+      "como_reproduzir": "Abrir o arquivo e ler a tabela do topo.",
+      "exemplo_correcao": "regenerar o arquivo antes do teste manual",
+      "testes_regressao": "Nenhum (artefato manual).",
+      "validacao": "Aberto: regerar antes de T7."
+    },
+    {
+      "id": "B4",
+      "titulo": "Cobertura do módulo em 86,2%, sem gate para satélites",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "reviewer (Sonnet 5.5) + execução dos testes",
+      "area": "exporters/pdf/content.go · Arch/Projeto/PRJ-08 §2",
+      "descricao": "PRJ-08 §2 fixa 98% só para o módulo raiz; não há gate para satélites. O restante sem cobertura são retornos de erro de SetFont, Cell e MeasureTextWidth do gopdf, que só falham com defeito da biblioteca. Subiu de 84,7% para 86,2% com testes de escritor que falha, ctx cancelado, fontes ausentes e texto hostil.",
+      "impacto": "Risco baixo; registrado no RFC-0011 §10.1.",
+      "como_reproduzir": "go test -coverprofile ./exporters/pdf",
+      "exemplo_correcao": "n/a",
+      "testes_regressao": "TestExportErrors, TestLongTextTime.",
+      "validacao": "Registrado como pendência aceita; decisão do owner se quer gate de satélite."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Dependência de PDF na raiz",
+      "area": "go.mod",
+      "motivo": "go list -m all na raiz não lista nenhum módulo de PDF; CGO_ENABLED=0 go build ./... passa na raiz e no módulo."
+    },
+    {
+      "id": "D2",
+      "titulo": "Labels diferentes do DOCX",
+      "area": "exporters/pdf/labels.go",
+      "motivo": "As 34 chaves de pt-BR, en-US e es-ES são iguais às de render/docx/i18n da branch feat/BE-F3-002; o PDF só acrescenta 'page'."
+    },
+    {
+      "id": "D3",
+      "titulo": "SHA-256 das fontes",
+      "area": "exporters/pdf/THIRD_PARTY.md",
+      "motivo": "sha256sum dos três .ttf bate com a tabela; licenças e datas de gopdf v0.38.6 (2026-11-21), gofpdi (2021-12-12) e pkg/errors v0.8.1 (2019-01-03) conferem com go list -m -json e o LICENSE do módulo."
+    },
+    {
+      "id": "D4",
+      "titulo": "Pânico do gopdf",
+      "area": "exporters/pdf/pdf.go:run",
+      "motivo": "run recupera o pânico e devolve erro; TestRecover prova o caminho."
+    }
+  ]
+}

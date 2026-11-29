@@ -88,8 +88,12 @@ Além dos da matriz de PRJ-06 §2, existem e tiveram versão recente: `github.co
 | DOCX | `github.com/gomutex/godocx` | v0.1.5, 2024-09-01 | sem versão há mais de dois anos |
 | DOCX | `github.com/fumiama/go-docx` | pseudo-versão de 2025-05-06 | sem versão marcada |
 | DOCX | `github.com/nguyenthenguyen/docx` | pseudo-versão de 2023-06-21 | substitui texto em modelo; não cria tabela `[não verificado]` |
-| PDF | **`github.com/signintech/gopdf`** (proposta) | v0.38.6, 2026-11-21 | Go puro e ativo; API a conferir na tarefa |
-| PDF | `github.com/johnfercher/maroto/v2` | v2.4.4, 2026-10-22 | API de mais alto nível, em grade; dependências a conferir |
+| PDF | **`github.com/signintech/gopdf`** (escolhida na BE-F3-003, RFC-0011 §10.1, 2026-11-28) | v0.38.6, 2026-11-21 (reconferida em 2026-11-28) | Go puro (`CGO_ENABLED=0`), MIT; 3 módulos linkados, `go mod graph` de 7 linhas; TTF por bytes com ToUnicode, quebra no meio da palavra, tabela, cabeçalho e rodapé, conferidos com `go doc` e programa de prova; sem fonte padrão; `phpdave11/gofpdi` transitiva em pseudo-versão de 2021 |
+| PDF | `github.com/johnfercher/maroto/v2` | v2.4.4, 2026-10-22 (reconferida em 2026-11-28) | MIT, Go puro, API em grade com "página N de M" pronto; 14 módulos linkados, `go mod graph` de 114 linhas; motor `phpdave11/gofpdf` v1.4.3 sem versão desde 2025-05-01; preterida (RFC-0011 §10.1) |
+| Fonte do PDF | **Go fonts 2.010** (Go Regular, Go Bold, Go Mono), de `golang.org/x/image@v0.48.0/font/gofont/ttfs` (escolhida na BE-F3-003) | tag de 2026-11-09 | BSD-3 do projeto Go; Latin-1 e Latin Extended-A completos (`sfnt.GlyphIndex`); 473668 bytes as três |
+| Fonte do PDF | Noto Sans 2.015 e Noto Sans Mono 2.014 | `github.com/notofonts/notofonts.github.io` | SIL OFL 1.1; mesma cobertura; 1849484 bytes as três; substituta se o owner preferir licença de fonte |
+| Fonte do PDF | DejaVu Sans e Sans Mono 2.37 | release `version_2_37` | licença Bitstream Vera e domínio público; mesma cobertura; 1803472 bytes as três |
+| Fonte do PDF | Liberation | — | `[não verificado]`: download da release 2.1.5 falhou (404) |
 | PDF | `github.com/go-pdf/fpdf` | v0.9.0, 2023-09-13 | sem versão há três anos |
 | PDF | `github.com/jung-kurt/gofpdf` | v1.16.2, 2019-11-19 | abandonado |
 | PDF | `github.com/chromedp/chromedp` (HTML → PDF) | v0.24.0, 2026-11-18 | fidelidade total ao HTML, mas exige Chrome na máquina; descartado para o padrão |
@@ -116,7 +120,8 @@ Dossiês em `Arch/Concorrentes/`. Bibliotecas de apoio vistas: `github.com/felix
 | Item | Onde pesa | Quando verificar |
 |---|---|---|
 | Custo real de cada perfil | PRJ-09 §2 | tarefa de benchmark da F4 |
-| API de `signintech/gopdf` e de `maroto/v2` | ADR-0010 | primeira tarefa de PDF (F3) |
+| ~~API de `signintech/gopdf` e de `maroto/v2`~~ conferida em 2026-11-28 (BE-F3-003, RFC-0011 §10.1); resta `[não verificado]` o comportamento de acento das fontes core do maroto, que ficou fora da decisão | ADR-0010 | — |
+| Se o subconjunto da Go font embutido em cada PDF exige o aviso da BSD-3 no próprio PDF | RFC-0011 §10.1 (2026-11-28) | owner |
 | Viabilidade do DOCX mínimo no Word, LibreOffice e Google Docs | ADR-0010 | primeira tarefa de DOCX (F3) |
 | Eventos exatos do trace para latência de GC e de escalonador | RFC-0008 | primeira tarefa de trace (F3) |
 | Licença de cada dependência | PRJ-07 §5 | tarefa de CI da F0 |

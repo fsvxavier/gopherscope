@@ -413,3 +413,19 @@ func TestExportFailsAfterFirstByte(t *testing.T) {
 		t.Errorf("log = %q, want gopherscope.export_failed", logs.String())
 	}
 }
+
+// TestExporterHint checks that 404 exporter_unavailable names what to import or register (RFC-0011 §6).
+func TestExporterHint(t *testing.T) {
+	h := New(fakeSvc{fn: func(ctx context.Context, rc collector.Recipe, meta Meta) Result {
+		return Result{Report: doneReport(rc, meta)}
+	}}, Config{Store: NewMemStore(5, 64<<20), Authorize: allowAll})
+	id := startSession(t, h, `{"recipe":"cpu-high"}`)
+	waitState(t, h, id, "done")
+	rec := do(h, http.MethodGet, "/sessions/"+id+"/report.pdf", "", nil)
+	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), "github.com/fsvxavier/gopherscope/exporters/pdf") {
+		t.Errorf("report.pdf without exporter: %d %s, want 404 naming the pdf module", rec.Code, rec.Body.String())
+	}
+	if got := exporterHint("docx"); !strings.Contains(got, "WithExporter") {
+		t.Errorf("exporterHint(docx) = %q, want it to name WithExporter", got)
+	}
+}

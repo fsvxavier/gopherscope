@@ -437,7 +437,7 @@ func (a *api) export(w http.ResponseWriter, r *http.Request) {
 	var exp report.Exporter
 	if ext != "json" {
 		if exp, ok = a.cfg.Exporters[ext]; !ok {
-			writeError(w, http.StatusNotFound, codeExporterUnavailable, "no exporter is registered for this format")
+			writeError(w, http.StatusNotFound, codeExporterUnavailable, exporterHint(ext))
 			return
 		}
 	}
@@ -537,4 +537,13 @@ func (a *api) profile(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeError(w, http.StatusNotFound, codeNotFound, "no such profile in this session")
+}
+
+// exporterHint is the message of 404 exporter_unavailable: it names the module to import (RFC-0011 §6). PDF is the format that is not
+// registered by default (RFC-0011 §4.1); csv and docx are missing only when the Scope was built without them.
+func exporterHint(ext string) string {
+	if ext == "pdf" {
+		return "no pdf exporter is registered: import github.com/fsvxavier/gopherscope/exporters/pdf and pass gopherscope.WithExporter(pdf.New())"
+	}
+	return "no " + ext + " exporter is registered: pass gopherscope.WithExporter with an exporter whose Format is " + ext
 }
