@@ -9,7 +9,7 @@ The CLI analyzes pprof profiles that have already been collected and prints the 
 The CLI has its own `go.mod` (`cmd/gopherscope/go.mod`), so it is not part of `go build ./...` at the root. From the root of the repository:
 
 ```bash
-make build                     # gera bin/gopherscope
+make build                     # generates bin/gopherscope
 bin/gopherscope version
 ```
 
@@ -128,7 +128,7 @@ Use in a pipeline, failing the step when there is a critical problem, and keepin
 ```bash
 bin/gopherscope analyze -format json -fail-on critical -out relatorio.json cpu.pprof
 status=$?
-if [ "$status" -eq 3 ]; then echo "problema crítico encontrado"; fi
+if [ "$status" -eq 3 ]; then echo "critical problem found"; fi
 exit "$status"
 ```
 

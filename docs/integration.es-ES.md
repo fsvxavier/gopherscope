@@ -16,7 +16,7 @@ Para la política de autorización, conviene leer [`security.md`](security.es-ES
 
 ```bash
 go get github.com/fsvxavier/gopherscope
-go get github.com/fsvxavier/gopherscope/adapters/gin   # só o adaptador do framework que você usa
+go get github.com/fsvxavier/gopherscope/adapters/gin   # solo el adaptador del framework que usa
 ```
 
 ## Frameworks soportados

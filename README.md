@@ -19,7 +19,7 @@ Requires Go 1.26 or later (ADR-0012).
 ```go
 s, err := gopherscope.New(gopherscope.WithService("checkout"), gopherscope.WithLang("en-US"))
 if err != nil {
-	log.Fatal(err) // a configuração inválida falha aqui, com o nome da opção
+	log.Fatal(err) // an invalid configuration fails here, with the option name
 }
 r, err := s.Run(ctx, collector.Recipe{Name: "full", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
 ```
@@ -41,8 +41,8 @@ import (
 	"github.com/fsvxavier/gopherscope"
 )
 
-// authorize recusa tudo até o serviço trocar esta função: sessão, token ou rede interna (docs/security.md).
-func authorize(*http.Request) error { return errors.New("configure o autorizador") }
+// authorize refuses everything until the service replaces this function: session, token, or internal network (docs/security.md).
+func authorize(*http.Request) error { return errors.New("configure the authorizer") }
 
 func main() {
 	s, err := gopherscope.New(

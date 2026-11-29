@@ -9,7 +9,7 @@ The GopherScope endpoint exposes the process profile, and the profile is sensiti
 Without an authorizer, and without `WithInsecureNoAuth`, every route responds `403` with the error `unauthorized` and the fixed message `not authorized`. The reason for the refusal goes to the log, in the `gopherscope.denied` record, and never to the response. The check runs before routing and before the body is read, so a refused request does not reach any route.
 
 ```bash
-curl -i http://127.0.0.1:8080/debug/gopherscope/    # 403 sem o autorizador configurado
+curl -i http://127.0.0.1:8080/debug/gopherscope/    # 403 without a configured authorizer
 ```
 
 ## Writing the authorizer

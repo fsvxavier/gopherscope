@@ -16,7 +16,7 @@ For the authorization policy, read [`security.md`](security.md) before exposing 
 
 ```bash
 go get github.com/fsvxavier/gopherscope
-go get github.com/fsvxavier/gopherscope/adapters/gin   # só o adaptador do framework que você usa
+go get github.com/fsvxavier/gopherscope/adapters/gin   # only the adapter of the framework you use
 ```
 
 ## Supported frameworks
