@@ -97,7 +97,8 @@ func TestManifestGoVersion(t *testing.T) {
 		if !contains(supportedGoVersions, line) {
 			t.Errorf("%s: versão %s não é suportada (%v)", e.File, e.Go, supportedGoVersions)
 		}
-		if e.Unavailable == "" && !strings.Contains(e.File, "."+line+".") && !strings.Contains(e.File, "."+line+"/") {
+		// A profile carries the line in its name (hotpath.cpu.go1.26.pprof); a trace in its directory (tracex/testdata/go1.26/).
+		if e.Unavailable == "" && !strings.Contains(e.File, "."+line+".") && !strings.Contains(e.File, "/"+line+"/") {
 			t.Errorf("%s: o nome do arquivo não traz a linha %s", e.File, line)
 		}
 	}
@@ -116,7 +117,7 @@ func TestRecordedComplete(t *testing.T) {
 		}
 		line := e.Go[:strings.LastIndex(e.Go, ".")]
 		have[k][line] = true
-		if e.Unavailable != "" && e.Kind != "goroutineleak" {
+		if e.Unavailable != "" && !strings.HasPrefix(e.Kind, "goroutineleak") {
 			t.Errorf("%s %s %s: indisponível fora de goroutineleak (%s)", e.Prog, e.Kind, e.Go, e.Unavailable)
 		}
 	}
@@ -128,7 +129,7 @@ func TestRecordedComplete(t *testing.T) {
 		}
 	}
 	for _, e := range m.Files {
-		if e.Kind == "goroutineleak" && e.Unavailable == "" && strings.HasPrefix(e.Go, "go1.26.") {
+		if strings.HasPrefix(e.Kind, "goroutineleak") && e.Unavailable == "" && strings.HasPrefix(e.Go, "go1.26.") {
 			t.Logf("%s: goroutineleak gravado em %s", e.File, e.Go)
 		}
 	}

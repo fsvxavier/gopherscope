@@ -279,8 +279,9 @@ func recordDeadlock(ver string) {
 		log.Fatal(err)
 	}
 	base := filepath.Join("detector/conc/testdata", "deadlock-ab.goroutine."+ver)
+	kinds := map[string]string{base + ".pprof": "goroutine", base + ".dump.txt": "goroutine.dump"}
 	for path, data := range map[string][]byte{base + ".pprof": prof.Bytes(), base + ".dump.txt": dump.Bytes()} {
-		if err := os.WriteFile(path, data, 0o644); err != nil {
+		if err := putRecorded(path, data, "deadlock-ab", kinds[path]); err != nil {
 			log.Fatal(err)
 		}
 		log.Printf("gravado %s", path)
@@ -344,7 +345,7 @@ func recordTraces(ver string) {
 	}
 	write := func(name string, data []byte) {
 		path := filepath.Join(dir, name)
-		if err := os.WriteFile(path, data, 0o644); err != nil {
+		if err := putRecorded(path, data, strings.TrimSuffix(name, ".trace"), "trace"); err != nil {
 			log.Fatal(err)
 		}
 		log.Printf("gravado %s (%d bytes)", path, len(data))
@@ -385,7 +386,11 @@ func recordRTTraces(ver string) {
 			}
 			data := recordTraceVersion(name, fixed)
 			path := filepath.Join(dir, file)
-			if err := os.WriteFile(path, data, 0o644); err != nil {
+			kind := "trace"
+			if fixed {
+				kind = "trace.fixed"
+			}
+			if err := putRecorded(path, data, name, kind); err != nil {
 				log.Fatal(err)
 			}
 			log.Printf("gravado %s (%d bytes)", path, len(data))
@@ -399,6 +404,12 @@ func recordRTTraces(ver string) {
 func main() {
 	tb := recorderTB{}
 	ver := goVersion()
+	if len(os.Args) > 1 && os.Args[1] == "check" {
+		if err := check(os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "traces" {
 		recordTraces(ver)
 		return
@@ -439,6 +450,16 @@ func main() {
 			// goroutineleak has no snapshot on a Go build without the experiment (ADR-0008 §5): nothing is recorded for it there.
 			if k == report.KindGoroutineLeak && got[k] == 0 {
 				log.Printf("%s %s: sem perfil neste Go (sem o experimento); nada gravado", r.prog, k)
+				unavail := filepath.Join(r.dir, r.prog+"."+string(k)+"."+ver+".pprof")
+				if err := putUnavailable(unavail, r.prog, string(k), "sem o experimento goroutineleak neste Go (ADR-0008 §5)"); err != nil {
+					log.Fatal(err)
+				}
+				if want[k] == 2 {
+					first := filepath.Join(r.dir, r.prog+"."+string(k)+".first."+ver+".pprof")
+					if err := putUnavailable(first, r.prog, string(k)+".first", "sem o experimento goroutineleak neste Go (ADR-0008 §5)"); err != nil {
+						log.Fatal(err)
+					}
+				}
 				continue
 			}
 			if got[k] != n {
@@ -457,7 +478,8 @@ func main() {
 			}
 			seen[x.Kind]++
 			path := filepath.Join(r.dir, name)
-			if err := os.WriteFile(path, x.Data, 0o644); err != nil {
+			manKind := strings.TrimSuffix(strings.TrimPrefix(name, r.prog+"."), "."+ver+".pprof")
+			if err := putRecorded(path, x.Data, r.prog, manKind); err != nil {
 				log.Fatal(err)
 			}
 			log.Printf("gravado %s", path)
@@ -468,7 +490,7 @@ func main() {
 			}
 			if len(text) > 0 {
 				dump := filepath.Join(r.dir, strings.TrimSuffix(name, ".pprof")+".dump.txt")
-				if err := os.WriteFile(dump, text, 0o644); err != nil {
+				if err := putRecorded(dump, text, r.prog, manKind+".dump"); err != nil {
 					log.Fatal(err)
 				}
 				log.Printf("gravado %s", dump)
