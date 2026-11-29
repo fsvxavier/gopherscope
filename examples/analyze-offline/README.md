@@ -43,7 +43,7 @@ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
 sed -n '39p' main.go
 ```
 
-**Evidence.** `flat_share` is 0.9907 against the threshold of 0.15: the time is spent in the function's own code, not in the functions it
+**Evidence.** `flat_share` is 0.9862 against the threshold of 0.15: the time is spent in the function's own code, not in the functions it
 calls. The profile is read from `input/cpu.pb.gz`; nothing was collected.
 
 <!-- verify expect="metric.{1,5}flat_share" -->

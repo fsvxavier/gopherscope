@@ -1,10 +1,18 @@
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "cpu.gc_pressure",
       "code": "cpu.regex_compile",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
-      "title": "Regex compilation during warm-up uses 65% of the CPU",
+      "title": "Garbage collector (GC) uses 26% of the CPU",
+      "title": "Regex compilation during warm-up uses 57% of the CPU",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "",
+        "package": "",
+        "file": "",
+        "line": 0
+--
       "location": {
         "function": "main.compileRule",
         "package": "main",
@@ -15,6 +23,9 @@ $ sed -n '51p' main.go
 	return regexp.MustCompile(rulePattern).MatchString(item)
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"threshold"'
+          "threshold": 0.25,
+          "threshold": 0,
+          "threshold": 0,
           "threshold": 0.02,
 
 $ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c '"code"' || true
@@ -24,10 +35,11 @@ $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"subtype"'
       "subtype": "warmup",
 
 $ ./worker -report "$(mktemp -d)/report.json"
+level=WARN msg=problem code=cpu.gc_pressure function="" file="" line=0
 level=WARN msg=problem code=cpu.regex_compile function=main.compileRule file=main.go line=51
 
 $ timeout 2 ./worker -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:38383
+listening on 127.0.0.1:35329
 
 $ log=$(mktemp); ./worker -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -40,6 +52,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session ee2a624313a22113195ea0e836f9df66 done
+session e5713656ca5db58bd6629d2134d1084c done
 report page: 200
 

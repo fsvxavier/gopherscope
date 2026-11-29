@@ -193,7 +193,7 @@ type page struct {
 	Warnings                                                   []string
 	Warmup                                                     bool
 	Thresholds                                                 []thresholdRow
-	Suppressed                                                 []string
+	Suppressed                                                 []suppressRow
 	Deps                                                       []dep
 	// Compare is the comparison view, nil outside a comparison (RFC-0010 §5 R8).
 	Compare *compareView
@@ -286,10 +286,13 @@ func newPage(lang string, r *report.Report, opts Options, cut bool) page {
 		}
 	}
 	for _, f := range r.Suppressed {
-		p.Suppressed = append(p.Suppressed, f.Code)
+		p.Suppressed = append(p.Suppressed, suppressRow{Code: f.Code, Where: f.Location.Function, Reason: f.SuppressReason, Rule: f.SuppressRule})
 	}
 	return p
 }
+
+// suppressRow is one problem silenced by configuration in the appendix: its code, its function, the reason and the rule (BE-F4-002).
+type suppressRow struct{ Code, Where, Reason, Rule string }
 
 // thresholdRows lists every declared threshold in the order of detector.Declared, with the value in use: the one in in, or the
 // default when in does not carry it.

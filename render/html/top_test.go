@@ -298,3 +298,17 @@ func TestSuppressedCodes(t *testing.T) {
 		t.Error("the silenced problem is not listed in the appendix")
 	}
 }
+
+// TestAppendixListsSuppressed (BE-F4-002): the appendix lists the code, the function, the justification and the rule of each silenced
+// problem, and the justification is escaped like the other text of the page.
+func TestAppendixListsSuppressed(t *testing.T) {
+	r := fullReport(t)
+	r.Suppressed = []report.Finding{{Code: "mem.alloc_churn", Location: report.Location{Function: "cache.Fill"},
+		SuppressReason: "cache <aquecido>", SuppressRule: "regra 1: mem.alloc_churn cache."}}
+	b := body(render(t, r, "pt-BR"))
+	for _, want := range []string{"<code>mem.alloc_churn</code>", "cache.Fill", "cache &lt;aquecido&gt;", "regra 1: mem.alloc_churn cache."} {
+		if !strings.Contains(b, want) {
+			t.Errorf("appendix lacks %q", want)
+		}
+	}
+}

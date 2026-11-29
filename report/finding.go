@@ -147,6 +147,11 @@ type Finding struct {
 	Runbook     string      `json:"runbook"`
 	Compare     Mark        `json:"compare,omitempty"`
 	Exemplars   []Exemplar  `json:"exemplars,omitempty"`
+	// SuppressReason is the justification of a problem silenced by configuration, and SuppressRule names the rule that silenced it
+	// (PRJ-03 FR-028, RFC-0003 §5 R9, DER-02 §3 of 2026-11-29, BE-F4-002). Only the findings of Report.Suppressed carry them; an
+	// active finding leaves both empty and its JSON has no such key.
+	SuppressReason string `json:"suppress_reason,omitempty"`
+	SuppressRule   string `json:"suppress_rule,omitempty"`
 }
 
 // Evidence is one measurement that a rule compared with its threshold (DER-02 §3). Unit is one of

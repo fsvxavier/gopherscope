@@ -17,7 +17,7 @@ $ grep '"code"' output/report.json
       "code": "rt.sched_latency",
 
 $ grep '"title"' output/report.json
-      "title": "Regex compilation during warm-up uses 15% of the CPU",
+      "title": "Regex compilation during warm-up uses 14% of the CPU",
 
 $ grep -A4 '"location"' output/report.json
       "location": {
@@ -39,10 +39,10 @@ $ grep '"subtype"' output/report.json
       "subtype": "warmup",
 
 $ ./nethttp -record "$(mktemp -d)"
-listening on 127.0.0.1:42533
+listening on 127.0.0.1:44861
 
 $ timeout 2 ./nethttp -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:33489
+listening on 127.0.0.1:43045
 
 $ log=$(mktemp); ./nethttp -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -55,6 +55,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session fcd00223d0997c45ab0bbe90da8776ed done
+session 3201f78231c9f19c7ed5dea12434384e done
 report page: 200
 

@@ -14,7 +14,7 @@ O que é e para que serve: a raiz do resultado de uma sessão; é o que a págin
 | `session` | `Session` | metadados da execução (§2) |
 | `summary` | objeto | contagem de problemas por severidade; maior severidade |
 | `findings` | lista de `Finding` | problemas, já ordenados (§3) |
-| `suppressed` | lista de `Finding` | problemas silenciados por configuração, com a justificativa |
+| `suppressed` | lista de `Finding` | problemas silenciados por configuração, com a justificativa em `suppress_reason` e a regra em `suppress_rule` de cada item (nota de 2026-11-29, BE-F4-002) |
 | `profiles` | lista de `ProfileSummary` | um por perfil coletado (§4) |
 | `not_evaluated` | lista | detectores que não rodaram, com o motivo |
 | `warnings` | lista de texto | avisos da sessão (aquecimento, símbolos ausentes, leitura parcial) |
@@ -62,6 +62,8 @@ O que é e para que serve: um problema encontrado; a unidade que a pessoa lê, e
 | `runbook` | texto | identificador do guia em `Arch/Runbooks/Backend/` |
 | `compare` | enum | `new`, `worse`, `better`, `resolved`; só em comparação (RFC-0010 §5 R8) |
 | `exemplars` | lista de `Exemplar` | traces que mais contribuíram para o problema; só em perfis que carregam rótulo de pprof (RFC-0014 §5 R10, R11) |
+| `suppress_reason` | texto, opcional | justificativa do silenciamento; só nos itens de `suppressed` (PRJ-03 FR-028). Ausente nos achados ativos |
+| `suppress_rule` | texto, opcional | regra que silenciou o problema, `regra <n>: <código> <prefixo>`; só nos itens de `suppressed` |
 
 `Evidence`:
 

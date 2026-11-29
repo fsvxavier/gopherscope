@@ -37,23 +37,23 @@
         "function": "main.process",
         "package": "main",
         "file": "main.go",
-        "line": 93
+        "line": 92
       },
       "attribution": "user",
       "profile": "cpu",
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 1.03,
+          "value": 1.045,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 103% of the CPU",
-      "why": "Probably this point in the code spends 103% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
-      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.process (main.go:93).",
+      "title": "Busy loop with no blocking uses 105% of the CPU",
+      "why": "Probably this point in the code spends 105% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.process (main.go:92).",
       "runbook": "cpu-busy-loop"
     }
   ],
@@ -72,21 +72,26 @@
         }
       ],
       "totals": {
-        "cpu": 2140000000,
-        "samples": 214
+        "cpu": 2150000000,
+        "samples": 215
       },
       "samples": 13,
       "stacks": 5,
-      "user_attributed_ratio": 0.9953,
+      "user_attributed_ratio": 0.9907,
       "top_flat": [
         {
           "function": "main.process",
-          "value": 2060000000,
+          "value": 2090000000,
           "origin": "user"
         },
         {
           "function": "runtime.nanotime",
-          "value": 50000000,
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 10000000,
           "origin": "runtime"
         },
         {
@@ -96,11 +101,6 @@
         },
         {
           "function": "time.Since",
-          "value": 10000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "time.subMono",
           "value": 10000000,
           "origin": "stdlib"
         }
@@ -113,127 +113,125 @@
         },
         {
           "function": "main.process",
-          "value": 2060000000,
+          "value": 2090000000,
           "origin": "user"
         },
         {
           "function": "database/sql.(*DB).QueryContext",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).QueryContext.func1",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).query",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).queryDC",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).queryDC.func1",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.(*DB).retry",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.ctxDriverQuery",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "database/sql.withLock",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "dependency"
         },
         {
           "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "dependency"
         },
         {
           "function": "main.loadAll",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "user"
         },
         {
           "function": "time.Since",
-          "value": 70000000,
+          "value": 40000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.nanotime",
-          "value": 50000000,
+          "value": 30000000,
           "origin": "runtime"
         },
         {
           "function": "time.runtimeNano",
-          "value": 50000000,
+          "value": 30000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.nanotime1",
+          "function": "runtime.asyncPreempt2.func1",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "time.subMono",
+          "function": "runtime.futex",
           "value": 10000000,
-          "origin": "stdlib"
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futexwakeup",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2140000000,
+        "value": 2150000000,
         "children": [
           {
             "function": "main.scenario.func2",
             "file": "main.go",
             "line": 117,
             "origin": "user",
-            "value": 2060000000,
+            "value": 2090000000,
             "children": [
-              {
-                "function": "main.process",
-                "file": "main.go",
-                "line": 93,
-                "origin": "user",
-                "value": 1110000000
-              },
               {
                 "function": "main.process",
                 "file": "main.go",
                 "line": 92,
                 "origin": "user",
-                "value": 940000000
+                "value": 1090000000
               },
               {
                 "function": "main.process",
                 "file": "main.go",
-                "line": 91,
+                "line": 93,
                 "origin": "user",
-                "value": 10000000
+                "value": 1000000000
               }
             ]
           },
@@ -242,130 +240,116 @@
             "file": "main.go",
             "line": 116,
             "origin": "user",
-            "value": 70000000,
+            "value": 40000000,
             "children": [
               {
                 "function": "main.loadAll",
                 "file": "main.go",
                 "line": 75,
                 "origin": "user",
-                "value": 70000000,
+                "value": 40000000,
                 "children": [
                   {
                     "function": "database/sql.(*DB).QueryContext",
                     "file": "database/sql/sql.go",
                     "line": 1746,
                     "origin": "stdlib",
-                    "value": 70000000,
+                    "value": 40000000,
                     "children": [
                       {
                         "function": "database/sql.(*DB).retry",
                         "file": "database/sql/sql.go",
                         "line": 1581,
                         "origin": "stdlib",
-                        "value": 70000000,
+                        "value": 40000000,
                         "children": [
                           {
                             "function": "database/sql.(*DB).QueryContext.func1",
                             "file": "database/sql/sql.go",
                             "line": 1747,
                             "origin": "stdlib",
-                            "value": 70000000,
+                            "value": 40000000,
                             "children": [
                               {
                                 "function": "database/sql.(*DB).query",
                                 "file": "database/sql/sql.go",
                                 "line": 1769,
                                 "origin": "stdlib",
-                                "value": 70000000,
+                                "value": 40000000,
                                 "children": [
                                   {
                                     "function": "database/sql.(*DB).queryDC",
                                     "file": "database/sql/sql.go",
                                     "line": 1786,
                                     "origin": "stdlib",
-                                    "value": 70000000,
+                                    "value": 40000000,
                                     "children": [
                                       {
                                         "function": "database/sql.withLock",
                                         "file": "database/sql/sql.go",
                                         "line": 3621,
                                         "origin": "stdlib",
-                                        "value": 70000000,
+                                        "value": 40000000,
                                         "children": [
                                           {
                                             "function": "database/sql.(*DB).queryDC.func1",
                                             "file": "database/sql/sql.go",
                                             "line": 1791,
                                             "origin": "stdlib",
-                                            "value": 70000000,
+                                            "value": 40000000,
                                             "children": [
                                               {
                                                 "function": "database/sql.ctxDriverQuery",
                                                 "file": "database/sql/ctxutil.go",
                                                 "line": 48,
                                                 "origin": "stdlib",
-                                                "value": 70000000,
+                                                "value": 40000000,
                                                 "children": [
                                                   {
                                                     "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).QueryContext",
                                                     "file": "github.com/fsvxavier/gopherscope@v0.0.0/pkg/sqltest/driver.go",
                                                     "line": 70,
                                                     "origin": "dependency",
-                                                    "value": 70000000,
+                                                    "value": 40000000,
                                                     "children": [
                                                       {
                                                         "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.(*conn).query",
                                                         "file": "github.com/fsvxavier/gopherscope@v0.0.0/pkg/sqltest/driver.go",
                                                         "line": 78,
                                                         "origin": "dependency",
-                                                        "value": 70000000,
+                                                        "value": 40000000,
                                                         "children": [
                                                           {
                                                             "function": "github.com/fsvxavier/gopherscope/pkg/sqltest.spin",
                                                             "file": "github.com/fsvxavier/gopherscope@v0.0.0/pkg/sqltest/driver.go",
                                                             "line": 100,
                                                             "origin": "dependency",
-                                                            "value": 70000000,
+                                                            "value": 40000000,
                                                             "children": [
                                                               {
                                                                 "function": "time.Since",
                                                                 "file": "time/time.go",
                                                                 "line": 1230,
                                                                 "origin": "stdlib",
-                                                                "value": 60000000,
+                                                                "value": 40000000,
                                                                 "children": [
                                                                   {
                                                                     "function": "time.runtimeNano",
                                                                     "file": "runtime/time.go",
                                                                     "line": 44,
                                                                     "origin": "stdlib",
-                                                                    "value": 50000000,
+                                                                    "value": 30000000,
                                                                     "children": [
                                                                       {
                                                                         "function": "runtime.nanotime",
                                                                         "file": "runtime/time_nofake.go",
                                                                         "line": 33,
                                                                         "origin": "runtime",
-                                                                        "value": 50000000
+                                                                        "value": 30000000
                                                                       }
                                                                     ]
-                                                                  },
-                                                                  {
-                                                                    "function": "time.subMono",
-                                                                    "file": "time/time.go",
-                                                                    "line": 1219,
-                                                                    "origin": "stdlib",
-                                                                    "value": 10000000
                                                                   }
                                                                 ]
-                                                              },
-                                                              {
-                                                                "function": "time.Since",
-                                                                "file": "time/time.go",
-                                                                "line": 1227,
-                                                                "origin": "stdlib",
-                                                                "value": 10000000
                                                               }
                                                             ]
                                                           }
@@ -394,9 +378,88 @@
             ]
           },
           {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 10000000,
+            "children": [
+              {
+                "function": "runtime.asyncPreempt2.func1",
+                "file": "runtime/preempt.go",
+                "line": 330,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.gopreempt_m",
+                    "file": "runtime/proc.go",
+                    "line": 4377,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.goschedImpl",
+                        "file": "runtime/proc.go",
+                        "line": 4357,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
             "function": "runtime.nanotime1",
             "file": "runtime/sys_linux_amd64.s",
-            "line": 252,
+            "line": 223,
             "origin": "runtime",
             "value": 10000000
           }
@@ -516,6 +579,7 @@
     "mem.leak_min_growth_ratio": 0.2,
     "mem.readall_avg_object_bytes": 1048576,
     "mem.readall_min_bytes": 33554432,
+    "report.compare_tolerance": 0.1,
     "rt.gc_assist_share": 0.05,
     "rt.gc_time_share": 0.1,
     "rt.sched_min_samples": 100,

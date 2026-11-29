@@ -75,6 +75,18 @@ func New(opts ...Option) (*Scope, error) {
 			return nil, err
 		}
 	}
+	known := map[string]bool{}
+	for _, code := range report.Codes() {
+		known[code] = true
+	}
+	for _, d := range cfg.detectors {
+		known[d.Code()] = true
+	}
+	for _, sp := range cfg.suppressions {
+		if !known[sp.Code] {
+			return nil, fmt.Errorf("gopherscope: option WithSuppression: code %q is neither in the catalog nor in WithDetectors", sp.Code)
+		}
+	}
 	if cfg.insecure && cfg.authorizer != nil {
 		return nil, fmt.Errorf("gopherscope: options WithAuthorizer and WithInsecureNoAuth cannot be given together")
 	}
@@ -322,8 +334,14 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	if err != nil {
 		return nil, fmt.Errorf("gopherscope: detect: %w", err)
 	}
-	fs := fuse(detector.Merge(found))
+	found, dropped := keepComplete(found)
+	fs, suppressed := detector.ApplySuppressions(fuse(detector.Merge(found)), s.cfg.suppressions)
 	warnings := b.Warnings()
+	if dropped > 0 {
+		if msg, err := report.Message(s.cfg.lang, "custom_finding_discarded"); err == nil {
+			warnings = append(warnings, msg)
+		}
+	}
 	if s.attachExemplars(b.View, fs) {
 		if msg, err := report.Message(s.cfg.lang, "exemplars_unavailable"); err == nil {
 			warnings = append(warnings, msg)
@@ -338,6 +356,7 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 		SchemaVersion: report.SchemaVersion,
 		Session:       sess,
 		Findings:      fs,
+		Suppressed:    suppressed,
 		NotEvaluated:  notEval,
 		Warnings:      warnings,
 		Thresholds:    s.cfg.thresholds.Values(),
@@ -346,6 +365,23 @@ func (s *Scope) analyze(ctx context.Context, in []analysis.Input, sess report.Se
 	}
 	r.Localize(s.cfg.lang)
 	return r, nil
+}
+
+// keepComplete drops the findings of a detector of the user that lack a title, a location or evidence (PRJ-04 §6, BE-F4-002), and
+// returns the ones kept with how many it dropped. A finding of a code of the catalog is kept: its texts come from the catalog later.
+func keepComplete(fs []report.Finding) (kept []report.Finding, dropped int) {
+	catalog := map[string]bool{}
+	for _, code := range report.Codes() {
+		catalog[code] = true
+	}
+	for _, f := range fs {
+		if catalog[f.Code] || (f.Title != "" && f.Location.Function != "" && len(f.Evidence) > 0) {
+			kept = append(kept, f)
+			continue
+		}
+		dropped++
+	}
+	return kept, dropped
 }
 
 // attachExemplars fills Finding.Exemplars for each finding, after the fusion, so the list is the one of the report (RFC-0014 §5 R10, R11).

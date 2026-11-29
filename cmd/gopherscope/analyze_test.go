@@ -502,3 +502,77 @@ func TestOutExistingNotInput(t *testing.T) {
 		t.Fatal("truncated gzip classified without error")
 	}
 }
+
+// TestLoadSuppressions reads the rules of --suppress and refuses a file that is not a JSON array (BE-F4-002, FR-028).
+func TestLoadSuppressions(t *testing.T) {
+	dir := t.TempDir()
+	good := filepath.Join(dir, "ok.json")
+	if err := os.WriteFile(good, []byte(`[{"code":"mem.alloc_churn","function_prefix":"a.","reason":"aquecido"}]`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rules, err := loadSuppressions(good)
+	if err != nil || len(rules) != 1 || rules[0].Code != "mem.alloc_churn" || rules[0].Reason != "aquecido" {
+		t.Fatalf("loadSuppressions = %+v, %v; want the one rule", rules, err)
+	}
+	bad := filepath.Join(dir, "bad.json")
+	if err := os.WriteFile(bad, []byte(`{"code":"x"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := loadSuppressions(bad); err == nil {
+		t.Fatal("loadSuppressions of an object: no error")
+	}
+	if _, err := loadSuppressions(filepath.Join(dir, "missing.json")); err == nil {
+		t.Fatal("loadSuppressions of a missing file: no error")
+	}
+}
+
+// TestSuppressCLI runs analyze with --suppress end to end (BE-F4-002, FR-028): silencing every problem of the file makes --fail-on exit
+// 0 and moves the problems to "suppressed"; a rule with no justification, an unknown code and an empty code are usage errors (exit 1).
+func TestSuppressCLI(t *testing.T) {
+	_, base, _ := exec(t, "analyze", "--format", "json", hotpathCPU)
+	br := decodeReport(t, base)
+	if len(br.Findings) == 0 {
+		t.Fatal("hotpath has no findings, nothing to silence")
+	}
+	if c, _, _ := exec(t, "analyze", "--fail-on", "info", hotpathCPU); c != 3 {
+		t.Fatalf("baseline --fail-on info: exit %d, want 3", c)
+	}
+	var rules []string
+	for _, f := range br.Findings {
+		rules = append(rules, `{"code":"`+f.Code+`","reason":"aceito nos testes"}`)
+	}
+	dir := t.TempDir()
+	write := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	all := write("all.json", "["+strings.Join(rules, ",")+"]")
+	c, out, _ := exec(t, "analyze", "--format", "json", "--fail-on", "info", "--suppress", all, hotpathCPU)
+	if c != 0 {
+		t.Fatalf("every problem silenced, --fail-on info: exit %d, want 0", c)
+	}
+	r := decodeReport(t, out)
+	if len(r.Findings) != 0 || len(r.Suppressed) != len(br.Findings) {
+		t.Fatalf("findings = %d, suppressed = %d; want 0 and %d", len(r.Findings), len(r.Suppressed), len(br.Findings))
+	}
+	for _, f := range r.Suppressed {
+		if f.SuppressReason != "aceito nos testes" || f.SuppressRule == "" {
+			t.Fatalf("suppressed finding without reason or rule: %+v", f)
+		}
+	}
+	for name, body := range map[string]string{
+		"noreason.json": `[{"code":"cpu.hot_path","reason":""}]`,
+		"unknown.json":  `[{"code":"cpu.nao_existe","reason":"x"}]`,
+		"nocode.json":   `[{"code":"","reason":"x"}]`,
+	} {
+		if c, _, errb := exec(t, "analyze", "--suppress", write(name, body), hotpathCPU); c != 1 || errb == "" {
+			t.Errorf("%s: exit %d, stderr %q; want exit 1 and a message", name, c, errb)
+		}
+	}
+	if c, _, _ := exec(t, "analyze", "--suppress", write("object.json", `{"code":"x"}`), hotpathCPU); c != 1 {
+		t.Errorf("rules that are not an array: exit %d, want 1", c)
+	}
+}

@@ -51,6 +51,7 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 	fs.Var(&userPkgs, "user-pkg", "prefixo de import do código do usuário; pode repetir")
 	lang := fs.String("lang", "pt-BR", "idioma do texto: pt-BR, en-US ou es-ES")
 	thresholds := fs.String("thresholds", "", "arquivo JSON com os limiares pelo nome, como {\"cpu.hot_flat_share\": 0.4}")
+	suppress := fs.String("suppress", "", "arquivo JSON com as regras de silenciamento, como [{\"code\":\"mem.alloc_churn\",\"function_prefix\":\"github.com/acme/app/cache.\",\"reason\":\"cache aquecido\"}]")
 	failOn := fs.String("fail-on", "", "sai com 3 quando houver problema nesta severidade ou acima: critical, high, medium, low ou info")
 	verbose := fs.Bool("verbose", false, "lista cada passo e a sua duração em stderr")
 	if err := fs.Parse(args); err != nil {
@@ -89,6 +90,16 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 		th = loaded
 	}
 
+	var rules []suppressRule
+	if *suppress != "" {
+		loaded, err := loadSuppressions(*suppress)
+		if err != nil {
+			say(stderr, "gopherscope analyze: %v\n", err)
+			return exitUsage
+		}
+		rules = loaded
+	}
+
 	start := time.Now()
 	inputs, code := readInputs(files, stderr)
 	step(*verbose, stderr, "leitura", start)
@@ -103,13 +114,17 @@ func analyze(args []string, stdout, stderr io.Writer) int {
 			say(stderr, "aviso: não foi possível inferir o prefixo de código do usuário; a atribuição usa o quadro mais próximo\n")
 		}
 	}
-	sc, err := gopherscope.New(
+	opts := []gopherscope.Option{
 		gopherscope.WithInsecureNoAuth(),
 		gopherscope.WithLogger(slog.New(slog.NewTextHandler(io.Discard, nil))),
 		gopherscope.WithUserPackages(userPkgs...),
 		gopherscope.WithThresholds(th),
 		gopherscope.WithExporter(pdf.New()),
-	)
+	}
+	for _, r := range rules {
+		opts = append(opts, gopherscope.WithSuppression(r.Code, r.FunctionPrefix, r.Reason))
+	}
+	sc, err := gopherscope.New(opts...)
 	if err != nil {
 		say(stderr, "gopherscope analyze: %v\n", err)
 		return exitUsage
@@ -285,6 +300,27 @@ func loadThresholds(path string) (detector.Thresholds, error) {
 		}
 	}
 	return detector.Thresholds(raw), nil
+}
+
+// suppressRule is one rule of the file of --suppress: the code, the prefix of the function (empty for every function) and the reason.
+type suppressRule struct {
+	Code           string `json:"code"`
+	FunctionPrefix string `json:"function_prefix"`
+	Reason         string `json:"reason"`
+}
+
+// loadSuppressions reads the rules of --suppress, a JSON array. The rules are checked by gopherscope.New, which refuses an empty code
+// or reason, so a file with a bad rule fails there with its message (BE-F4-002, FR-028).
+func loadSuppressions(path string) ([]suppressRule, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var rules []suppressRule
+	if err := json.Unmarshal(data, &rules); err != nil {
+		return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return rules, nil
 }
 
 // worst returns the rank of the most severe finding of r, or 0 when there is none.

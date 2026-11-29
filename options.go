@@ -10,8 +10,10 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"reflect"
 	"runtime/trace"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/detector"
@@ -44,6 +46,7 @@ type config struct {
 	trustProxy      bool                        // set by WithTrustProxy: the API reads X-Forwarded-Prefix (RFC-0009 §5 R3)
 	observers       []func(Event)               // WithObserver, in order of registration (RFC-0014 §4.1)
 	exemplarKeys    []string                    // WithExemplarLabels: the label keys that give the exemplars of a finding (RFC-0014 §5 R10)
+	suppressions    []detector.Suppression      // WithSuppression, in order: the first rule that matches a problem silences it (FR-028)
 }
 
 // WithObserver registers fn to receive the events of every session and of every request the API refuses: the start and the end of each
@@ -138,15 +141,58 @@ func WithThresholds(t detector.Thresholds) Option {
 	}
 }
 
-// WithDetectors replaces the detectors of the default catalog (RFC-0003 §4.1).
+// WithDetectors replaces the detectors of the default catalog by ds (RFC-0003 §4.1), so the list is the whole set that runs. To add a
+// rule of the user to the native ones, give both: WithDetectors(append(detector.Default(), mine)...); detector.Run sorts them together
+// by code (RFC-0003 §5 R10). The native detectors of detector.Default are accepted. A detector of the user must declare a code that is
+// not in the catalog, because the report has no text or guide for a code of the catalog other than the native one; a code repeated in
+// the list is an error too. A panic in Detect does not end the session: its rule is listed as not evaluated (RFC-0012 §5 R7). A finding
+// without title, location or evidence is discarded with a warning (PRJ-04 §6).
 func WithDetectors(ds ...detector.Detector) Option {
 	return func(c *config) error {
+		catalog := map[string]bool{}
+		for _, code := range report.Codes() {
+			catalog[code] = true
+		}
+		native := map[string]reflect.Type{}
+		for _, n := range detector.Default() {
+			native[n.Code()] = reflect.TypeOf(n)
+		}
+		seen := map[string]bool{}
 		for _, d := range ds {
 			if d == nil {
 				return fmt.Errorf("gopherscope: option WithDetectors: nil detector")
 			}
+			code := d.Code()
+			if seen[code] {
+				return fmt.Errorf("gopherscope: option WithDetectors: code %q is repeated", code)
+			}
+			seen[code] = true
+			if t, ok := native[code]; ok && reflect.TypeOf(d) == t {
+				continue
+			}
+			if catalog[code] {
+				return fmt.Errorf("gopherscope: option WithDetectors: code %q is already in the catalog", code)
+			}
 		}
 		c.detectors = ds
+		return nil
+	}
+}
+
+// WithSuppression silences the problems with code in the functions whose full name starts with functionPrefix; an empty prefix silences
+// every function of the code (RFC-0003 §5 R9, PRJ-03 FR-028). reason is the justification the report keeps, and it cannot be empty. The
+// code cannot be empty either: a rule with no code would silence the whole report, and New refuses it. New also refuses a code that is
+// neither in the catalog nor in WithDetectors. The first rule that matches a problem silences it. The silenced problems go to
+// Report.Suppressed with their reason and rule, out of the main list. It can be given more than once.
+func WithSuppression(code, functionPrefix, reason string) Option {
+	return func(c *config) error {
+		switch {
+		case code == "":
+			return fmt.Errorf("gopherscope: option WithSuppression: empty code, the rule would silence the whole report")
+		case strings.TrimSpace(reason) == "":
+			return fmt.Errorf("gopherscope: option WithSuppression: the justification of %s is required", code)
+		}
+		c.suppressions = append(c.suppressions, detector.Suppression{Code: code, FunctionPrefix: functionPrefix, Reason: reason})
 		return nil
 	}
 }
