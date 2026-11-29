@@ -1,0 +1,149 @@
+{
+  "pr": {
+    "numero": 74,
+    "titulo": "BE-F4-003: disparo automático por limiar",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/74",
+    "base": "develop",
+    "head": "feat/BE-F4-003"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "MinInterval do disparo e o da API não se enxergavam (RFC-0012 §5 R2)",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "Foco do owner, ponto 1",
+      "area": "trigger.go:149-155 · httpapi/runner.go:Start · gopherscope.go:session",
+      "descricao": "O disparo guardava o fim da própria última sessão em variável local e o limitador do runner de httpapi guardava só o fim das sessões da API. R2 vale para 'uma sessão' e a próxima: uma sessão manual por POST logo depois de uma automática (e o inverso) ignorava MinInterval.",
+      "impacto": "Quem confia em MinInterval para limitar o custo de coleta em produção podia ter duas coletas seguidas (automática + manual) sem 429.",
+      "como_reproduzir": "WithTrigger + WithLimits(MinInterval: 1h): após a sessão automática, POST /sessions devolvia 202.",
+      "exemplo_correcao": "CORRIGIDO neste PR (commit da revisão): Scope.lastEnd (atomic) gravado por session() para sessões da API e do disparo (sessionMeta.limited); httpapi.Config.LastEnd (campo novo, aditivo) consultado em runner.Start; o disparo lê s.lastSessionEnd().",
+      "testes_regressao": "TestMinIntervalAfterAuto (API após automática = 429), TestMinIntervalAfterAPI (disparo após API = rate_limited e depois dispara), httpapi TestRateLimitedByLastEnd.",
+      "validacao": "Testes acima falhavam antes da correção por construção (limitadores separados); go test -race verde. Run direto não conta (decisão: mantém o comportamento anterior de Run)."
+    },
+    {
+      "id": "M1",
+      "titulo": "Sessão automática invisível e não cancelável pela API enquanto roda",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco do owner, ponto 1",
+      "area": "trigger.go:185-214 · httpapi/runner.go (cancels)",
+      "descricao": "runAuto grava a entrada no Store só ao terminar e não passa pelo runner: durante a coleta GET /sessions/{id} devolve 404 e DELETE /sessions/{id} (RFC-0009 §4.2) não alcança a sessão. Só Close a cancela. O 409 de POST continua correto (Busy).",
+      "impacto": "Operador não consegue abortar uma coleta automática de até minutos pela API; o custo é limitado pela janela da receita e por Close.",
+      "como_reproduzir": "Disparar a condição com receita de janela longa e chamar DELETE: não há id conhecido/entrada.",
+      "exemplo_correcao": "Recomendação (não implementada, mudança grande): expor no httpapi um ponto de entrada interno que o Scope use para iniciar sessões com Trigger auto pelo runner (mesmos cancels, entrada 'collecting' e log), ou gravar a entrada 'collecting' no início e registrar o cancel em um mapa compartilhado.",
+      "testes_regressao": "POST de DELETE em sessão automática em andamento termina em canceled.",
+      "validacao": "Leitura de runner.go (cancels só preenchido em Start) e de runAuto. RFC-0012 R8 só exige rodar e guardar o relatório; o cancelamento por DELETE não é exigido para a automática, por isso Médio e não Alto."
+    },
+    {
+      "id": "M2",
+      "titulo": "Pacote raiz roda em ~28 s com timeout de 30 s (make test)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Verificação",
+      "area": "Makefile (go test -timeout 30s) · trigger_test.go",
+      "descricao": "go test -race -timeout 30s . leva 28,1 s com os testes novos (25,9 s com cobertura antes da revisão). Os testes do disparo usam ticker injetado, mas as sessões reais de 1 s (busy, race, MinInterval) somam segundos.",
+      "impacto": "Margem de 2 s: em CI lento o pacote estoura o timeout e falha de forma intermitente.",
+      "como_reproduzir": "go test -race -timeout 30s -count=1 . em máquina carregada.",
+      "exemplo_correcao": "Reduzir janelas das sessões de teste ou medir o que domina o tempo do pacote (go test -v | sort) e mover os mais lentos para tag/pacote próprio.",
+      "testes_regressao": "Tempo do pacote raiz abaixo de 20 s no CI.",
+      "validacao": "Medido nesta revisão. Não corrigido: AGENTS.md §2 fixa -timeout 30s e a lentidão é anterior ao PR em grande parte."
+    },
+    {
+      "id": "B1",
+      "titulo": "Registro session.start emitido para sessão automática que perde a corrida de ErrBusy",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco do owner, ponto 2",
+      "area": "trigger.go:185-195",
+      "descricao": "runAuto checa Busy(), registra gopherscope.session.start e só então chama session; se outra sessão ocupar o slot nessa janela, session devolve ErrBusy e o início já foi registrado sem fim. A linha 194 não tinha teste.",
+      "impacto": "Registro de início órfão, na janela de microssegundos; nenhuma entrada nem evento de observador (began=false).",
+      "como_reproduzir": "Seam isBusy devolvendo false com sessão manual ativa (agora em TestBusyRaceSkips).",
+      "exemplo_correcao": "Registrar o início no hook Started do coletor (hoje só montado com observadores) em vez de antes de session.",
+      "testes_regressao": "TestBusyRaceSkips (adicionado): cobre a linha, confere reason=busy e nenhuma entrada.",
+      "validacao": "Teste novo com o seam isBusy."
+    },
+    {
+      "id": "B2",
+      "titulo": "Close não espera a goroutine do disparo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco do owner, ponto 3",
+      "area": "gopherscope.go:Close · trigger.go:watch",
+      "descricao": "A goroutine termina logo após Close (select em s.closed; a sessão é cancelada pelo mesmo canal). Esperar em Close deadlocka se um Observer (que roda na própria goroutine do disparo, dentro de session) chamar Close, caso plausível (encerrar ao achar problema). Não há como distinguir o chamador sem id de goroutine.",
+      "impacto": "goleak.VerifyNone logo após Close pode ver a goroutine por alguns ms; o goleak repete por padrão (até 20 tentativas), então só falha se a análise do relatório demorar. Consistente com Close que já não espera a sessão manual.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Aplicado: godoc de Close agora diz que não espera a sessão nem a goroutine do disparo e por quê. Alternativa futura: Close esperar com WaitGroup só quando um sinalizador 'dentro do observer' não estiver ativo, o que exige contexto marcado.",
+      "testes_regressao": "TestCloseStopsTrigger (contagem de goroutines < 1s) e TestAutoCloseCancelsSession.",
+      "validacao": "Leitura de session()/publish. Decisão: documentar."
+    },
+    {
+      "id": "B3",
+      "titulo": "Seams de pacote (now, read, lookupRecipe, newTicker, isBusy) escritos em testes",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco do owner, ponto 4",
+      "area": "trigger.go:29-39 · trigger_test.go:75-79",
+      "descricao": "São variáveis não exportadas, lidas pela goroutine do disparo. Os testes só as escrevem antes de New e restauram depois de a goroutine sair (cleanup espera r.exited). Nenhum teste do pacote raiz usa t.Parallel, então não há corrida; -race -count=20/50 -shuffle=on limpo. Um futuro t.Parallel em teste do disparo criaria corrida.",
+      "impacto": "Nenhum hoje.",
+      "como_reproduzir": "Marcar um teste de trigger_test.go com t.Parallel.",
+      "exemplo_correcao": "Se um dia precisar, mover os seams para campos de config do Scope.",
+      "testes_regressao": "go test -race -shuffle=on -count=50.",
+      "validacao": "grep t.Parallel no pacote raiz: nenhum; execuções com -race."
+    },
+    {
+      "id": "B4",
+      "titulo": "GCCPUFraction acumulado e HeapInuseBytes aproximado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco do owner, ponto 5",
+      "area": "trigger_metrics.go:14-41 · trigger.go:49-58",
+      "descricao": "GCCPUFraction é gc/total acumulado desde o início do processo (como MemStats.GCCPUFraction); num processo longo quase não varia, e nenhuma condição pronta o usa. HeapInuseBytes usa heap/objects:bytes, que exclui o espaço livre em spans em uso (abaixo de MemStats.HeapInuse). O RFC-0012 §10.1 já documentava as duas; o godoc de MetricsSnapshot só remetia ao RFC.",
+      "impacto": "Condição de usuário sobre GCCPUFraction deve comparar com History (variação), não limiar absoluto.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Aplicado: godoc de MetricsSnapshot descreve as duas aproximações.",
+      "testes_regressao": "TestReadMetricsCheap, TestMetricNamesExist, TestSampleKinds.",
+      "validacao": "Leitura de trigger_metrics.go e RFC-0012 §10.1."
+    },
+    {
+      "id": "B5",
+      "titulo": "Furo do acervo: tarefa cita ADR-0006 §8 como exceção à goroutine permanente",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco do owner, ponto 6",
+      "area": "Arch/Plano/Backend/Tarefas/F4/BE-F4-003.md:10",
+      "descricao": "ADR-0006 não tem §8 de exceções: seu item 8 é 'Cancelamento restaura tudo'. A exceção está em RFC-0012 §5 R8 ('segunda exceção à regra de não ter goroutine permanente'). ADR não foi editado.",
+      "impacto": "Referência errada no campo Lê antes da tarefa; o código cita corretamente RFC-0012 §5 R8.",
+      "como_reproduzir": "grep '^#' e leitura de Arch/ADR/backend/ADR-0006-*.md.",
+      "exemplo_correcao": "Owner decide: corrigir a referência da tarefa para RFC-0012 §5 R8, ou um novo ADR que registre as exceções (gravador de voo e disparo).",
+      "testes_regressao": "check_ids.py não pega seção inexistente; considerar validar números de seção.",
+      "validacao": "Leitura do ADR-0006."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Taxa de amostragem alterada fora de sessão",
+      "area": "trigger*.go",
+      "motivo": "Refutado: o disparo só lê runtime/metrics e chama Scope.session (que usa o coletor); nenhuma chamada a runtime.SetMutexProfileFraction, SetBlockProfileRate ou MemProfileRate fora do coletor."
+    },
+    {
+      "id": "D2",
+      "titulo": "Dado sensível no log do disparo",
+      "area": "trigger.go:191,210,218",
+      "motivo": "Refutado: campos session_id, recipe, actor vazio, trigger, state, duration, findings, max_severity, reason, metric (nome) e o texto do pânico da Condition; sem remote, cabeçalho, rótulo, argumento nem linha de comando."
+    }
+  ]
+}
