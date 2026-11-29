@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -254,4 +255,124 @@ func TestExportCompareRefused(t *testing.T) {
 		t.Fatalf("status %d, want 400", rec.Code)
 	}
 	checkErrCode(t, rec, codeInvalidCompare)
+}
+
+// TestCompareReferenceWithoutReport: a reference that ended without a report (canceled) is 404 not_found, as an unknown one.
+func TestCompareReferenceWithoutReport(t *testing.T) {
+	h, s, _, _ := cmpHandler(t)
+	s.Put(&Entry{ID: cmpRunID, State: report.StateCanceled})
+	rec := do(h, http.MethodGet, "/sessions/"+cmpHeadID+"/report?compare="+cmpRunID, "", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status %d, want 404", rec.Code)
+	}
+	checkErrCode(t, rec, codeNotFound)
+}
+
+// TestUploadSessionStates: the upload to an unknown session is 404 and to a session that still runs is 409, both before the body is read.
+func TestUploadSessionStates(t *testing.T) {
+	h, s, base, _ := cmpHandler(t)
+	body, err := base.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := do(h, http.MethodPost, "/sessions/ffffffffffffffffffffffffffffffff/compare", string(body), nil)
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("unknown session: status %d, want 404", rec.Code)
+	}
+	s.Put(&Entry{ID: cmpRunID, State: report.State("running")})
+	rec = do(h, http.MethodPost, "/sessions/"+cmpRunID+"/compare", string(body), nil)
+	if rec.Code != http.StatusConflict {
+		t.Errorf("running session: status %d, want 409", rec.Code)
+	}
+	checkErrCode(t, rec, codeNotReady)
+}
+
+// errBody is a request body that fails on the first read, as a connection that drops does.
+type errBody struct{}
+
+func (errBody) Read([]byte) (int, error) { return 0, errors.New("connection reset") }
+
+// TestUploadReadError: a body that cannot be read is 400 invalid_compare with a fixed message, which never carries the read error.
+func TestUploadReadError(t *testing.T) {
+	h, _, _, _ := cmpHandler(t)
+	req := httptest.NewRequest(http.MethodPost, "/sessions/"+cmpHeadID+"/compare", errBody{})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status %d, want 400", rec.Code)
+	}
+	checkErrCode(t, rec, codeInvalidCompare)
+	if strings.Contains(rec.Body.String(), "connection reset") {
+		t.Error("the read error reached the response")
+	}
+}
+
+// TestUploadDoesNotChangeState: an upload leaves the stored session and the store as they were: the report is equal before and after
+// and no session was added.
+func TestUploadDoesNotChangeState(t *testing.T) {
+	h, s, base, head := cmpHandler(t)
+	before, err := head.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := len(s.List())
+	body, err := base.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"pt-BR", "en-US"} {
+		if rec := do(h, http.MethodPost, "/sessions/"+cmpHeadID+"/compare?lang="+lang, string(body), nil); rec.Code != http.StatusOK {
+			t.Fatalf("%s: status %d, want 200", lang, rec.Code)
+		}
+	}
+	e, _ := s.Get(cmpHeadID)
+	after, err := e.Report.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(before) != string(after) {
+		t.Error("the stored report changed after the upload")
+	}
+	if got := len(s.List()); got != n {
+		t.Errorf("the store has %d sessions after the upload, want %d", got, n)
+	}
+}
+
+// TestUploadTooManyFindings: a reference with more than maxCompareFindings findings is 400 invalid_compare; one at the limit is
+// accepted. The cap bounds the work an 8 MiB body of minimal findings would cost (review of PR #72).
+func TestUploadTooManyFindings(t *testing.T) {
+	h, _, base, _ := cmpHandler(t)
+	f := base.Findings[0]
+	base.Findings = nil
+	for i := 0; i < maxCompareFindings; i++ {
+		base.Findings = append(base.Findings, f)
+	}
+	body, err := base.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := "/sessions/" + cmpHeadID + "/compare"
+	if rec := do(h, http.MethodPost, path, string(body), nil); rec.Code != http.StatusOK {
+		t.Fatalf("at the limit: status %d, want 200", rec.Code)
+	}
+	base.Findings = append(base.Findings, f)
+	body, err = base.MarshalJSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := do(h, http.MethodPost, path, string(body), nil)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("above the limit: status %d, want 400", rec.Code)
+	}
+	checkErrCode(t, rec, codeInvalidCompare)
+}
+
+// TestReportPageUnknownSession: the report page of an unknown session is 404 not_found, with or without ?compare=.
+func TestReportPageUnknownSession(t *testing.T) {
+	h, _, _, _ := cmpHandler(t)
+	rec := do(h, http.MethodGet, "/sessions/ffffffffffffffffffffffffffffffff/report?compare="+cmpBaseID, "", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status %d, want 404", rec.Code)
+	}
+	checkErrCode(t, rec, codeNotFound)
 }

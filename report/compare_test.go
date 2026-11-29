@@ -276,3 +276,27 @@ func TestCloneIsDeep(t *testing.T) {
 		t.Fatalf("nil profiles became %v", got.Profiles)
 	}
 }
+
+// TestDuplicatesInHead: two findings of the head with the same Key are each marked against the first finding of the base with
+// that key, and the base findings that repeat a key resolve once.
+func TestDuplicatesInHead(t *testing.T) {
+	base := cmpReport(
+		cmpFinding("A", 1, SeverityMedium, 10, 5),
+		cmpFinding("A", 9, SeverityMedium, 1, 5),
+		cmpFinding("Z", 1, SeverityMedium, 10, 5),
+		cmpFinding("Z", 2, SeverityMedium, 10, 5),
+	)
+	head := cmpReport(
+		cmpFinding("A", 1, SeverityMedium, 20, 5),
+		cmpFinding("A", 3, SeverityMedium, 20, 5),
+	)
+	got, d := Compare(base, head, 0.10)
+	for i, f := range got.Findings {
+		if f.Compare != MarkWorse {
+			t.Errorf("finding %d: mark %q, want worse (first base finding of the key has value 10)", i, f.Compare)
+		}
+	}
+	if len(d.Resolved) != 1 || d.Counts[MarkResolved] != 1 {
+		t.Errorf("Resolved = %d, Counts = %v, want one resolved for the repeated key of the base", len(d.Resolved), d.Counts)
+	}
+}

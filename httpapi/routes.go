@@ -283,6 +283,10 @@ func (a *api) reportPage(w http.ResponseWriter, r *http.Request) {
 // maxCompareBytes is the largest body POST /sessions/{id}/compare reads: a report exported as JSON (RFC-0010 §5 R8, BE-F4-001).
 const maxCompareBytes = 8 << 20
 
+// maxCompareFindings is the most findings (listed and silenced) a reference uploaded to POST /sessions/{id}/compare may carry. A real
+// report has dozens, and the 8 MiB body alone allows tens of thousands of small ones, each copied and drawn on the page (RFC-0009 §10.1).
+const maxCompareFindings = 2000
+
 // pageOptions returns the options of the HTML page of a request: its language, its public prefix and the export formats it links to.
 func (a *api) pageOptions(r *http.Request) html.Options {
 	return html.Options{Lang: a.lang(r), BasePath: a.prefix(r), Formats: slices.Collect(maps.Keys(a.cfg.Exporters))}
@@ -318,8 +322,8 @@ func (a *api) compareWith(w http.ResponseWriter, r *http.Request, e *Entry) (*re
 // compareUpload handles POST /sessions/{id}/compare (RFC-0009 §4.2, §10.1; RFC-0010 §5 R8; BE-F4-001). The body is a report exported as
 // JSON, the reference of the comparison, and the answer is the HTML page of session {id} compared with it. The body comes from outside:
 // it is read up to 8 MiB, checked by report.Decode (schema_version and Validate), and its texts reach the page only through html/template,
-// which escapes them. Responses: 200 with the page; 400 invalid_compare for a body that is not a valid report or names an unknown
-// schema_version; 413 invalid_compare above 8 MiB; 404 not_found for a canceled session with no report; 409 not_ready while the session
+// which escapes them. Responses: 200 with the page; 400 invalid_compare for a body that is not a valid report, names an unknown
+// schema_version or has more than maxCompareFindings findings; 413 invalid_compare above 8 MiB; 404 not_found for a canceled session with no report; 409 not_ready while the session
 // runs; 500 internal when the page cannot be rendered. The authorizer and the origin check (§5 R7) run before it, as for every route.
 func (a *api) compareUpload(w http.ResponseWriter, r *http.Request) {
 	e, ok := a.entry(w, r)
@@ -342,6 +346,10 @@ func (a *api) compareUpload(w http.ResponseWriter, r *http.Request) {
 	base, err := report.Decode(data)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, codeInvalidCompare, "body must be an exported report in JSON with a known schema_version")
+		return
+	}
+	if len(base.Findings)+len(base.Suppressed) > maxCompareFindings {
+		writeError(w, http.StatusBadRequest, codeInvalidCompare, "the report has more than 2000 findings")
 		return
 	}
 	head := e.Report
