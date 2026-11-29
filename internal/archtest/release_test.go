@@ -1,0 +1,150 @@
+// File release_test.go freezes what the v1.0.0 promises (BE-F4-008, PRJ-01 §6, PRJ-03 §4): the CSV columns of DER-02 §5, the codes
+// of the catalog (api/codes.txt), the modules of the release (no replace in a published go.mod, one root version for every
+// satellite), and the public docs without open markers.
+
+package archtest
+
+import (
+	"bufio"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"testing"
+
+	"github.com/fsvxavier/gopherscope/render/csv"
+)
+
+// frozenColumns are the 18 columns of DER-02 §5, in order. The order and the names are a contract (PRJ-03/FR-050, ADR-0010).
+var frozenColumns = [18]string{
+	"session_id", "service", "finished_at", "code", "subtype", "severity", "confidence", "function", "file", "line",
+	"attribution", "profile", "metric", "value", "unit", "threshold", "title", "fix",
+}
+
+// TestCSVColumnsFrozen checks that the header of the findings CSV is the frozen list of DER-02 §5, in order.
+func TestCSVColumnsFrozen(t *testing.T) {
+	if csv.Columns != frozenColumns {
+		t.Fatalf("csv.Columns = %v\nwant DER-02 §5 = %v", csv.Columns, frozenColumns)
+	}
+}
+
+// TestCodesFrozen checks that the codes of the three language catalogs are the list in api/codes.txt. A new code is a change of
+// the public surface: it enters the list in the same PR, with its justification.
+func TestCodesFrozen(t *testing.T) {
+	want := readLines(t, filepath.Join("..", "..", "api", "codes.txt"))
+	for _, lang := range []string{"en-US", "pt-BR", "es-ES"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "report", "catalog", lang+".json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]json.RawMessage
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		got := make([]string, 0, len(m))
+		for k := range m {
+			got = append(got, k)
+		}
+		sort.Strings(got)
+		if strings.Join(got, "\n") != strings.Join(want, "\n") {
+			t.Errorf("%s.json: códigos %d diferem de api/codes.txt (%d); rode make apicheck-update e justifique no PR", lang, len(got), len(want))
+		}
+	}
+}
+
+// satelliteGoMods are the go.mod files of the modules published with the release (ADR-0002, ADR-0017).
+var satelliteGoMods = []string{
+	"adapters/echo/go.mod", "adapters/echov4/go.mod", "adapters/fasthttp/go.mod", "adapters/fiber/go.mod",
+	"adapters/fiberv2/go.mod", "adapters/gin/go.mod", "exporters/pdf/go.mod", "integrations/otel/go.mod", "cmd/gopherscope/go.mod",
+}
+
+// TestNoReplaceInPublishedModules checks that no published go.mod has a replace directive: a replace to ../.. makes go get fail
+// for every consumer of the tag. Today every satellite has one for development; it is removed when the root v1.0.0 exists and
+// the satellites require it (the release order is in BE-F4-008, Passo 7).
+func TestNoReplaceInPublishedModules(t *testing.T) {
+	re := regexp.MustCompile(`(?m)^\s*replace\s`)
+	for _, gm := range satelliteGoMods {
+		data, err := os.ReadFile(filepath.Join("..", "..", gm))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if re.Match(data) {
+			t.Errorf("%s tem diretiva replace: go get falha para quem consome a tag", gm)
+		}
+	}
+}
+
+// TestModulesRequireSameRoot checks that every satellite requires the same version of the root module, so one release is
+// coherent across the modules.
+func TestModulesRequireSameRoot(t *testing.T) {
+	re := regexp.MustCompile(`github\.com/fsvxavier/gopherscope v\S+`)
+	var first string
+	for _, gm := range satelliteGoMods {
+		data, err := os.ReadFile(filepath.Join("..", "..", gm))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := re.FindString(string(data))
+		if m == "" {
+			continue // a module that does not require the root is not a satellite of it
+		}
+		if first == "" {
+			first = m
+		}
+		if m != first {
+			t.Errorf("%s exige %q, outros exigem %q", gm, m, first)
+		}
+	}
+	if first == "" {
+		t.Fatal("nenhum satélite exige o módulo raiz")
+	}
+}
+
+// openMarkers are the words that must not be in the public documentation of a release (BE-F4-008, Passo 6).
+var openMarkers = regexp.MustCompile(`TODO|a medir|\[não verificado\]`)
+
+// TestNoTODOInPublicDocs checks that README.md and docs/*.md carry no open marker.
+func TestNoTODOInPublicDocs(t *testing.T) {
+	files := []string{filepath.Join("..", "..", "README.md")}
+	matches, err := filepath.Glob(filepath.Join("..", "..", "docs", "*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	files = append(files, matches...)
+	for _, f := range files {
+		fh, err := os.Open(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sc := bufio.NewScanner(fh)
+		line := 0
+		for sc.Scan() {
+			line++
+			if openMarkers.MatchString(sc.Text()) {
+				t.Errorf("%s:%d: marcador aberto: %s", f, line, strings.TrimSpace(sc.Text()))
+			}
+		}
+		_ = fh.Close()
+		if err := sc.Err(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// readLines returns the non-empty lines of a file.
+func readLines(t *testing.T, path string) []string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, l := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		if l != "" {
+			out = append(out, l)
+		}
+	}
+	return out
+}

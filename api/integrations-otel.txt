@@ -1,0 +1,23 @@
+# package github.com/fsvxavier/gopherscope/integrations/otel
+const ScopeName = "github.com/fsvxavier/gopherscope/integrations/otel"
+
+const ScopeVersion = "0.3.0"
+
+func NewTracerProvider(tp trace.TracerProvider, opts ...LabelOption) trace.TracerProvider
+func Observer(opts ...Option) func(gopherscope.Event)
+func WithAllSpans() LabelOption
+func WithLoggerProvider(lp log.LoggerProvider) Option
+func WithMeterProvider(mp metric.MeterProvider) Option
+func WithMinSeverity(s report.Severity) Option
+func WithTracerProvider(tp trace.TracerProvider) Option
+func WithoutLogs() Option
+func WithoutMetrics() Option
+func WithoutTraces() Option
+type LabelOption func(*labelConfig)
+
+type Option func(*config)
+
+
+# package github.com/fsvxavier/gopherscope/integrations/otel/otelscopetest
+func Names(spans, metrics, logs []string) []string
+

@@ -8,15 +8,24 @@ type Kind string
 
 // The nine profile kinds of PRJ-04 §1.
 const (
-	KindCPU           Kind = "cpu"
-	KindHeap          Kind = "heap"
-	KindAllocs        Kind = "allocs"
-	KindGoroutine     Kind = "goroutine"
+	// KindCPU is the value "cpu" of Kind.
+	KindCPU Kind = "cpu"
+	// KindHeap is the value "heap" of Kind.
+	KindHeap Kind = "heap"
+	// KindAllocs is the value "allocs" of Kind.
+	KindAllocs Kind = "allocs"
+	// KindGoroutine is the value "goroutine" of Kind.
+	KindGoroutine Kind = "goroutine"
+	// KindGoroutineLeak is the value "goroutineleak" of Kind.
 	KindGoroutineLeak Kind = "goroutineleak"
-	KindBlock         Kind = "block"
-	KindMutex         Kind = "mutex"
-	KindThreadCreate  Kind = "threadcreate"
-	KindTrace         Kind = "trace"
+	// KindBlock is the value "block" of Kind.
+	KindBlock Kind = "block"
+	// KindMutex is the value "mutex" of Kind.
+	KindMutex Kind = "mutex"
+	// KindThreadCreate is the value "threadcreate" of Kind.
+	KindThreadCreate Kind = "threadcreate"
+	// KindTrace is the value "trace" of Kind.
+	KindTrace Kind = "trace"
 )
 
 // valid reports whether k is one of the nine kinds above.

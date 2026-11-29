@@ -1,6 +1,6 @@
 # Comandos de desenvolvimento do módulo raiz (CI em .github/workflows/ci.yml).
 
-.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record record-check bench
+.PHONY: build test integration live integrations lint archtest tidy-check examples e2e examples-record coverage-check acervo-check doc-check rbcheck record record-check bench apicheck apicheck-update
 
 # Módulo do CLI gopherscope (BE-F3-008, RFC-0013 §3): tem go.mod próprio, por isso o go build ./... da raiz não o alcança. O binário
 # vai para bin/gopherscope, e a versão confere a saída do binário.
@@ -117,6 +117,14 @@ bench:
 	for p in $$(go list ./...); do go test -run '^$$' -bench . -benchmem -timeout 20m -count 10 $$p >> $(BENCHOUT) || exit 1; done
 	cd integrations/otel && go test -run '^$$' -bench . -benchmem -timeout 20m -count 10 ./... >> $(abspath $(BENCHOUT)) || exit 1
 	$(BENCHSTAT) $(BENCHOUT)
+
+# Superfície exportada de cada módulo (BE-F4-008): api/*.txt contra o código. apicheck falha quando algo mudou; apicheck-update
+# regrava os arquivos, e a mudança entra no PR com a justificativa. Só a biblioteca padrão: sem dependência nova (PRJ-05 §3).
+apicheck:
+	go run ./tools/apicheck
+
+apicheck-update:
+	go run ./tools/apicheck -update
 
 # Mutation testing (ADR-0019): gremlins fixado fora do go.mod. PKG lista os pacotes (padrão: detector e analysis);
 # OUT recebe o JSON; o gate bloqueante só vale em detector/** (tools/mutation/gate.sh, piso 0.80).
