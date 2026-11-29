@@ -110,11 +110,17 @@ func Load(in []Input, meta Meta, opts Options) (*Bundle, error) {
 				x.Data = masked
 			}
 		}
-		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && (b.dump == nil || x.TakenAt.After(b.dumpAt)) {
+		// The newest dump wins; with equal TakenAt (the CLI gives none) the later input wins, which is the later portrait.
+		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && (b.dump == nil || !x.TakenAt.Before(b.dumpAt)) {
 			d := parseGoroutineDump(x.Text)
 			d.attribute(opts)
 			d.exclude(opts.Exclude)
 			b.dump, b.dumpAt = d, x.TakenAt
+		}
+		// A dump without profile bytes is not a profile to parse: no warning, but it alone still yields no portrait.
+		if x.Kind == report.KindGoroutine && len(x.Text) > 0 && len(x.Data) == 0 {
+			errs = append(errs, fmt.Errorf("goroutine dump %s carries no profile", x.Name))
+			continue
 		}
 		v, err := parse(x)
 		if err != nil {
