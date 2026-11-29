@@ -52,6 +52,7 @@
 | BE-F3-011 | [#71](https://github.com/fsvxavier/gopherscope/pull/71) | 2026-11-29 |
 | BE-F4-001 | [#72](https://github.com/fsvxavier/gopherscope/pull/72) | 2026-11-29 |
 | BE-F4-002 | [#73](https://github.com/fsvxavier/gopherscope/pull/73) | 2026-11-29 |
+| BE-F4-003 | [#74](https://github.com/fsvxavier/gopherscope/pull/74) | 2026-11-29 |
 | BE-F3-005 | [#39](https://github.com/fsvxavier/gopherscope/pull/39) | 2026-11-27 |
 | BE-F3-006 | [#41](https://github.com/fsvxavier/gopherscope/pull/41) | 2026-11-27 |
 | BE-F3-007 | [#44](https://github.com/fsvxavier/gopherscope/pull/44) | 2026-11-27 |
