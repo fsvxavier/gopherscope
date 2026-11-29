@@ -122,7 +122,7 @@ func goldenReport() *Report {
 				Why:         "O heap cresce em chamadas de uma biblioteca externa.",
 				Fix:         "Reutilize buffers entre chamadas.",
 				Runbook:     "mem-alloc-hot",
-				Compare:     CompareNew,
+				Compare:     MarkNew,
 			},
 		},
 		Suppressed: []Finding{

@@ -103,22 +103,22 @@ func (a Attribution) valid() bool {
 	return false
 }
 
-// Compare says how a finding changed against the previous profile (RFC-0010 §5 R8). It is empty
+// Mark says how a finding changed against the previous profile (RFC-0010 §5 R8). It is empty
 // outside a comparison.
-type Compare string
+type Mark string
 
 // The comparison outcomes of a finding.
 const (
-	CompareNew      Compare = "new"
-	CompareWorse    Compare = "worse"
-	CompareBetter   Compare = "better"
-	CompareResolved Compare = "resolved"
+	MarkNew      Mark = "new"
+	MarkWorse    Mark = "worse"
+	MarkBetter   Mark = "better"
+	MarkResolved Mark = "resolved"
 )
 
 // valid reports whether c is one of the four comparison outcomes above.
-func (c Compare) valid() bool {
+func (c Mark) valid() bool {
 	switch c {
-	case CompareNew, CompareWorse, CompareBetter, CompareResolved:
+	case MarkNew, MarkWorse, MarkBetter, MarkResolved:
 		return true
 	}
 	return false
@@ -145,7 +145,7 @@ type Finding struct {
 	Why         string      `json:"why"`
 	Fix         string      `json:"fix"`
 	Runbook     string      `json:"runbook"`
-	Compare     Compare     `json:"compare,omitempty"`
+	Compare     Mark        `json:"compare,omitempty"`
 	Exemplars   []Exemplar  `json:"exemplars,omitempty"`
 }
 
