@@ -40,6 +40,7 @@ import (
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/oversub"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/readall"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/reference"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/regexloop"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/serial"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/slowhttp"
@@ -209,6 +210,18 @@ var plan = []recording{
 		capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU, report.KindAllocs}, Window: 2 * time.Second},
 		dir:     "detector/cpu/testdata",
 	},
+	// The corrected versions of the samples with a calibration pair (BE-F4-006, PRJ-08 §3): the same captures as the defective
+	// ones, recorded with fixed set, so that TestFixedStaysQuiet reads them without a live run.
+	{prog: "hotpath", capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second}, dir: "analysis/testdata", fixed: true},
+	{prog: "jsonheavy", capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second}, dir: "detector/cpu/testdata", fixed: true},
+	{prog: "regexloop", capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second}, dir: "detector/cpu/testdata", fixed: true},
+	{prog: "logspam", capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window: 2 * time.Second}, dir: "detector/cpu/testdata", fixed: true},
+	{prog: "gcpressure", capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU, report.KindAllocs}, Window: 2 * time.Second}, dir: "detector/cpu/testdata", fixed: true},
+	{prog: "churn", capture: allocCapture, dir: "detector/mem/testdata", fixed: true},
+	// The reference service (BE-F4-006): one version, recorded as the healthy case. Its cpu and allocs go to detector/cpu/testdata,
+	// its heap pair to detector/mem/testdata, so that each name is unique in the module.
+	{prog: "reference", capture: testprog.Capture{Kinds: []report.Kind{report.KindCPU, report.KindAllocs}, Window: 2 * time.Second}, dir: "detector/cpu/testdata"},
+	{prog: "reference", capture: testprog.Capture{Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond}, dir: "detector/mem/testdata"},
 }
 
 // recorderTB is the testing.TB that Collect gets when it runs outside a test. Fatalf stops the program with a log line, and
@@ -394,8 +407,17 @@ func main() {
 		recordRTTraces(ver)
 		return
 	}
-	recordDeadlock(ver)
+	// "only <prog>" records the entries of one sample and nothing else, so that the other recorded files keep their bytes (BE-F4-006).
+	only := ""
+	if len(os.Args) > 2 && os.Args[1] == "only" {
+		only = os.Args[2]
+	} else {
+		recordDeadlock(ver)
+	}
 	for _, r := range plan {
+		if only != "" && r.prog != only {
+			continue
+		}
 		p, ok := testprog.Get(r.prog)
 		if !ok {
 			log.Fatalf("cobaia %s não registrado", r.prog)
