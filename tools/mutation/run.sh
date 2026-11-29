@@ -2,14 +2,15 @@
 # run.sh <padrões> <saída> roda o gremlins fixado (ADR-0019 item 1) por pacote, porque o gremlins só
 # percorre o diretório que recebe como argumento e nomeia os arquivos a partir dele (ADR-0019 item 3).
 # Junta os JSON em <saída>/mutantes.json com o caminho do pacote em file_name e chama gate.sh com o piso
-# MUTATION_PISO (padrão 0.80, ADR-0019 item 4). Sai com o código do gate.
+# MUTATION_PISO (padrão 0.90 desde a v1.0.0, MS-04; ADR-0019 item 4: 80% até MS-03). Sai com o código do gate.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
 padroes=${1:?uso: tools/mutation/run.sh <padrões> <saída>}
 saida=${2:?uso: tools/mutation/run.sh <padrões> <saída>}
-piso=${MUTATION_PISO:-0.80}
+# piso de eficácia do gate bloqueante (ADR-0019 item 4: 0.90 a partir do MS-04, v1.0.0; antes, 0.80)
+piso=${MUTATION_PISO:-0.90}
 versao=v0.6.0
 
 gremlins=$(command -v gremlins || true)
