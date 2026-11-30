@@ -1,0 +1,12 @@
+# Source: grafana v13.3.2 conf/provisioning/dashboards/sample.yaml (provider layout, options.path); the dashboards folder is mounted read-only at /var/lib/grafana/dashboards by compose.yaml (RFC-0017 §4.4, §5 R7).
+apiVersion: 1
+
+providers:
+  - name: gopherscope
+    orgId: 1
+    folder: GopherScope
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

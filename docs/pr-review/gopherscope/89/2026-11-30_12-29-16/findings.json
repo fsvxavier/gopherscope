@@ -1,0 +1,71 @@
+{
+  "pr": {
+    "numero": 89,
+    "titulo": "BE-F5-003: stack local de observabilidade em examples/dashboards",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/89",
+    "base": "develop",
+    "head": "feat/BE-F5-003"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Loki /ready leva bem mais que os ~20 s registrados em RFC-0017 §10.1(e), e `--wait` não o espera",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "QA ao vivo (docker compose -p gs-f5-003-rev)",
+      "area": "examples/dashboards/compose.yaml:29-35 · Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md (§10.1, item e)",
+      "descricao": "Loki não tem healthcheck (a imagem não tem shell nem cliente HTTP), então `up --wait` devolve com Loki 'Healthy' só por estar em execução. Na revisão, /ready deu 503 por cerca de 100 s (o RFC diz ~20 s) e só então 200. A ingestão OTLP já funcionou durante o 503 (log com trace_id chegou ao Loki e foi consultado).",
+      "impacto": "O passo 5 da tarefa (curl 3100/ready = 200 logo após `up --wait`) pode falhar numa máquina lenta; a BE-F5-008 (teste ao vivo) e quem seguir o README podem tropeçar se não esperarem. Não afeta a stack em si.",
+      "como_reproduzir": "docker compose -p x up -d --wait; curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:3100/ready logo em seguida (503), repetir até 200.",
+      "exemplo_correcao": "Corrigir o registro em §10.1(e) para 'de 20 s a ~100 s conforme a máquina' e dizer que a BE-F5-008 e o README devem fazer polling de /ready do Loki (e de /ready do Tempo e do coletor) em vez de confiar em --wait.",
+      "testes_regressao": "Nenhum automatizado (depende de Docker); o teste ao vivo da BE-F5-008 deve ter espera ativa por /ready.",
+      "validacao": "Observado: 503 em t+~35 s, +~60 s e +~75 s; 200 depois. Medido em WSL2, carga alheia possível."
+    },
+    {
+      "id": "B2",
+      "titulo": "Testes estáticos não cobrem o papel Viewer do Grafana nem translation_strategy",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão da tarefa",
+      "area": "tools/dashboards/stack_test.go:1-179 · examples/dashboards/compose.yaml:49-51 · examples/dashboards/prometheus/prometheus.yaml:14",
+      "descricao": "O Foco de revisão lista 'Grafana anônimo com papel acima de Viewer' e 'translation_strategy ausente' como riscos. Hoje só a revisão humana os pega: T6 e T7 conferem imagens, portas e segredos. Os valores atuais estão corretos (confirmado ao vivo: POST /api/datasources anônimo = 403; /api/v1/status/config mostra UnderscoreEscapingWithSuffixes).",
+      "impacto": "Uma regressão futura para GF_AUTH_ANONYMOUS_ORG_ROLE=Admin ou a remoção de translation_strategy passaria em todos os testes.",
+      "como_reproduzir": "Trocar Viewer por Admin no compose.yaml e rodar go test: passa.",
+      "exemplo_correcao": "Em stack_test.go, um teste que lê compose.yaml e exige a linha GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer, e outro que exige 'translation_strategy: UnderscoreEscapingWithSuffixes' em prometheus.yaml (strings.Contains). Se a tarefa não permitir, registrar como acompanhamento da BE-F5-008.",
+      "testes_regressao": "Os próprios testes novos, com prova negativa (Admin e remoção da chave).",
+      "validacao": "Leitura de stack_test.go; ausência de qualquer referência a ANONYMOUS ou translation_strategy; prova negativa feita só para latest e 3000:3000 (ambas falham como esperado)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Sem healthcheck em coletor, Loki e Tempo",
+      "area": "examples/dashboards/compose.yaml",
+      "motivo": "Aceitável: imagens sem sh nem cliente HTTP (conferido no RFC §10.1(d)); Grafana usa service_started para esses três e service_healthy no Prometheus, como a lacuna da tarefa prevê. Registrado."
+    },
+    {
+      "id": "D2",
+      "titulo": "GF_AUTH_DISABLE_LOGIN_FORM=true",
+      "area": "examples/dashboards/compose.yaml:51",
+      "motivo": "Aceitável: stack local, 127.0.0.1, papel Viewer; sem senha no repositório."
+    },
+    {
+      "id": "D3",
+      "titulo": "log_level: debug no Loki",
+      "area": "examples/dashboards/loki/loki.yaml:7",
+      "motivo": "Vem do exemplo oficial loki-local-config.yaml; só ruído de log local."
+    },
+    {
+      "id": "D4",
+      "titulo": "Erros 'no jobs found' do Tempo nos logs",
+      "area": "examples/dashboards/tempo/tempo.yaml",
+      "motivo": "Backoff benigno do backend-worker em binário único sem blocos; Tempo responde /ready 200 e a stack segue funcional."
+    }
+  ]
+}
