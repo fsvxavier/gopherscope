@@ -70,7 +70,7 @@ Saídas de falha: `BE-F1-014 depende de BE-F1-020 (posterior)`, `… (inexistent
 
 ## 8. Mudança no Plano
 
-Tarefa nova entra no fim da fase, com o próximo número; não se renumera tarefa existente. Mudança de escopo de tarefa já concluída vira tarefa nova. Toda mudança mantém `next_steps.md` e o arquivo de fase iguais.
+Tarefa nova entra no fim da fase, com o próximo número; não se renumera tarefa existente. Exceção (decisão do owner de 2026-11-30): se a fase termina numa tarefa de publicação ou de fechamento de marco, a tarefa nova entra logo antes dela, ainda com o próximo número, e a tarefa de publicação passa a depender da nova (precedentes: BE-F2-011 a BE-F2-013 antes da BE-F2-010; BE-F5-012 antes da BE-F5-011). Mudança de escopo de tarefa já concluída vira tarefa nova. Toda mudança mantém `next_steps.md` e o arquivo de fase iguais.
 
 ## 9. Roteiros por tarefa (`Tarefas/`)
 
