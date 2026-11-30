@@ -1,0 +1,4 @@
+La recepción por channel espera 15 s sumados
+Probablemente esta recepción queda detenida esperando a quien envía: la suma de espera es 15 s en 10 s de ventana, contando todas las goroutines. Hay envío bloqueado por encima del límite en esta misma sesión; el perfil no dice cuál de los dos lados es el cuello de botella.
+Mire el envío bloqueado en la misma sesión: si el consumidor es el cuello de botella, dimensione el pool según el recurso real; si el productor es lento, acelere el origen.
+conc-channel-block

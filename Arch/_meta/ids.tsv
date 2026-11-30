@@ -1,0 +1,66 @@
+ID	path	title
+CMP-01	Concorrentes/CMP-01-go-tool-pprof.md	go tool pprof · Dossiê
+CMP-02	Concorrentes/CMP-02-grafana-pyroscope.md	Grafana Pyroscope · Dossiê
+CMP-03	Concorrentes/CMP-03-uber-leakprof.md	Uber LeakProf · Dossiê
+CMP-04	Concorrentes/CMP-04-pprof-analyzer-mcp.md	pprof-analyzer-mcp · Dossiê
+CMP-05	Concorrentes/CMP-05-datadog-continuous-profiler.md	Datadog Continuous Profiler · Dossiê
+CMP-06	Concorrentes/CMP-06-parca.md	Parca · Dossiê
+CMP-07	Concorrentes/CMP-07-mosn-holmes.md	mosn/holmes · Dossiê
+ADR-0001	ADR/backend/ADR-0001-biblioteca-embutivel-e-cli.md	GopherScope é uma biblioteca Go embutível, com um CLI do mesmo código para análise offline
+ADR-0002	ADR/backend/ADR-0002-nucleo-sem-framework-adaptadores-em-modulos.md	Núcleo sem framework: um `http.Handler` único e um módulo Go por adaptador
+ADR-0003	ADR/backend/ADR-0003-leitura-de-perfis-com-google-pprof-profile.md	Perfis são lidos com `github.com/google/pprof/profile`, nunca por subprocesso
+ADR-0004	ADR/backend/ADR-0004-deteccao-deterministica-por-regras.md	Detecção exclusivamente determinística, por regras documentadas; nenhuma IA no caminho de decisão
+ADR-0005	ADR/backend/ADR-0005-atribuicao-ao-quadro-do-usuario.md	Todo problema é atribuído ao primeiro quadro de pilha do código do usuário
+ADR-0006	ADR/backend/ADR-0006-coleta-in-process-uma-sessao-por-vez.md	Coleta in-process pelo `runtime/pprof`, uma sessão por vez, com `block` e `mutex` ligados só na janela
+ADR-0007	ADR/backend/ADR-0007-trace-com-flight-recorder-e-x-exp-trace.md	Execution trace coletado pela biblioteca padrão e lido com `golang.org/x/exp/trace`, isolado num pacote
+ADR-0008	ADR/backend/ADR-0008-goroutine-leak-pelo-runtime-com-heuristica.md	Goroutine leak: perfil `goroutineleak` do runtime quando existe, heurística de crescimento quando não
+ADR-0009	ADR/backend/ADR-0009-relatorio-html-autocontido.md	Relatório em HTML autocontido, renderizado no servidor, sem recurso externo
+ADR-0010	ADR/backend/ADR-0010-exportadores-csv-docx-pdf.md	Exportação: CSV e DOCX só com a biblioteca padrão; PDF em módulo separado, em Go puro
+ADR-0011	ADR/backend/ADR-0011-endpoint-fechado-por-padrao.md	Endpoint fechado por padrão: sem função de autorização, o handler recusa tudo
+ADR-0012	ADR/backend/ADR-0012-go-minimo-1-26.md	Versão mínima do Go: 1.26
+ADR-0013	ADR/backend/ADR-0013-limiares-configuraveis-com-padrao-documentado.md	Todo limiar de detector é configurável e tem valor padrão documentado no RFC
+ADR-0014	ADR/backend/ADR-0014-acervo-no-modelo-de-referencia.md	A documentação segue o modelo de acervo do projeto de origem
+ADR-0015	ADR/backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md	Skill `anti-hallucination` antes de escolher a skill de implementação
+ADR-0016	ADR/backend/ADR-0016-integracao-opentelemetry-opcional.md	Integração com OpenTelemetry opcional, em módulo separado, só pela API do OTel; o SDK da aplicação decide o destino
+ADR-0017	ADR/backend/ADR-0017-estrutura-de-pacotes-em-pipeline.md	Estrutura de pacotes em pipeline de cinco etapas, com portas por interface e módulos satélites
+ADR-0018	ADR/backend/ADR-0018-biblioteca-decimal-unica-apd.md	Biblioteca decimal única: `cockroachdb/apd/v3`, só dentro de `pkg/decimal`; as demais são proibidas
+ADR-0019	ADR/backend/ADR-0019-mutation-testing-nos-detectores.md	Mutation testing com gremlins em `analysis` e `detector/**`, com gate bloqueante só nos detectores
+ADR-0020	ADR/backend/ADR-0020-exemplos-de-uso-em-examples.md	Todo exemplo de uso vive em `examples/<nome>/`, como módulo próprio, com código, comandos e relatórios gerados
+ADR-0021	ADR/backend/ADR-0021-exemplos-de-sucesso-e-um-por-problema.md	Exemplos: um de sucesso (`healthy`) e um por problema detectável por pprof, com o relatório do problema e o corrigido
+ADR-0022	ADR/backend/ADR-0022-testes-ao-vivo-com-container.md	Testes ao vivo de servidor externo com Docker e testcontainers-go, em módulo satélite tests/live
+ADR-0023	ADR/backend/ADR-0023-driver-de-banco-dos-exemplos-em-pkg-sqltest.md	O driver de banco simulado dos exemplos vem do wrapper `pkg/sqltest`, não do próprio exemplo
+ADR-0024	ADR/backend/ADR-0024-modos-de-integracao-amigaveis.md	Integração com API, worker e gRPC pelo mesmo handler HTTP ou pela API Go, em exemplos que um júnior implementa, entende e explica
+ADR-0025	ADR/backend/ADR-0025-terceiro-idioma-es-ES.md	O relatório e a página saem em três idiomas: pt-BR, en-US e es-ES
+ADR-0026	ADR/backend/ADR-0026-dashboards-grafana-e-stack-local-de-referencia.md	Dashboards do Grafana importáveis e uma stack local de referência em `examples/dashboards`, provados por teste estático e ao vivo
+PRJ-00	Projeto/PRJ-00_INDEX.md	Índice do Projeto
+PRJ-01	Projeto/PRJ-01_VISAO_E_POSICIONAMENTO.md	Visão e posicionamento
+PRJ-02	Projeto/PRJ-02_PERSONAS_E_JORNADAS.md	Personas e jornadas
+PRJ-03	Projeto/PRJ-03_ESPECIFICACAO_FUNCIONAL.md	Especificação funcional
+PRJ-04	Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md	Domínio: catálogo de problemas
+PRJ-05	Projeto/PRJ-05_ARQUITETURA.md	Arquitetura
+PRJ-06	Projeto/PRJ-06_INTEGRACOES_COM_FRAMEWORKS.md	Integrações com frameworks HTTP
+PRJ-07	Projeto/PRJ-07_SEGURANCA_E_PRIVACIDADE.md	Segurança e privacidade
+PRJ-08	Projeto/PRJ-08_QUALIDADE_E_TESTES.md	Qualidade e testes
+PRJ-09	Projeto/PRJ-09_OPERACAO_E_CUSTO_DE_COLETA.md	Operação e custo de coleta
+PRJ-10	Projeto/PRJ-10_GLOSSARIO.md	Glossário
+PRJ-11	Projeto/PRJ-11_RISCOS.md	Riscos
+PRJ-12	Projeto/PRJ-12_PESQUISA_E_FONTES.md	Pesquisa: possibilidades técnicas e fontes
+RFC-0001	RFC/RFC-0001-fundacao-do-modulo.md	Fundação do módulo: layout, API pública, opções e erros
+RFC-0002	RFC/RFC-0002-coletor-de-perfis.md	Coletor de perfis: receitas, janelas e retratos
+RFC-0003	RFC/RFC-0003-analise-e-atribuicao.md	Análise: `ProfileView`, atribuição ao quadro do usuário e contrato de detector
+RFC-0004	RFC/RFC-0004-detectores-de-cpu.md	Detectores de CPU
+RFC-0005	RFC/RFC-0005-detectores-de-memoria.md	Detectores de memória
+RFC-0006	RFC/RFC-0006-detectores-de-concorrencia.md	Detectores de concorrência
+RFC-0007	RFC/RFC-0007-detectores-de-io-e-integracao.md	Detectores de I/O e integração
+RFC-0008	RFC/RFC-0008-execution-trace.md	Execution trace: coleta, gravador de voo e detectores
+RFC-0009	RFC/RFC-0009-handler-http-e-adaptadores.md	Handler HTTP e adaptadores de framework
+RFC-0010	RFC/RFC-0010-relatorio-html.md	Relatório HTML
+RFC-0011	RFC/RFC-0011-exportadores.md	Exportadores: JSON, CSV, DOCX e PDF
+RFC-0012	RFC/RFC-0012-seguranca-e-operacao.md	Segurança e operação em produção
+RFC-0013	RFC/RFC-0013-cli-offline.md	CLI: análise offline e coleta remota
+RFC-0014	RFC/RFC-0014-integracao-opentelemetry.md	Integração com OpenTelemetry
+RFC-0015	RFC/RFC-0015-texto-humanizado-dos-problemas.md	Texto humanizado dos problemas
+RFC-0016	RFC/RFC-0016-exemplos-de-uso.md	Exemplos de uso
+RFC-0017	RFC/RFC-0017-dashboards-grafana-e-stack-local.md	Dashboards do Grafana e stack local de referência
+DER-01	DER/DER-01-convencoes.md	Convenções do modelo de dados
+DER-02	DER/DER-02-entidades-do-relatorio.md	Entidades do relatório

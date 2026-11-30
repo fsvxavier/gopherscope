@@ -1,0 +1,56 @@
+{
+  "pr": {
+    "numero": 60,
+    "titulo": "fix(httpapi): 308 da barra final usa o prefixo público (X-Forwarded-Prefix)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/60",
+    "base": "develop",
+    "head": "fix/redirect-prefix"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "cleanPrefix não recusa controles Unicode acima de 0x7f (C1, U+2028)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco: unicode de controle",
+      "area": "httpapi/basepath.go:23-26",
+      "descricao": "cleanPrefix recusa r <= ' ' e 0x7f, mas aceita U+0085 e outros controles não ASCII em X-Forwarded-Prefix. Não muda o host (navegadores só removem TAB/CR/LF) e http.Redirect escapa em hexadecimal o que não é ASCII; por isso não há open redirect.",
+      "impacto": "Apenas robustez: Location com bytes escapados estranhos, só com proxy confiável e cabeçalho malformado.",
+      "como_reproduzir": "WithTrustProxy + X-Forwarded-Prefix: /a\\u0085b (não conferido empiricamente nesta rodada).",
+      "exemplo_correcao": "usar unicode.IsControl(r) no IndexFunc de cleanPrefix.",
+      "testes_regressao": "acrescentar \\u0085 à tabela TestMountRedirectHostileHeaders.",
+      "validacao": "leitura de código de cleanPrefix e do godoc de http.Redirect; sem repro."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Open redirect via cabeçalho forjado",
+      "area": "httpapi/basepath.go:100-110",
+      "motivo": "alvo só vem de basePath: Config.BasePath (limpo em New), cabeçalho limpo por cleanPrefix só com TrustProxy, ou a montagem. Testes novos cobrem //host, TAB, CR, LF, backslash, esquema, .., espaço."
+    },
+    {
+      "id": "D2",
+      "titulo": "Query alterada ou perdida",
+      "area": "httpapi/basepath.go:107",
+      "motivo": "RawQuery é anexada byte a byte; TestMountRedirectKeepsRawQuery (%2F%2F, %20, UTF-8) passa."
+    },
+    {
+      "id": "D3",
+      "titulo": "Log duplicado de httpapi.prefix.ignored",
+      "area": "httpapi/basepath.go:108",
+      "motivo": "basePath roda uma vez no caminho do 308 (retorna antes do segundo basePath); TestMountRedirectInvalidHeader confere 1 registro."
+    },
+    {
+      "id": "D4",
+      "titulo": "Mudança com Config.BasePath sob Prefixed",
+      "area": "httpapi/basepath.go:104",
+      "motivo": "Config.BasePath já vencia em basePath para os demais Location; o 308 agora é coerente e está registrado no RFC-0009 §10.1 e coberto por TestMountRedirectExplicitBasePath."
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "pr": {
+    "numero": 17,
+    "titulo": "BE-F1-003: block e mutex com restauração das taxas",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/17",
+    "base": "develop",
+    "head": "feat/BE-F1-003"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Receita só com block também liga a fração de mutex na janela",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Revisão manual (ADR-0006 §3: ligar só na janela e só o pedido)",
+      "area": "collector/contention.go:81-96",
+      "descricao": "enableContention(rc, prev) não recebe os kinds. Com Recipe{Kinds: [block]} a fração de mutex (padrão 100) é ligada e restaurada na janela, e o mesmo vale para mutex-only ligando block. A assinatura enableContention(Recipe, *Rates) é a fixada pela tarefa, mas contentionWindow tem os kinds.",
+      "impacto": "Custo de amostragem de mutex durante a janela sem que o usuário tenha pedido o kind. Restaurado ao fim, sem efeito persistente; LastRates reporta ambas as taxas.",
+      "como_reproduzir": "Collect com Recipe{Kinds: []Kind{report.KindBlock}} e ler runtime.SetMutexProfileFraction(-1) dentro do lookup de block: retorna 100.",
+      "exemplo_correcao": "Opção A: passar kinds (ou dois booleanos) a enableContention e ligar só o que consta em kinds. Opção B: registrar como decisão (block e mutex são sempre ligados juntos) no RFC-0002 §10.1.",
+      "testes_regressao": "Teste com Kinds=[block] que lê a fração de mutex dentro da janela e exige o valor anterior.",
+      "validacao": "Leitura do código; TestBlockPrevious usa Kinds=[block] e não cobre a fração de mutex."
+    },
+    {
+      "id": "B2",
+      "titulo": "Pânico na janela descarta os retratos já tirados",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Revisão manual",
+      "area": "collector/session.go:76-86 · collector/contention.go:107-120",
+      "descricao": "runStep substitui todos os Raw do passo por Skipped quando há pânico. Se o pânico ocorre no segundo retrato, o primeiro (válido) é perdido. A restauração em defer é correta e testada.",
+      "impacto": "Perda de dado parcial só em pânico (caminho raro); sem vazamento de taxa nem do slot.",
+      "como_reproduzir": "spyLookup que entra em pânico na 2a chamada de lookup('block').",
+      "exemplo_correcao": "Opcional: contentionWindow acumular em variável nomeada e runStep devolver o parcial junto dos Skipped. Ou aceitar e documentar.",
+      "testes_regressao": "Teste com pânico apenas no segundo retrato verificando o que volta.",
+      "validacao": "Leitura do código de runStep."
+    },
+    {
+      "id": "B3",
+      "titulo": "Alterações fora de Arquivos: (session.go, RFC-0002) e BlockRate/MutexFrac sem validação",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "AGENTS.md §2; revisão manual",
+      "area": "collector/session.go · Arch/RFC/RFC-0002-coletor-de-perfis.md · collector/collector.go:44-47",
+      "descricao": "A tarefa diz 'Nenhum outro arquivo', mas session.go precisou de step multi-kind e janela compartilhada (necessário para a interface Runner/step); o RFC recebeu a revisão em §10.1 (o Passo 5 da tarefa o lista). A diferença deve constar na entrega. Além disso, BlockRate<0 desliga o block na janela e MutexFrac<0 apenas lê, sem ligar, e LastRates reportaria o valor negativo; nada valida.",
+      "impacto": "Rastreabilidade (DoD) e entrada inválida produzindo janela sem amostra silenciosamente.",
+      "como_reproduzir": "Recipe{BlockRate:-1, MutexFrac:-1, Kinds:[block mutex]}.",
+      "exemplo_correcao": "Registrar a diferença na entrega; tratar valor negativo como padrão ou erro na validação da receita (tarefa própria da Recipe).",
+      "testes_regressao": "Caso de taxa negativa em TestRecipeRates.",
+      "validacao": "git diff --stat origin/develop...HEAD; go doc runtime.SetMutexProfileFraction (rate<0 só lê)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Corrida entre LastRates e Collect",
+      "area": "collector/session.go:88-93",
+      "motivo": "rates protegido por mu em setRates e LastRates; -race x10 limpo."
+    },
+    {
+      "id": "D2",
+      "titulo": "Restauração não cobre cancelamento/pânico",
+      "area": "collector/contention.go:104",
+      "motivo": "defer restore(); prova negativa (sem defer) faz TestRestoreOnCancel e TestRestoreOnPanic falharem."
+    },
+    {
+      "id": "D3",
+      "titulo": "Multi-kind quebra CPU/snapshots/semáforo",
+      "area": "collector/session.go:45-115",
+      "motivo": "cpu e snapshots continuam um Raw por step; slot liberado por defer; testes de BE-F1-001/002 verdes, cobertura 100%."
+    },
+    {
+      "id": "D4",
+      "titulo": "Existe leitura da taxa de block",
+      "area": "runtime",
+      "motivo": "go doc runtime: só SetBlockProfileRate(rate int) sem retorno; BlockProfile devolve registros."
+    }
+  ]
+}

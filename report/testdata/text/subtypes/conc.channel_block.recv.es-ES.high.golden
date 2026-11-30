@@ -1,0 +1,4 @@
+La recepción por channel espera 15 s sumados
+Hay indicios de que esta recepción queda detenida esperando a quien envía: la suma de espera es 15 s en 10 s de ventana, contando todas las goroutines. La recepción en un bucle de worker es una espera esperable cuando el pool está ocioso; revise el código antes de cambiar nada.
+Si el pool está ocioso, la espera es normal; si no lo está, acelere a quien envía.
+conc-channel-block

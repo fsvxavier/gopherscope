@@ -1,0 +1,101 @@
+{
+  "pr": {
+    "numero": 15,
+    "titulo": "BE-F1-002: CPU por janela, sessão única e cancelamento",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/15",
+    "base": "develop",
+    "head": "feat/BE-F1-002"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "stopCPU não é adiado com defer: pânico entre startCPU e stopCPU deixaria o perfilador ligado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco de revisão: pânico/cancelamento",
+      "area": "collector/cpu.go:28-40",
+      "descricao": "collectCPU chama startCPU e só depois stopCPU em linha. Hoje entre os dois só há NewTimer e select, que não entram em pânico; runStep recupera pânicos, mas não pararia o perfilador. Se o corpo crescer (BE-F1-003 em diante) ou um seam de teste entrar em pânico, o perfil fica ativo e a próxima sessão vira Skipped para sempre.",
+      "impacto": "Nenhum hoje. Latente: perfilador de CPU preso ligado após pânico (ADR-0006: nada sobrevive à sessão).",
+      "como_reproduzir": "Não dispara no código atual. Exigiria pânico entre as linhas 28 e 40.",
+      "exemplo_correcao": "after startCPU ok: stopped := false; defer func(){ if !stopped { stopCPU() } }(); ... stopCPU(); stopped = true; (ou um único defer que pare e preencha Duration/Data)",
+      "testes_regressao": "Teste com a janela cancelada por ctx cujo select é substituído por um seam que entra em pânico; depois pprof.StartCPUProfile(io.Discard) deve funcionar.",
+      "validacao": "Leitura do código; go doc runtime/pprof.StopCPUProfile (retorna só após todas as escritas, então a leitura de buf depois dele é segura, confirmado). Não corrigido: o pânico não é alcançável hoje e a mudança exigiria teste novo para manter 100%."
+    },
+    {
+      "id": "B2",
+      "titulo": "Seams startCPU, stopCPU e lookup são variáveis de pacote: seguros só sem t.Parallel",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco de revisão: seams",
+      "area": "collector/cpu.go:16-19 · collector/cpu_test.go:34-43 · collector/session_test.go:76-79",
+      "descricao": "Os testes trocam variáveis globais e as restauram (t.Cleanup em countStopCPU; restauração em linha em TestBusyReleased, sem t.Cleanup). Não há t.Parallel hoje (grep), e -race -count=10 passou. Se alguém paralelizar testes do pacote, haverá corrida de dados.",
+      "impacto": "Corrida em testes futuros; nada em produção.",
+      "como_reproduzir": "Adicionar t.Parallel() a TestBusyReleased e TestCancelStopsCPU e rodar com -race.",
+      "exemplo_correcao": "Em TestBusyReleased: saved := lookup; t.Cleanup(func(){ lookup = saved }) em vez de restaurar em linha; documentar no doc do pacote que os testes não são paralelizáveis.",
+      "testes_regressao": "Teste de arquitetura/lint que proíba t.Parallel em collector (opcional).",
+      "validacao": "grep Parallel collector/*_test.go sem resultado; go test -race -count=10 verde."
+    },
+    {
+      "id": "B3",
+      "titulo": "Skipped fixo 'cpu profile already in use' para qualquer erro de startCPU",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco de revisão: R1",
+      "area": "collector/cpu.go:28-31",
+      "descricao": "O texto fixo vale porque go doc StartCPUProfile só documenta esse erro (já ativo). Se uma versão futura do Go devolver outro erro, o motivo mostrado seria enganoso e o erro real se perderia.",
+      "impacto": "Diagnóstico impreciso, hipotético.",
+      "como_reproduzir": "Substituir startCPU por seam que devolve outro erro.",
+      "exemplo_correcao": "Skipped = \"cpu profile already in use\" só quando o erro for o do runtime; senão \"cpu profile not started: \" + err.Error().",
+      "testes_regressao": "Teste com seam devolvendo erro distinto verificando o texto.",
+      "validacao": "go doc runtime/pprof.StartCPUProfile na versão do go.mod. O RFC-0002 R1 prescreve o texto; não alterado."
+    },
+    {
+      "id": "B4",
+      "titulo": "Faltava teste de dois Runner (semáforo é global do processo)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco de revisão: ADR-0006",
+      "area": "collector/session_test.go",
+      "descricao": "TestBusy usava a mesma instância. A garantia 'uma sessão por processo' com dois Runner não tinha teste. O design está correto (slot de pacote), apenas sem prova.",
+      "impacto": "Regressão silenciosa se o semáforo virasse campo de Runner.",
+      "como_reproduzir": "Mover slot para dentro de Runner: todos os testes antigos continuam verdes.",
+      "exemplo_correcao": "Corrigido: TestBusyTwoRunners adicionado (commit próprio).",
+      "testes_regressao": "TestBusyTwoRunners.",
+      "validacao": "go test -race -run TestBusy -count=5 verde; golangci-lint 0 issues."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Semáforo global quebra com dois Runner",
+      "area": "collector/session.go:19",
+      "motivo": "Refutado: slot é variável de pacote; dois Runner compartilham a mesma exclusão (agora provado por teste)."
+    },
+    {
+      "id": "D2",
+      "titulo": "Goroutine vaza no cancelamento ou pânico",
+      "area": "collector/cpu.go · session.go",
+      "motivo": "Refutado: o código não cria goroutine; timer.Stop em defer; slot liberado em defer; TestCancel confere NumGoroutine."
+    },
+    {
+      "id": "D3",
+      "titulo": "Leitura de buf depois de StopCPUProfile é corrida",
+      "area": "collector/cpu.go:39-42",
+      "motivo": "Refutado: go doc diz que StopCPUProfile só retorna após todas as escritas."
+    },
+    {
+      "id": "D4",
+      "titulo": "StartCPUProfile falhando derruba perfil de terceiros",
+      "area": "collector/cpu.go:28",
+      "motivo": "Refutado: em erro retorna antes de chamar stopCPU; TestCPUInUse confere que o de fora continua e que stopCPU não é chamado."
+    }
+  ]
+}

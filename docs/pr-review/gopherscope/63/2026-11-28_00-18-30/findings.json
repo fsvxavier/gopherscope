@@ -1,0 +1,128 @@
+{
+  "pr": {
+    "numero": 63,
+    "titulo": "BE-F2-010: documentação de integração e de segurança e teste ponta a ponta",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/63",
+    "base": "develop",
+    "head": "feat/BE-F2-010"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Alvo make e2e, job e2e no CI, CHANGELOG e tag v0.2.0 não entregues",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "revisão manual contra o diff",
+      "area": "Makefile · .github/workflows/ci.yml · Arch/Plano/Backend/Tarefas/F2/BE-F2-010.md:13,46-48",
+      "descricao": "A tarefa produz make e2e, job e2e no CI e linha da v0.2.0 no CHANGELOG, e a Verificação roda make e2e. O implementador não os criou porque Makefile, .github e CHANGELOG.md não estão em Arquivos. O gate da F2 (roadmap §4) exige teste E2E verde, mas nada o roda no CI.",
+      "impacto": "O E2E nunca roda no CI: uma regressão de adaptador passa despercebida. A Verificação da tarefa (make e2e) falha com 'No rule to make target'.",
+      "como_reproduzir": "make e2e",
+      "exemplo_correcao": "Proposta (não aplicada, fora de Arquivos): e2e: examples\n\tgo test -tags=e2e -race -timeout 30s -count=1 ./tools/e2e/... ; job e2e no ci.yml com needs dos jobs de módulo, rodando make e2e. Decisão do owner: ampliar Arquivos ou abrir tarefa.",
+      "testes_regressao": "Rodar make e2e; no CI, conferir o job e2e.",
+      "validacao": "Makefile lido: não há alvo e2e; ls .github/workflows: ci.yml e mutation.yml."
+    },
+    {
+      "id": "M1",
+      "titulo": "README.md dizia que a biblioteca ainda não lê perfis nem encontra problemas",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual contra o diff",
+      "area": "README.md:9-11",
+      "descricao": "A nota de estado era da F0 e contradizia o início rápido, o resto do README e o PLANO_STATUS (F0, F1 e F2 salvo esta tarefa concluídas; F3 com BE-F3-005 a 007).",
+      "impacto": "Quem integra lê que o produto não funciona.",
+      "como_reproduzir": "Ler o README da raiz.",
+      "exemplo_correcao": "Corrigido no commit 80f57d8: nota reescrita com o estado de PLANO_STATUS.md; a v0.2.0 consta como pendente da integração e da tag.",
+      "testes_regressao": "make acervo-check e leitura do texto contra PLANO_STATUS.md.",
+      "validacao": "PLANO_STATUS.md: 9 tarefas F0, 19 F1, 11 F2, 3 F3 concluídas; seção Marcos fechados vazia."
+    },
+    {
+      "id": "B1",
+      "titulo": "Doc e comentários do idioma de ?lang= divergem do código (es-ES)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual contra o diff",
+      "area": "README.md:94 · httpapi/handler.go:33 · httpapi/routes.go:235",
+      "descricao": "routes.go usa html.Langs() (inclui es-ES, ADR-0025), mas o README e dois comentários godoc citavam só pt-BR e en-US. docs/integration.md e docs/security.md já estavam corretos na branch (pt-BR, en-US, es-ES).",
+      "impacto": "Documentação enganosa sobre um idioma suportado.",
+      "como_reproduzir": "grep -n 'en-US' README.md httpapi/handler.go httpapi/routes.go",
+      "exemplo_correcao": "Corrigidos os três pontos no commit 80f57d8 (comentários em httpapi: diferença fora de Arquivos, só comentário).",
+      "testes_regressao": "Nenhum teste novo: ajuste de comentário e de texto; httpapi e raiz seguem verdes.",
+      "validacao": "options.go:60 WithLang e httpapi/routes.go:296 slices.Contains(html.Langs(), l)."
+    },
+    {
+      "id": "B2",
+      "titulo": "Doc não descrevia a precedência do prefixo público",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual contra o diff",
+      "area": "docs/integration.md:50-60 · httpapi/basepath.go:46-70",
+      "descricao": "Config.BasePath (só do pacote httpapi; gopherscope.New não o define, gopherscope.go:78-88) vence o X-Forwarded-Prefix, que vence o prefixo de montagem. A doc só citava o cabeçalho.",
+      "impacto": "Integrador não sabe qual prefixo vale.",
+      "como_reproduzir": "Ler a seção Prefixo de montagem e proxy reverso.",
+      "exemplo_correcao": "Acrescentada a ordem BasePath, cabeçalho (com WithTrustProxy), montagem, caminho (commit 80f57d8).",
+      "testes_regressao": "TestDocsMatchExamples segue verde.",
+      "validacao": "httpapi/basepath.go basePath(): ordem lida no código."
+    },
+    {
+      "id": "B3",
+      "titulo": "E2E não conferia ausência de URL externa na página servida",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual contra o diff",
+      "area": "tools/e2e/frameworks_test.go:236-242",
+      "descricao": "O gate da F2 exige página sem URL externa; só o teste unitário de render/html (TestNoExternalResource) cobria isso, com relatório sintético.",
+      "impacto": "Regressão no adaptador ou no handler não seria pega ponta a ponta.",
+      "como_reproduzir": "Injetar src=https://x em uma página.",
+      "exemplo_correcao": "Acrescentado externalURL (mesma regex de render/html T2) sobre a página do relatório nos oito frameworks.",
+      "testes_regressao": "TestFrameworks/<nome> falha com 'external resource'.",
+      "validacao": "go test -tags=e2e ... ok em 2,56 s."
+    },
+    {
+      "id": "B4",
+      "titulo": "Binário ausente derruba também TestSameBehavior e TestNoOrphans",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual contra o diff",
+      "area": "tools/e2e/frameworks_test.go:213,305,320",
+      "descricao": "A mensagem de TestFrameworks é clara ('run make examples before the e2e tests'), mas dois testes seguintes falham em cascata com 'N examples observed'.",
+      "impacto": "Ruído; a causa está na primeira linha.",
+      "como_reproduzir": "mv bin/examples/gin /tmp; go test -tags=e2e ./tools/e2e/",
+      "exemplo_correcao": "Opcional: TestSameBehavior e TestNoOrphans fazerem t.Skip quando TestFrameworks falhou; ou o alvo make e2e depender de examples (A1).",
+      "testes_regressao": "—",
+      "validacao": "Reproduzido: 3 FAIL, a causa na primeira."
+    },
+    {
+      "id": "B5",
+      "titulo": "Tarefa diz sete frameworks; o teste roda oito",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual contra o diff",
+      "area": "Arch/Plano/Backend/Tarefas/F2/BE-F2-010.md:42",
+      "descricao": "echo v4 e v5 e fiber v2 e v3 são exemplos separados (ADR-0024); o texto da tarefa e da Verificação ('ok: 7 frameworks') está desatualizado. Também cita cover-check; o alvo é coverage-check.",
+      "impacto": "Divergência documental; sem efeito no código.",
+      "como_reproduzir": "—",
+      "exemplo_correcao": "Corrigir o texto da tarefa na entrega.",
+      "testes_regressao": "—",
+      "validacao": "Makefile: alvo coverage-check."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "docs/integration.md e security.md dizem só pt-BR e en-US",
+      "area": "docs/integration.md:258 · docs/security.md:99",
+      "motivo": "Refutado: ambos já listam pt-BR, en-US e es-ES. O erro estava no README.md:94 e em comentários godoc."
+    }
+  ]
+}

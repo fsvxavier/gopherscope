@@ -1,0 +1,1488 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "example",
+    "state": "done",
+    "recipe": "worker",
+    "trigger": "manual",
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:00Z",
+    "service": "worker-example",
+    "instance": "example",
+    "go_version": "go1.27.4",
+    "main_module": "",
+    "gomaxprocs": 8,
+    "num_cpu": 8,
+    "uptime_ns": 0,
+    "warmup": false,
+    "steps": null,
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 0
+    }
+  },
+  "summary": {
+    "counts": {}
+  },
+  "findings": [],
+  "suppressed": null,
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [
+        {
+          "name": "samples",
+          "unit": "count"
+        },
+        {
+          "name": "cpu",
+          "unit": "nanoseconds"
+        }
+      ],
+      "totals": {
+        "cpu": 8670000000,
+        "samples": 867
+      },
+      "samples": 264,
+      "stacks": 33,
+      "user_attributed_ratio": 0.9988,
+      "top_flat": [
+        {
+          "function": "regexp.(*Regexp).tryBacktrack",
+          "value": 3290000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*bitState).shouldVisit",
+          "value": 1830000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputString).step",
+          "value": 850000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*Inst).MatchRunePos",
+          "value": 650000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*bitState).push",
+          "value": 470000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.work",
+          "value": 340000000,
+          "origin": "user"
+        },
+        {
+          "function": "regexp.(*Regexp).backtrack",
+          "value": 210000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*bitState).reset",
+          "value": 150000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "unicode/utf8.DecodeRuneInString",
+          "value": 130000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*Regexp).find",
+          "value": 100000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputString).context",
+          "value": 90000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.lazyFlag.match",
+          "value": 70000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.(*Pool).Put",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.runtime_procPin",
+          "value": 50000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*Inst).MatchRune",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "sync.(*Pool).Get",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "main.check",
+          "value": 30000000,
+          "origin": "user"
+        },
+        {
+          "function": "runtime.procPin",
+          "value": 30000000,
+          "origin": "runtime"
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "main.startLoop.func1",
+          "value": 8660000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.work",
+          "value": 8660000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.check",
+          "value": 8280000000,
+          "origin": "user"
+        },
+        {
+          "function": "main.matchRule",
+          "value": 8250000000,
+          "origin": "user"
+        },
+        {
+          "function": "regexp.(*Regexp).MatchString",
+          "value": 8250000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*Regexp).doMatch",
+          "value": 8250000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*Regexp).find",
+          "value": 8230000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*Regexp).backtrack",
+          "value": 8130000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*Regexp).tryBacktrack",
+          "value": 7440000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*bitState).shouldVisit",
+          "value": 1830000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputString).step",
+          "value": 970000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*Inst).MatchRune",
+          "value": 690000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp/syntax.(*Inst).MatchRunePos",
+          "value": 650000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*bitState).push",
+          "value": 520000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*bitState).reset",
+          "value": 190000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.freeBitState",
+          "value": 180000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.(*Pool).Put",
+          "value": 150000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "unicode/utf8.DecodeRuneInString",
+          "value": 130000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "regexp.(*inputString).context",
+          "value": 120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "sync.(*Pool).pin",
+          "value": 110000000,
+          "origin": "stdlib"
+        }
+      ],
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 8670000000,
+        "children": [
+          {
+            "function": "main.startLoop.func1",
+            "file": "main.go",
+            "line": 82,
+            "origin": "user",
+            "value": 8660000000,
+            "children": [
+              {
+                "function": "main.work",
+                "file": "main.go",
+                "line": 72,
+                "origin": "user",
+                "value": 8560000000,
+                "children": [
+                  {
+                    "function": "main.check",
+                    "file": "main.go",
+                    "line": 62,
+                    "origin": "user",
+                    "value": 8260000000,
+                    "children": [
+                      {
+                        "function": "main.matchRule",
+                        "file": "main.go",
+                        "line": 56,
+                        "origin": "user",
+                        "value": 8250000000,
+                        "children": [
+                          {
+                            "function": "regexp.(*Regexp).MatchString",
+                            "file": "regexp/regexp.go",
+                            "line": 506,
+                            "origin": "stdlib",
+                            "value": 8250000000,
+                            "children": [
+                              {
+                                "function": "regexp.(*Regexp).doMatch",
+                                "file": "regexp/exec.go",
+                                "line": 514,
+                                "origin": "stdlib",
+                                "value": 8250000000,
+                                "children": [
+                                  {
+                                    "function": "regexp.(*Regexp).find",
+                                    "file": "regexp/exec.go",
+                                    "line": 535,
+                                    "origin": "stdlib",
+                                    "value": 8170000000,
+                                    "children": [
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 324,
+                                        "origin": "stdlib",
+                                        "value": 7460000000,
+                                        "children": [
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 159,
+                                            "origin": "stdlib",
+                                            "value": 1820000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*bitState).shouldVisit",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 120,
+                                                "origin": "stdlib",
+                                                "value": 1200000000
+                                              },
+                                              {
+                                                "function": "regexp.(*bitState).shouldVisit",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 119,
+                                                "origin": "stdlib",
+                                                "value": 340000000
+                                              },
+                                              {
+                                                "function": "regexp.(*bitState).shouldVisit",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 123,
+                                                "origin": "stdlib",
+                                                "value": 240000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 164,
+                                            "origin": "stdlib",
+                                            "value": 1300000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 208,
+                                            "origin": "stdlib",
+                                            "value": 690000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp/syntax.(*Inst).MatchRune",
+                                                "file": "regexp/syntax/prog.go",
+                                                "line": 196,
+                                                "origin": "stdlib",
+                                                "value": 690000000,
+                                                "children": [
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 204,
+                                                    "origin": "stdlib",
+                                                    "value": 140000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 239,
+                                                    "origin": "stdlib",
+                                                    "value": 130000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 236,
+                                                    "origin": "stdlib",
+                                                    "value": 120000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 205,
+                                                    "origin": "stdlib",
+                                                    "value": 60000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 235,
+                                                    "origin": "stdlib",
+                                                    "value": 50000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 240,
+                                                    "origin": "stdlib",
+                                                    "value": 50000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 232,
+                                                    "origin": "stdlib",
+                                                    "value": 30000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 207,
+                                                    "origin": "stdlib",
+                                                    "value": 20000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 227,
+                                                    "origin": "stdlib",
+                                                    "value": 20000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 211,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 228,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  },
+                                                  {
+                                                    "function": "regexp/syntax.(*Inst).MatchRunePos",
+                                                    "file": "regexp/syntax/prog.go",
+                                                    "line": 230,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 216,
+                                            "origin": "stdlib",
+                                            "value": 670000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 386,
+                                                "origin": "stdlib",
+                                                "value": 180000000,
+                                                "children": [
+                                                  {
+                                                    "function": "unicode/utf8.DecodeRuneInString",
+                                                    "file": "unicode/utf8/utf8.go",
+                                                    "line": 223,
+                                                    "origin": "stdlib",
+                                                    "value": 50000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 385,
+                                                "origin": "stdlib",
+                                                "value": 170000000
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 384,
+                                                "origin": "stdlib",
+                                                "value": 120000000
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 388,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 207,
+                                            "origin": "stdlib",
+                                            "value": 620000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 386,
+                                                "origin": "stdlib",
+                                                "value": 200000000,
+                                                "children": [
+                                                  {
+                                                    "function": "unicode/utf8.DecodeRuneInString",
+                                                    "file": "unicode/utf8/utf8.go",
+                                                    "line": 223,
+                                                    "origin": "stdlib",
+                                                    "value": 70000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 384,
+                                                "origin": "stdlib",
+                                                "value": 140000000
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 385,
+                                                "origin": "stdlib",
+                                                "value": 110000000
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).step",
+                                                "file": "regexp/regexp.go",
+                                                "line": 388,
+                                                "origin": "stdlib",
+                                                "value": 40000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 186,
+                                            "origin": "stdlib",
+                                            "value": 460000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*bitState).push",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 133,
+                                                "origin": "stdlib",
+                                                "value": 380000000
+                                              },
+                                              {
+                                                "function": "regexp.(*bitState).push",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 132,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 258,
+                                            "origin": "stdlib",
+                                            "value": 410000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*inputString).context",
+                                                "file": "regexp/regexp.go",
+                                                "line": 406,
+                                                "origin": "stdlib",
+                                                "value": 50000000
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).context",
+                                                "file": "regexp/regexp.go",
+                                                "line": 403,
+                                                "origin": "stdlib",
+                                                "value": 30000000
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).context",
+                                                "file": "regexp/regexp.go",
+                                                "line": 407,
+                                                "origin": "stdlib",
+                                                "value": 20000000,
+                                                "children": [
+                                                  {
+                                                    "function": "unicode/utf8.DecodeLastRuneInString",
+                                                    "file": "unicode/utf8/utf8.go",
+                                                    "line": 323,
+                                                    "origin": "stdlib",
+                                                    "value": 20000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "regexp.(*inputString).context",
+                                                "file": "regexp/regexp.go",
+                                                "line": 411,
+                                                "origin": "stdlib",
+                                                "value": 20000000,
+                                                "children": [
+                                                  {
+                                                    "function": "unicode/utf8.DecodeRuneInString",
+                                                    "file": "unicode/utf8/utf8.go",
+                                                    "line": 223,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 166,
+                                            "origin": "stdlib",
+                                            "value": 360000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 217,
+                                            "origin": "stdlib",
+                                            "value": 200000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 141,
+                                            "origin": "stdlib",
+                                            "value": 130000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*bitState).push",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 132,
+                                                "origin": "stdlib",
+                                                "value": 120000000,
+                                                "children": [
+                                                  {
+                                                    "function": "regexp.(*bitState).shouldVisit",
+                                                    "file": "regexp/backtrack.go",
+                                                    "line": 119,
+                                                    "origin": "stdlib",
+                                                    "value": 30000000
+                                                  },
+                                                  {
+                                                    "function": "regexp.(*bitState).shouldVisit",
+                                                    "file": "regexp/backtrack.go",
+                                                    "line": 120,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  },
+                                                  {
+                                                    "function": "regexp.(*bitState).shouldVisit",
+                                                    "file": "regexp/backtrack.go",
+                                                    "line": 123,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "regexp.(*bitState).push",
+                                                "file": "regexp/backtrack.go",
+                                                "line": 133,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 259,
+                                            "origin": "stdlib",
+                                            "value": 120000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.lazyFlag.match",
+                                                "file": "regexp/exec.go",
+                                                "line": 129,
+                                                "origin": "stdlib",
+                                                "value": 20000000
+                                              },
+                                              {
+                                                "function": "regexp.lazyFlag.match",
+                                                "file": "regexp/exec.go",
+                                                "line": 133,
+                                                "origin": "stdlib",
+                                                "value": 20000000
+                                              },
+                                              {
+                                                "function": "regexp.lazyFlag.match",
+                                                "file": "regexp/exec.go",
+                                                "line": 132,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "regexp.lazyFlag.match",
+                                                "file": "regexp/exec.go",
+                                                "line": 155,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "regexp.lazyFlag.match",
+                                                "file": "regexp/exec.go",
+                                                "line": 161,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 220,
+                                            "origin": "stdlib",
+                                            "value": 100000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 142,
+                                            "origin": "stdlib",
+                                            "value": 80000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 145,
+                                            "origin": "stdlib",
+                                            "value": 60000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 146,
+                                            "origin": "stdlib",
+                                            "value": 60000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 139,
+                                            "origin": "stdlib",
+                                            "value": 50000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 183,
+                                            "origin": "stdlib",
+                                            "value": 50000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 188,
+                                            "origin": "stdlib",
+                                            "value": 40000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 148,
+                                            "origin": "stdlib",
+                                            "value": 30000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 211,
+                                            "origin": "stdlib",
+                                            "value": 30000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 218,
+                                            "origin": "stdlib",
+                                            "value": 30000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 143,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 147,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 212,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 222,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 272,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 157,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 184,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "regexp.(*Regexp).tryBacktrack",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 187,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 317,
+                                        "origin": "stdlib",
+                                        "value": 190000000,
+                                        "children": [
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 94,
+                                            "origin": "stdlib",
+                                            "value": 60000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.memclrNoHeapPointers",
+                                                "file": "runtime/memclr_amd64.s",
+                                                "line": 189,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "runtime.memclrNoHeapPointers",
+                                                "file": "runtime/memclr_amd64.s",
+                                                "line": 190,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "runtime.memclrNoHeapPointers",
+                                                "file": "runtime/memclr_amd64.s",
+                                                "line": 192,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "runtime.memclrNoHeapPointers",
+                                                "file": "runtime/memclr_amd64.s",
+                                                "line": 200,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 97,
+                                            "origin": "stdlib",
+                                            "value": 60000000
+                                          },
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 89,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 102,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 80,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 106,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "regexp.(*bitState).reset",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 109,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 363,
+                                        "origin": "stdlib",
+                                        "value": 190000000,
+                                        "children": [
+                                          {
+                                            "function": "regexp.freeBitState",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 59,
+                                            "origin": "stdlib",
+                                            "value": 150000000,
+                                            "children": [
+                                              {
+                                                "function": "sync.(*Pool).Put",
+                                                "file": "sync/pool.go",
+                                                "line": 112,
+                                                "origin": "stdlib",
+                                                "value": 90000000,
+                                                "children": [
+                                                  {
+                                                    "function": "sync.(*Pool).pin",
+                                                    "file": "sync/pool.go",
+                                                    "line": 211,
+                                                    "origin": "stdlib",
+                                                    "value": 80000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "sync.runtime_procPin",
+                                                        "file": "runtime/proc.go",
+                                                        "line": 7964,
+                                                        "origin": "stdlib",
+                                                        "value": 80000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.procPin",
+                                                            "file": "runtime/proc.go",
+                                                            "line": 7941,
+                                                            "origin": "runtime",
+                                                            "value": 30000000
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "function": "sync.(*Pool).pin",
+                                                    "file": "sync/pool.go",
+                                                    "line": 217,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Put",
+                                                "file": "sync/pool.go",
+                                                "line": 100,
+                                                "origin": "stdlib",
+                                                "value": 20000000
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Put",
+                                                "file": "sync/pool.go",
+                                                "line": 113,
+                                                "origin": "stdlib",
+                                                "value": 20000000
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Put",
+                                                "file": "sync/pool.go",
+                                                "line": 114,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Put",
+                                                "file": "sync/pool.go",
+                                                "line": 118,
+                                                "origin": "stdlib",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "sync.runtime_procUnpin",
+                                                    "file": "runtime/proc.go",
+                                                    "line": 7971,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "regexp.freeBitState",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 57,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.freeBitState",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 58,
+                                            "origin": "stdlib",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*inputs).clear",
+                                                "file": "regexp/exec.go",
+                                                "line": 78,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 362,
+                                        "origin": "stdlib",
+                                        "value": 90000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.memmove",
+                                            "file": "runtime/memmove_amd64.s",
+                                            "line": 39,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "runtime.memmove",
+                                            "file": "runtime/memmove_amd64.s",
+                                            "line": 54,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 315,
+                                        "origin": "stdlib",
+                                        "value": 60000000,
+                                        "children": [
+                                          {
+                                            "function": "regexp.newBitState",
+                                            "file": "regexp/backtrack.go",
+                                            "line": 50,
+                                            "origin": "stdlib",
+                                            "value": 60000000,
+                                            "children": [
+                                              {
+                                                "function": "sync.(*Pool).Get",
+                                                "file": "sync/pool.go",
+                                                "line": 136,
+                                                "origin": "stdlib",
+                                                "value": 20000000,
+                                                "children": [
+                                                  {
+                                                    "function": "sync.(*Pool).pin",
+                                                    "file": "sync/pool.go",
+                                                    "line": 207,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  },
+                                                  {
+                                                    "function": "sync.(*Pool).pin",
+                                                    "file": "sync/pool.go",
+                                                    "line": 218,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Get",
+                                                "file": "sync/pool.go",
+                                                "line": 132,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Get",
+                                                "file": "sync/pool.go",
+                                                "line": 137,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Get",
+                                                "file": "sync/pool.go",
+                                                "line": 138,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "sync.(*Pool).Get",
+                                                "file": "sync/pool.go",
+                                                "line": 139,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 316,
+                                        "origin": "stdlib",
+                                        "value": 40000000,
+                                        "children": [
+                                          {
+                                            "function": "regexp.(*inputs).init",
+                                            "file": "regexp/exec.go",
+                                            "line": 89,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "regexp.(*inputs).init",
+                                            "file": "regexp/exec.go",
+                                            "line": 92,
+                                            "origin": "stdlib",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "regexp.(*inputs).newString",
+                                                "file": "regexp/exec.go",
+                                                "line": 62,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 305,
+                                        "origin": "stdlib",
+                                        "value": 30000000
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 307,
+                                        "origin": "stdlib",
+                                        "value": 30000000
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 306,
+                                        "origin": "stdlib",
+                                        "value": 20000000
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 310,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "regexp.(*Regexp).backtrack",
+                                        "file": "regexp/backtrack.go",
+                                        "line": 364,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "regexp.(*Regexp).find",
+                                    "file": "regexp/exec.go",
+                                    "line": 521,
+                                    "origin": "stdlib",
+                                    "value": 30000000
+                                  },
+                                  {
+                                    "function": "regexp.(*Regexp).find",
+                                    "file": "regexp/exec.go",
+                                    "line": 527,
+                                    "origin": "stdlib",
+                                    "value": 20000000
+                                  },
+                                  {
+                                    "function": "regexp.(*Regexp).find",
+                                    "file": "regexp/exec.go",
+                                    "line": 522,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "main.check",
+                    "file": "main.go",
+                    "line": 60,
+                    "origin": "user",
+                    "value": 20000000
+                  }
+                ]
+              },
+              {
+                "function": "main.work",
+                "file": "main.go",
+                "line": 71,
+                "origin": "user",
+                "value": 100000000,
+                "children": [
+                  {
+                    "function": "context.(*cancelCtx).Err",
+                    "file": "context/context.go",
+                    "line": 466,
+                    "origin": "stdlib",
+                    "value": 30000000
+                  },
+                  {
+                    "function": "context.(*cancelCtx).Err",
+                    "file": "context/context.go",
+                    "line": 464,
+                    "origin": "stdlib",
+                    "value": 10000000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.morestack",
+            "file": "runtime/asm_amd64.s",
+            "line": 650,
+            "origin": "runtime",
+            "value": 10000000,
+            "children": [
+              {
+                "function": "runtime.newstack",
+                "file": "runtime/stack.go",
+                "line": 1174,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.gopreempt_m",
+                    "file": "runtime/proc.go",
+                    "line": 4377,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.goschedImpl",
+                        "file": "runtime/proc.go",
+                        "line": 4357,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "mem.alloc_churn",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.heap_escape",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.leak",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.read_all",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.string_concat",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
+    }
+  ],
+  "warnings": null,
+  "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
+    "conc.chan_wait_ratio": 1,
+    "conc.leak_high_count": 100,
+    "conc.leak_min_count": 100,
+    "conc.leak_min_growth": 50,
+    "conc.leak_single_count": 1000,
+    "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
+    "conc.stuck_fraction": 0.5,
+    "conc.stuck_group_count": 100,
+    "conc.stuck_min_minutes": 1,
+    "conc.threads_factor": 10,
+    "conc.threads_min": 100,
+    "cpu.busy_core_fraction": 0.9,
+    "cpu.busy_max_depth": 4,
+    "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
+    "cpu.gc_share": 0.25,
+    "cpu.hot_cum_share": 0.3,
+    "cpu.hot_flat_share": 0.15,
+    "cpu.hot_high_share": 0.4,
+    "cpu.logging_share": 0.1,
+    "cpu.min_cpu_total": 1000000000,
+    "cpu.regex_share": 0.02,
+    "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
+    "html.max_html_bytes": 5242880,
+    "io.extcall_min_goroutines": 50,
+    "io.extcall_min_minutes": 1,
+    "io.nplus_min_share": 0.1,
+    "io.nplus_share": 0.6,
+    "io.pool_min_waiters": 10,
+    "mem.churn_min_bytes": 16777216,
+    "mem.churn_retained_ratio": 0.05,
+    "mem.churn_share": 0.1,
+    "mem.concat_min_objects": 100000,
+    "mem.escape_max_object_bytes": 128,
+    "mem.escape_min_objects": 1000000,
+    "mem.kind_min_cpu_samples": 4,
+    "mem.leak_critical_bytes_per_hour": 1073741824,
+    "mem.leak_min_growth_bytes": 8388608,
+    "mem.leak_min_growth_ratio": 0.2,
+    "mem.readall_avg_object_bytes": 1048576,
+    "mem.readall_min_bytes": 33554432,
+    "report.compare_tolerance": 0.1,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
+  }
+}

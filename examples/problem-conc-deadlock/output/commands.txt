@@ -1,0 +1,30 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "conc.deadlock",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "100% of the goroutines are stuck waiting",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.wait",
+        "package": "main",
+        "file": "main.go",
+        "line": 32
+
+$ sed -n '32p' main.go
+	a.Lock()
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "stuck_fraction",
+          "metric": "stuck_goroutines",
+          "metric": "stuck_goroutines",
+          "metric": "stuck_goroutines",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'conc\.deadlock' || true
+0
+
+$ ./problem-conc-deadlock
+conc.deadlock main.wait main.go:32
+
+$ ./problem-conc-deadlock -fixed
+

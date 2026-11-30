@@ -1,0 +1,27 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "io.conn_pool_starvation",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "29 goroutines wait for a free connection",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.fetch",
+        "package": "main",
+        "file": "main.go",
+        "line": 46
+
+$ sed -n '46p' main.go
+	resp, err := tr.RoundTrip(req)
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "waiting_goroutines",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.conn_pool_starvation' || true
+0
+
+$ ./problem-io-conn-pool-starvation
+io.conn_pool_starvation main.fetch main.go:46
+
+$ ./problem-io-conn-pool-starvation -fixed
+

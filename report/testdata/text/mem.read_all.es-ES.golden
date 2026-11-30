@@ -1,0 +1,4 @@
+La lectura completa en memoria suma 500 MiB
+Probablemente este punto del código carga 500 MiB de una vez en la memoria (io.ReadAll o os.ReadFile). Puede ser un archivo pequeño y acotado, para el que leer todo es aceptable. La memoria crece con el tamaño del archivo o del cuerpo; una entrada grande puede tumbar el proceso.
+Procese en flujo con io.Copy, json.Decoder o bufio.Scanner; si necesita el contenido completo, limite el tamaño antes de leer.
+mem-read-all

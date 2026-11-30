@@ -1,0 +1,4 @@
+30 goroutines blocked that no live code can reach
+Probably the process has 30 goroutines blocked on the same lines, waiting for something no live code can release (the runtime goroutineleak profile). The runtime proves the block without saying how long it lasts: one profile does not show whether the number changes. Memory and file descriptors stay held while the goroutines exist.
+Give the goroutines a way out: a cancellable context in every select, and the sender closes the channel.
+conc-goroutine-leak

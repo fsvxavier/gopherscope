@@ -1,0 +1,91 @@
+{
+  "pr": {
+    "numero": 14,
+    "titulo": "BE-F1-008: detector mem.leak",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/14",
+    "base": "develop",
+    "head": "feat/BE-F1-008"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Texto do catálogo afirma crescimento no caso de um só retrato (finding info/retainers)",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "fidelidade do texto (RFC-0015) e PRJ-04 §6 regra 2",
+      "area": "report/catalog/en-US.json:87 · report/catalog/pt-BR.json:87 · detector/mem/leak.go:157-181",
+      "descricao": "O detector emite corretamente, com um retrato, um finding info/low com subtipo retainers e evidência inuse_retained. Porém o catálogo de mem.leak não tem variante para esse subtipo: o título lê o primeiro item da evidência como valor principal e diz 'Retained memory grows 50 MiB between snapshots', e o porquê diz 'keeps 50 MiB more between the two snapshots'. Renderizado com report.RenderText (en-US e pt-BR) o texto afirma crescimento entre dois retratos que nunca existiram.",
+      "impacto": "A regra dos dois retratos está no código, mas o relatório humanizado a contradiz: o usuário lê 'cresce 50 MiB' a partir de um único retrato, exatamente o que PRJ-04 §6 regra 2 proíbe. É o risco que a tarefa chama de 'relatório precipitado'.",
+      "como_reproduzir": "report.RenderText(um Finding {Code:\"mem.leak\",Subtype:\"retainers\",Severity:report.SeverityInfo,Confidence:report.ConfidenceLow,com uma Evidence de Metric inuse_retained e Value 50 MiB, em \"en-US\") devolve o título 'Retained memory grows 50 MiB between snapshots'.",
+      "exemplo_correcao": "Opção 1 (preferida): variante de catálogo por subtipo retainers (mecanismo já usado em variantCodes de report/catalog_test.go), com título 'This point holds value .Primary of memory' e porquê 'with a single snapshot nothing can be said about growth; take a second snapshot'. Opção 2: no detector, não emitir o finding com um retrato (perde a lista de retentores exigida por T8/PRJ-04 §6). Ambas tocam o catálogo (fora de Arquivos: da tarefa), por isso a decisão é do owner e exige revisão registrada em RFC-0015 §10.1.",
+      "testes_regressao": "Teste em report/catalog_test.go que renderiza mem.leak com Subtype retainers em pt-BR e en-US e afirma que o texto não contém 'cresce'/'grows'/'a mais'/'more between'; e um teste em detector/mem que passa o finding do TestSingleSnapshotInfo por RenderText.",
+      "validacao": "Reproduzido empiricamente com teste temporário (removido) que chama report.RenderText nos dois idiomas; saída citada no relatório."
+    },
+    {
+      "id": "M1",
+      "titulo": "mem.leak não lê Bundle.Warmup (aquecimento não rebaixa a confiança)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "aderência à tarefa (Interfaces) e RFC-0003 R11 / PRJ-04 §6 regra 4",
+      "area": "detector/mem/leak.go:60-72",
+      "descricao": "A tarefa lista Bundle.Warmup entre as interfaces consumidas, e RFC-0003 R11 diz que detectores de regime rebaixam a confiança quando o processo tem menos de analysis.warmup (60 s). leak.go nunca chama b.Warmup(); a confiança é sempre medium com dois retratos. RFC-0005 R1 não menciona aquecimento, e PRJ-04 §6 regra 4 cita como exemplo de regime cpu.regex_compile, então o texto é ambíguo para mem.leak.",
+      "impacto": "Heap de processo recém-iniciado cresce naturalmente (caches, pools); o detector pode emitir critical/medium com confiança medium sem sinalizar o aquecimento.",
+      "como_reproduzir": "analysis.Load com Meta{Uptime: 10*time.Second} e dois retratos com crescimento acima dos limiares: o finding sai com Confidence medium, igual ao de Uptime: 1h.",
+      "exemplo_correcao": "Em Detect: se b.Warmup() { conf = report.ConfidenceLow } e passar conf a growthFindings. Decisão do owner: confirmar que mem.leak é detector de regime (registrar em RFC-0005 §10.1) ou registrar que não é e retirar Warmup das Interfaces da tarefa.",
+      "testes_regressao": "TestLeakWarmupLowersConfidence: mesmo par do TestLeakFires com Uptime 10s deve dar confidence low; com Uptime 1h, medium.",
+      "validacao": "Leitura de leak.go (nenhuma referência a Warmup) e grep em detector/mem; RFC-0005 R1 e §10.1 sem menção. Não corrigido por ser decisão de desenho."
+    },
+    {
+      "id": "B1",
+      "titulo": "Testes de integração falham em checkout cujo diretório não se chama gopherscope",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA (execução)",
+      "area": "detector/mem/live_integration_test.go:50-62 · analysis/path.go:11-17",
+      "descricao": "relPath (atalho já documentado em analysis/path.go) só reconhece o diretório do módulo se ele tiver o nome do último elemento do module path. No worktree .../gopherscope-wt/BE-F1-008 o arquivo vira github.com/fsvxavier/gopherscope-wt/BE-F1-008/internal/testprog/leakmap/main.go:29 e TestLeakMapLive e TestLeakSliceLive falham. Copiando HEAD para um diretório chamado gopherscope os mesmos testes passam (4 execuções seguidas, cobertura 98,9%).",
+      "impacto": "go test -tags=integration falha em worktrees (modelo de execução do AGENTS.md §5) e em clones com outro nome; o CI não é afetado.",
+      "como_reproduzir": "cd no worktree BE-F1-008 e rodar go test -tags=integration -race ./detector/mem/... -count=1.",
+      "exemplo_correcao": "Fora desta tarefa: usar -trimpath ou BuildInfo no atalho do analysis (gatilho já escrito no godoc de relPath), ou nomear o worktree gopherscope dentro de uma pasta por tarefa.",
+      "testes_regressao": "Teste de relPath com diretório de módulo de outro nome, quando o atalho for removido.",
+      "validacao": "Falha reproduzida no worktree e sucesso em cópia em scratchpad/chk/gopherscope."
+    },
+    {
+      "id": "B2",
+      "titulo": "Doc em inglês com vírgula decimal e bytes_per_minute 0 quando o intervalo é nulo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "documentação (AGENTS.md §7) e robustez",
+      "area": "detector/mem/leak.go:103-106 · detector/mem/leak.go:125-130",
+      "descricao": "(a) O exemplo numérico do godoc usa '0,30' e '1,2 GiB' (vírgula decimal) em texto em inglês. (b) Com span <= 0 (dois retratos com o mesmo TakenAt) o finding sai com bytes_per_minute = 0, métrica que o texto interpretaria como taxa nula, e nunca vira critical.",
+      "impacto": "(a) leitura ambígua do exemplo. (b) evidência enganosa num caso de borda improvável.",
+      "como_reproduzir": "(b) Bundle com dois retratos de TakenAt idêntico e crescimento acima dos limiares.",
+      "exemplo_correcao": "(a) trocar por 0.30 e 1.2 GiB. (b) omitir a evidência bytes_per_minute quando span <= 0.",
+      "testes_regressao": "Caso de span zero em leak_test.go afirmando a ausência de bytes_per_minute.",
+      "validacao": "Leitura do código; (b) não reproduzido com Bundle real."
+    },
+    {
+      "id": "B3",
+      "titulo": "Produtos da tarefa diferem do texto (retainers e catálogo growth)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "aderência à tarefa",
+      "area": "detector/mem/leak.go:157 · Arch/Plano/Backend/Tarefas/F1/BE-F1-008.md (Interfaces)",
+      "descricao": "A tarefa promete func retainers(v, n) []analysis.SiteStat e um catálogo growth; o código tem retainersFinding(v, goVersion) e dois catálogos (mem.leak_map, mem.leak_slice). O catálogo está justificado em RFC-0005 §10.1 (2); a mudança de assinatura de retainers não está registrada.",
+      "impacto": "Só documental; nenhuma tarefa posterior consome retainers.",
+      "como_reproduzir": "Comparar a seção Interfaces com leak.go.",
+      "exemplo_correcao": "Registrar a diferença na linha de status da tarefa ao concluir (feito pelo orquestrador).",
+      "testes_regressao": "Não se aplica.",
+      "validacao": "Leitura de leak.go e da tarefa."
+    }
+  ],
+  "discarded": []
+}

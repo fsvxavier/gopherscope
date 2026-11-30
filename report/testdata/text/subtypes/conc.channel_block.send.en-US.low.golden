@@ -1,0 +1,4 @@
+Channel send waits 15 s in total
+There are signs that this send stays blocked waiting for the receiver: the waiting adds up to 15 s over 10 s of window, across all goroutines; check the code before changing it. Usually the consumer is slower than the producer, or the channel has no buffer to absorb bursts.
+Make every send a select with ctx.Done(), size the consumer by the real bottleneck, and bound the queue with backpressure.
+conc-channel-block

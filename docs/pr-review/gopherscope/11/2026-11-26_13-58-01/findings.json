@@ -1,0 +1,104 @@
+{
+  "pr": {
+    "numero": 11,
+    "titulo": "BE-F0-008: banco de ensaio dos detectores",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/11",
+    "base": "develop",
+    "head": "feat/BE-F0-008"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Retrato de heap sem GC antes: inuse reflete o último GC, o par de retratos pode não mostrar crescimento",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Latente",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "internal/testprog/harness.go:168-171",
+      "descricao": "snapshots chama pprof.Lookup(kind).WriteTo sem runtime.GC(). A documentação de runtime/pprof diz que o perfil de heap reporta estatísticas do último GC concluído e omite alocações mais recentes.",
+      "impacto": "BE-F1-008 (mem.leak, dois retratos com Pair) pode ter um cobaia que vaza de fato e dois retratos iguais ou sem crescimento, tornando o teste ao vivo instável. Hoje nenhum teste usa heap.",
+      "como_reproduzir": "Capture{Kinds:[heap], Window:1s, Pair:true, PairGap:300ms} com um cobaia que acumula memória; comparar inuse_space dos dois retratos.",
+      "exemplo_correcao": "No ramo de snapshots, antes do WriteTo de heap/allocs: runtime.GC() (não altera MemProfileRate, ADR-0006).",
+      "testes_regressao": "TestCollectPairHeap: cobaia que retém 4 MiB por 100 ms; os dois retratos devem ter inuse_space crescente.",
+      "validacao": "Leitura de go doc -all runtime/pprof (linhas 164-167) e do código; não executado com heap porque nenhum cobaia de heap existe nesta tarefa."
+    },
+    {
+      "id": "B1",
+      "titulo": "Collect espera done sem limite e deixa o cobaia rodando após t.Fatalf",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "internal/testprog/harness.go:133-147",
+      "descricao": "O laço aguarda <-done; um Run que ignora ctx trava o teste até o -timeout 30s. Um t.Fatalf dentro de pprof.Do (snapshots) encerra a goroutine do teste e as taxas de block/mutex são restauradas enquanto o cobaia ainda roda.",
+      "impacto": "Diagnóstico ruim (timeout genérico) e contaminação possível do teste seguinte, só em caso de cobaia mal escrito.",
+      "como_reproduzir": "Registrar Program{Run: func(ctx){ for {} }} e chamar Collect.",
+      "exemplo_correcao": "select { case <-done: case <-time.After(c.Window + time.Second): t.Fatalf(\"programa %s ignorou o contexto\", p.Name) }",
+      "testes_regressao": "TestCollectIgnoresCtx com Run que ignora ctx deve falhar em até Window+1s.",
+      "validacao": "Leitura do código; não reproduzido."
+    },
+    {
+      "id": "B2",
+      "titulo": "Perfil gravado leva /tmp/go-build.../exe/record como nome de mapeamento",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "analysis/testdata/hotpath.cpu.go1.26.pprof · analysis/testdata/hotpath.cpu.go1.27.pprof",
+      "descricao": "strings nos dois perfis: não há /mnt/, /home/ nem usuário (o -trimpath funcionou: caminhos são github.com/fsvxavier/gopherscope/...). Resta o nome do mapeamento '/tmp/go-build<N>/b001/exe/record' e o build-id, que mudam a cada go run.",
+      "impacto": "Não vaza dado da máquina, mas torna a regravação sempre diferente (make record em 1.27 deu diff no arquivo versionado); ruído em PRs futuros.",
+      "como_reproduzir": "make record; git status mostra o perfil da versão ativa modificada sem mudança de código.",
+      "exemplo_correcao": "Aceitar e documentar no Runbook, ou compilar o recorder (go build -trimpath -o ...) antes de rodar. Não corrigido aqui.",
+      "testes_regressao": "Teste que roda strings sobre os .pprof e falha em /mnt/, /home/ (útil e barato).",
+      "validacao": "Conferido com strings nos dois arquivos; make record rodado e o arquivo regravado foi revertido com git checkout."
+    },
+    {
+      "id": "B3",
+      "titulo": "Taxa de block restaurada para 0 sem ler o valor anterior (ADR-0006)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "internal/testprog/harness.go:107-110",
+      "descricao": "runtime não tem getter para SetBlockProfileRate; o harness volta a 0 e documenta o atalho. Aceitável para ferramenta de teste: o processo de teste não liga block por conta própria, e mutex usa o valor devolvido por SetMutexProfileFraction. Estado global: dois Collect com block/mutex em t.Parallel interferem.",
+      "impacto": "Se um teste futuro de sessão ligar block antes de chamar Collect, perde a taxa. Sem efeito hoje.",
+      "como_reproduzir": "Teste que chama runtime.SetBlockProfileRate(5) e depois Collect([block]).",
+      "exemplo_correcao": "Registrar no godoc de Collect que não é seguro com t.Parallel nem com block ligado por quem chama.",
+      "testes_regressao": "TestCollectRestores já cobre mutex e CPU; acrescentar a nota de não paralelismo.",
+      "validacao": "Leitura do código e do TestCollectRestores."
+    },
+    {
+      "id": "B4",
+      "titulo": "AssertFinding só confere código e linha; BE-F1-011 pede severidade e confiança",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "internal/testprog/expect.go:60-70",
+      "descricao": "Expect{Code,File,Line} é a interface da tarefa e atende BE-F1-005 e BE-F1-008. BE-F1-011 pede 'high no Go 1.27, medium, não passa de low': o teste terá de inspecionar fs à mão. Além disso Line é única: no hotpath a CPU se divide entre as linhas 26 (33%) e 27 (67%), então BE-F1-005 deve apontar a linha 27 (decisão a registrar no RFC-0004).",
+      "impacto": "Sem bloqueio; só repetição de código nos 19 detectores.",
+      "como_reproduzir": "-",
+      "exemplo_correcao": "Opcional na BE-F1-011: helper AssertFindingLevel ou campo Level em Expect.",
+      "testes_regressao": "-",
+      "validacao": "Leitura dos blocos BE-F1-005, 008 e 011 de next_steps/F1.md."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Nota de cobertura em BE-F1-015 (exclusões tools/**, internal/testprog/**, archtest)",
+      "area": "Arch/Plano/Backend/Tarefas/F1/BE-F1-015.md",
+      "motivo": "Aceita: coerente com PRJ-08 §2 (gate mede a biblioteca); tools/coverage/check.sh ainda não tem exclusões, mas o limiar é 0 até BE-F1-015, e a nota diz que thresholds.yaml as lista. Cobertura medida: total 94.1%, analysis 99.2%, testprog 85.6%."
+    },
+    {
+      "id": "D2",
+      "titulo": "Asserção de topo de CPU pulada sob -race com cobertura atômica",
+      "area": "internal/testprog/harness_test.go:75-104",
+      "motivo": "Aceita: pulo restrito a testing.CoverMode()==atomic, make test mantém a asserção e o atalho está documentado."
+    }
+  ]
+}

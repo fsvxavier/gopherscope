@@ -1,0 +1,125 @@
+{
+  "pr": {
+    "numero": 40,
+    "titulo": "BE-F2-004: página HTML do relatório e CSP por hash",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/40",
+    "base": "develop",
+    "head": "feat/BE-F2-004"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Links de exportação quebram quando BasePath está definido",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "Foco: BasePath da rota",
+      "area": "render/html/render.go:exportLinks · httpapi/routes_test.go:TestReportPage",
+      "descricao": "exportLinks prefixa o link com BasePath (\"debug/gopherscope/report.json\"). A página é servida em {BasePath}/sessions/{id}/report, então o link relativo resolve para {BasePath}/sessions/{id}/debug/gopherscope/report.json, que não existe. O link correto, relativo à página, é sempre \"report.json\" (a rota é GET /sessions/{id}/{file}). TestReportPage e TestHeaderBasePath fixam o comportamento errado (href=\"gs/report.json\").",
+      "impacto": "Com Config.BasePath (montagem sob prefixo, o caso dos adaptadores, RFC-0009 R3) os quatro links de exportação da página dão 404. Sem BasePath funciona.",
+      "como_reproduzir": "Config{BasePath:\"/debug/gopherscope\"}, GET /sessions/{id}/report, resolver o href com url.ResolveReference contra http://x/debug/gopherscope/sessions/ID/report: dá .../sessions/ID/debug/gopherscope/report.json (verificado em teste descartável).",
+      "exemplo_correcao": "exportLinks devolve sempre \"report.\"+ext (BasePath deixa de entrar nos links), ou o link vira absoluto com barra inicial e BasePath; decisão do owner porque o texto da tarefa pede links relativos sem barra inicial. Ajustar TestHeaderBasePath e TestReportPage.",
+      "testes_regressao": "Teste que resolve cada href do cabeçalho contra a URL da rota com BasePath definido e confere que o caminho resultante é {BasePath}/sessions/{id}/report.{ext}.",
+      "validacao": "Reprodução empírica com httptest e net/url; leitura de render.go e RFC-0009 R3."
+    },
+    {
+      "id": "M1",
+      "titulo": "Idioma só vem do Scope; ?lang= e Accept-Language não são lidos",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Critérios da tarefa (Interfaces)",
+      "area": "httpapi/routes.go:reportPage",
+      "descricao": "A tarefa pede que a rota use o idioma de ?lang= ou de Accept-Language. A implementação usa só a.cfg.Lang. A divergência está registrada em RFC-0009 §10.1, mas o RFC não justifica o descarte do pedido da tarefa.",
+      "impacto": "Quem abre a página não escolhe o idioma; RFC-0010 R6 fica atendida só por configuração.",
+      "como_reproduzir": "GET /sessions/{id}/report?lang=en-US com Config.Lang vazio: resposta em pt-BR.",
+      "exemplo_correcao": "Em reportPage: lang := r.URL.Query().Get(\"lang\"); se vazio, ler Accept-Language; se vazio, a.cfg.Lang. Render já cai em pt-BR para valor desconhecido.",
+      "testes_regressao": "TestReportPage com ?lang=en-US e com Accept-Language: en-US; lang inválido cai em pt-BR.",
+      "validacao": "Leitura de routes.go e do bloco da tarefa."
+    },
+    {
+      "id": "M2",
+      "titulo": "Links de exportação fixos: csv, docx e pdf aparecem mesmo sem exportador",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "TestHeader da tarefa",
+      "area": "render/html/render.go:exportLinks",
+      "descricao": "A tarefa diz que o link de exportador não registrado não aparece. A página lista sempre json, csv, docx e pdf. A lacuna está registrada em RFC-0010 §10.1 (não há registro de exportadores ainda), mas o httpapi já tem Config.Exporters.",
+      "impacto": "Links que dão 404 quando só json está disponível.",
+      "como_reproduzir": "Config sem Exporters: a página mostra CSV, DOCX e PDF.",
+      "exemplo_correcao": "Options ganha Formats []string, preenchido por httpapi a partir de Config.Exporters; json sempre presente.",
+      "testes_regressao": "TestHeader com Formats = json apenas: só um link.",
+      "validacao": "Leitura de exportLinks e de httpapi/handler.go (Exporters)."
+    },
+    {
+      "id": "B1",
+      "titulo": "T7 sem parser HTML; golang.org/x/net/html ausente",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Passo 1 da tarefa, RFC-0010 §9 T7",
+      "area": "render/html/render_test.go:TestValidHTML",
+      "descricao": "A tarefa e T7 pedem parser golang.org/x/net/html em teste. O PR conta tags e registra a lacuna em §10.1. TestNoExternalResource usa regex em vez de parser. AGENTS §3 lista só duas dependências do módulo raiz, então há conflito entre tarefa e PRJ-05 §3 que pede decisão do owner.",
+      "impacto": "Validação estrutural mais fraca; regex pode perder um atributo exótico.",
+      "como_reproduzir": "Leitura do teste.",
+      "exemplo_correcao": "Decidir por ADR se x/net/html entra como dependência só de teste; senão, corrigir T7 no RFC.",
+      "testes_regressao": "Troca para parser quando decidido.",
+      "validacao": "Leitura de RFC-0010 §9 e AGENTS §3."
+    },
+    {
+      "id": "B2",
+      "titulo": "Rota de relatório: 500 de renderização sem teste; img-src data: sem uso",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: 500 e CSP",
+      "area": "httpapi/routes.go:reportPage · httpapi/handler.go:contentSecurityPolicy",
+      "descricao": "O ramo 500 de html.Render não é exercido (Render só falha por erro de template em tempo de execução). A página não usa imagem nem data: (style.css sem url()), então img-src data: não é necessário para ela; permanece da CSP anterior e vale para as demais respostas.",
+      "impacto": "Superfície de CSP um pouco maior que o necessário; ramo de erro sem prova.",
+      "como_reproduzir": "grep de url( e data: em render/html/assets: nenhum.",
+      "exemplo_correcao": "Remover img-src data: quando nenhuma página precisar; extrair a renderização para uma função substituível para testar o 500.",
+      "testes_regressao": "Teste do 500 com render injetado.",
+      "validacao": "Leitura."
+    },
+    {
+      "id": "B3",
+      "titulo": "Detalhes de página: guia sem link, nota de evidência não exibida, aria-label em span",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Acessibilidade e TestCard",
+      "area": "render/html/templates/finding.tmpl",
+      "descricao": "O guia aparece como <code> sem href (registrado em §10.1); Evidence.Note não é mostrada; o selo de severidade usa aria-label em <span> sem papel, que leitores de tela costumam ignorar (o texto visível já existe, então não há perda).",
+      "impacto": "Pequeno.",
+      "como_reproduzir": "Leitura do modelo.",
+      "exemplo_correcao": "Remover o aria-label redundante ou usar role=\"img\"; exibir Note quando houver.",
+      "testes_regressao": "TestSeverityHasText ajustado.",
+      "validacao": "Leitura."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "CSP por hash pode não bater com o bloco servido",
+      "area": "render/html/assets.go",
+      "motivo": "Refutado: o sha256 do conteúdo entre <script> e </script> e entre <style> e </style> da página servida pela rota foi recalculado em teste (TestReportPageInjectionAndDigest, novo) e bate com o cabeçalho, inclusive com Finding hostil."
+    },
+    {
+      "id": "D2",
+      "titulo": "template.HTML/JS/CSS com dado do perfil",
+      "area": "render/html",
+      "motivo": "Refutado: só assets.go usa template.CSS e template.JS, com o conteúdo embutido; TestNoUnsafeTypes cobre o resto."
+    },
+    {
+      "id": "D3",
+      "titulo": "Injeção por campos além de função e arquivo",
+      "area": "render/html/templates",
+      "motivo": "Refutado: o teste novo TestEscapeEverywhere planta marcação, quebra de atributo e javascript: em todos os campos de texto e na severidade; nada vira tag ou atributo e o script continua único."
+    }
+  ]
+}

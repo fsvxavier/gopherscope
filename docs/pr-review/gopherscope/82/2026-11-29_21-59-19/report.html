@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #82</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #82</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/82</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #82</h1>
+      <span class="meta"
+        >docs: ADR-0026, RFC-0017 e fase F5 (dashboards Grafana) &nbsp;|&nbsp; merge: docs/F5-dashboards → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">1</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">5</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">3</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">5</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>1</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>5</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>3</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-11-29 21:59:19 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 82, "titulo": "docs: ADR-0026, RFC-0017 e fase F5 (dashboards Grafana)", "url": "https://github.com/fsvxavier/gopherscope/pull/82", "base": "develop", "head": "docs/F5-dashboards"};
+      const ITEMS = [{"id": "A1", "titulo": "R14 regra 1 manda o gerador falhar com Metric não literal, mas o código dos detectores já usa constantes", "severidade": "Alto", "prioridade": "P1", "estado": "Confirmado", "origem": "conferência do R14 contra detector/**", "area": "Arch/RFC/RFC-0014-integracao-opentelemetry.md:162 (R14 regra 1) · Arch/Plano/Backend/Tarefas/F5/BE-F5-002.md:20,35 · detector/conc/mutex.go:116,118,124,151 · detector/conc/chanblock.go:124", "descricao": "R14 regra 1 gera a lista fechada dos literais `Metric:` de `report.Evidence` e diz que um `Metric` que não é literal faz o gerador falhar. Em detector/** (arquivos que não são de teste) há 6 usos com identificador (`valueDelay`, `valueContentions`, `runtimeLockField`; `valueDelay = \"delay\"` em detector/conc/mutex.go:31). O gerador especificado falharia no primeiro `go generate`, e `TestNonLiteralMetricFails` da BE-F5-002 cristaliza esse comportamento.", "impacto": "BE-F5-002 não fecha como escrita: ou o implementador troca as constantes dos detectores por literais (mudança fora de `Arquivos:`), ou inventa a resolução de constante por conta própria. Os códigos conc.mutex_contention, conc.channel_block e afins ficariam fora do painel M3.", "como_reproduzir": "grep -rn 'Metric: *[a-zA-Z]' detector --include=*.go --exclude=*_test.go | grep -v 'Metric: *\"'  -> 6 linhas.", "exemplo_correcao": "R14 regra 1: 'o gerador resolve literal e identificador que seja constante string do mesmo pacote (go/ast; const de nível de pacote); qualquer outra forma (variável, chamada, campo) falha'. BE-F5-002: o passo do gerador e TestNonLiteralMetricFails passam a usar esse critério; testdata com os dois casos (constante resolvida, variável recusada).", "testes_regressao": "TestGeneratedListUpToDate com a saída contendo 'delay' e 'contentions' de conc; TestNonLiteralMetricFails com variável e chamada.", "validacao": "Contagem feita no worktree: 6 ocorrências não literais, 58 ocorrências de `Metric:` no total."}, {"id": "A2", "titulo": "R14 grava limiar para toda métrica, mas parte das evidências não tem limiar; T14 ao vivo exige série threshold em todo M3", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "conferência do R14 e do T14 contra detector/rt/parallel.go", "area": "Arch/RFC/RFC-0014-integracao-opentelemetry.md:162 · Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:171,269 · detector/rt/parallel.go:90-92", "descricao": "`Evidence.Threshold` é float64 sem marca de ausência (report/finding.go:167). Evidências como `idle_share` (parallel.go:90) e `delay` não têm limiar. R14 não diz o que gravar nesse caso: gravar `threshold`=0 mostra um limiar falso no M3; omitir contradiz o T14 de RFC-0017 ('cada M3 tem as séries value e threshold').", "impacto": "Painel M3 com linha de limiar em zero para evidências sem limiar, ou BE-F5-008 vermelha por regra que o RFC não define.", "como_reproduzir": "Sessão com conc.low_parallelism: a evidência idle_share sai com Threshold 0; R14 manda gravar o par value/threshold.", "exemplo_correcao": "R14: acrescentar regra 5, 'Threshold igual a 0 não é gravado (nenhuma série threshold para o par)'; ou a lista fechada marca por par se há limiar. T14 de RFC-0017: 'cada M3 de par com limiar tem value e threshold; os demais, só value'. BE-F5-007 gera a consulta de threshold só para pares com limiar.", "testes_regressao": "T13 com evidência sem limiar: um ponto value, nenhum threshold.", "validacao": "Leitura de report/finding.go e detector/rt/parallel.go."}, {"id": "A3", "titulo": "R14 regra 2 escolhe o maior Value, mas há evidências em que o pior caso é o menor valor", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "conferência do R14 contra os detectores", "area": "Arch/RFC/RFC-0014-integracao-opentelemetry.md:162 (regra 2) · detector/rt/parallel.go:91 (utilization)", "descricao": "`utilization` dispara abaixo do limiar (servidor ocioso). Com vários problemas do mesmo código e da mesma métrica, 'maior Value' registra o menos grave. A direção da regra do detector não está na lista fechada.", "impacto": "Valor do gauge enganoso nos casos de limiar inferior; hoje raro (um problema por código por sessão após a fusão de RFC-0003 R9), mas a regra é escrita como geral.", "como_reproduzir": "Duas sessões de problema do mesmo código com utilization 0,1 e 0,4: o gauge grava 0,4.", "exemplo_correcao": "R14 regra 2: 'o valor do problema mais distante do limiar na direção da regra; sem direção conhecida, o primeiro na ordem do relatório', ou registrar que após a fusão há um problema por (código, métrica) e remover a regra do maior.", "testes_regressao": "T13 com métrica de limiar inferior.", "validacao": "Leitura do detector; a fusão de RFC-0003 §5 R9 não foi relida inteira (ver não conferido)."}, {"id": "M1", "titulo": "Painel M3 usa unidade percentunit para ratio, mas DER-01 define ratio como fração float sem teto", "severidade": "Médio", "prioridade": "P2", "estado": "Latente", "origem": "RFC-0017 R3 contra DER-01 §1", "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:171 · Arch/DER/DER-01*.md:11,13", "descricao": "DER-01 só diz que ratio é float64 com até quatro casas. M3 mapeia `.ratio` para `percentunit`, que supõe 0 a 1. Razões como wait_ratio ou fatores acima de 1 aparecem como porcentagem acima de 100%, sem erro.", "impacto": "Leitura errada no painel; sem quebra funcional.", "como_reproduzir": "Evidência ratio com valor 1,8 no M3.", "exemplo_correcao": "BE-F5-002 confere a lista gerada e registra, por métrica de unidade ratio, se vai de 0 a 1; M3 usa `percentunit` só nelas e `none` nas demais (unidade por par, não por gauge).", "testes_regressao": "T4 de RFC-0017 confere a unidade do painel por par da lista.", "validacao": "Leitura de DER-01 §1 itens 3 e 5."}, {"id": "M2", "titulo": "Modo -demo: o item [não verificado] da deadlock já se resolve no RFC-0006; a exceção de goroutine não é necessária e o limiar 0 exige nota no RFC-0006 §10.1", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "foco do owner: exceção ADR-0006 e AGENTS §3", "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:186,187 · Arch/Plano/Backend/Tarefas/F5/BE-F5-005.md (Lacuna) · Arch/RFC/RFC-0006-detectores-de-concorrencia.md:58,123", "descricao": "(a) RFC-0006 §5 R3 lista `chan send`, `chan receive`, `select`, `sync.WaitGroup.Wait` e `sync.Cond.Wait` como espera de sincronização: a dúvida de R9 regra 1 está respondida na fonte. Uma carga com `select` sobre `ctx.Done()` e um canal que nunca recebe conta como espera, termina com o contexto da sessão e dispensa a exceção. (b) AGENTS §3 e ADR-0006 proíbem goroutine permanente da biblioteca (GopherScope), não de código de aplicação em exemplo; mesmo sem (a), a exceção seria aceitável, mas então registrada, não decisão do owner. (c) Para a espera aparecer no dump da janela curta, o RFC-0006 §10.1 item 1 diz que minuto 0 é 'desconhecido' e que 'só o teste ao vivo usa' stuck_min_minutes=0; a demonstração com limiar 0 contradiz essa frase e precisa de nota em RFC-0006 §10.1, ou de espera acima de 1 minuto (inviável na demo).", "impacto": "Sem a correção, a BE-F5-005 carrega uma exceção desnecessária e uma contradição silenciosa com RFC-0006 §10.1.", "como_reproduzir": "Ler RFC-0006 linha 58 e linha 123.", "exemplo_correcao": "R9 regra 1: trocar o [não verificado] por 'RFC-0006 §5 R3 conta `select` e `chan receive`; a carga espera em `select` com `ctx.Done()` e sai com a sessão; sem exceção'. R9 regra 2: dizer que `conc.stuck_min_minutes=0` na demonstração é segunda exceção à frase de RFC-0006 §10.1 item 1, registrada ali pela BE-F5-005. Recomendação sobre a decisão do owner: não é necessária; basta registrar.", "testes_regressao": "TestDemoNoGoroutineAfterSession sem a exceção.", "validacao": "Leitura direta de RFC-0006 e RFC-0017; a regra de denominador (item 3) não exclui `example.com/gopherscope-examples/otel`."}, {"id": "M3", "titulo": "Conflito textual previsto com o PR #81 em Tarefas/F4/BE-F4-008.md, e o Passo 6 ainda escreve o CHANGELOG da v1.0.0", "severidade": "Médio", "prioridade": "P1", "estado": "Confirmado", "origem": "foco do owner: conflito com o PR #81", "area": "Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md (Passos 1 a 6, 7, 8) · PR #81 (feat/BE-F4-008)", "descricao": "`git merge-tree` entre esta branch e origin/feat/BE-F4-008 dá CONFLICT (content) só nesse arquivo (o PR #81 marca os Passos 1 a 6 com [x]; este PR muda cabeçalho, Passos 7 e 8, Verificação e Aceite). Além disso, o Passo 6 (inalterado) manda gravar no CHANGELOG 'v1.0.0' e o README final, e o PR #81 já fez isso: o CHANGELOG fica com v1.0.0 sem tag, até a BE-F5-010; BE-F5-010 altera CHANGELOG e README e deve reconciliar. O api/integrations-otel.txt do #81 traz `ScopeVersion = \"1.0.0\"`, congelado antes de F5 mudar o catálogo (sem símbolo exportado novo, então apicheck passa).", "impacto": "Quem integrar por último resolve à mão; risco de perder as marcas [x] ou a nota de mudança.", "como_reproduzir": "git merge-tree --write-tree --name-only HEAD origin/feat/BE-F4-008", "exemplo_correcao": "Integrar o PR #81 primeiro (a conclusão da tarefa) e rebasear este PR resolvendo o arquivo: manter [x] dos Passos 1 a 6 e o texto novo dos Passos 7 e 8. O PR #81 também deve adotar a nova leitura (sem tag) antes do merge: PLANO_STATUS sem MS-04.", "testes_regressao": "check_tarefas.py e check_order.py depois da resolução.", "validacao": "Simulação de merge feita no worktree, sem alterar a árvore."}, {"id": "B1", "titulo": "Renumeração da F5 não viola Plano/README §8: a F5 nunca existiu no develop", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "foco do owner: renumeração", "area": "Arch/Plano/README.md:§8 · Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:284 · Arch/ADR/backend/ADR-0026-dashboards-grafana-e-stack-local-de-referencia.md:5", "descricao": "`git ls-tree origin/develop` não tem F5, RFC-0017 nem ADR-0026: os IDs BE-F5-001 a 008 só existiram em commits desta branch. O texto de RFC-0017 §10.1 e a nota do ADR-0026 chamam isso de 'exceção a §8' e mandam ler 'BE-F5-008' como 'BE-F5-010'. Como o ADR-0026 e as tarefas entram juntos neste PR, a nota é desnecessária e confunde (o corpo do ADR ainda diz BE-F5-001 a 008, linhas 42 e 92).", "impacto": "Só documental; nenhum ID publicado mudou.", "como_reproduzir": "git ls-tree -r origin/develop --name-only | grep -c 'F5\\|RFC-0017\\|ADR-0026' -> 0", "exemplo_correcao": "Antes do merge, o ADR-0026 pode ser corrigido no corpo (ainda não há versão publicada com 'BE-F5-008'); a nota de revisão fica só com a decisão do owner sobre evidência e demonstração. O ADR já está 'Aceito' (aceite de hoje, no mesmo PR), então a opção segura é manter a nota, não editar o corpo. Decisão do owner: se prefere ADR sem nota de renumeração.", "testes_regressao": "n/a", "validacao": "git ls-tree e leitura do README §8."}, {"id": "B2", "titulo": "Descrições de fase desatualizadas fora do que o PR toca", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "busca de referências a F4/v1.0.0", "area": "Arch/Plano/README.md:30 · README.md:133 · PRD.md:124 · Arch/Plano/Backend/Tarefas/F1/BE-F1-016.md:45 · Arch/ADR/backend/ADR-0019-mutation-testing-nos-detectores.md:41", "descricao": "'F4 Maturidade e v1.0' (Plano/README) e 'F4 Maturidade (v1.0.0)' (README, PRD) seguem dizendo que o F4 publica a v1.0.0; BE-F1-016 e ADR-0019 dizem 'conferido em BE-F4-008' para o piso de 90% (ainda correto, mas o piso agora também vale depois do código novo da F5, que a BE-F5-010 reconfere).", "impacto": "Leitor novo lê a v1.0.0 na fase errada.", "como_reproduzir": "grep -rn 'F4.*v1\\.0' README.md PRD.md Arch/Plano/README.md", "exemplo_correcao": "README.md e PRD.md são do BE-F5-010 (já listados em Arquivos); Plano/README.md:30 pode trocar 'F4 Maturidade e v1.0' por 'F4 Maturidade'.", "testes_regressao": "n/a", "validacao": "grep no worktree."}, {"id": "B3", "titulo": "Nomes T13/T14 iguais em RFC-0014 e RFC-0017 com sentidos diferentes; sem FR no PRJ-03 para a F5", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "leitura cruzada", "area": "Arch/RFC/RFC-0014-integracao-opentelemetry.md:205-206 · Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:268-269 · Arch/Projeto/PRJ-03_ESPECIFICACAO_FUNCIONAL.md:137", "descricao": "RFC-0014 T13/T14 (evidência, lista fechada) e RFC-0017 T13/T14 (README roda, dados reais) coincidem em nome; as tarefas BE-F5-008 e BE-F5-009 citam 'T13' e 'T14' sem dizer de qual RFC em alguns pontos. PRJ-03 ganha a linha da F5 'nenhum FR novo': coerente com ADR-0026, mas o projeto não tem requisito rastreável para os dashboards.", "impacto": "Ambiguidade de referência.", "como_reproduzir": "grep -n 'T14' nas duas RFCs e em BE-F5-008.md", "exemplo_correcao": "Citar sempre 'RFC-0017 T14' e 'RFC-0014 T14'; opcional: FR novo no PRJ-03 (decisão do owner).", "testes_regressao": "n/a", "validacao": "Leitura."}];
+      const DISCARDED = [{"id": "D1", "titulo": "Mapa código para painel não cobre os 22 códigos", "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:191-212", "motivo": "Refutado: script confrontou as 22 chaves de report/catalog/en-US.json (sem '/' e sem 'messages') com as linhas da tabela de RFC-0017: diferença vazia."}, {"id": "D2", "titulo": "Versões de imagem inexistentes", "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:142-150", "motivo": "Refutado: as cinco tags (collector-contrib 0.166.0, prometheus v3.16.0, loki 3.7.11, tempo 3.1.1, grafana 13.3.2) retornam HTTP 200 no Docker Hub em 2026-11-29; nenhuma é latest."}, {"id": "D3", "titulo": "Credencial real em examples/dashboards", "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:228-233", "motivo": "Refutado: a stack não exige senha, portas só em 127.0.0.1, Grafana anônimo Viewer, T7 procura password/token/secret/apikey com valor; ressalva: o item Viewer em POST /api/ds/query segue [não verificado] com dono na BE-F5-008."}, {"id": "D4", "titulo": "Dependência para frente nas tarefas F5", "area": "Tarefas/F5/*", "motivo": "Refutado: check_order.py verde; cadeia 001 a 010 linear, BE-F5-001 depende da BE-F4-008; BE-F5-008 usa make examples e tests/live já existentes; soma de estimativas 15 pd confere."}, {"id": "D5", "titulo": "ADR aceito alterado além de nota", "area": "Arch/ADR/", "motivo": "Refutado: diffs de ADR-0016, 0020, 0022 são uma linha de nota cada; ADR-0026 mudou só o status e a nota de revisão depois do aceite."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "pr": {
+    "numero": 57,
+    "titulo": "fix: HandlerAt respeita X-Forwarded-Prefix com WithTrustProxy (M1 do PR #54)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/57",
+    "base": "develop",
+    "head": "fix/handlerat-forwarded-prefix"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "308 da barra final ignora X-Forwarded-Prefix e aponta para o caminho interno",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Segurança / sistema (ponto em aberto declarado)",
+      "area": "httpapi/basepath.go:104-110",
+      "descricao": "enter redireciona a montagem nua para mount+\"/\" sem consultar basePath. Com WithTrustProxy e proxy que reescreve /svc/gs para /internal/gs, GET /svc/gs chega como /internal/gs e recebe 308 com Location /internal/gs/, que o proxy não publica. O Location do POST /sessions já usa o prefixo público; o 308 não.",
+      "impacto": "Quem digita o endereço público sem barra final cai em 404 no proxy e vê o caminho interno. Sem exposição de dados, sem open redirect (o alvo é o mount validado por cleanPrefix). Defeito herdado: não é regressão desta PR, que só deixou a inconsistência visível. Contorno: usar a barra final.",
+      "como_reproduzir": "Montar HandlerAt(\"/internal/gs\") com WithTrustProxy, enviar GET /internal/gs com X-Forwarded-Prefix: /svc/gs; Location = /internal/gs/ em vez de /svc/gs/.",
+      "exemplo_correcao": "Em enter, calcular o prefixo público antes do redirect: target := basePath(r, a.cfg, mount, r.URL.Path) + \"/\" (com fallback para mount). Exige teste novo e registro em RFC-0009 §10.1; fora do escopo desta correção.",
+      "testes_regressao": "TestMountBareRedirectUsesForwardedPrefix: com TrustProxy e cabeçalho, 308 para /svc/gs/; sem TrustProxy, 308 para a montagem; cabeçalho inválido ignorado.",
+      "validacao": "Leitura de basepath.go:97-110: o redirect usa só mount. Não corrigido, conforme o pedido."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Cabeçalho forjado sem TrustProxy",
+      "area": "httpapi/basepath.go:50-57",
+      "motivo": "Refutado: o cabeçalho só é lido com cfg.TrustProxy; TestMountIgnoresForgedHeader e TestForwardedPrefixNeedsTrust passam."
+    },
+    {
+      "id": "D2",
+      "titulo": "Open redirect pelo cabeçalho sob HandlerAt",
+      "area": "httpapi/basepath.go:50-57",
+      "motivo": "Refutado: o cabeçalho passa por cleanPrefix (A1 do PR #48); TestMountInvalidHeaderIgnored cobre //evil.example e tab embutido, com log httpapi.prefix.ignored."
+    }
+  ]
+}

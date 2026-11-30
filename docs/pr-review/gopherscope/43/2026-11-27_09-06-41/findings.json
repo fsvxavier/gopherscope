@@ -1,0 +1,146 @@
+{
+  "pr": {
+    "numero": 43,
+    "titulo": "BE-F1-018: oito exemplos problem-* de concorrência e I/O",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/43",
+    "base": "develop",
+    "head": "feat/BE-F1-018"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "problem-conc-thread-creation só dispara em máquinas com até ~19 núcleos",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco (thread-creation) / RFC-0016 R4",
+      "area": "examples/problem-conc-thread-creation/main.go:26 · examples/problem-conc-thread-creation/README.md:7",
+      "descricao": "A regra R6 exige threads criadas > GOMAXPROCS x conc.threads_factor (10) e > threads_min (100). O exemplo fixa readers = 200. Com GOMAXPROCS >= ~20 o limiar passa de 200 mais a base de threads do processo e o achado não sai; o comentário do código fala só em 8 núcleos.",
+      "impacto": "TestProblemFound e TestReadmeCommands falham em runners com muitos núcleos (CI de 32 ou 64 vCPU, estação do dev). O exemplo vira flaky por hardware, e o README ensina um achado que o leitor não reproduz.",
+      "como_reproduzir": "cd examples/problem-conc-thread-creation && GOMAXPROCS=32 go test -race -timeout 30s -count=1 ./...  -> 'conc.thread_creation not found; findings = 0' e README line 13 não casa (reproduzido nesta revisão; com 8 núcleos passa 3 de 3).",
+      "exemplo_correcao": "Escalar a carga com o hardware: readers := max(200, 25*runtime.GOMAXPROCS(0)) (e o espera de threadCount acompanha, já usa readers*3/4). Alternativa: WithThresholds com conc.threads_factor menor, documentado no README como o do exemplo deadlock.",
+      "testes_regressao": "TestProblemFound rodando com GOMAXPROCS=4, 8, 32 e 64 (matriz no teste ou no CI).",
+      "validacao": "Reprodução empírica com GOMAXPROCS=32. Código: detector/conc/threads.go:44 e doc.go:9 confirmam a fórmula."
+    },
+    {
+      "id": "M2",
+      "titulo": "examples/library falha de forma intermitente: cpu.hot_path no lugar de cpu.busy_loop",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco (falha isolada de BE-F1-017) / RFC-0004 R6",
+      "area": "examples/library/main.go:23 · examples/library/README.md:13 · examples/library/example_test.go:30",
+      "descricao": "A falha isolada do make examples não é do problem-cpu-busy-loop: é do exemplo library (BE-F1-017, fora do diff do PR #43), cuja função spin ora sai como cpu.busy_loop, ora como cpu.hot_path. O README e o teste exigem só cpu.busy_loop.",
+      "impacto": "Ruído em make examples e no CI: 1 de 2 rodadas completas de make examples falhou na segunda rodada, e 1 de 5 rodadas isoladas do módulo library falhou. Não é carga: a rodada 4 isolada rodou com a máquina ociosa, e problem-cpu-busy-loop passou 5 de 5 + 2 de 2 no make.",
+      "como_reproduzir": "for i in 1..5: (cd examples/library && go test -race -timeout 30s -count=1 ./...). Saída da falha: 'output of ./library does not match cpu\\.busy_loop main\\.spin main\\.go:[0-9]+: cpu.hot_path main.spin main.go:27'.",
+      "exemplo_correcao": "Decidir a exclusividade entre cpu.busy_loop e cpu.hot_path para a mesma função (RFC-0004 §5, ordem de precedência no detector), ou aceitar os dois códigos em library e no README. Tarefa à parte; não é correção pequena e inequívoca.",
+      "testes_regressao": "Teste do detector com perfil gravado de laço sem espera que dispara os dois códigos; example_test de library tolerante ou exclusão mútua provada.",
+      "validacao": "Reproduzido: make examples (rodada 2) e 1 de 5 rodadas isoladas. O PR não toca examples/library."
+    },
+    {
+      "id": "M3",
+      "titulo": "O exemplo de mutex esconde uma limitação da biblioteca (fração ligada depois da fila)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco (mutex) / RFC-0006 §10.1",
+      "area": "examples/problem-conc-mutex-contention/main.go:64-68 · collector/contention.go:84-90 · Arch/RFC/RFC-0006-detectores-de-concorrencia.md:146",
+      "descricao": "A citação de runtime/sema.go:173-177 e 233 está correta no Go 1.26.5 e no 1.27.4 (conferido nas duas fontes: linhas idênticas; o exemplo também passa em 1.26.5). A decisão de ligar a fração antes dos workers deixa o exemplo estável, mas o RFC admite que a causa de 0 contenção com atraso zero em /mnt/e não está provada. Lendo sema.go:232-250 e 424: dequeue só atualiza acquiretime se ele for diferente de 0, então uma fila que nunca esvazia (caso típico de contenção real, 16 workers em laço) pode manter acquiretime 0 na cabeça por toda a janela. Se isso for verdade, a biblioteca ligada no meio de uma contenção contínua não vê nada, e o exemplo mascara o caso real. É hipótese, não provada.",
+      "impacto": "Um usuário que chama a sessão com mutex durante uma contenção em andamento (o uso real do produto) pode receber relatório vazio, e o exemplo ensina o contrário.",
+      "como_reproduzir": "Sonda do RFC (orderexp): fração depois dos workers, atraso 0 -> 795 contenções em /tmp e 0 em /mnt/e; atraso >= 1 ms -> 0 nos dois.",
+      "exemplo_correcao": "Abrir tarefa de biblioteca: o coletor liga a fração antes da janela (ou de um aquecimento) e documenta que a contenção iniciada antes não conta; ou provar a hipótese com sonda de fila sempre ocupada.",
+      "testes_regressao": "Teste de integração do coletor com contendedores já rodando e fração ligada só na janela, esperando contenção > 0 após o ajuste.",
+      "validacao": "Leitura de sema.go (1.26.5 e 1.27.4); a hipótese não foi medida. Não corrigido no PR."
+    },
+    {
+      "id": "B1",
+      "titulo": "problem-conc-deadlock: goroutines nunca liberadas, teste dependente de ordem, justificativa imprecisa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco (deadlock e goroutine main do binário de teste)",
+      "area": "examples/problem-conc-deadlock/main.go:41-44 · examples/problem-conc-deadlock/example_test.go:20 · README.md:30",
+      "descricao": "O Foco de revisão da tarefa pede que o cenário libere as goroutines presas ao fim da coleta. O exemplo não libera: 52 goroutines ficam presas até o fim do processo, e o README diz que 'não há liberação segura de fora'. Isso é impreciso: sync.Mutex pode ser destravado por outra goroutine; o que não é seguro é o Unlock fora de par (fatal error). A saída honesta é usar um cobaia com travas liberáveis (canal de capacidade 1 como trava). O teste sobrevive com TestFixedClean antes de TestProblemFound e só confere main.go; com -count=2 ou -shuffle a ordem se quebra.",
+      "impacto": "Sem efeito na execução padrão (-count=1, 3 de 3 verdes). Qualquer rodada com -count>1 ou -shuffle=on fica vermelha por razão que o leitor não vê; o desvio do Foco deveria estar registrado em RFC-0016 §10.1 (o item 4 cobre só a goroutine main).",
+      "como_reproduzir": "cd examples/problem-conc-deadlock && go test -race -timeout 30s -count=2 ./... -> TestFixedClean falha com 'conc.deadlock in main.go with -fixed' (reproduzido).",
+      "exemplo_correcao": "Trocar sync.Mutex por trava de canal (chan struct{} de capacidade 1) no cobaia e fechar/drenar no fim do cenário; ou registrar em RFC-0016 §10.1 o desvio e a proibição de -count>1, e corrigir a frase do README.",
+      "testes_regressao": "TestFixedClean com -count=2 e -shuffle=on.",
+      "validacao": "Reproduzido com -count=2."
+    },
+    {
+      "id": "B2",
+      "titulo": "goroutine-leak: o -fixed ensina buffer de 1 sem dizer quando é a correção certa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco (goroutine-leak corrigido com canal de buffer 1)",
+      "area": "examples/problem-conc-goroutine-leak/main.go:37-42 · examples/problem-conc-goroutine-leak/README.md:30",
+      "descricao": "A correção make(chan int, 1) é válida e idiomática para o caso 'um único valor, receptor pode ter ido embora', e o código está certo. Mas o README a apresenta como a correção do vazamento em geral. Para o leitor que tem um receptor ausente de verdade (laço de consumo, várias mensagens), o buffer só adia o bloqueio; a correção geral é ctx.Done num select ou um receptor garantido.",
+      "impacto": "Risco pedagógico: o leitor copia o buffer para um canal com N envios e troca o vazamento por vazamento de memória/bloqueio tardio. Não afeta o detector.",
+      "como_reproduzir": "Ler examples/problem-conc-goroutine-leak/README.md:30.",
+      "exemplo_correcao": "Acrescentar ao README uma frase: o buffer vale porque há um único envio; com vários envios ou receptor opcional, usar select com ctx.Done() ou garantir o receptor.",
+      "testes_regressao": "Nenhum (texto).",
+      "validacao": "Leitura do código e do README."
+    },
+    {
+      "id": "B3",
+      "titulo": "problem-io-n-plus-one: -fixed traz cpu.busy_loop artificial e commands.txt difere do report.json",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco (-fixed com reject; nenhum achado alto)",
+      "area": "examples/problem-io-n-plus-one/main.go:88-96 · examples/problem-io-n-plus-one/output/commands.txt:6 · output-fixed/report.json",
+      "descricao": "Para o -fixed ter CPU a amostrar, o exemplo soma quadrados (process) e a biblioteca reporta cpu.busy_loop (medium). O README explica e o RFC-0016 §10.1 registra, e o teste só proíbe io.n_plus_one em main.go e alto/crítico. Mesmo assim o 'corrigido' não é limpo, ao contrário dos outros sete. Além disso commands.txt registra main.go:92 e output-fixed/report.json diz linha 93 para o mesmo achado (o hot spot varia entre gravações).",
+      "impacto": "O leitor vê um relatório 'corrigido' com um problema novo; a linha diferente entre os dois arquivos parece defeito de gravação. Sem impacto de correção.",
+      "como_reproduzir": "python3 -c: output-fixed finding line = 93; output/commands.txt: 'cpu.busy_loop main.process main.go:92'.",
+      "exemplo_correcao": "Aceitável como está se o owner concordar (já registrado). Opcional: regravar com make examples-record para alinhar a linha, ou fazer process aguardar I/O para não virar busy_loop.",
+      "testes_regressao": "Nenhum novo.",
+      "validacao": "Conferido nos arquivos gravados."
+    },
+    {
+      "id": "B4",
+      "titulo": "SelfExempt: faltava o teste de que o quadro da sessão ao lado de sqltest continua excluído (corrigido na revisão)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco (autoexclusão, RFC-0003 §5 R7)",
+      "area": "analysis/self.go:16 · analysis/self_test.go:42",
+      "descricao": "A correção em si está certa: isSelfFrame devolve falso só para quadros dos pacotes isentos, e SelfMatcher exclui a amostra se QUALQUER quadro for da sessão; portanto um quadro de pkg/sqltest ao lado de um quadro do coletor segue excluído, e o rótulo gopherscope=1 continua valendo. SelfExempt como função e não constante é correto: depende do caminho do módulo, que a raiz conhece em tempo de execução, e a lista fica num só lugar. Faltava o teste desse caso de vazamento.",
+      "impacto": "Sem o teste, uma troca futura do laço por 'todos os quadros exemptos' passaria despercebida.",
+      "como_reproduzir": "go test ./analysis -run TestSelfExemptDoesNotLeakSessionFrame",
+      "exemplo_correcao": "Já aplicado: commit a996795 acrescenta TestSelfExemptDoesNotLeakSessionFrame (pkg/sqltest.spin + collector.(*Runner).Collect -> excluída). TestSelfExcludedDiscriminates com -tags integration: PASS.",
+      "testes_regressao": "TestSelfExemptDoesNotLeakSessionFrame, TestSelfExemptKeepsSqltest, TestSelfExcludedDiscriminates.",
+      "validacao": "Teste novo verde; leitura de analysis/self.go."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Citação de runtime/sema.go:173-177 errada em alguma versão",
+      "area": "Arch/RFC/RFC-0006:146",
+      "motivo": "Conferido: linhas 173-177 (acquiretime gravado só se mutexprofilerate>0) e 233 (acquiretime != 0 no release) idênticas em 1.26.5 e 1.27.4."
+    },
+    {
+      "id": "D2",
+      "titulo": "http.Client ou rede externa nos exemplos de I/O",
+      "area": "examples/problem-io-*",
+      "motivo": "Só http.Transport.RoundTrip e httptest em loopback; go.mod sem terceiros além de gopherscope e pprof (indirect)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Caminhos /home ou /mnt nos exemplos",
+      "area": "examples/",
+      "motivo": "grep -rn '/home\\|/mnt' examples/ sem ocorrências."
+    },
+    {
+      "id": "D4",
+      "titulo": "Driver pkg/sqltest em vez de driver no próprio exemplo (ADR-0021 item 5)",
+      "area": "examples/problem-io-n-plus-one",
+      "motivo": "Divergência já registrada em RFC-0016 §10.1 item 2 com decisão deixada ao owner; sem driver de terceiro."
+    }
+  ]
+}

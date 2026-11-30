@@ -1,0 +1,29 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "mem.heap_escape",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Line sends 117,802,757 small objects to the heap",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.newItem",
+        "package": "main",
+        "file": "main.go",
+        "line": 35
+
+$ sed -n '35p' main.go
+	return &item{ID: id}
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "alloc_objects",
+          "metric": "avg_object_bytes",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'mem.heap_escape' || true
+0
+
+$ ./problem-mem-heap-escape
+cpu.gc_pressure (process)
+mem.heap_escape main.newItem main.go:35
+
+$ ./problem-mem-heap-escape -fixed
+

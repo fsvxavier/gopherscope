@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="es-ES">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe de GopherScope · exemplo-api</title>
+<style>/* style.css: neutral palette with AA contrast. The colors are variables on :root, so the owner can change the
+   visual identity (RFC-0010 §10) without touching the templates. */
+:root {
+  --fg: #1b1b1b;
+  --muted: #4b5563;
+  --bg: #ffffff;
+  --line: #d1d5db;
+  --card: #f9fafb;
+  --sev-critical: #7f1d1d;
+  --sev-high: #9a3412;
+  --sev-medium: #854d0e;
+  --sev-low: #1e40af;
+  --sev-info: #374151;
+  --f-user: #fcd34d;
+  --f-dependency: #e7e5e4;
+  --f-stdlib: #bfdbfe;
+  --f-runtime: #e5e7eb;
+  --f-cut: #f3f4f6;
+  --f-text: #111827;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --f-user: #b45309;
+    --f-dependency: #44403c;
+    --f-stdlib: #1e3a8a;
+    --f-runtime: #374151;
+    --f-cut: #1f2937;
+    --f-text: #f9fafb;
+  }
+}
+:root[data-theme="dark"] {
+  --f-user: #b45309;
+  --f-dependency: #44403c;
+  --f-stdlib: #1e3a8a;
+  --f-runtime: #374151;
+  --f-cut: #1f2937;
+  --f-text: #f9fafb;
+}
+body { margin: 0 auto; max-width: 60rem; padding: 1rem; color: var(--fg); background: var(--bg); font: 1rem/1.5 system-ui, sans-serif; }
+h1 { font-size: 1.6rem; margin: 0.5rem 0; }
+h2 { font-size: 1.3rem; border-bottom: 1px solid var(--line); padding-bottom: 0.25rem; }
+h3 { font-size: 1.05rem; margin: 1rem 0 0.25rem; }
+.meta { display: grid; grid-template-columns: max-content 1fr; gap: 0.1rem 1rem; margin: 0; }
+.meta dt, .counts dt, .label { color: var(--muted); }
+.meta dd, .counts dd { margin: 0; font-weight: 600; }
+.counts { display: grid; grid-template-columns: max-content max-content; gap: 0.1rem 1rem; }
+nav { margin-top: 0.75rem; }
+nav a { margin-right: 0.5rem; }
+code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+select { font: inherit; padding: 0.2rem 0.4rem; }
+.card { border: 1px solid var(--line); border-radius: 0.4rem; background: var(--card); padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.card-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.card-head h3 { margin: 0; font-size: 1.1rem; flex-basis: 100%; }
+.sev { color: #ffffff; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 0.25rem; }
+.sev-critical { background: var(--sev-critical); }
+.sev-high { background: var(--sev-high); }
+.sev-medium { background: var(--sev-medium); }
+.sev-low { background: var(--sev-low); }
+.sev-info { background: var(--sev-info); }
+.tag { border: 1px solid var(--muted); border-radius: 0.25rem; padding: 0 0.35rem; font-size: 0.85rem; }
+.tag-nearest { border-style: dashed; }
+.frame-user { font-weight: 600; }
+.stack, .exemplars { padding-left: 1.25rem; }
+details { margin-top: 0.4rem; }
+summary { cursor: pointer; color: var(--muted); }
+p { margin: 0.4rem 0; }
+table.top { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+table.top th, table.top td { border-bottom: 1px solid var(--line); padding: 0.25rem 0.5rem; text-align: left; vertical-align: top; }
+table.top td:nth-child(n+2) { white-space: nowrap; }
+.warn { border-left: 0.25rem solid var(--sev-medium); padding-left: 0.5rem; }
+.skipped { color: var(--muted); }
+.gs-flame { margin: 0.5rem 0; }
+.gs-flame svg { display: block; width: 100%; height: auto; font: 12px/1 system-ui, sans-serif; }
+.gs-flame rect { stroke: var(--bg); stroke-width: 0.5; }
+.gs-flame text { fill: var(--f-text); pointer-events: none; }
+.gs-f-user rect { fill: var(--f-user); stroke: var(--fg); stroke-width: 1; }
+.gs-f-dependency rect { fill: var(--f-dependency); }
+.gs-f-stdlib rect { fill: var(--f-stdlib); }
+.gs-f-runtime rect, .gs-f-none rect { fill: var(--f-runtime); }
+.gs-f-cut rect { fill: var(--f-cut); }
+.start { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+button { font: inherit; padding: 0.3rem 0.8rem; }
+input { font: inherit; padding: 0.2rem 0.4rem; }
+@media print {
+  .gs-actions, .controls, .start, button, select, input { display: none !important; }
+  .gs-card, .gs-profile, table.top tr { break-inside: avoid; }
+  body { max-width: none; }
+  .gs-flame svg { width: 100%; }
+}
+</style>
+</head>
+<body>
+<header id="gs-header">
+<h1>Informe de GopherScope</h1>
+<dl class="meta">
+<dt>Servicio</dt><dd>exemplo-api</dd>
+<dt>Instancia</dt><dd>exemplo-api-1</dd>
+<dt>Versión de Go</dt><dd>go1.26.0</dd>
+<dt>Fecha de la sesión</dt><dd><time>2026-11-27T10:00:00Z</time></dd>
+<dt>Receta</dt><dd>cpu-30s</dd>
+<dt>Duración</dt><dd>42 s</dd>
+</dl>
+<nav class="gs-actions" aria-label="Exportar">
+<span>Exportar:</span>
+<a href="report.json">JSON</a> <a href="report.csv">CSV</a> <a href="report.docx">DOCX</a> <a href="report.pdf">PDF</a> 
+</nav>
+</header>
+
+<section id="gs-summary">
+<h2>Resumen</h2>
+<h3>Problemas por severidad</h3>
+<dl class="counts"><dt>Crítica</dt><dd>1</dd><dt>Alta</dt><dd>2</dd><dt>Media</dt><dd>2</dd><dt>Baja</dt><dd>1</dd><dt>Informativa</dt><dd>1</dd></dl>
+<h3>Los tres más graves</h3>
+<ol><li><a href="#gs-f0">La función consume 42% de la CPU</a> <code>cpu.hot_path</code></li><li><a href="#gs-f1">La memoria retenida crece 1,2 GiB entre los retratos</a> <code>mem.leak</code></li><li><a href="#gs-f2">La espera por mutex suma 2,5 s en la ventana</a> <code>conc.mutex_contention</code></li></ol>
+<h3>Perfiles recolectados</h3>
+<p><code>cpu</code> <code>heap</code> </p>
+<h3>Perfiles omitidos</h3>
+<ul><li><code>block</code>: perfil de bloqueio desligado na configuração</li><li><code>mutex</code>: perfil de mutex desligado na configuração</li></ul>
+<h3>Avisos</h3>
+<ul><li>perfil de heap coletado com amostragem de 512 KiB; alocações pequenas podem não aparecer</li></ul>
+</section>
+
+<section id="gs-findings">
+<h2>Problemas</h2>
+<div class="controls">
+<label for="gs-filter">Mostrar</label>
+<select id="gs-filter">
+<option value="all">Todas las severidades</option>
+<option value="critical">Crítica</option><option value="high">Alta</option><option value="medium">Media</option><option value="low">Baja</option><option value="info">Informativa</option>
+</select>
+<label for="gs-sort">Orden</label>
+<select id="gs-sort">
+<option value="report">Orden del informe</option>
+<option value="severity">Más graves primero</option>
+</select>
+</div>
+<div id="gs-list">
+<article class="card gs-card" id="gs-f0" data-severity="critical" data-rank="5" data-index="0">
+<header class="card-head">
+<h3>La función consume 42% de la CPU</h3>
+<span class="sev sev-critical"><span aria-hidden="true">‼</span> Crítica</span>
+<span class="conf">confianza alta</span>
+
+<code class="code">cpu.hot_path</code>
+</header>
+<p class="evidence"><span class="label">flat_share</span>: <span class="label">medido</span> <strong>42%</strong>; <span class="label">umbral</span> 20%</p>
+<p class="note"><span class="label">flat_share</span>: janela de 30 s com 100 amostras por segundo</p>
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code><br><span class="label">Archivo:línea</span> <code>pedidos/servico.go:88</code></p>
+<p class="why"><span class="label">Por qué importa</span> Este punto del código gasta el 42% del tiempo de CPU en el propio código de la función (flat). Cada solicitud que pasa por aquí espera ese cálculo; con más tráfico, la latencia sube junto.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Busque bucles anidados, búsquedas lineales y conversiones repetidas en ese tramo; la guía muestra cómo confirmarlo con un benchmark. Ubicación: example.com/exemplo/pedidos.(*Servico).Total (servico.go:88).</p>
+<p class="guide"><span class="label">Guía</span> <code>cpu-hot-path</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame"><code>runtime.mapaccess2</code> <span class="where">runtime/map.go:120</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:88</span></li><li class="frame"><code>net/http.HandlerFunc.ServeHTTP</code> <span class="where">net/http/server.go:2100</span></li></ol>
+</details>
+<details open><summary>Ejemplares</summary>
+<ul class="exemplars"><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>4bf92f3577b34da6a3ce929d0e0e4736</code>; <span class="label">Proporción de las muestras</span> 12%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>00f067aa0ba902b7aaaaaaaaaaaaaaaa</code>; <span class="label">Proporción de las muestras</span> 8%</li></ul>
+</details>
+</article>
+<article class="card gs-card" id="gs-f1" data-severity="high" data-rank="4" data-index="1">
+<header class="card-head">
+<h3>La memoria retenida crece 1,2 GiB entre los retratos</h3>
+<span class="sev sev-high"><span aria-hidden="true">▲</span> Alta</span>
+<span class="conf">confianza media</span>
+
+<code class="code">mem.leak</code>
+</header>
+<p class="evidence"><span class="label">inuse_growth</span>: <span class="label">medido</span> <strong>1,2 GiB</strong>; <span class="label">umbral</span> 10 MiB</p>
+
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code><br><span class="label">Archivo:línea</span> <code>pedidos/cache.go:41</code></p>
+<p class="why"><span class="label">Por qué importa</span> Probablemente este punto del código retiene 1,2 GiB de más entre los dos retratos, en memoria todavía ocupada (inuse_space). Puede ser una caché que aún se está calentando, que crece hasta el límite y después se detiene. Con el tiempo, el proceso se queda sin memoria y el recolector trabaja cada vez más.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Ponga límite y expiración a toda caché, quite las entradas del map cuando su dueño termina, y copie el trozo de slice que retiene un array grande. Ubicación: example.com/exemplo/pedidos.(*Cache).Put (cache.go:41).</p>
+<p class="guide"><span class="label">Guía</span> <code>mem-leak</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Cache).Put</code> <span class="where">pedidos/cache.go:41</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Servico).Total</code> <span class="where">pedidos/servico.go:77</span></li></ol>
+</details>
+<details open><summary>Ejemplares</summary>
+<ul class="exemplars"><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>1a2b3c4d5e6f708192a3b4c5d6e7f801</code>; <span class="label">Proporción de las muestras</span> 31%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>2b3c4d5e6f708192a3b4c5d6e7f80112</code>; <span class="label">Proporción de las muestras</span> 22%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>3c4d5e6f708192a3b4c5d6e7f8011223</code>; <span class="label">Proporción de las muestras</span> 15%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>4d5e6f708192a3b4c5d6e7f801122334</code>; <span class="label">Proporción de las muestras</span> 10%</li><li class="exemplar"><span class="label">Tipo</span> trace_id; <span class="label">Identificador</span> <code>5e6f708192a3b4c5d6e7f80112233445</code>; <span class="label">Proporción de las muestras</span> 5%</li></ul>
+</details>
+</article>
+<article class="card gs-card" id="gs-f2" data-severity="medium" data-rank="3" data-index="2">
+<header class="card-head">
+<h3>La espera por mutex suma 2,5 s en la ventana</h3>
+<span class="sev sev-medium"><span aria-hidden="true">■</span> Media</span>
+<span class="conf">confianza media</span>
+<span class="tag tag-nearest">punto más cercano al código del servicio</span>
+<code class="code">conc.mutex_contention</code>
+</header>
+<p class="evidence"><span class="label">delay</span>: <span class="label">medido</span> <strong>2,5 s</strong>; <span class="label">umbral</span> 1,5 s</p>
+
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/fila.(*Fila).Pop</code><br><span class="label">Archivo:línea</span> <code>fila/fila.go:23</code></p>
+<p class="why"><span class="label">Por qué importa</span> Probablemente este punto del código acumula espera por lock (mutex) del 8,3% de la ventana, sumando 2,5 s, en la línea mostrada, que es la del Unlock donde termina la sección crítica. Puede ser un lock de poca duración en pico de tráfico, que la carga normal no siente, y esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas. Las goroutines hacen cola, y el rendimiento no crece con más núcleos.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Acorte la sección crítica, divida el lock por clave y use sync/atomic para contador o bandera. Ubicación: example.com/exemplo/fila.(*Fila).Pop (fila.go:23).</p>
+<p class="guide"><span class="label">Guía</span> <code>conc-mutex-contention</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame"><code>sync.(*Mutex).Lock</code> <span class="where">sync/mutex.go:81</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/fila.(*Fila).Pop</code> <span class="where">fila/fila.go:23</span></li></ol>
+</details>
+
+</article>
+<article class="card gs-card" id="gs-f3" data-severity="low" data-rank="2" data-index="3">
+<header class="card-head">
+<h3>Una línea concentra el 7% de la CPU en consultas</h3>
+<span class="sev sev-low"><span aria-hidden="true">▼</span> Baja</span>
+<span class="conf">confianza baja</span>
+
+<code class="code">io.n_plus_one</code>
+</header>
+<p class="evidence"><span class="label">db_call_share</span>: <span class="label">medido</span> <strong>7%</strong>; <span class="label">umbral</span> 20%</p>
+
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code><br><span class="label">Archivo:línea</span> <code>pedidos/repo.go:57</code></p>
+<p class="why"><span class="label">Por qué importa</span> Hay indicios de que este punto del código concentra el 7% de las llamadas a la base de datos (database/sql); revise el código antes de cambiar nada. Una solicitud puede hacer decenas o cientos de consultas, y la latencia crece con el tamaño de la lista.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Busque todo de una vez con WHERE id = ANY($1) o JOIN, y cargue por lotes. Ubicación: example.com/exemplo/pedidos.(*Repo).Itens (repo.go:57).</p>
+<p class="guide"><span class="label">Guía</span> <code>io-n-plus-one</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/pedidos.(*Repo).Itens</code> <span class="where">pedidos/repo.go:57</span></li></ol>
+</details>
+
+</article>
+<article class="card gs-card" id="gs-f4" data-severity="info" data-rank="1" data-index="4">
+<header class="card-head">
+<h3>La recolección de basura (GC) consume el 3,1% de la CPU</h3>
+<span class="sev sev-info"><span aria-hidden="true">●</span> Informativa</span>
+<span class="conf">confianza alta</span>
+
+<code class="code">cpu.gc_pressure</code>
+</header>
+<p class="evidence"><span class="label">gc_cpu_share</span>: <span class="label">medido</span> <strong>3,1%</strong>; <span class="label">umbral</span> 2%</p>
+
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/relatorio.Gera</code><br><span class="label">Archivo:línea</span> <code>relatorio/gera.go:12</code></p>
+<p class="why"><span class="label">Por qué importa</span> El proceso gasta el 3,1% del tiempo de CPU asignando y recolectando memoria (runtime.mallocgc y similares). La CPU va al recolector en lugar de trabajo útil, y la latencia de cola sube cuando las goroutines ayudan al recolector.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Corrija los mayores asignadores, reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps. Ubicación: example.com/exemplo/relatorio.Gera (gera.go:12).</p>
+<p class="guide"><span class="label">Guía</span> <code>cpu-gc-pressure</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame"><code>runtime.mallocgc</code> <span class="where">runtime/malloc.go:1020</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/relatorio.Gera</code> <span class="where">relatorio/gera.go:12</span></li></ol>
+</details>
+
+</article>
+<article class="card gs-card" id="gs-f5" data-severity="high" data-rank="4" data-index="5">
+<header class="card-head">
+<h3>La concatenación de strings en un bucle hace 48.213 asignaciones</h3>
+<span class="sev sev-high"><span aria-hidden="true">▲</span> Alta</span>
+<span class="conf">confianza alta</span>
+
+<code class="code">mem.string_concat</code>
+</header>
+<p class="evidence"><span class="label">string_allocs</span>: <span class="label">medido</span> <strong>48.213</strong>; <span class="label">umbral</span> 1.000</p>
+
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/relatorio.Monta</code><br><span class="label">Archivo:línea</span> <code>relatorio/monta.go:14</code></p>
+<p class="why"><span class="label">Por qué importa</span> Este punto del código hace 48.213 asignaciones de string dentro de un bucle (runtime.concatstrings). Cada &#43;= crea un string nuevo y copia el anterior, así que el costo crece con el cuadrado del tamaño final.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Use strings.Builder, con Grow cuando el tamaño es previsible, o strings.Join para unir una lista. Ubicación: example.com/exemplo/relatorio.Monta (monta.go:14).</p>
+<p class="guide"><span class="label">Guía</span> <code>mem-string-concat</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame"><code>runtime.concatstrings</code> <span class="where">runtime/string.go:60</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/relatorio.Monta</code> <span class="where">relatorio/monta.go:14</span></li></ol>
+</details>
+
+</article>
+<article class="card gs-card" id="gs-f6" data-severity="medium" data-rank="3" data-index="6">
+<header class="card-head">
+<h3>Las goroutines se acumulan: 14 de más entre los retratos</h3>
+<span class="sev sev-medium"><span aria-hidden="true">■</span> Media</span>
+<span class="conf">confianza media</span>
+
+<code class="code">conc.goroutine_leak</code>
+</header>
+<p class="evidence"><span class="label">goroutine_growth</span>: <span class="label">medido</span> <strong>14</strong>; <span class="label">umbral</span> 5</p>
+
+<p class="where"><span class="label">Función</span> <code>example.com/exemplo/fila.(*Fila).Assina</code><br><span class="label">Archivo:línea</span> <code>fila/assina.go:30</code></p>
+<p class="why"><span class="label">Por qué importa</span> Probablemente el proceso tiene 14 goroutines de más detenidas en las mismas líneas (goroutineleak). Puede ser un conjunto de goroutines de vida larga, previsto en el diseño del servicio. La memoria y los descriptores quedan retenidos; en el límite, el proceso cae.</p>
+<p class="fix"><span class="label">Cómo corregirlo</span> Dé a las goroutines una salida: context cancelable en todo select, y quien envía cierra el channel. Ubicación: example.com/exemplo/fila.(*Fila).Assina (assina.go:30).</p>
+<p class="guide"><span class="label">Guía</span> <code>conc-goroutine-leak</code></p>
+<details open><summary>Pila, de la hoja al código del usuario</summary>
+<ol class="stack"><li class="frame"><code>runtime.gopark</code> <span class="where">runtime/proc.go:435</span></li><li class="frame frame-user"><span class="tag">código del usuario</span> <code>example.com/exemplo/fila.(*Fila).Assina</code> <span class="where">fila/assina.go:30</span></li></ol>
+</details>
+
+</article>
+</div>
+</section>
+
+<section id="gs-profiles">
+<h2>Perfiles</h2>
+<section class="gs-profile" id="gs-p-cpu">
+<h3><code>cpu</code></h3>
+<p><span class="label">Unidad</span> nanoseconds; <span class="label">Total</span> <strong>30 s</strong></p>
+
+<p>Sin tabla: el perfil no trae cuadros.</p>
+<div class="gs-flame" data-kind="cpu"></div>
+</section>
+<section class="gs-profile" id="gs-p-heap">
+<h3><code>heap</code></h3>
+<p><span class="label">Unidad</span> bytes; <span class="label">Total</span> <strong>1,2 GiB</strong></p>
+
+<p>Sin tabla: el perfil no trae cuadros.</p>
+<div class="gs-flame" data-kind="heap"></div>
+</section>
+<p class="skipped"><code>block</code> Omitido: perfil de bloqueio desligado na configuração</p>
+<p class="skipped"><code>mutex</code> Omitido: perfil de mutex desligado na configuração</p>
+</section>
+
+<section id="gs-limits">
+<h2>Límites</h2>
+<ol>
+<li>Latencia de una solicitud individual: use trazado distribuido (OpenTelemetry).</li>
+<li>Lógica de negocio y red externa al proceso: el perfil solo ve el proceso.</li>
+<li>Espera por disco o red: el perfil de CPU no registra tiempo ocioso; quienes muestran espera son block, goroutine y trace. La E/S de red y de archivos tampoco entra en el perfil goroutineleak.</li>
+<li>Los nombres de función del runtime cambian entre versiones de Go.</li>
+</ol>
+
+<h3>Avisos de la sesión</h3>
+<ul><li>perfil de heap coletado com amostragem de 512 KiB; alocações pequenas podem não aparecer</li></ul>
+</section>
+
+<section id="gs-appendix">
+<h2>Apéndice</h2>
+<h3>Umbrales usados</h3>
+<table class="top">
+<thead><tr><th scope="col">Umbral</th><th scope="col">Valor</th><th scope="col">Predeterminado</th><th scope="col">Unidad</th><th scope="col">Dominio</th></tr></thead>
+<tbody><tr><td><code>html.flame_max_depth</code></td><td>64 frames <span class="tag">predeterminado</span></td><td>64 frames</td><td>frames</td><td>[1, ∞]</td></tr><tr><td><code>html.flame_min_share</code></td><td>0,5% <span class="tag">predeterminado</span></td><td>0,5%</td><td>ratio</td><td>[0, 1]</td></tr><tr><td><code>html.flame_width</code></td><td>1200 px <span class="tag">predeterminado</span></td><td>1200 px</td><td>px</td><td>[200, 4000]</td></tr><tr><td><code>html.max_html_bytes</code></td><td>5 MiB <span class="tag">predeterminado</span></td><td>5 MiB</td><td>bytes</td><td>[1, ∞]</td></tr><tr><td><code>report.compare_tolerance</code></td><td>10% <span class="tag">predeterminado</span></td><td>10%</td><td>ratio</td><td>[0, 1]</td></tr></tbody>
+</table>
+<h3>Problemas silenciados</h3>
+<ul><li>Ninguno. La supresión llega en la F4.</li></ul>
+<h3>Dependencias del binario</h3>
+<table class="top">
+<thead><tr><th scope="col">Módulo</th><th scope="col">Versión</th></tr></thead>
+<tbody><tr><td><code>github.com/google/pprof</code></td><td><code>v0.0.0-fixo</code></td></tr></tbody>
+</table>
+</section>
+
+<script>// app.js filters the findings by severity and orders them. The page is complete without it (RFC-0010 R2).
+(function () {
+  var list = document.getElementById("gs-list");
+  var filter = document.getElementById("gs-filter");
+  var order = document.getElementById("gs-sort");
+  if (!list || !filter || !order) { return; }
+  var cards = Array.prototype.slice.call(list.querySelectorAll("article[data-severity]"));
+  filter.addEventListener("change", function () {
+    cards.forEach(function (c) {
+      c.hidden = filter.value !== "all" && c.getAttribute("data-severity") !== filter.value;
+    });
+  });
+  order.addEventListener("change", function () {
+    var bySeverity = order.value === "severity";
+    cards.slice().sort(function (a, b) {
+      return bySeverity
+        ? Number(b.getAttribute("data-rank")) - Number(a.getAttribute("data-rank"))
+        : Number(a.getAttribute("data-index")) - Number(b.getAttribute("data-index"));
+    }).forEach(function (c) { list.appendChild(c); });
+  });
+})();
+</script>
+</body>
+</html>

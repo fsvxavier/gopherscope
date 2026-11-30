@@ -1,0 +1,4 @@
+Las asignaciones suman 1,2 GiB con poca memoria retenida
+Este punto del código asigna 1,2 GiB en total y retiene poco, en memoria asignada en la ventana de la medición (alloc_space). Esa memoria pasa por el recolector de basura (GC) y cuesta CPU y latencia de cola.
+Reserve de antemano los slices con make cuando el tamaño es conocido, reutilice buffers y evite convertir entre string y []byte.
+mem-alloc-churn

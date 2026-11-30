@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 36,
+    "titulo": "BE-F1-019: testes ao vivo com Docker e testcontainers-go (tests/live)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/36",
+    "base": "develop",
+    "head": "feat/BE-F1-019"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Teste de ordem: TestIdleServerLive reprovava com go test -shuffle (CORRIGIDO no commit 5920ce5)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "foco de revisão (ordem dos arquivos)",
+      "area": "tests/live/idle_live_test.go:1-8 · tests/live/README.md",
+      "descricao": "O teste ocioso afirmava zero achados io.* em qualquer parte do dump, e dependia de rodar antes de ioint_live_test.go (ordem alfabética dos arquivos) porque as cobaias deixam goroutines esperando o servidor depois de retornar (RoundTrip com context.Background()). Com a ordem alterada, o achado io.conn_pool_starvation de httppool.RunURL.func1 aparece no dump do teste ocioso.",
+      "impacto": "Falso vermelho com -shuffle, com renomeação de arquivo ou com inclusão de teste novo antes dele; o go test não embaralha por padrão, então o CI atual passa.",
+      "como_reproduzir": "go test -c -tags=live -race; rodar o binário com -test.shuffle=2 e -test.shuffle=4 (docker disponível): TestIdleServerLive falha em 2 de 4 sementes (1 e 3 passam).",
+      "exemplo_correcao": "Ignorar achados cuja Location.File começa em internal/testprog/ (nunca são código do servidor ocioso). Aplicado: o teste filtra esses achados antes de afirmar vazio; README e cabeçalho atualizados.",
+      "testes_regressao": "go test -tags=live -race -timeout 60s -shuffle=2 e -shuffle=4 passam depois da correção (executado). Alternativas mais fortes, se o owner preferir: rodar o teste ocioso em subprocesso, ou fechar as cobaias com Transport.CloseIdleConnections e drenar no cleanup.",
+      "validacao": "Reproduzido empiricamente antes e depois da correção, sementes 2 e 4."
+    },
+    {
+      "id": "M2",
+      "titulo": "DOCKER_HOST=unix:///nonexistent não simula ausência de Docker: o teste roda ao vivo e passa, também com LIVE_REQUIRED=1",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "foco de revisão (caminho sem Docker)",
+      "area": "Makefile:21-25 · Arch/Plano/Backend/Tarefas/F1/BE-F1-019.md (Verificação e passo 7)",
+      "descricao": "testcontainers-go v0.45.0 tenta, em ordem, tc.host, DOCKER_HOST, contexto, /var/run/docker.sock e rootless (internal/core/docker_host.go, extractDockerHost). Com DOCKER_HOST inválido ele cai no socket padrão e conecta. Já o 'docker info' do Makefile usa a CLI, que respeita DOCKER_HOST, falha e imprime 'live: Docker indisponível; os testes ao vivo pulam', mas em seguida os testes rodam ao vivo e passam (exit 0). Os dois comandos da verificação ('DOCKER_HOST=... make live' e 'LIVE_REQUIRED=1 DOCKER_HOST=... make live') não provam o pulo nem a falha.",
+      "impacto": "O aviso do Makefile mente nesse cenário e a prova de aceite do caminho sem Docker, como escrita, não prova nada. O código em si está correto: reproduzi o caminho real (abaixo) e ele pula com motivo e falha com LIVE_REQUIRED=1.",
+      "como_reproduzir": "DOCKER_HOST=unix:///nonexistent make live => aviso de indisponível e 5 testes PASS, exit 0. Reprodução fiel: unshare -rm sh -c 'mount -t tmpfs tmpfs /run && HOME=<dir vazio> DOCKER_HOST=unix:///nonexistent live.test -test.v' => 5 SKIP com 'Docker indisponível: ...', lista de pulados e exit 0; com LIVE_REQUIRED=1 => mensagem e exit 1.",
+      "exemplo_correcao": "Registrar na entrega e no README a reprodução com unshare (ou com PATH/HOME isolados e socket indisponível) como prova do caminho sem Docker; opcionalmente fazer o Makefile só avisar quando 'docker info' falhar E LIVE_REQUIRED não estiver definido, ou remover o aviso e deixar a decisão ao TestMain, que é a fonte única (ADR-0022 item 8).",
+      "testes_regressao": "TestDecide cobre a função pura; a prova ponta a ponta fica manual (unshare) porque o CI sempre tem Docker.",
+      "validacao": "Saídas coladas no relatório da entrega; leitura de docker_host.go da v0.45.0."
+    },
+    {
+      "id": "B1",
+      "titulo": "Lint e vet do satélite não rodam em make lint nem no CI; o depguard próprio fica inerte",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco de revisão (tests/live/.golangci.yml)",
+      "area": "Makefile:28-31 · .github/workflows/ci.yml · tests/live/.golangci.yml",
+      "descricao": "golangci-lint run ./... e go vet ./... na raiz não entram no módulo tests/live. O .golangci.yml do satélite (allow list estrita, r5 e r6 mantidas, sem afrouxar nada) só vale se alguém rodar a ferramenta dentro do satélite. A r6 em si continua protegida pelo archtest do módulo raiz, que varre o satélite.",
+      "impacto": "Regressão de lint, de godoc (revive exported) ou de import proibido no satélite passa sem alarme em make lint e no CI.",
+      "como_reproduzir": "Remover um comentário de exportado em tests/live/pkg/ctr/ctr.go e rodar make lint: passa.",
+      "exemplo_correcao": "No alvo lint: cd tests/live && go vet -tags=live ./... && test -z \"$(gofmt -l .)\" && golangci-lint run --build-tags=live ./... (executei à mão: 0 issues).",
+      "testes_regressao": "make lint falha com o comentário removido.",
+      "validacao": "golangci-lint run --build-tags=live ./... em tests/live: 0 issues; go vet -tags=live: ok. Alteração de Makefile fora de Arquivos: precisa de decisão do owner, por isso não apliquei."
+    },
+    {
+      "id": "B2",
+      "titulo": "TestIdleServerLive pode não manter 50 conexões keep-alive simultâneas",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "leitura de código",
+      "area": "tests/live/idle_live_test.go:35-45",
+      "descricao": "Os 50 pedidos são sequenciais e o corpo é fechado sem ser lido; o Transport pode reaproveitar uma só conexão ou fechar a anterior. O teste afirma 'ausência de achado' com um servidor possivelmente com poucas conexões ociosas, o que enfraquece T5 de RFC-0007 §9.",
+      "impacto": "T5 pode passar sem exercitar 50 goroutines de servidor em IO wait.",
+      "como_reproduzir": "Contar as goroutines net/http.(*conn).serve no dump durante a janela (não executado).",
+      "exemplo_correcao": "Abrir as 50 conexões em paralelo (goroutines com WaitGroup), ou ler o corpo até EOF e manter requisições concorrentes; afirmar no teste a contagem de net/http.(*conn).serve no perfil.",
+      "testes_regressao": "Asserção de que o dump tem pelo menos 50 grupos net/http.(*conn).serve.",
+      "validacao": "Leitura de código; contagem não medida."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Desvio r6: cobaias HTTP usam http.Transport.RoundTrip",
+      "area": "internal/testprog/slowhttp/main.go · internal/testprog/httppool/main.go",
+      "motivo": "Não é defeito. Os símbolos que o detector lê (net/http.(*Transport).roundTrip, (*persistConn).roundTrip, getConn, queueForIdleConn; detector/ioint/extcall.go:40-49) ficam abaixo de Transport.RoundTrip. Só somem os quadros (*Client).Do, do e send, que o catálogo não usa. Perfis regravados: slowhttp com 80 grupos em persistConn.roundTrip, httppool com 30 em Transport.roundTrip e 29 em getConn. Recomendação: (c) manter RoundTrip; (b) é impossível agora (cmd/gopherscope/pkg/httpclient não existe) e o wrapper traria timeouts que mudariam a cobaia defeituosa; (a) enfraquece r6 por ADR sem ganho."
+    },
+    {
+      "id": "D2",
+      "titulo": "Caminhos absolutos nos perfis de detector/ioint",
+      "area": "detector/ioint/testdata",
+      "motivo": "go tool pprof -raw nos 10 .pprof e grep nos .txt: 0 ocorrências de /home, /mnt e /Users."
+    },
+    {
+      "id": "D3",
+      "titulo": "Ryuk, containers e versões",
+      "area": "tests/live/pkg/ctr/ctr.go",
+      "motivo": "Ryuk testcontainers/ryuk:0.14.0 subiu (log), nenhum container deste trabalho sobrou no docker ps -a, e testcontainers-go v0.45.0, postgres v0.45.0, pgx v5.13.0 e as imagens fixadas conferem com o ADR-0022 item 6 e a seção Versões conferidas."
+    }
+  ]
+}

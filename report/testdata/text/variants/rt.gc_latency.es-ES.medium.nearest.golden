@@ -1,0 +1,4 @@
+La recolección de basura ocupa el 30% del tiempo en la traza
+Probablemente el proceso gasta el 30% del tiempo en recolección de basura y asistencia de marcado (GC). Puede ser un pico transitorio de asignaciones, que pasa cuando baja la carga, y esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas. Las solicitudes se detienen para ayudar al recolector, y la latencia de cola sube.
+Reduzca la tasa de asignaciones, disminuya el heap vivo con estructuras más compactas y reutilice objetos de vida corta.
+rt-gc-latency

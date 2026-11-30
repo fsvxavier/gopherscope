@@ -1,0 +1,170 @@
+{
+  "pr": {
+    "numero": 13,
+    "titulo": "BE-F1-005: detectores cpu.hot_path e cpu.busy_loop",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/13",
+    "base": "develop",
+    "head": "feat/BE-F1-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Subtipo idle renderiza texto de função quente (afirmação sem evidência)",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "revisão manual + QA",
+      "area": "detector/cpu/hotpath.go:236-250 · report (catálogo RFC-0015)",
+      "descricao": "O achado idle (T < cpu.min_cpu_total) não tem local e o catálogo só conhece o código, não o subtipo. report.RenderText devolve o texto de cpu.hot_path: 'Função consome 500 ms da CPU / Este ponto do código gasta 500 ms ... no próprio código da função (flat) ... Esta ocorrência está em código que não é do serviço'. Nada disso é verdade: o perfil só tinha pouca amostra.",
+      "impacto": "Todo serviço quieto (o caso mais comum de coleta curta) terá um cartão com afirmação falsa e sem local, contra PRJ-04 §6 e AGENTS.md §3 (problema sem evidência/local). Hoje não aparece só porque a renderização (HTML/CSV) ainda não existe.",
+      "como_reproduzir": "Renderizar o finding da saída de hotPath.Detect com T = 0,5 s em pt-BR e en-US (RenderText).",
+      "exemplo_correcao": "Recomendação: manter o finding info (RFC-0004 §3 e T8 mandam) mas dar texto próprio por subtipo (RFC-0015 §10.1 + catálogo por code.subtype). pt-BR: título 'Processo ocioso na janela: só {valor} de CPU amostrada'; por quê: 'O perfil de CPU acumulou {valor}, abaixo do mínimo de {limiar} para avaliar a janela. Com tão poucas amostras não dá para separar função quente de ruído; nenhum problema de CPU foi avaliado.'; correção: 'Repita a coleta durante carga representativa ou com uma janela maior.' en-US equivalente. Alternativa mais limpa a médio prazo: nota em Report.Warnings ('não avaliado: amostra de CPU insuficiente'), que já existe, em vez de Finding; exige revisão de RFC-0004 §3/T8, então fica como decisão do owner. Antes de qualquer renderização, o subtipo não pode cair no texto de função quente.",
+      "testes_regressao": "Golden de texto do idle nos dois idiomas, afirmando que 'consome' e 'função' não aparecem; teste de catálogo que falha se um subtipo emitido por detector não tiver entrada.",
+      "validacao": "Reproduzido com RenderText num teste temporário (removido): saída pt-BR/en-US com o texto de função quente para Subtype idle."
+    },
+    {
+      "id": "M1",
+      "titulo": "Subtipo data_structure também cai no texto 'flat' de cpu.hot_path",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual + QA",
+      "area": "detector/cpu/hotpath.go:195-209 · detector/cpu/text_test.go:15-40",
+      "descricao": "A parte cum de R1 emite Subtype data_structure com Metric cum_share, mas o catálogo renderiza o texto da regra flat ('gasta 35% ... no próprio código da função (flat)'). O texto afirma flat quando a evidência é cum de runtime de baixo nível. O TestTextRender só confere título e guia dos dois casos flat e busy; não cobre idle nem data_structure (C4 pede o dourado do código).",
+      "impacto": "Texto impreciso (afirma flat) para achado de laço sobre estrutura de dados; o guia cpu-hot-path já descreve o subtipo, o texto não.",
+      "como_reproduzir": "RenderText de um finding com Subtype data_structure.",
+      "exemplo_correcao": "Mesmo tratamento de A1: entrada de catálogo por subtipo (ex.: 'Laço sobre estrutura de dados consome {valor} da CPU em acesso a mapa, hash ou cópia de memória') e golden nos dois idiomas.",
+      "testes_regressao": "TestTextRender com casos idle e data_structure, comparando título e porquê completos.",
+      "validacao": "Reproduzido com RenderText; texto lido na saída."
+    },
+    {
+      "id": "M2",
+      "titulo": "cpu.busy_loop e cpu.hot_path disparam sobre as mesmas amostras (R7 não aplicada a R6)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual + QA",
+      "area": "detector/cpu/busyloop.go:35-76 · detector/cpu/hotpath.go:101-131 · RFC-0004 §5 R7",
+      "descricao": "R7 ordena R3, R2, R5, R4, R6, R1: amostra consumida por detector anterior não entra no R1. busyLoop.Detect não chama claim, então o laço da cobaia busyloop gera dois cartões (hot_path high com flat_share 0,99 e busy_loop medium com 1,09 núcleo), e a cobaia hotpath, que é um laço aritmético, também gera busy_loop (1,10 núcleo). O §10.1 diz que a ordem 'fica para a BE-F1-006', mas o conflito já existe com os dois detectores desta tarefa e nenhum teste fixa o comportamento esperado. Run ordena por Code, e 'cpu.busy_loop' < 'cpu.hot_path', então busy_loop rodaria antes de hot_path sem custo.",
+      "impacto": "Cartão duplicado para o mesmo local; o texto de hot_path ('função quente') contradiz o de busy_loop ('laço sem bloqueio') para um defeito só.",
+      "como_reproduzir": "Rodar hotPath e busyLoop sobre o perfil gravado de busyloop (go1.26 ou go1.27): dois achados na linha 24.",
+      "exemplo_correcao": "Em busyLoop.Detect, depois de decidir disparar: for cada amostra do grupo, claim(b).mark(índice); ou registrar em RFC-0004 §10.1 que R6 não consome e os dois disparam. Decidir com o owner; qualquer das duas escolhas precisa de teste.",
+      "testes_regressao": "TestBusyConsumesHotPath (ou TestBothFire), com perfil sintético de 0,95 núcleo, afirmando exatamente o conjunto de códigos esperado.",
+      "validacao": "Reproduzido com teste temporário sobre os dois perfis gravados e as duas cobaias (removido)."
+    },
+    {
+      "id": "M3",
+      "titulo": "relPath depende do nome do diretório do checkout: a linha do usuário (ADR-0005) degrada em builds reais",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual + QA",
+      "area": "analysis/path.go:18-34 (BE-F0-005) · detector/cpu/live_integration_test.go",
+      "descricao": "Sem -trimpath, o arquivo vem absoluto e relPath só reconhece o diretório com o último elemento do módulo. Neste worktree (gopherscope-wt/BE-F1-005) os dois testes ao vivo falharam 6/6 com caminho 'github.com/fsvxavier/gopherscope-wt/BE-F1-005/internal/...'; num build em /app (Dockerfile com WORKDIR /app, muito comum) ou /builds/grupo/proj, o arquivo cai no nome-base ('main.go'), sem o diretório do pacote. A função e a linha continuam certas; o arquivo perde a ambiguidade (vários main.go). Nenhum caminho absoluto vaza.",
+      "impacto": "Usuário real com binário construído em CI/Docker em diretório de outro nome recebe arquivo truncado; worktrees do próprio projeto (AGENTS.md §5) quebravam os testes ao vivo.",
+      "como_reproduzir": "go test -tags=integration ./detector/cpu/ em checkout cujo diretório não se chama gopherscope.",
+      "exemplo_correcao": "Corrigido neste PR só no teste (commit fd21b45: underModule corta o caminho para o relativo ao módulo). Para o produto, recomendação: abrir tarefa de follow-up em BE-F0-005/relPath, sem bloquear este PR: quando o pacote do quadro está sob o módulo principal, o diretório relativo do pacote (pkg menos o módulo) é sufixo do diretório do arquivo, então o relativo = pkg relativo + '/' + nome-base, independente do nome do checkout; só 'package main' (pkg = 'main') continua dependendo do atalho.",
+      "testes_regressao": "Teste de relPath com /app/internal/x/a.go e pkg github.com/acme/foo/internal/x (espera internal/x/a.go) e com /builds/g/p/ como raiz.",
+      "validacao": "Reproduzido: 6 falhas em -count=3 no worktree; 0 após o commit fd21b45 (5 execuções -count=1 ok)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Janela de 1 s do hotpath gravado fica a 10% de min_cpu_total",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual + QA",
+      "area": "tools/record/main.go:34 · detector/cpu/recorded_test.go:17",
+      "descricao": "O perfil gravado do hotpath tem T = 1,10 s (go1.26) e 1,11 s (go1.27) com min_cpu_total = 1 s. Um 'make record' numa máquina carregada pode gravar T < 1 s, e TestRecorded passaria a ver só o idle. Os arquivos já commitados são determinísticos; o risco é na regravação.",
+      "impacto": "Regravação instável de fixtures; falha de teste difícil de diagnosticar.",
+      "como_reproduzir": "make record em máquina sob carga.",
+      "exemplo_correcao": "Recomendação: sim, subir a janela do hotpath para 2 s (como o busyloop, T ~ 2,2 s) e regravar; o custo é segundos no make record. Fica fora de BE-F1-005 se o owner preferir (muda analysis/testdata, usado pela F0).",
+      "testes_regressao": "Asserção em tools/record de que T >= 1,5 x min_cpu_total após gravar.",
+      "validacao": "Totais lidos do perfil gravado por teste temporário."
+    },
+    {
+      "id": "B2",
+      "titulo": "A cobaia hotpath é um laço aritmético, não a busca linear de RFC-0004 §9 T1",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual + QA",
+      "area": "internal/testprog/hotpath/main.go:22-30",
+      "descricao": "T1 pede busca linear em laço; a cobaia (da F0) gira uma multiplicação e por isso também aciona busy_loop. Não diferencia os dois detectores. Não é alteração deste PR.",
+      "impacto": "Cobaia não prova que hot_path distingue de busy_loop.",
+      "como_reproduzir": "Rodar busyLoop sobre o perfil gravado de hotpath: dispara com 1,10 núcleo.",
+      "exemplo_correcao": "Em tarefa futura, trocar o corpo por busca linear sobre fatia com chamadas a função da stdlib, ou registrar em §10.1 que T1 é atendido pelo laço aritmético.",
+      "testes_regressao": "Conferir que busyLoop não dispara sobre o perfil gravado de hotpath.",
+      "validacao": "Reproduzido (ver M2)."
+    },
+    {
+      "id": "B3",
+      "titulo": "Código de reivindicações (claims) sem uso em produção e com mapa global por *Bundle",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual + QA",
+      "area": "detector/cpu/hotpath.go:92-135",
+      "descricao": "claim/mark só são chamados por TestOrder; claimsOf é um mapa global com mutex que só é liberado quando a BE-F1-006 mover o registro para analysis.Bundle (já declarado como shortcut). Nenhum vazamento hoje, porque nada chama claim em produção.",
+      "impacto": "Superfície morta e estado global até a BE-F1-006.",
+      "como_reproduzir": "Procurar chamadores de claim fora de _test.go: nenhum.",
+      "exemplo_correcao": "Aceitável; a BE-F1-006 deve remover o mapa global.",
+      "testes_regressao": "—",
+      "validacao": "Leitura do código."
+    },
+    {
+      "id": "B4",
+      "titulo": "busy_max_depth = 4 não cobre laço dentro de handler HTTP",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual + QA",
+      "area": "detector/cpu/busyloop.go:81-97",
+      "descricao": "A profundidade conta todos os quadros abaixo do laço, inclusive runtime.goexit. Um laço sob net/http (conn.serve, serverHandler, ServeHTTP, mux, handler) tem profundidade acima de 4 e não dispara. É calibração, não defeito (ADR-0013 §2).",
+      "impacto": "Falso negativo para busy loop em handler.",
+      "como_reproduzir": "Perfil sintético com seis quadros abaixo do laço.",
+      "exemplo_correcao": "Calibrar com cobaia de handler em BE-F1-016; documentar no guia que a regra cobre goroutines de trabalho.",
+      "testes_regressao": "Caso sintético em handler quando o limiar for calibrado.",
+      "validacao": "Leitura do código."
+    },
+    {
+      "id": "B5",
+      "titulo": "Pacote público analysis/analysistest fora de Arquivos e fora de ADR-0017; cobertura 94,7%",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual + QA",
+      "area": "analysis/analysistest/*",
+      "descricao": "O Plano dizia 'nenhum outro arquivo', mas o archtest r4 proíbe o pprof fora de analysis, então o construtor de perfis de teste precisa viver sob analysis/. A solução é correta e a diferença está declarada no PR. Ressalvas: o pacote é exportado e não aparece em ADR-0017 nem em RFC-0003 (superfície pública nova), e a cobertura é 94,7% (ramo de panic), abaixo dos 98% exigidos do módulo raiz a partir de BE-F1-015.",
+      "impacto": "Superfície pública não registrada.",
+      "como_reproduzir": "go doc ./analysis/analysistest; go test -cover.",
+      "exemplo_correcao": "Registrar o pacote em RFC-0003 §10.1 (dono de analysis) e cobrir o ramo de erro ou justificá-lo; considerar internal/ se o archtest r4 permitir.",
+      "testes_regressao": "Teste do panic de codificação, ou nota no doc.",
+      "validacao": "Cobertura medida; grep por 'analysistest' em Arch/ sem ocorrências fora da tarefa."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Teste ao vivo de busy com 0,9 de núcleo instável sob -race",
+      "area": "detector/cpu/live_integration_test.go",
+      "motivo": "Refutado: 5 execuções -count=1 com -race e a tag integration passaram; as falhas vistas eram do caminho do arquivo (M3). Cuidado: -count=3 com -timeout 30s chega a 29,5 s (cada rodada leva ~10 s), então -count>=3 estoura o timeout; é limite do comando, não instabilidade."
+    },
+    {
+      "id": "D2",
+      "titulo": "R6 com >= (0,90 exato dispara) contra o roteiro",
+      "area": "detector/cpu/busyloop.go:62",
+      "motivo": "Legítimo: R6 diz 'pelo menos'; vale RFC > Plano e o §10.1 registra. Aritmética exata: 9e9/10e9 == 0.9."
+    },
+    {
+      "id": "D3",
+      "titulo": "Entradas novas em RFC-0004 §10.1",
+      "area": "Arch/RFC/RFC-0004-detectores-de-cpu.md",
+      "motivo": "Legítimas: são revisões registradas (não edição silenciosa), cada limiar novo está na tabela com padrão e declarado com domínio (ratio 0..1, count >= 0/1) conforme ADR-0013; nenhuma muda regra aceita sem apontar a leitura. Ressalva: a leitura estreita de share(cum) (só lowlevel) é interpretação, bem sinalizada."
+    }
+  ]
+}

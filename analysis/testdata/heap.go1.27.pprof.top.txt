@@ -1,0 +1,27 @@
+# go run -trimpath ./analysis/testdata/gen -kind heap -o analysis/testdata/heap.go1.27.pprof
+# go tool pprof -top -nodecount=5 -unit=bytes heap.go1.27.pprof
+File: gen
+Build ID: ec8fdb4f0fc0a67e4fa76086a4840e9a2ed26833
+Type: inuse_space
+Time: 2026-11-26 19:42:09 -03
+Showing nodes accounting for 83914229B, 98.16% of 85489197B total
+Showing top 5 nodes out of 25
+      flat  flat%   sum%        cum   cum%
+ 25174269B 29.45% 29.45%  25174269B 29.45%  main.allocA
+ 20978557B 24.54% 53.99%  20978557B 24.54%  main.allocB
+ 16782846B 19.63% 73.62%  16782846B 19.63%  main.allocC
+ 12587134B 14.72% 88.34%  12587134B 14.72%  main.allocD
+  8391423B  9.82% 98.16%   8391423B  9.82%  main.allocE
+# go tool pprof -top -cum -nodecount=5 -unit=bytes heap.go1.27.pprof
+File: gen
+Build ID: ec8fdb4f0fc0a67e4fa76086a4840e9a2ed26833
+Type: inuse_space
+Time: 2026-11-26 19:42:09 -03
+Showing nodes accounting for 62935672B, 73.62% of 85489197B total
+Showing top 5 nodes out of 25
+      flat  flat%   sum%        cum   cum%
+         0     0%     0%  83914229B 98.16%  main.main
+         0     0%     0%  83914229B 98.16%  runtime.main
+ 25174269B 29.45% 29.45%  25174269B 29.45%  main.allocA
+ 20978557B 24.54% 53.99%  20978557B 24.54%  main.allocB
+ 16782846B 19.63% 73.62%  16782846B 19.63%  main.allocC

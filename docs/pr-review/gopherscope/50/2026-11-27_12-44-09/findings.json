@@ -1,0 +1,46 @@
+{
+  "pr": {
+    "numero": 50,
+    "titulo": "BE-F2-007: adaptadores de gin e de echo",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/50",
+    "base": "develop",
+    "head": "feat/BE-F2-007"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Exclusão '!**/examples/**' da regra root ainda isenta qualquer pasta examples fora de tools/examples",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Verificação da prova do M1 (ea62afc)",
+      "area": ".golangci.yml:19-22 · .golangci.yml:27-31",
+      "descricao": "Depois de ea62afc, tools/examples (e subpastas) e internal/ voltam a ser cobertos (provado: import de golang.org/x/exp/constraints plantado em tools/examples/zzp gera 'not allowed from list root-tools-examples (depguard)'; em internal/zzp, 'from list root'). Porém um pacote do módulo raiz em caminho como tools/zzp/examples/ continua isento (0 issues na sonda). Hoje não existe tal pacote: go list ./... só tem tools/examples e tools/examples/exampletest sob examples.",
+      "impacto": "Nenhum hoje. Se surgir pacote do módulo raiz com segmento 'examples' fora de tools/examples, o depguard não o cobre (só o archtest).",
+      "como_reproduzir": "mkdir tools/zzp/examples; criar p.go importando golang.org/x/exp/constraints; golangci-lint run ./tools/zzp/examples/ -> 0 issues.",
+      "exemplo_correcao": "Opcional: trocar a regra root-tools-examples por files '**/tools/**/examples/**' ou registrar a limitação no comentário do .golangci.yml.",
+      "testes_regressao": "archtest já impõe PRJ-05 §3 sobre o módulo raiz; nenhum teste novo necessário.",
+      "validacao": "Sondas executadas e removidas (git status limpo); go list ./... | grep examples confirma que só tools/examples existe."
+    },
+    {
+      "id": "B2",
+      "titulo": "Teste de examples/echov4 (e gin, echo) leva ~15s e estoura o timeout de 30s sob carga concorrente",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Execução dos testes",
+      "area": "examples/echov4/example_test.go",
+      "descricao": "go test -race -timeout 30s ./... em examples/echov4 passa isolado (14,9s), mas falhou com panic de timeout (30,1s) quando rodou junto com make lint/archtest na mesma máquina. gin (15,4s) e echo (15,1s) têm o mesmo perfil, então não é regressão do echov4; o custo está na compilação do binário do exemplo dentro do teste.",
+      "impacto": "Possível flake em runner lento do CI (job satellites).",
+      "como_reproduzir": "Rodar os testes dos exemplos em paralelo com outros jobs pesados.",
+      "exemplo_correcao": "Fora do escopo deste PR; avaliar reuso do binário ou cache de build no exemplo (tarefa própria).",
+      "testes_regressao": "Acompanhar o tempo do job satellites no CI.",
+      "validacao": "Reexecução isolada: ok em 14,86s."
+    }
+  ],
+  "discarded": []
+}

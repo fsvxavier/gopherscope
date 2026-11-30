@@ -1,0 +1,4 @@
+Recepção em channel espera 15 s somados
+Provavelmente esta recepção fica parada esperando quem envia: a soma de espera é 15 s em 10 s de janela, contando todas as goroutines. Há envio bloqueado acima do limite nesta mesma sessão; o perfil não diz qual dos dois lados é o gargalo.
+Veja o envio bloqueado na mesma sessão: se o consumidor é o gargalo, dimensione o pool pelo recurso real; se o produtor é lento, acelere a origem.
+conc-channel-block

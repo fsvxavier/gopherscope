@@ -1,0 +1,4 @@
+Goroutines se acumulam: 2.400 a mais entre os retratos
+Provavelmente o processo tem 2.400 goroutines a mais paradas nas mesmas linhas (goroutineleak). Pode ser um conjunto de goroutines de vida longa, previsto no desenho do serviço. Memória e descritores ficam presos; no limite, o processo cai.
+Dê às goroutines um caminho de saída: context cancelável em todo select, e quem envia fecha o channel.
+conc-goroutine-leak

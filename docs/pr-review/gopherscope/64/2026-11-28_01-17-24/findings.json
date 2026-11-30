@@ -1,0 +1,77 @@
+{
+  "pr": {
+    "numero": 64,
+    "titulo": "BE-F3-001: exportador CSV",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/64",
+    "base": "develop",
+    "head": "feat/BE-F3-001"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "report.FileName sem limite de tamanho do trecho do serviço",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco R7 (nome vazio, unicode, CR/LF)",
+      "area": "report/filename.go:20-38 · httpapi/routes.go:attach",
+      "descricao": "slug reduz o serviço a [a-z0-9-] (CR/LF, aspas, ../ e unicode viram hífen; nada de ASCII fora do conjunto chega ao cabeçalho), mas não limita o comprimento. WithService aceita string arbitrária e o nome entra inteiro em Content-Disposition.",
+      "impacto": "Serviço com nome muito longo gera cabeçalho de resposta enorme e nome de arquivo que o sistema de arquivos do cliente pode recusar (255 bytes). Não é vetor de injeção.",
+      "como_reproduzir": "gopherscope.New(WithService(strings.Repeat(\"a\", 5000))) e baixar report.csv: o filename tem mais de 5 KB.",
+      "exemplo_correcao": "em FileName: svc = strings.TrimRight(svc[:min(len(svc), 64)], \"-\"). Exige registrar o limite em RFC-0011 §10.1 (R7 não o fixa).",
+      "testes_regressao": "TestFileName com serviço de 500 caracteres: len(trecho) <= 64 e sem hífen final.",
+      "validacao": "Leitura do código; os casos CR/LF, unicode e só-unicode foram confirmados por teste adicionado nesta revisão (passam). RFC-0011 R7 não fala de tamanho: registrado como furo do acervo, não bloqueia."
+    },
+    {
+      "id": "B2",
+      "titulo": "Falha do exportador depois do primeiro byte não tinha teste",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco streaming",
+      "area": "httpapi/routes.go:export (ramo cw.n > 0)",
+      "descricao": "O ramo que só registra gopherscope.export_failed quando já saiu byte (RFC-0011 §10.1 h) não era exercitado: TestExporters cobre só falha antes do primeiro byte (500).",
+      "impacto": "Regressão silenciosa: trocar o ramo por 500 tardio produziria resposta corrompida sem teste que acuse.",
+      "como_reproduzir": "Exportador que escreve e depois devolve erro.",
+      "exemplo_correcao": "CORRIGIDO nesta revisão: TestExportFailsAfterFirstByte em httpapi/handler_test.go (200, corpo parcial, cabeçalhos de segurança, registro export_failed).",
+      "testes_regressao": "O próprio TestExportFailsAfterFirstByte.",
+      "validacao": "go test -race ./httpapi/... verde; cobertura geral 99.0%."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "WithExporter recusa Format fora de csv/docx/pdf fecharia a porta a terceiros",
+      "area": "options.go:WithExporter",
+      "motivo": "Sustentado: RFC-0011 §4.1 fixa Format em csv, docx ou pdf e 'vira a extensão da rota'; a rota (RFC-0009 §4.2, httpapi/routes.go exportFormats) só serve json/csv/docx/pdf. Um exportador de outro formato seria inalcançável; recusar em New falha cedo em vez de calar. Assinatura confere com RFC-0001 §4.1."
+    },
+    {
+      "id": "D2",
+      "titulo": "Registro padrão: JSON/CSV/DOCX registrados, substituição e duplicata",
+      "area": "gopherscope.go:exporterSet",
+      "motivo": "CSV vem por padrão, mesmo Format substitui, duas opções do mesmo formato falham citando WithExporter: coerente com RFC-0011 §4.1 e §10.1 (i). DOCX ainda não é registrado por padrão porque nasce na BE-F3-002 (o texto de §4.1 'DOCX vem registrado' passa a valer ali); sem dependência para frente."
+    },
+    {
+      "id": "D3",
+      "titulo": "R3 dependente do BOM na primeira célula",
+      "area": "render/csv/csv.go:158",
+      "motivo": "Não depende: o BOM é escrito antes do writer CSV, e a primeira célula é o cabeçalho constante session_id; toda célula de dado passa por safeCell. O texto 'Local: ...' do fix começa por letra e, de todo modo, é tratado por safeCell."
+    },
+    {
+      "id": "D4",
+      "titulo": "Mudança do nome do anexo do JSON (gopherscope-<id>.json para R7) quebra contrato",
+      "area": "httpapi/routes.go",
+      "motivo": "O nome antigo só aparecia no godoc removido do handler; RFC-0009 §4.2 diz apenas '200 com Content-Disposition' e nenhum RFC, DER, README ou docs/ cita o nome antigo. Mudança registrada em RFC-0011 §10.1 (g)."
+    },
+    {
+      "id": "D5",
+      "titulo": "Cabeçalhos de segurança nas rotas de exportação",
+      "area": "httpapi/handler.go:securityHeaders",
+      "motivo": "Middleware securityHeaders envolve todo o handler antes do roteador: Cache-Control no-store, nosniff, Referrer-Policy e CSP valem também para CSV/JSON/top table; confirmado no teste novo."
+    }
+  ]
+}

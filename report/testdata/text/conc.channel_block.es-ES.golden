@@ -1,0 +1,4 @@
+La espera en channel suma 350 ms en este punto
+Probablemente este punto del código queda detenido en envío, recepción o select de channel durante el 1,2% de la ventana (suma 350 ms). Puede ser un productor más rápido solo en ráfagas, que el buffer absorbe. Una etapa del procesamiento retiene a las demás, y la latencia acompaña a la etapa más lenta.
+Dimensione el pool según el cuello de botella real, aplique contrapresión y haga todo envío con select y ctx.Done().
+conc-channel-block

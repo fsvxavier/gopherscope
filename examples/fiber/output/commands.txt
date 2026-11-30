@@ -1,0 +1,60 @@
+$ grep '"code"' output/report.json
+      "code": "cpu.regex_compile",
+      "code": "conc.channel_block",
+      "code": "conc.deadlock",
+      "code": "conc.goroutine_leak",
+      "code": "conc.low_parallelism",
+      "code": "conc.mutex_contention",
+      "code": "conc.thread_creation",
+      "code": "io.conn_pool_starvation",
+      "code": "io.slow_external_call",
+      "code": "mem.alloc_churn",
+      "code": "mem.heap_escape",
+      "code": "mem.leak",
+      "code": "mem.read_all",
+      "code": "mem.string_concat",
+      "code": "rt.gc_latency",
+      "code": "rt.sched_latency",
+
+$ grep '"title"' output/report.json
+      "title": "Regex compilation during warm-up uses 13% of the CPU",
+
+$ grep -A4 '"location"' output/report.json
+      "location": {
+        "function": "main.compileSlug",
+        "package": "main",
+        "file": "main.go",
+        "line": 100
+
+$ sed -n '100p' main.go
+	return regexp.MustCompile(slugPattern).MatchString(name)
+
+$ grep '"threshold"' output/report.json
+          "threshold": 0.02,
+
+$ grep -c '"cpu.regex_compile"' output-fixed/report.json || true
+0
+
+$ grep '"subtype"' output/report.json
+      "subtype": "warmup",
+
+$ ./fiber -record "$(mktemp -d)"
+listening on 127.0.0.1:42177
+
+$ timeout 2 ./fiber -addr 127.0.0.1:0 || [ $? -eq 124 ]
+listening on 127.0.0.1:44511
+
+$ log=$(mktemp); ./fiber -addr 127.0.0.1:0 >"$log" 2>&1 &
+pid=$!; trap 'kill $pid' EXIT
+for i in $(seq 1 50); do grep -q '^listening on' "$log" && break; sleep 0.1; done
+base="http://$(sed -n 's/^listening on //p' "$log")/debug/gopherscope"
+# 1. POST /sessions starts the session and answers 202 with its id
+id=$(curl -s -X POST -H 'Content-Type: application/json' -d '{"recipe":"cpu-high","window":"2s"}' "$base/sessions" | sed 's/.*"id":"\([0-9a-f]*\)".*/\1/')
+# 2. GET /sessions/{id} until the state is done
+for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"' && break; sleep 0.2; done
+echo "session $id done"
+# 3. the report page of the session opens
+curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
+session 959df8f6d5c41fd9817cf8444194c607 done
+report page: 200
+

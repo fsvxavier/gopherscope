@@ -1,0 +1,4 @@
+Goroutines pile up: 2,400 more between snapshots
+Probably the process has 2,400 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.
+Give every goroutine a way out: a cancellable context in each select, and the sender closes the channel.
+conc-goroutine-leak

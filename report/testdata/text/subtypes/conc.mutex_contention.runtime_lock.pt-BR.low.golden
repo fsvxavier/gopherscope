@@ -1,0 +1,4 @@
+Contenção em lock interno do runtime soma 8 s
+Esta contenção está em lock interno do runtime, não no lock do seu código: a espera soma 8 s em 10 s de janela, contando todas as goroutines. Ela costuma subir com muitas goroutines, muitos timers ou muita troca de contexto.
+Reduza o número de goroutines e de timers que disputam o runtime, com pools de tamanho fixo e tickers compartilhados. Não altere o lock do seu código por causa deste achado.
+conc-mutex-contention

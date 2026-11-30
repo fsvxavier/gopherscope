@@ -1,0 +1,39 @@
+<section id="gs-findings">
+<h2>{{call .T "findings.title"}}</h2>
+<div class="controls">
+<label for="gs-filter">{{call .T "findings.filter"}}</label>
+<select id="gs-filter">
+<option value="all">{{call .T "findings.all"}}</option>
+{{range .Counts}}<option value="{{.Severity}}">{{.Label}}</option>{{end}}
+</select>
+<label for="gs-sort">{{call .T "findings.sort"}}</label>
+<select id="gs-sort">
+<option value="report">{{call .T "findings.sort_report"}}</option>
+<option value="severity">{{call .T "findings.sort_severity"}}</option>
+</select>
+</div>
+<div id="gs-list">
+{{range .Cards}}<article class="card gs-card" id="gs-f{{.Index}}" data-severity="{{.Severity}}" data-rank="{{.SevRank}}" data-index="{{.Index}}">
+<header class="card-head">
+<h3>{{.Title}}</h3>
+<span class="sev sev-{{.Severity}}"><span aria-hidden="true">{{.SevIcon}}</span> {{.SevLabel}}</span>
+<span class="conf">{{.ConfLabel}}</span>
+{{if .Nearest}}<span class="tag tag-nearest">{{call $.T "card.nearest"}}</span>{{end}}
+<code class="code">{{.Code}}</code>
+</header>{{if .Mark}}<p class="mark mark-{{.Mark}}"><span aria-hidden="true">{{.MarkIcon}}</span> <strong>{{.MarkLabel}}</strong>{{if .Previous}}; <span class="label">{{call $.T "compare.previous"}}</span> {{.Previous}}{{end}}</p>{{end}}
+{{if .Metric}}<p class="evidence"><span class="label">{{.Metric}}</span>: <span class="label">{{call $.T "card.value"}}</span> <strong>{{.Value}}</strong>; <span class="label">{{call $.T "card.threshold"}}</span> {{.Threshold}}</p>{{end}}
+{{if .Note}}<p class="note"><span class="label">{{.Metric}}</span>: {{.Note}}</p>{{end}}
+<p class="where"><span class="label">{{call $.T "card.function"}}</span> <code>{{.Function}}</code><br><span class="label">{{call $.T "card.location"}}</span> <code>{{.Where}}</code></p>
+<p class="why"><span class="label">{{call $.T "card.why"}}</span> {{.Why}}</p>
+<p class="fix"><span class="label">{{call $.T "card.fix"}}</span> {{.Fix}}</p>
+<p class="guide"><span class="label">{{call $.T "card.guide"}}</span> <code>{{.Guide}}</code></p>
+{{if .Stack}}<details open><summary>{{call $.T "card.stack"}}</summary>
+<ol class="stack">{{range .Stack}}<li class="frame{{if .User}} frame-user{{end}}">{{if .User}}<span class="tag">{{call $.T "card.user_frame"}}</span> {{end}}<code>{{.Function}}</code> <span class="where">{{.Where}}</span></li>{{end}}</ol>
+</details>{{end}}
+{{if .Exemplars}}<details open><summary>{{call $.T "card.exemplars"}}</summary>
+<ul class="exemplars">{{range .Exemplars}}<li class="exemplar"><span class="label">{{call $.T "card.exemplar_label"}}</span> {{.Label}}; <span class="label">{{call $.T "card.exemplar_value"}}</span> <code>{{.Value}}</code>; <span class="label">{{call $.T "card.exemplar_share"}}</span> {{.Share}}</li>{{end}}</ul>
+</details>{{end}}
+</article>
+{{else}}<p>{{call .T "findings.empty"}}</p>
+{{end}}</div>
+</section>

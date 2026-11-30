@@ -1,0 +1,88 @@
+# otel
+
+[English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
+
+O exemplo otel mostra a integração do GopherScope com o OpenTelemetry: uma sessão de CPU que envia os seus spans, as suas métricas e os seus
+registros de log ao SDK do OpenTelemetry, e um perfil cujas amostras carregam o trace da requisição que iniciou o laço (ADR-0016, RFC-0014).
+
+## O que mostra
+
+`otelscope.Observer` transforma os eventos de uma sessão em um span de sessão, um span por passo, os contadores do catálogo e um registro de
+log por achado (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` grava o `trace_id` e o `span_id` de um span de requisição amostrado como
+rótulos de pprof nas goroutines que rodam sob ele (RFC-0014 §5 R8, Parte B). A análise lê esses rótulos como exemplares do achado (RFC-0014
+§5 R10): o achado `cpu.busy_loop` deste exemplo lista o trace da requisição `GET /spin`. O SDK e os seus exportadores de stdout pertencem a
+este exemplo, não ao módulo (ADR-0016).
+
+## Integrar em 3 passos
+
+A integração são três chamadas, escritas em `scenario` e `newTelemetry` em `main.go`:
+
+1. Construa os três providers do SDK com os seus exportadores, e envolva o provider de tracer com `otelscope.NewTracerProvider`, para que o span
+   da requisição rotule as suas goroutines.
+2. Crie o `Scope` com `gopherscope.WithObserver(otelscope.Observer(...))`, entregando a ele os três providers do SDK.
+3. Execute uma sessão com `Scope.Run` sob o span da requisição. O relatório é o mesmo de sem o módulo; a telemetria segue para os
+   exportadores.
+
+```go
+tp := otelscope.NewTracerProvider(sdkTracerProvider)
+ctx, span := tp.Tracer("example").Start(context.Background(), "GET /spin")
+s, err := gopherscope.New(gopherscope.WithObserver(otelscope.Observer(
+	otelscope.WithTracerProvider(sdkTracerProvider),
+	otelscope.WithMeterProvider(sdkMeterProvider),
+	otelscope.WithLoggerProvider(sdkLoggerProvider),
+)))
+r, err := s.Run(ctx, collector.Recipe{Name: "otel", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+span.End()
+```
+
+## Ler o relatório
+
+O defeito deste exemplo é o laço ocupado `spin` em `main.go`. O relatório gravado por `-record` tem o seu achado em `output/report.json`; os
+comandos abaixo leem apenas o array `findings`.
+
+<!-- verify expect="cpu\.busy_loop" -->
+```sh
+sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+```
+
+O achado nomeia a requisição cujas amostras caíram no laço. O seu exemplar é o `trace_id` que o span da requisição gravou como rótulo, um
+identificador hexadecimal de 32 caracteres:
+
+<!-- verify expect="trace_id" -->
+```sh
+grep -A2 '"exemplars"' output/report.json
+```
+
+<!-- verify expect="[0-9a-f]{32}" -->
+```sh
+grep -A4 '"exemplars"' output/report.json | grep '"value"'
+```
+
+## Executar
+
+Cada achado imprime o seu código, a sua função e o seu arquivo e linha. A telemetria da sessão segue como linhas JSON na mesma saída, uma
+linha por span, por registro de log e para as métricas da sessão:
+
+<!-- verify expect="cpu\.busy_loop main\.spin main\.go:[0-9]+" -->
+```sh
+./otel
+```
+
+<!-- verify expect="gopherscope\.session" -->
+```sh
+./otel | grep -o '"Name":"gopherscope.session"'
+```
+
+## Saída esperada
+
+As primeiras linhas da execução são os spans da sessão, na ordem em que o exportador os grava: o passo de coleta, o passo de análise e o span
+da sessão, cada um com o `trace_id` da sua sessão. O span da requisição `GET /spin` vem da mesma execução e guarda o `trace_id` que o exemplar
+lista. A linha seguinte é o registro de log do achado, com `gopherscope.finding` como nome do evento e o trace do span da sessão. As últimas
+linhas são as métricas e o recurso. A última linha da saída do terminal é o achado: `cpu.busy_loop main.spin main.go:<linha>`, em que a linha
+é a do laço em `spin`.
+
+## Regenerar
+
+A saída do exemplo é gravada com `tools/examples/record.sh otel` (ou `make examples-record EXAMPLE=otel`). A gravação executa o exemplo com
+`-record output`, que grava `output/report.json` e não envia telemetria, e depois executa os comandos deste README em `output/commands.txt`.
+A saída gravada é um retrato de uma execução; os identificadores dos exemplares mudam a cada execução.

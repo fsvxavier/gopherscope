@@ -1,0 +1,4 @@
+Coleta de lixo (GC) consome 27% da CPU
+O processo gasta 27% do tempo de CPU alocando e coletando memória (runtime.mallocgc e afins). A CPU vai para o coletor em vez de trabalho útil, e a latência de cauda sobe quando as goroutines ajudam o coletor.
+Corrija os maiores alocadores, reutilize buffers com sync.Pool e pré-aloque slices e maps com capacidade conhecida.
+cpu-gc-pressure

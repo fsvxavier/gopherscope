@@ -1,0 +1,134 @@
+{
+  "pr": {
+    "numero": 29,
+    "titulo": "BE-F1-014: detectores io.slow_external_call, io.conn_pool_starvation e io.n_plus_one",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/29",
+    "base": "develop",
+    "head": "feat/BE-F1-014"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "R1 nunca dispara para handler HTTP que chama serviço externo (exclusão de (*conn).serve)",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "detector/ioint/extcall.go:86 · detector/ioint/extcall.go:150 (antes do commit 3f78543)",
+      "descricao": "extCall.Detect e siteGrowth descartavam todo grupo cuja pilha contém net/http.(*conn).serve (catálogo httpserver). A pilha de um handler esperando client.Do tem (*conn).serve na raiz, então era descartada. O servidor ocioso (T5) já não casava, pois a pilha dele não tem quadro de httpclient nem de sql; o filtro só produzia falso negativo. T5 e a cobaia slowhttp (sem servidor na pilha) não cobriam o caso.",
+      "impacto": "O caso dominante em produção (serviço HTTP que chama outro serviço ou banco, sem timeout) ficava sem achado io.slow_external_call.",
+      "como_reproduzir": "Pilha: pollWait, persistConn.roundTrip, cl.Fetch, app.Handle, (*conn).serve com 60 goroutines: 0 achados antes da correção.",
+      "exemplo_correcao": "Remover server(s) do if de Detect e do filtro de siteGrowth, e o catálogo httpserver (feito em 3f78543).",
+      "testes_regressao": "TestExtCallHandlerCall (adicionado em 3f78543), mantendo TestServerIdle.",
+      "validacao": "Teste vermelho antes da correção (findings = [], want one on cl.Fetch), verde depois; QA completo verde. Corrigido nesta revisão; RFC-0007 §10.1 ganhou entrada."
+    },
+    {
+      "id": "M1",
+      "titulo": "R3 acusa quadros acima do ponto de entrada (run, harness; em app real, handler e main)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "detector/ioint/nplus.go:68-82 · Arch/RFC/RFC-0007-detectores-de-io-e-integracao.md §10.1 (rodada 2, R3)",
+      "descricao": "O laço acusa todo quadro do usuário acima do primeiro quadro database/sql, exceto o ponto de entrada. Num caminho único, todo chamador acima passa por 100% das amostras e supera nplus_share. Medido nos perfis gravados (Go 1.26 e 1.27): 3 achados por perfil: nplus.listOrders:42 (o correto), nplus.run:53 e testprog.Collect.func5:154 (harness), todos ratio 1,0. A prova negativa usa InFunc(nplus.fixed), o que esconde que a versão corrigida também acusa o harness acima de fixed.",
+      "impacto": "Num app real com mais de 10% da CPU em database/sql, até uma consulta única legítima gera um achado em main.main, no handler e no serviço (confiança low, severidade low), escondendo o local do laço no meio de ruído e acusando código errado.",
+      "como_reproduzir": "go test -run ZZ (sonda temporária, removida) sobre recordedCPU(nplus): três Findings por versão.",
+      "exemplo_correcao": "Acusar só o primeiro quadro do usuário acima do ponto de entrada (onde fica o laço): em nPlus.Detect, depois de achar entry, considerar apenas j = índice do primeiro quadro do usuário depois de entry; retirar o restante do laço. Atualizar a entrada de §10.1 'quadros acima do ponto de entrada'.",
+      "testes_regressao": "Teste do corrigido sem nenhum achado em nplus.* além do chamador direto; recorded: exatamente 1 achado por versão, em listOrders:42.",
+      "validacao": "Evidência empírica acima. Médio: decisão de desenho que altera a regra registrada no RFC; não aplicada."
+    },
+    {
+      "id": "M2",
+      "titulo": "R1 por contagem pode disparar em servidor movimentado com chamadas rápidas",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "detector/ioint/extcall.go:93-96 · Arch/RFC/RFC-0007-detectores-de-io-e-integracao.md §5 R1, §9 T5",
+      "descricao": "Com a extensão persistConn.roundTrip, toda requisição em voo conta. Um retrato com mais de 50 chamadas simultâneas dispara (em 500 req/s com 100 ms são cerca de 50 em voo), mesmo com chamadas saudáveis. T5 só cobre o servidor ocioso; não há teste de carga alta e rápida. Com a chamada de saída feita dentro do handler (A1 corrigido), o efeito aumenta. A confiança medium e o texto 'pode ser lentidão por um tempo' atenuam, mas não evitam o achado.",
+      "impacto": "Falso positivo em serviços de alto volume.",
+      "como_reproduzir": "Dump sintético com 60 goroutines em roundTrip, todas com poucos milissegundos de espera: dispara.",
+      "exemplo_correcao": "Com par de retratos, exigir crescimento positivo (siteGrowth > 0) ou espera de minutos para disparar por contagem; no retrato único, manter e rebaixar para low, ou registrar no RFC que o limiar é de carga em voo.",
+      "testes_regressao": "Teste com par de retratos estável (60 e 60) sem achado, e o de crescimento (10 para 60) com achado.",
+      "validacao": "Leitura do código e do RFC; sem teste de carga real."
+    },
+    {
+      "id": "M3",
+      "titulo": "Dumps gravados carregam centenas de goroutines de outras cobaias (6 arquivos, cerca de 6 MB e 136 mil linhas)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "tools/record/main.go · detector/ioint/testdata/*.goroutine.go1.2[67].dump.txt",
+      "descricao": "make record roda todas as cobaias no mesmo processo; os dumps de slowhttp, httppool e sqlpool trazem 1263 a 1633 goroutines, das quais 624 (no sqlpool) são de goleakchan, goleakhttp, workerpool e outras cobaias que vazam, e apenas 30 são do sqlpool. O dump não isola a cobaia, e as asserções só conferem a presença do achado, não a ausência de outros (os vazamentos de outras cobaias também são I/O e podem gerar achados de R1 e R2 no mesmo dump).",
+      "impacto": "Repositório 6 MB maior sem necessidade; os testes gravados são menos precisos e podem passar por motivo errado; mudar a ordem das cobaias muda o dump.",
+      "como_reproduzir": "grep -c '^goroutine ' detector/ioint/testdata/sqlpool.goroutine.go1.27.dump.txt: 1622; awk por testprog/sqlpool: 30; por cobaias que vazam: 624.",
+      "exemplo_correcao": "Em tools/record, gravar o dump de cada cobaia I/O num processo próprio (ou filtrar, ao gravar, os grupos sem o pacote da cobaia na pilha, com cabeçalho do dump preservado), e regravar com make record. Dump filtrado cai para poucas dezenas de KB.",
+      "testes_regressao": "Em recorded_test, afirmar que os achados vêm todos do local marcado (nenhum de testprog/goleak*).",
+      "validacao": "Contagens medidas. Não corrigido: exige make record e mudança no gravador (fora do achado baixo e inequívoco)."
+    },
+    {
+      "id": "B1",
+      "titulo": "R1 com crescimento e conc.goroutine_leak podem emitir dois achados no mesmo local",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "detector/ioint/extcall.go:123-126 · detector/conc/leak.go · Arch/RFC/RFC-0003 §5 R9",
+      "descricao": "R9 funde só achados de mesmo código e local. Goroutines em chamada HTTP sem timeout que crescem geram conc.goroutine_leak (crescimento, medium) e io.slow_external_call (com evidência growth) na mesma linha. O RFC-0006 T2 já prevê o leak para goleak-http, então não é erro, mas o relatório mostra duas causas para um sintoma. Não achei exclusão de grupos de I/O em leak.go (busca por IO wait, poll, http: sem resultado). Não conferi por execução, pois não há acessor do registro.",
+      "impacto": "Ruído no relatório; sem perda de dado.",
+      "como_reproduzir": "Par de retratos em que o grupo de roundTrip cresce.",
+      "exemplo_correcao": "Decidir em BE-F1-015 (pipeline): correlacionar achados de códigos diferentes no mesmo local, ou citar um no outro.",
+      "testes_regressao": "Teste de pipeline em BE-F1-015.",
+      "validacao": "Leitura de código."
+    },
+    {
+      "id": "B2",
+      "titulo": "make integration: internal/iolive usa 17,4 s do limite de 30 s",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "internal/iolive/*_integration_test.go · Makefile (integration)",
+      "descricao": "Quatro testes ao vivo de cerca de 4 s cada, em série. Em 3 execuções do make integration e 3 diretas: 0 falhas, 17,43 a 17,52 s. Margem de cerca de 12 s; máquina carregada pode estourar o -timeout 30s.",
+      "impacto": "Intermitência possível em CI lento.",
+      "como_reproduzir": "go test -tags=integration -race -timeout 30s -count=1 ./internal/iolive/",
+      "exemplo_correcao": "Reduzir a janela de 2 s ou dividir o pacote; ou registrar o custo.",
+      "testes_regressao": "n/a",
+      "validacao": "6 medições, 0 falhas."
+    },
+    {
+      "id": "B3",
+      "titulo": "R3 só lê CPU (RFC pede CPU ou allocs) e o texto diz 'consultas' para fração de amostras de CPU",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review Sonnet 5.5 (Software Engineer Specialist)",
+      "area": "detector/ioint/nplus.go:41 · report/catalog (texto io.n_plus_one)",
+      "descricao": "Needs lista só KindCPU, enquanto RFC-0007 §5 R3 diz 'perfil de CPU ou de allocs'. O título renderizado 'Uma linha concentra 70% das consultas ao banco' fala de consultas, mas o valor é a fração das amostras de CPU em database/sql. O texto de why traz 'indício', o que atenua.",
+      "impacto": "Leitura enganosa leve; banco lento por latência (sem CPU) não aparece.",
+      "como_reproduzir": "Renderizar o achado (seção 7).",
+      "exemplo_correcao": "Registrar em §10.1 que allocs fica de fora, e trocar 'consultas' por 'tempo de CPU nas chamadas ao banco' no catálogo (RFC-0015).",
+      "testes_regressao": "TestRenderTexts.",
+      "validacao": "Leitura de código e saída renderizada."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "pkg/sqltest viola r6 ou é importado por código de produção",
+      "area": "pkg/sqltest",
+      "motivo": "Refutado: só internal/testprog/{sqlpool,nplus} e tools/record (via testprog, ferramenta de gravação) o importam; go list -deps de todos os pacotes de produção não o inclui; detector/ioint não importa database/sql; archtest verde."
+    },
+    {
+      "id": "D2",
+      "titulo": "Perfil gravado editado à mão ou caminho de máquina em testdata",
+      "area": "detector/ioint/testdata",
+      "motivo": "Refutado: grep por /home/ e /mnt/ em testdata sem resultado."
+    }
+  ]
+}

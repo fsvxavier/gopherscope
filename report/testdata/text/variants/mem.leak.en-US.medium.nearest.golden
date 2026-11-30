@@ -1,0 +1,4 @@
+Retained memory grows 50 MiB between snapshots
+Probably this point in the code keeps 50 MiB more between the two snapshots, in memory still held (inuse_space). It may be a cache still warming up, which grows to its limit and then stops, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack. Over time the process runs out of memory, and the collector works harder each time.
+Give every cache a limit and an expiry, remove map entries when their owner ends, and copy the slice that holds a large array.
+mem-leak

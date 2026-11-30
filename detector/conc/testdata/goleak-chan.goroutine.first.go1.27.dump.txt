@@ -1,0 +1,1049 @@
+goroutine 1 [running]:
+runtime/pprof.writeGoroutineStacks({0xbf2778, 0x1540983241e0})
+	runtime/pprof/pprof.go:816 +0x69
+runtime/pprof.writeGoroutine({0xbf2778?, 0x1540983241e0?}, 0x409a95?)
+	runtime/pprof/pprof.go:779 +0x25
+runtime/pprof.(*Profile).WriteTo(0x7ee81e?, {0xbf2778?, 0x1540983241e0?}, 0x1540935c9120?)
+	runtime/pprof/pprof.go:405 +0x149
+github.com/fsvxavier/gopherscope/internal/testprog.snapshots({0xbf6c98, 0xc82be0}, {0x7ef791, 0xb}, {0xc4bf28, 0x2, 0x4c889d?}, 0x77359400)
+	github.com/fsvxavier/gopherscope/internal/testprog/harness.go:211 +0x4e5
+github.com/fsvxavier/gopherscope/internal/testprog.Collect.func6({0xbf58a0?, 0x15409377e240?})
+	github.com/fsvxavier/gopherscope/internal/testprog/harness.go:164 +0xab
+runtime/pprof.Do({0xbf5868?, 0xc809a0?}, {{0x1540982e24a0?, 0x4998dd?, 0x1540935c93d8?}}, 0x1540935c9508)
+	runtime/pprof/runtime.go:57 +0x8c
+github.com/fsvxavier/gopherscope/internal/testprog.Collect({0xbf6c98, 0xc82be0}, {{0x7ef791, 0xb}, 0xbf7680, 0xbf7678, {0x7fea56, 0x24}, 0x0}, 0x0, ...)
+	github.com/fsvxavier/gopherscope/internal/testprog/harness.go:161 +0xadc
+main.main()
+	github.com/fsvxavier/gopherscope/tools/record/main.go:437 +0x3be
+
+goroutine 80 [sleep]:
+time.Sleep(0x989680)
+	runtime/time.go:368 +0x165
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run({0xbf5948, 0x154093621730})
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:24 +0x31
+github.com/fsvxavier/gopherscope/internal/testprog.Collect.func5()
+	github.com/fsvxavier/gopherscope/internal/testprog/harness.go:157 +0x63
+created by github.com/fsvxavier/gopherscope/internal/testprog.Collect in goroutine 1
+	github.com/fsvxavier/gopherscope/internal/testprog/harness.go:153 +0x954
+
+goroutine 22 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb8)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:31 +0x77
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:28 +0x9f
+
+goroutine 23 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func2()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:39 +0x77
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:36 +0x109
+
+goroutine 24 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 25 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 26 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 27 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 28 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 29 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 30 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 31 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 32 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 33 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 34 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 35 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 36 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 37 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 38 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 39 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 40 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 41 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 42 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 43 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 44 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 45 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 46 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 47 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 48 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 49 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 50 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 51 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 52 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 53 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 54 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 55 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 56 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 57 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 58 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 59 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 60 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 61 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 62 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 63 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 64 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 65 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 66 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 67 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 68 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 69 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 70 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 71 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 72 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 73 [sync.Mutex.Lock, 1 minutes]:
+internal/sync.runtime_SemacquireMutex(0x0?, 0x0?, 0x0?)
+	runtime/sema.go:95 +0x25
+internal/sync.(*Mutex).lockSlow(0x15409369cdb0)
+	internal/sync/mutex.go:149 +0x15a
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run.func3()
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:47 +0x3d
+created by github.com/fsvxavier/gopherscope/internal/testprog/deadlockab.run in goroutine 21
+	github.com/fsvxavier/gopherscope/internal/testprog/deadlockab/main.go:46 +0x125
+
+goroutine 81 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 146 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 89 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 147 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 90 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 148 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 91 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 149 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 92 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 150 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 93 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 151 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 94 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 152 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 95 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 153 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 96 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 154 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 97 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 155 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 162 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 156 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 163 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 157 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 164 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 158 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 165 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 159 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 166 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 160 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 167 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 161 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 168 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 178 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 169 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 179 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 180 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 170 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 181 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 171 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 182 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 172 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 183 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 173 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 184 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 174 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 185 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 175 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27
+
+goroutine 186 [chan send]:
+github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run.func1()
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:22 +0x1e
+created by github.com/fsvxavier/gopherscope/internal/testprog/goleakchan.run in goroutine 80
+	github.com/fsvxavier/gopherscope/internal/testprog/goleakchan/main.go:21 +0x27

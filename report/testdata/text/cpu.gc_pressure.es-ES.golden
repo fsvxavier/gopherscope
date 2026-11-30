@@ -1,0 +1,4 @@
+La recolección de basura (GC) consume el 27% de la CPU
+El proceso gasta el 27% del tiempo de CPU asignando y recolectando memoria (runtime.mallocgc y similares). La CPU va al recolector en lugar de trabajo útil, y la latencia de cola sube cuando las goroutines ayudan al recolector.
+Corrija los mayores asignadores, reutilice buffers con sync.Pool y reserve de antemano la capacidad de slices y maps.
+cpu-gc-pressure

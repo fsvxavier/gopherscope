@@ -1,0 +1,4 @@
+Uma linha concentra 85% das amostras de CPU nas chamadas ao banco
+Há indício de que este ponto do código concentra 85% das chamadas ao banco (database/sql); confira no código antes de mudar. Uma requisição pode fazer dezenas ou centenas de consultas, e a latência cresce com o tamanho da lista.
+Busque tudo de uma vez com WHERE id = ANY($1) ou JOIN, e carregue em lote.
+io-n-plus-one

@@ -1,0 +1,4 @@
+180 goroutines wait on a slow external call
+Probably this point in the code has 180 goroutines stuck waiting for a network response (HTTP or database). It may be a slow external dependency for a while, with no defect in your code. The slow dependency becomes a slow service; without a deadline, it turns into a goroutine leak.
+Put context.WithTimeout on every external call and set Timeout on the http.Client; use QueryContext for queries.
+io-slow-external-call
