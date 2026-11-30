@@ -230,6 +230,8 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 	analysisStart := time.Now()
 	sess := sessionOf(m, started, s.cfg.service, rc.Name, rc.Window)
 	sess.Steps = stepsOf(raws)
+	// The main module is the profiled program's only on a live session; offline (the CLI) it would be the CLI's own module.
+	sess.MainModule = analysis.MainModuleFromBuildInfo()
 	rt := s.coll.LastRates()
 	sess.Rates = report.Rates{BlockRateNS: int64(rt.Block), MutexFraction: int64(rt.MutexFraction), MemProfileRateBytes: int64(runtime.MemProfileRate)}
 	rep, err = s.analyze(ctx, in, sess, rc.Window)
@@ -473,7 +475,6 @@ func stepsOf(raws []collector.Raw) []report.Step {
 func sessionOf(m sessionMeta, started time.Time, service, recipe string, window time.Duration) report.Session {
 	host, _ := os.Hostname()
 	return report.Session{
-		MainModule: analysis.MainModuleFromBuildInfo(),
 		ID:         m.id,
 		Actor:      m.actor,
 		State:      report.StateDone,

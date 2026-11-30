@@ -260,10 +260,10 @@ func captureStd(t *testing.T) func() (stdout, stderr string) {
 	return finish
 }
 
-// TestAnalyzeOptionsFromBuildInfo proves that the pipeline reads the main module and the main package from the build information
-// (RFC-0003 §5 R5). The analysis.Options of the pipeline are built inside Analyze and are not visible from this package, and the
-// reader readBuildInfo is stubbed only inside package analysis, so the test checks the values the report carries (Session.MainModule)
-// against the build information of the test binary. The MainPackage of the options is not observable here (ressalva in the status).
+// TestAnalyzeOptionsFromBuildInfo proves that the live pipeline reads the main module and the main package from the build information
+// (RFC-0003 §5 R5). The analysis.Options are built inside Run and are not visible from this package, and the reader readBuildInfo is
+// stubbed only inside package analysis, so the test checks the value the report carries (Session.MainModule, set on the live session
+// only) against the build information of the test binary. The MainPackage of the options is not observable here (ressalva in the status).
 func TestAnalyzeOptionsFromBuildInfo(t *testing.T) {
 	mod, pkg := analysis.MainModuleFromBuildInfo(), analysis.MainPackageFromBuildInfo()
 	if mod == "" || pkg == "" {
@@ -273,8 +273,7 @@ func TestAnalyzeOptionsFromBuildInfo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := analysistest.CPU("svc", analysistest.Sample{Stack: []analysistest.Frame{{Function: "example.com/app.spin", File: "app.go", Line: 10}}, Value: 2e9})
-	r, err := s.Analyze(context.Background(), []analysis.Input{in})
+	r, err := s.Run(context.Background(), collector.Recipe{Name: "heap", Kinds: []report.Kind{report.KindHeap}})
 	if err != nil {
 		t.Fatal(err)
 	}
