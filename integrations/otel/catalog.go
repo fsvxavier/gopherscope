@@ -23,6 +23,11 @@ const (
 	metricSessionDuration = "gopherscope.session.duration"
 	metricFindings        = "gopherscope.findings"
 	metricDenied          = "gopherscope.denied"
+	// The four gauges of the evidence (RFC-0014 §5 R14), one per unit of DER-01 §1 item 3: an instrument has one unit only.
+	metricEvidenceDuration = "gopherscope.finding.evidence.duration"
+	metricEvidenceSize     = "gopherscope.finding.evidence.size"
+	metricEvidenceCount    = "gopherscope.finding.evidence.count"
+	metricEvidenceRatio    = "gopherscope.finding.evidence.ratio"
 )
 
 // logFinding is the event name of the log record of a finding (RFC-0014 §3).
@@ -51,6 +56,16 @@ const (
 	// attrFindingExemplarTraceID is the log attribute with the trace of a finding's first exemplar (RFC-0017 §5 R6). It is only a log
 	// attribute: on a metric it would multiply the series by the traces (RFC-0014 T9).
 	attrFindingExemplarTraceID = "gopherscope.finding.exemplar.trace_id"
+	// attrEvidenceMetric and attrEvidenceRole are the attributes of the evidence gauges (RFC-0014 §5 R14): the metric of the evidence,
+	// from the closed list of evidence_names.go, and the role of the point, value or threshold.
+	attrEvidenceMetric = "gopherscope.evidence.metric"
+	attrEvidenceRole   = "gopherscope.evidence.role"
+)
+
+// Roles of an evidence point (RFC-0014 §5 R14 regra 3).
+const (
+	roleValue     = "value"
+	roleThreshold = "threshold"
 )
 
 // exemplarLabelTraceID is the label of an exemplar that carries the trace of a request (RFC-0014 R10, RFC-0017 §5 R5).
