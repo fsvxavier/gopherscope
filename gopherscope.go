@@ -228,7 +228,11 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
 	analysisStart := time.Now()
-	rep, err = s.analyze(ctx, in, sessionOf(m, started, s.cfg.service, rc.Name, rc.Window), rc.Window)
+	sess := sessionOf(m, started, s.cfg.service, rc.Name, rc.Window)
+	sess.Steps = stepsOf(raws)
+	rt := s.coll.LastRates()
+	sess.Rates = report.Rates{BlockRateNS: int64(rt.Block), MutexFraction: int64(rt.MutexFraction), MemProfileRateBytes: int64(runtime.MemProfileRate)}
+	rep, err = s.analyze(ctx, in, sess, rc.Window)
 	if err == nil && len(s.cfg.observers) > 0 {
 		// The analysis is the last step: its end comes before the end of the session (RFC-0014 §4.1, §5 R1).
 		s.publish(ctx, Event{Kind: EventStepEnd, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent,
@@ -456,10 +460,20 @@ func newSessionID() string {
 	return hex.EncodeToString(id)
 }
 
+// stepsOf returns one Step per profile of the recipe (DER-02 §2): its kind, its duration and size, and the reason it was skipped.
+func stepsOf(raws []collector.Raw) []report.Step {
+	steps := make([]report.Step, 0, len(raws))
+	for _, r := range raws {
+		steps = append(steps, report.Step{Kind: r.Kind, DurationNS: int64(r.Duration), Bytes: int64(len(r.Data)), Skipped: r.Skipped})
+	}
+	return steps
+}
+
 // sessionOf describes a session: its identifier and actor, its service, its instants, its recipe and its trigger.
 func sessionOf(m sessionMeta, started time.Time, service, recipe string, window time.Duration) report.Session {
 	host, _ := os.Hostname()
 	return report.Session{
+		MainModule: analysis.MainModuleFromBuildInfo(),
 		ID:         m.id,
 		Actor:      m.actor,
 		State:      report.StateDone,
