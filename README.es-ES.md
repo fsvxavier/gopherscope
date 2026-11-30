@@ -4,7 +4,7 @@
 
 GopherScope es una **biblioteca Go que lee los perfiles de pprof del propio proceso y devuelve una lista de problemas, cada uno con la función y la línea de su código, la evidencia y la corrección sugerida**. Se monta en una línea en `net/http`, chi, gin, echo, fiber y fasthttp, muestra el resultado en una página HTML y exporta en CSV, DOCX y PDF. Una CLI del mismo código analiza archivos de perfil ya recolectados.
 
-> **Estado: v0.3.0, no publicada.** Las fases F0 a F3 están completadas en el código: la recolección y los detectores (F1), la página HTML y la API en `net/http`, chi, gin, echo, fiber y fasthttp (F2), y la exportación en CSV, DOCX y PDF, el flame graph, el trace, la CLI y el módulo de OpenTelemetry (F3). La publicación (las etiquetas `v0.3.0` y las de los módulos) depende del owner. La F4 (madurez, con el `collect` de la CLI) no ha comenzado (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, no publicada.** Las fases F0 a F4 están completadas en el código. La publicación depende del owner, que crea las etiquetas en el orden de [`NEXT_STEPS.es-ES.md`](NEXT_STEPS.es-ES.md) §1. El 2026-11-29 el owner confirmó la promesa de compatibilidad, la licencia (Apache-2.0) y la ruta del módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) y [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalación
 
@@ -13,6 +13,8 @@ go get github.com/fsvxavier/gopherscope
 ```
 
 Requiere Go 1.26 o más reciente (ADR-0012).
+
+API pública, lo que cubre la promesa de compatibilidad y lo que queda fuera de ella: [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md).
 
 ## Uso desde la API de Go
 
@@ -83,6 +85,10 @@ Guías: [`docs/integration.es-ES.md`](docs/integration.es-ES.md) (montaje en cad
 
 Detalles en [`docs/export.es-ES.md`](docs/export.es-ES.md). La CLI `gopherscope analyze` analiza perfiles ya descargados, en JSON, HTML, CSV, DOCX o PDF, con códigos de salida para pipeline (`--fail-on`); véase [`docs/cli.es-ES.md`](docs/cli.es-ES.md). La integración con OpenTelemetry está en [`docs/opentelemetry.es-ES.md`](docs/opentelemetry.es-ES.md).
 
+## Licencia
+
+Licencia Apache 2.0; ver [`LICENSE`](LICENSE). Ruta del módulo: `github.com/fsvxavier/gopherscope`.
+
 ## Idioma de la documentación del código
 
 Los comentarios godoc, los encabezados de archivo `.go` y los `README.md` de paquete están en **inglés**. El owner lo definió el 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), y la elección no cambia a mitad del proyecto. Los documentos del acervo, los mensajes y la interacción siguen en pt-BR.
@@ -90,6 +96,7 @@ Los comentarios godoc, los encabezados de archivo `.go` y los `README.md` de paq
 ## Resumen del producto
 
 - **Qué analiza:** CPU, heap en las cuatro vistas, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` y el trace de ejecución (PRJ-04 §1).
+- **Costo de recolección:** ver [docs/overhead.es-ES.md](docs/overhead.es-ES.md). Con 100 mil goroutines vivas, una sesión de `goroutine` detiene el mundo unos 1,1 a 1,5 s (medido el 2026-11-29, sección 7.2). La página avisa por encima de 100 mil.
 - **Qué encuentra:** 22 problemas en cinco áreas (PRJ-04 §3): CPU (función caliente, serialización, regex por solicitud, presión de GC, log, bucle sin bloqueo), memoria (fuga, asignación excesiva, lectura completa del archivo en memoria, escape al heap, concatenación en bucle), concurrencia (fuga de goroutines, bloqueo, contención de mutex, bloqueo en channel, falta de paralelismo, exceso de hilos), I/O (llamada externa lenta, pool de conexiones, N+1) y runtime (latencia de GC y del planificador).
 - **Cómo señala:** cada problema trae la función, el archivo y la línea del código del usuario, no del runtime (ADR-0005), con severidad, confianza y la evidencia numérica.
 - **Cómo lo explica:** traduce los números de pprof a texto legible, en pt-BR, en-US o es-ES: qué pasa, dónde, cuánto cuesta, por qué importa y qué hacer (RFC-0015).

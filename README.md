@@ -4,7 +4,7 @@
 
 GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-> **Status: v0.3.0, not published.** Phases F0 to F3 are complete in the code: collection and detectors (F1), the HTML page and the API in `net/http`, chi, gin, echo, fiber, and fasthttp (F2), and export to CSV, DOCX, and PDF, the flame graph, the trace, the CLI, and the OpenTelemetry module (F3). Publishing (the `v0.3.0` tag and the module tags) depends on the owner. F4 (maturity, with the CLI `collect`) has not started (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. The release waits for the owner, who creates the tags in the order of [`NEXT_STEPS.md`](NEXT_STEPS.md) §1. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Installation
 
@@ -13,6 +13,8 @@ go get github.com/fsvxavier/gopherscope
 ```
 
 Requires Go 1.26 or later (ADR-0012).
+
+Public API, what the compatibility promise covers, and what is outside it: [`docs/api-stability.md`](docs/api-stability.md).
 
 ## Usage from the Go API
 
@@ -83,6 +85,10 @@ Guides: [`docs/integration.md`](docs/integration.md) (mounting in each framework
 
 Details in [`docs/export.md`](docs/export.md). The `gopherscope analyze` CLI analyzes profiles already downloaded, as JSON, HTML, CSV, DOCX, or PDF, with exit codes for pipelines (`--fail-on`); see [`docs/cli.md`](docs/cli.md). The OpenTelemetry integration is described in [`docs/opentelemetry.md`](docs/opentelemetry.md).
 
+## Licence
+
+Apache License 2.0; see [`LICENSE`](LICENSE). Module path: `github.com/fsvxavier/gopherscope`.
+
 ## Language of the code documentation
 
 The godoc comments, the headers of the `.go` files, and the package `README.md` files are in **English**. The owner set this on 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), and the choice does not change in the middle of the project. Documents in the `Arch/` corpus, messages, and interaction remain in pt-BR.
@@ -90,6 +96,7 @@ The godoc comments, the headers of the `.go` files, and the package `README.md` 
 ## Product summary
 
 - **What it analyzes:** CPU, heap in the four views, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate`, and the execution trace (PRJ-04 §1).
+- **Collection cost:** see [docs/overhead.md](docs/overhead.md). With 100,000 goroutines alive, one `goroutine` session stops the world for about 1.1 to 1.5 s (measured 2026-11-29, section 7.2). The page warns above 100,000.
 - **What it finds:** 22 problems in five areas (PRJ-04 §3): CPU (hot function, serialization, regex per request, GC pressure, logging, loop without blocking), memory (leak, excessive allocation, reading a whole file into memory, escape to the heap, string concatenation in a loop), concurrency (goroutine leak, hang, mutex contention, channel blocking, lack of parallelism, excess threads), I/O (slow external call, connection pool, N+1), and runtime (GC and scheduler latency).
 - **How it points:** every problem carries the function, file, and line of the user's code, not of the runtime (ADR-0005), with severity, confidence, and the numeric evidence.
 - **How it explains:** it turns the pprof numbers into human-readable text, in pt-BR, en-US, or es-ES: what happens, where, how much it costs, why it matters, and what to do (RFC-0015).

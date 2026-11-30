@@ -25,3 +25,23 @@ func BenchmarkSummarize(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkSummarizeMegabyte summarizes the two recorded traces of 1 MB or more of go1.27 that detector/rt keeps: serial (1.39 MB) and
+// gcheavy (1.80 MB). BenchmarkSummarize reads a 68 KB trace; these are the megabyte scale of PRJ-09 §2 (BE-F4-008).
+func BenchmarkSummarizeMegabyte(b *testing.B) {
+	for _, name := range []string{"serial.trace", "gcheavy.trace"} {
+		data, err := os.ReadFile(filepath.Join("..", "detector", "rt", "testdata", "recorded", "go1.27", name))
+		if err != nil {
+			b.Fatal(err)
+		}
+		b.Run(name, func(b *testing.B) {
+			b.SetBytes(int64(len(data)))
+			b.ReportAllocs()
+			for b.Loop() {
+				if _, err := Summarize(context.Background(), bytes.NewReader(data)); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

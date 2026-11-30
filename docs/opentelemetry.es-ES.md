@@ -15,7 +15,7 @@ El módulo usa solo la API de OpenTelemetry. El SDK y los exportadores quedan en
 go get github.com/fsvxavier/gopherscope/integrations/otel
 ```
 
-El módulo tiene su propio `go.mod`. La versión del ámbito de instrumentación es `otelscope.ScopeVersion` (`0.3.0` en esta línea), y el nombre del ámbito es `github.com/fsvxavier/gopherscope/integrations/otel`.
+El módulo tiene su propio `go.mod`. La versión del ámbito de instrumentación es `otelscope.ScopeVersion` (`1.0.0` en la línea v1.0.0), y el nombre del ámbito es `github.com/fsvxavier/gopherscope/integrations/otel`.
 
 ## Montaje en tres pasos
 

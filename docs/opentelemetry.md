@@ -15,7 +15,7 @@ The module uses only the OpenTelemetry API. The SDK and the exporters stay in th
 go get github.com/fsvxavier/gopherscope/integrations/otel
 ```
 
-The module has its own `go.mod`. The instrumentation scope version is `otelscope.ScopeVersion` (`0.3.0` in this line), and the scope name is `github.com/fsvxavier/gopherscope/integrations/otel`.
+The module has its own `go.mod`. The instrumentation scope version is `otelscope.ScopeVersion` (`1.0.0` in the v1.0.0 line), and the scope name is `github.com/fsvxavier/gopherscope/integrations/otel`.
 
 ## Setup in three steps
 

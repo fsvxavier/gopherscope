@@ -2,7 +2,7 @@
 
 [English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
 
-Treinta peticiones comparten una conexión con un host, así que veintinueve de ellas esperan en el transporte por esa conexión.
+Treinta solicitudes comparten una conexión con un host, así que veintinueve de ellas esperan en el transporte por esa conexión.
 
 ## Qué muestra
 
@@ -71,14 +71,14 @@ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.con
 ./problem-io-conn-pool-starvation -fixed
 ```
 
-Con `-fixed` el comando no imprime nada: el transporte mantiene una conexión para cada petición, así que ninguna goroutine espera una conexión.
+Con `-fixed` el comando no imprime nada: el transporte mantiene una conexión para cada solicitud, así que ninguna goroutine espera una conexión.
 
 ## Salida esperada
 
 El defecto imprime un hallazgo: `io.conn_pool_starvation`, la función `main.fetch` y la línea de la ida y vuelta en `main.go`. El informe del defecto
 está en [output/report.json](output/report.json), y la salida de los comandos está en [output/commands.txt](output/commands.txt).
 
-La corrección es la diferencia entre `&http.Transport{MaxConnsPerHost: 1}` y `&http.Transport{MaxConnsPerHost: requests}`: cada petición puede tener
+La corrección es la diferencia entre `&http.Transport{MaxConnsPerHost: 1}` y `&http.Transport{MaxConnsPerHost: requests}`: cada solicitud puede tener
 su propia conexión, así que ninguna espera en el pool. La corrección sugerida por la regla es el mismo límite, más la comprobación de que los cuerpos
 de las respuestas se cierran, lo que hace el ejemplo.
 

@@ -26,7 +26,7 @@ nombre de servicio. `-fixed` sirve la comprobación corregida, que la compila un
 La integración son tres pasos, escritos en `newService` en `main.go`:
 
 1. Crear el `Scope` con `gopherscope.New`. Guarda las sesiones, y `WithAuthorizer` decide quién puede llamar a la API. Sin autorizador, se
-   rechaza toda petición.
+   rechaza toda solicitud.
 2. Servir gRPC: registrar el servicio de salud con `healthpb.RegisterHealthServer` en un `grpc.Server`, y ejecutar `gs.Serve` sobre un
    listener. El `checker` del ejemplo valida el nombre antes de consultar al servidor de salud estándar.
 3. Montar la API bajo un prefijo del puerto de diagnóstico con `mux.Handle` y `s.HandlerAt`, y abrir la página en `/debug/gopherscope/`. El
@@ -82,7 +82,7 @@ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"threshold"'
 ```
 
 **Corrección.** La corrección compila la expresión una sola vez, en una variable de nivel de paquete, y casa con ella. En este servicio, la
-"petición" del texto del catálogo es una llamada a `Check`. `-fixed` sirve esa versión, y `output-fixed/report.json` no tiene hallazgo en
+"solicitud" del texto del catálogo es una llamada a `Check`. `-fixed` sirve esa versión, y `output-fixed/report.json` no tiene hallazgo en
 `main.go`:
 
 <!-- verify expect="(?m)^0$" -->
@@ -137,7 +137,7 @@ dos primeras líneas, y atiende hasta que se detiene. El bloque de la API imprim
 `-record` ejecuta una sesión por HTTP mientras cuatro clientes gRPC llaman al servicio de salud, y escribe el informe en el directorio
 indicado. El informe completo de la ejecución grabada está en [output/report.json](output/report.json) y su página en `output/report.html`; la
 salida de cada comando está en [output/commands.txt](output/commands.txt). Con `-fixed`, `output-fixed/` contiene el informe de la
-comprobación corregida, sin ningún hallazgo en `main.go`. Con `-token`, el puerto de diagnóstico responde `403` a una petición sin el token
+comprobación corregida, sin ningún hallazgo en `main.go`. Con `-token`, el puerto de diagnóstico responde `403` a una solicitud sin el token
 bearer, y `200` con él.
 
 ## Regenerar

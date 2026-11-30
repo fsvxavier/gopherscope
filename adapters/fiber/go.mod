@@ -5,7 +5,7 @@ go 1.26.0
 replace github.com/fsvxavier/gopherscope => ../..
 
 require (
-	github.com/fsvxavier/gopherscope v0.0.0-00010101000000-000000000000
+	github.com/fsvxavier/gopherscope v0.0.0
 	github.com/gofiber/fiber/v3 v3.7.0
 )
 

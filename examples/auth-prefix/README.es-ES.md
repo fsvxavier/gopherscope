@@ -8,11 +8,11 @@ Un servicio `net/http` cuyo GopherScope se publica detrás de un proxy inverso e
 
 Dos cosas que un servicio debe resolver bien antes de exponer el GopherScope (ADR-0011, RFC-0009 §5 R3, RFC-0016 §7):
 
-- **Autorización.** La API rechaza una petición sin el token con `403 unauthorized` y atiende una que lo incluye. Sin `-token`, solo atiende
+- **Autorización.** La API rechaza una solicitud sin el token con `403 unauthorized` y atiende una que lo incluye. Sin `-token`, solo atiende
   a `127.0.0.1`, y `serve` se niega a arrancar en cualquier otra dirección pública sin token.
 - **Prefijo detrás de un proxy.** El GopherScope escucha en una dirección interna bajo `/internal/gs`, y un proxy inverso lo publica en
   `/svc/gs`. El proxy define `X-Forwarded-Prefix: /svc/gs`, y la API solo lo lee porque `WithTrustProxy` está definido en ese handler. El
-  `Location` de `POST /sessions` pasa a llevar `/svc/gs`, así que un cliente detrás del proxy lo sigue. Sin `WithTrustProxy` la cabecera
+  `Location` de `POST /sessions` pasa a llevar `/svc/gs`, así que un cliente detrás del proxy lo sigue. Sin `WithTrustProxy` la encabezado
   se ignora, y el `Location` apunta al montaje interno `/internal/gs`, que el proxy no publica: un cliente detrás del proxy recibe un 404
   al seguirlo.
 
@@ -20,10 +20,10 @@ Dos cosas que un servicio debe resolver bien antes de exponer el GopherScope (AD
 
 La integración son tres llamadas, escritas en `newBackend` y `newProxy` en `main.go`:
 
-1. Crear el `Scope` con `gopherscope.New`, con `WithAuthorizer` y, solo detrás de un proxy que define la cabecera por su cuenta,
-   `WithTrustProxy`. Sin autorizador, se rechaza toda petición.
+1. Crear el `Scope` con `gopherscope.New`, con `WithAuthorizer` y, solo detrás de un proxy que define la encabezado por su cuenta,
+   `WithTrustProxy`. Sin autorizador, se rechaza toda solicitud.
 2. Montarlo con `s.HandlerAt` bajo el prefijo interno, y poner delante un proxy inverso que reescriba el prefijo público al interno, definir
-   `X-Forwarded-Prefix` (sobrescribiendo cualquier valor que el cliente haya enviado) y reenviar la cabecera `Authorization`.
+   `X-Forwarded-Prefix` (sobrescribiendo cualquier valor que el cliente haya enviado) y reenviar la encabezado `Authorization`.
 3. Abrir la página en `/svc/gs/` a través del proxy. La página de inicio lista las recetas y tiene el formulario que inicia una sesión.
 
 ```go
@@ -61,7 +61,7 @@ estado de salida 124. La primera línea es la del proxy público y la segunda la
 timeout 2 ./auth-prefix -addr 127.0.0.1:0 || [ $? -eq 124 ]
 ```
 
-Con token, el servidor rechaza una petición sin él y atiende una que lo envía. El token se genera en cada ejecución, así que los comandos
+Con token, el servidor rechaza una solicitud sin él y atiende una que lo envía. El token se genera en cada ejecución, así que los comandos
 nunca lo imprimen:
 
 <!-- verify expect="(?s)without token: 403.*with token: 200" -->
@@ -76,7 +76,7 @@ curl -s -o /dev/null -w 'with token: %{http_code}\n' -H "Authorization: Bearer $
 ```
 
 La recolección a través del proxy, como lo hace un cliente: arrancar el servidor, hacer POST a `/sessions`, consultar la sesión con GET
-hasta que quede en `done` y abrir su página de informe. Cada petición lleva el token y pasa por `/svc/gs`:
+hasta que quede en `done` y abrir su página de informe. Cada solicitud lleva el token y pasa por `/svc/gs`:
 
 <!-- verify expect="(?s)session [0-9a-f]{32} done.*report page: 200" -->
 ```sh

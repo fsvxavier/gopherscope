@@ -20,10 +20,14 @@ type EventKind string
 // The kinds of Event. A session publishes one EventSessionStart, zero or more EventStepEnd and exactly one EventSessionEnd, including when
 // it fails, is cancelled or panics; a request the API refuses publishes EventDenied (RFC-0014 §5 R1).
 const (
+	// EventSessionStart is the value "session.start" of EventKind.
 	EventSessionStart EventKind = "session.start"
-	EventStepEnd      EventKind = "step.end"
-	EventSessionEnd   EventKind = "session.end"
-	EventDenied       EventKind = "denied"
+	// EventStepEnd is the value "step.end" of EventKind.
+	EventStepEnd EventKind = "step.end"
+	// EventSessionEnd is the value "session.end" of EventKind.
+	EventSessionEnd EventKind = "session.end"
+	// EventDenied is the value "denied" of EventKind.
+	EventDenied EventKind = "denied"
 )
 
 // Event is one notification to the observers of WithObserver (RFC-0014 §4.1). Parent is the context of whoever asked for the session:
