@@ -1,55 +1,47 @@
 # Changelog
 
-Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem SemVer.
+[English](CHANGELOG.md) · [Português (Brasil)](CHANGELOG.pt-BR.md) · [Español](CHANGELOG.es-ES.md)
 
-## [1.0.0] - não publicada
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow SemVer.
 
-Sem data de release: a tag `v1.0.0` e as tags `<módulo>/v1.0.0` ficam para o owner criar depois de confirmar a promessa de
-compatibilidade e a licença e o caminho do módulo (`docs/api-stability.md` §5). Os pendentes estão em `NEXT_STEPS.md` §1.
+## [1.0.0] - unreleased
 
-### Adicionado
+Version 1.0.0 is not published yet. No release date: the tag `v1.0.0` and the tags `<module>/v1.0.0` are left for the owner to create later, following the steps in `NEXT_STEPS.md` §1. The licence (Apache-2.0) and the module path (`github.com/fsvxavier/gopherscope`) were confirmed by the owner on 2026-11-29 (`docs/api-stability.md`).
 
-- Versão 1.0.0 da biblioteca, do CLI e dos satélites, com a superfície exportada congelada em `api/*.txt` e checada por
-  `make apicheck` (`tools/apicheck`, só biblioteca padrão).
-- Esquema do relatório fixado na versão 1 (`report/testdata/schema_v1.golden.json`), com testes que recusam as outras versões.
-- Documentação da estabilidade da API (`docs/api-stability.md`, com traduções) e `NEXT_STEPS.md`.
-- Resumo por fase:
-  - F0 (base testável): modelo do relatório e JSON determinístico, leitor de perfis, atribuição ao código do usuário, contrato de
-    detector e catálogo de textos humanizados em três idiomas.
-  - F1 (coleta e detectores, v0.1.0): coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo,
-    exemplos de biblioteca e testes ao vivo com Docker.
-  - F2 (HTTP e relatório, v0.2.0): sessão assíncrona, rotas, segurança, página HTML em três idiomas e adaptadores de gin, echo, fiber
-    e fasthttp.
-  - F3 (exportação, trace, CLI e OpenTelemetry, v0.3.0): CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise e
-    módulo `integrations/otel`.
-  - F4 (maturidade): comparação entre perfis, extensão por detectores próprios, disparo automático, coleta remota, custo medido
-    (`docs/overhead.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.pt-BR.md`).
+### Added
 
-### Mudanças incompatíveis desde a v0.3.0
+- Version 1.0.0 of the library, the CLI, and the satellites, with the exported surface frozen in `api/*.txt` and checked by
+  `make apicheck` (`tools/apicheck`, standard library only).
+- Report schema fixed at version 1 (`report/testdata/schema_v1.golden.json`), with tests that reject the other versions.
+- API stability documentation (`docs/api-stability.md`, with translations) and `NEXT_STEPS.md`.
+- Summary by phase:
+  - F0 (testable base): report model and deterministic JSON, profile reader, attribution to the user's code, detector contract, and catalog of humanized texts in three languages.
+  - F1 (collection and detectors, v0.1.0): in-process collector, recipes, 19 detectors for CPU, memory, concurrency, and I/O, top-level API, library examples, and live tests with Docker.
+  - F2 (HTTP and report, v0.2.0): asynchronous session, routes, security, HTML page in three languages, and adapters for gin, echo, fiber, and fasthttp.
+  - F3 (export, trace, CLI, and OpenTelemetry, v0.3.0): CSV, DOCX, PDF, flame graph, trace with three detectors, offline analysis CLI, and the `integrations/otel` module.
+  - F4 (maturity): comparison between profiles, extension by custom detectors, automatic trigger, remote collection, measured cost (`docs/overhead.md`), threshold calibration, and the Go version matrix (`docs/go-versions.md`).
 
-- A comparação com a superfície da v0.3.0 não foi feita: a v0.3.0 não tem tag no repositório. A lista de mudanças incompatíveis
-  depende dessa comparação e fica para o owner conferir antes da tag.
+### Breaking changes since v0.3.0
 
-## [0.3.0] - não publicada
+- The comparison with the v0.3.0 surface was not done: v0.3.0 has no tag in the repository. The list of breaking changes depends on that comparison and is left for the owner to check before the tag.
 
-Sem data de release: a tag `v0.3.0` e as tags dos módulos (`exporters/pdf`, `integrations/otel`, `cmd/gopherscope` e os adaptadores) ficam
-para o owner criar depois da integração (BE-F3-011, passo 7).
+## [0.3.0] - unreleased
 
-### Adicionado
+No release date: the tag `v0.3.0` and the module tags (`exporters/pdf`, `integrations/otel`, `cmd/gopherscope`, and the adapters) are left for the owner to create after the integration (BE-F3-011, step 7).
 
-- Exportação do relatório em CSV (18 colunas, DER-02 §5, com BOM e proteção contra fórmulas), DOCX (só biblioteca padrão) e PDF (módulo
-  `exporters/pdf`, registrado com `WithExporter(pdf.New())`), pela página e pela rota `report.{csv,docx,pdf}`.
-- Tabela do perfil em CSV (`?table=top&profile=`).
-- Flame graph do perfil de CPU na página (`div.gs-flame`).
-- Trace de execução do runtime nas receitas `gc-latency` e `full`, e o gravador de voo (`WithFlightRecorder`).
-- CLI `gopherscope analyze`, com JSON, HTML, CSV, DOCX e PDF, e códigos de saída para pipeline (`--fail-on`).
-- Módulo `integrations/otel` (pacote `otelscope`): observador com spans, métricas e logs do catálogo de RFC-0014, e rótulos de pprof com
-  `trace_id` e `span_id`.
-- Documentação: `docs/export.md`, `docs/cli.md`, `docs/opentelemetry.md`, e as seções de exportação e trace em `docs/integration.md`.
+### Added
 
-### Alterado
+- Export of the report to CSV (18 columns, DER-02 §5, with BOM and protection against formulas), DOCX (standard library only), and PDF (`exporters/pdf` module, registered with `WithExporter(pdf.New())`), through the page and the `report.{csv,docx,pdf}` route.
+- Profile table in CSV (`?table=top&profile=`).
+- Flame graph of the CPU profile on the page (`div.gs-flame`).
+- Runtime execution trace in the `gc-latency` and `full` recipes, and the flight recorder (`WithFlightRecorder`).
+- `gopherscope analyze` CLI, with JSON, HTML, CSV, DOCX, and PDF, and exit codes for pipelines (`--fail-on`).
+- `integrations/otel` module (package `otelscope`): observer with spans, metrics, and logs from the RFC-0014 catalog, and pprof labels with `trace_id` and `span_id`.
+- Documentation: `docs/export.md`, `docs/cli.md`, `docs/opentelemetry.md`, and the export and trace sections of `docs/integration.md`.
 
-- Os oito exemplos de framework registram o exportador do PDF.
-- `make examples` também constrói `bin/gopherscope`; `make e2e` constrói `bin/pdfref`.
+### Changed
+
+- The eight framework examples register the PDF exporter.
+- `make examples` also builds `bin/gopherscope`; `make e2e` builds `bin/pdfref`.
 
 [0.3.0]: https://github.com/fsvxavier/gopherscope/compare/v0.2.0...v0.3.0

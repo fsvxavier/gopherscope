@@ -1,146 +1,143 @@
-# PRD — Product Requirements Document do GopherScope
+# PRD — Product Requirements Document for GopherScope
 
-**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Dono:** owner do projeto
+[English](PRD.md) · [Português (Brasil)](PRD.pt-BR.md) · [Español](PRD.es-ES.md)
 
-Este PRD reúne num só lugar o que o produto é, para quem, o que precisa fazer e como se mede o
-sucesso. É uma **síntese**: cada seção aponta para o documento de origem do acervo, que é quem
-manda. Se este texto e a fonte divergirem, vale a fonte, pela regra
-`ADR > RFC > DER > Projeto > Plano`; registre a divergência como bug do acervo.
+**Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Owner:** project owner
 
-Caminhos entre crases (`Arch/...`) são relativos à raiz do repositório. O documento irmão é `Architecture.md`.
+This PRD gathers in one place what the product is, who it is for, what it must do, and how success is measured. It is a **summary**: each section points to the source document in the documentation archive (`Arch/`), which is the authority. If this text and the source diverge, the source prevails, under the rule `ADR > RFC > DER > Projeto > Plano`; record the divergence as a bug in the archive.
+
+Paths in backticks (`Arch/...`) are relative to the repository root. The sibling document is `Architecture.md`.
 
 ---
 
-## 1. Resumo
+## 1. Summary
 
-| Item | Definição | Fonte |
+| Item | Definition | Source |
 |---|---|---|
-| Produto | biblioteca Go embutível que diagnostica problemas de desempenho a partir dos perfis do pprof | ADR-0001; PRJ-01 §2 |
-| Tese | lê os perfis do próprio processo e devolve uma lista de problemas, cada um com a função e a linha do código do usuário, a evidência e a correção sugerida | PRJ-01 §2 |
-| Público | times que mantêm serviços HTTP em Go | PRJ-01 §3; PRJ-02 §1 |
-| Entradas | handler HTTP embutido, API Go e CLI offline | PRJ-03 §1 |
-| Saídas | página HTML, JSON, CSV, DOCX e PDF | PRJ-03 §3.4, §3.5 |
-| O que não é | profiling contínuo, tracing distribuído, corretor de código | PRJ-01 §5 |
+| Product | embeddable Go library that diagnoses performance problems from pprof profiles | ADR-0001; PRJ-01 §2 |
+| Thesis | it reads the profiles of the process itself and returns a list of problems, each with the function and line of the user's code, the evidence, and the suggested fix | PRJ-01 §2 |
+| Audience | teams that maintain HTTP services in Go | PRJ-01 §3; PRJ-02 §1 |
+| Inputs | embedded HTTP handler, Go API, and offline CLI | PRJ-03 §1 |
+| Outputs | HTML page, JSON, CSV, DOCX, and PDF | PRJ-03 §3.4, §3.5 |
+| What it is not | continuous profiling, distributed tracing, code fixer | PRJ-01 §5 |
 
-## 2. Problema
+## 2. Problem
 
-O `pprof` entrega dados; transformar esses dados em diagnóstico exige saber qual perfil coletar,
-como ler os números e quais funções do runtime são sintoma de quê. Esse conhecimento é raro e some
-na hora do incidente. As ferramentas existentes ou só mostram os dados, ou exigem infraestrutura
-ou contrato. Fonte: PRJ-01 §1; `Arch/Concorrentes/00_MATRIZ.md`.
+`pprof` delivers data; turning that data into a diagnosis requires knowing which profile to collect, how to read the numbers, and which runtime functions are symptoms of what. That knowledge is rare and disappears at the moment of the incident. Existing tools either only show the data, or require infrastructure or a contract. Source: PRJ-01 §1; `Arch/Concorrentes/00_MATRIZ.md`.
 
-## 3. Objetivos e não-objetivos
+## 3. Goals and non-goals
 
-### 3.1 Objetivos de produto
+### 3.1 Product goals
 
-1. Detectar os 22 problemas do catálogo e apontar função e linha do código do usuário (PRJ-04 §3; ADR-0005).
-2. Cobrir todos os perfis do runtime: CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e trace (PRJ-04 §1).
-3. Integrar em uma linha com `net/http`, chi, gin, echo, fiber e fasthttp (PRJ-06 §2).
-4. Mostrar o resultado numa página HTML autocontida e exportar em CSV, DOCX e PDF (ADR-0009, ADR-0010).
-5. Ser seguro sem configuração: fechado por padrão, com limites de uso (ADR-0011; PRJ-07).
+1. Detect the 22 problems in the catalog and point to the function and line of the user's code (PRJ-04 §3; ADR-0005).
+2. Cover all runtime profiles: CPU, heap in its four views, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate`, and trace (PRJ-04 §1).
+3. Integrate in one line with `net/http`, chi, gin, echo, fiber, and fasthttp (PRJ-06 §2).
+4. Show the result on a self-contained HTML page, and export it as CSV, DOCX, and PDF (ADR-0009, ADR-0010).
+5. Be safe without configuration: closed by default, with usage limits (ADR-0011; PRJ-07).
 
-### 3.2 Não-objetivos
+### 3.2 Non-goals
 
-- Armazenar histórico ou série temporal de perfis.
-- Medir latência de uma requisição entre serviços.
-- Diagnosticar o que está fora do processo (rede, banco, disco), além de mostrar que o processo espera.
-- Usar IA no caminho de decisão (ADR-0004).
-- Depender de binário externo (ADR-0003, ADR-0010).
+- Storing history or time series of profiles.
+- Measuring a request's latency between services.
+- Diagnosing what is outside the process (network, database, disk), beyond showing that the process is waiting.
+- Using AI in the decision path (ADR-0004).
+- Depending on an external binary (ADR-0003, ADR-0010).
 
-## 4. Usuários
+## 4. Users
 
-| Persona | O que quer | Fonte |
+| Persona | What they want | Source |
 |---|---|---|
-| Dev de serviço | saber onde está o gargalo sem aprender a ler flame graph | PRJ-02 §1 |
-| SRE de plantão | diagnóstico rápido e arquivo para o incidente | PRJ-02 §1 |
-| Tech lead | relatório comparável entre versões | PRJ-02 §1 |
-| Integrador | montar em qualquer framework e proteger o endpoint | PRJ-02 §1 |
+| Service developer | find the bottleneck without learning to read a flame graph | PRJ-02 §1 |
+| On-call SRE | a fast diagnosis and a file for the incident | PRJ-02 §1 |
+| Tech lead | a report that can be compared across versions | PRJ-02 §1 |
+| Integrator | mount it in any framework and protect the endpoint | PRJ-02 §1 |
 
-## 5. Modelo de produto
+## 5. Product model
 
-### 5.1 Um pipeline, três entradas
+### 5.1 One pipeline, three inputs
 
-Coleta → normalização → detectores → relatório → exportação. As três entradas (handler, API Go, CLI) produzem o mesmo `Report` (PRJ-03 §1; DER-02).
+Collection → normalization → detectors → report → export. The three inputs (handler, Go API, CLI) produce the same `Report` (PRJ-03 §1; DER-02).
 
-### 5.2 Do sintoma à receita
+### 5.2 From symptom to recipe
 
-A pessoa escolhe o sintoma, não o perfil: CPU alta, memória subindo, latência com CPU baixa, pausas de GC, goroutines crescendo, serviço travado, ou diagnóstico completo (PRJ-04 §4).
+The person chooses the symptom, not the profile: high CPU, memory growing, latency with low CPU, GC pauses, goroutines growing, service hang, or full diagnosis (PRJ-04 §4).
 
-### 5.3 Severidade e confiança
+### 5.3 Severity and confidence
 
-Todo problema traz as duas. Confiança `high` é prova; `medium` e `low` pedem confirmação, e o guia do problema diz como (PRJ-04 §2).
+Every problem carries both. Confidence `high` is proof; `medium` and `low` call for confirmation, and the problem's guide says how (PRJ-04 §2).
 
-## 6. Requisitos funcionais
+## 6. Functional requirements
 
-Os requisitos completos estão em PRJ-03 §3. Por módulo:
+The full requirements are in PRJ-03 §3. By module:
 
-| Módulo | O essencial | Requisitos |
+| Module | The essentials | Requirements |
 |---|---|---|
-| M1 Coleta | todos os perfis, janela configurável, modo delta, uma sessão por vez, `block` e `mutex` só na janela | PRJ-03/FR-001 a FR-010 |
-| M2 Detectores | 22 problemas, atribuição ao quadro do usuário, limiares configuráveis | PRJ-03/FR-020 a FR-028 |
-| M3 HTTP | um `http.Handler`, adaptadores, sessão assíncrona, prefixo configurável | PRJ-03/FR-030 a FR-034 |
-| M4 Relatório | página autocontida, resumo primeiro, flame graph, dois idiomas, comparação, texto humanizado de cada problema (RFC-0015) | PRJ-03/FR-040 a FR-047 |
-| M5 Exportação | JSON, CSV, DOCX, PDF | PRJ-03/FR-050 a FR-053 |
-| M6 Trace | janela curta, gravador de voo, três detectores | PRJ-03/FR-055 a FR-057 |
-| M7 CLI e operação | análise offline, coleta remota, autorização, limites, auditoria, disparo automático | PRJ-03/FR-060 a FR-073 |
-| M8 OpenTelemetry | módulo separado, só a API do OTel; spans, métricas e logs dos achados; correlação com o trace por rótulos de pprof | PRJ-03/FR-080 a FR-084 |
+| M1 Collection | all profiles, configurable window, delta mode, one session at a time, `block` and `mutex` only within the window | PRJ-03/FR-001 to FR-010 |
+| M2 Detectors | 22 problems, attribution to the user's frame, configurable thresholds | PRJ-03/FR-020 to FR-028 |
+| M3 HTTP | one `http.Handler`, adapters, asynchronous session, configurable prefix | PRJ-03/FR-030 to FR-034 |
+| M4 Report | self-contained page, summary first, flame graph, two languages, comparison, humanized text for each problem (RFC-0015) | PRJ-03/FR-040 to FR-047 |
+| M5 Export | JSON, CSV, DOCX, PDF | PRJ-03/FR-050 to FR-053 |
+| M6 Trace | short window, flight recorder, three detectors | PRJ-03/FR-055 to FR-057 |
+| M7 CLI and operation | offline analysis, remote collection, authorization, limits, audit, automatic trigger | PRJ-03/FR-060 to FR-073 |
+| M8 OpenTelemetry | separate module, only the OTel API; spans, metrics, and logs of the findings; correlation with the trace through pprof labels | PRJ-03/FR-080 to FR-084 |
 
-## 7. Jornadas de referência
+## 7. Reference journeys
 
-J1 API lenta com CPU alta · J2 memória subindo até OOM · J3 latência alta com CPU baixa · J4 serviço travado · J5 relatório para o incidente · J6 análise offline (PRJ-02 §2).
+J1 slow API with high CPU · J2 memory growing until OOM · J3 high latency with low CPU · J4 service hang · J5 report for the incident · J6 offline analysis (PRJ-02 §2).
 
-## 8. Requisitos não funcionais
+## 8. Non-functional requirements
 
-| Tema | Requisito | Fonte |
+| Theme | Requirement | Source |
 |---|---|---|
-| Custo parado | nenhuma goroutine e nenhuma amostragem extra sem sessão ativa | PRJ-09 §1 |
-| Custo em sessão | limitado à janela; perfis caros com aviso | PRJ-09 §2 |
-| Dependências | módulo raiz com duas dependências externas | PRJ-05 §3 |
-| Versão do Go | mínimo 1.26 | ADR-0012 |
-| Qualidade | `-race` em todo teste; cobertura de 98% | PRJ-08 §2 |
-| Determinismo | os mesmos perfis geram o mesmo relatório | ADR-0004 |
+| Idle cost | no goroutine and no extra sampling without an active session | PRJ-09 §1 |
+| Cost during a session | limited to the window; expensive profiles come with a warning | PRJ-09 §2 |
+| Dependencies | root module with two external dependencies | PRJ-05 §3 |
+| Go version | minimum 1.26 | ADR-0012 |
+| Quality | `-race` in every test; 98% coverage | PRJ-08 §2 |
+| Determinism | the same profiles generate the same report | ADR-0004 |
 
-## 9. Regras de domínio que o produto nunca quebra
+## 9. Domain rules the product never breaks
 
-1. Nenhum problema sem local e sem evidência numérica.
-2. Vazamento só por comparação entre retratos ou pelo perfil `goroutineleak`.
-3. O perfil `mutex` aponta o `Unlock`, e o relatório diz isso.
-4. Perfil colhido em aquecimento rebaixa a confiança dos detectores de regime.
+1. No problem without a location and without numeric evidence.
+2. Leak is only established by comparison between snapshots, or by the `goroutineleak` profile.
+3. The `mutex` profile points to the `Unlock`, and the report says so.
+4. A profile collected during warm-up lowers the confidence of the regime detectors.
 
-Fonte: PRJ-04 §6.
+Source: PRJ-04 §6.
 
-## 10. Posicionamento
+## 10. Positioning
 
-Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma que exige infraestrutura ou contrato. Convive com as plataformas de profiling contínuo em vez de competir com elas. Fonte: `Arch/Concorrentes/99_IMPLICACOES.md` §1.
+Embedded diagnosis: between the viewer that concludes nothing and the platform that requires infrastructure or a contract. It coexists with continuous profiling platforms instead of competing with them. Source: `Arch/Concorrentes/99_IMPLICACOES.md` §1.
 
-## 11. Fases e marcos de entrega
+## 11. Phases and delivery milestones
 
-| Fase | Entrega | Marco |
+| Phase | Delivery | Milestone |
 |---|---|---|
-| F0 Fundação | base testável | — |
-| F1 Coleta e detectores | diagnóstico pela API Go | MS-01, v0.1.0 |
-| F2 HTTP e relatório | página em todos os frameworks | MS-02, v0.2.0 |
-| F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
-| F4 Maturidade | API estável | MS-04, v1.0.0 |
+| F0 Foundation | testable base | — |
+| F1 Collection and detectors | diagnosis through the Go API | MS-01, v0.1.0 |
+| F2 HTTP and report | page in all frameworks | MS-02, v0.2.0 |
+| F3 Export, trace, CLI, and OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
+| F4 Maturity | comparison, extension, automatic trigger, remote collection, measured cost, calibration, Go version matrix, frozen API and schema | — (API frozen, no tag) |
+| F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, publication | MS-04, v1.0.0 |
 
-60 tarefas, 110 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/roadmap.md` §2, §5.
+71 tasks, 127 person-days estimated, with no execution history behind them. Source: `Arch/Plano/Backend/next_steps.md` (header) and `Arch/Plano/Backend/roadmap.md` §2, §5.
 
-## 12. Métricas de sucesso
+## 12. Success metrics
 
-Todo defeito plantado é encontrado na linha certa; nenhum problema grave num serviço saudável de referência; menos de dois minutos da página ao relatório; uma importação e uma linha para adotar. São hipóteses a confirmar. Fonte: PRJ-01 §6.
+Every planted defect is found on the right line; no serious problem in a healthy reference service; less than two minutes from the page to the report; one import and one line to adopt. These are hypotheses to confirm. Source: PRJ-01 §6.
 
-## 13. Riscos principais
+## 13. Main risks
 
-Falso positivo (PRJ-11/R-DET-01), nomes do runtime que mudam entre versões do Go (R-DET-03), leitor de trace experimental (R-DEP-01), endpoint exposto (R-SEG-01) e a coleta piorar o incidente (R-OPE-01). Registro completo em PRJ-11.
+False positive (PRJ-11/R-DET-01), runtime names that change between Go versions (R-DET-03), experimental trace reader (R-DEP-01), exposed endpoint (R-SEG-01), and collection making the incident worse (R-OPE-01). The full register is in PRJ-11.
 
-## 14. Onde está o detalhe
+## 14. Where the detail is
 
-| Tema | Documento |
+| Theme | Document |
 |---|---|
-| O que detecta | PRJ-04 |
-| Como detecta | RFC-0004 a RFC-0008 |
-| Como integra | PRJ-06; RFC-0009 |
-| Como exporta | RFC-0011 |
-| Segurança | PRJ-07; RFC-0012 |
-| O que foi pesquisado | PRJ-12 |
-| Como corrigir cada problema | `Arch/Runbooks/README.md` |
+| What it detects | PRJ-04 |
+| How it detects | RFC-0004 to RFC-0008 |
+| How it integrates | PRJ-06; RFC-0009 |
+| How it exports | RFC-0011 |
+| Security | PRJ-07; RFC-0012 |
+| What was researched | PRJ-12 |
+| How to fix each problem | `Arch/Runbooks/README.md` |

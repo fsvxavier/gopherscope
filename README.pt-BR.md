@@ -136,8 +136,8 @@ no meio do projeto. Documentos do acervo, mensagens e interação seguem em pt-B
 
 | Documento | Conteúdo |
 |---|---|
-| [`PRD.md`](PRD.md) | requisitos de produto: problema, usuários, módulos, jornadas, metas e fases |
-| [`Architecture.md`](Architecture.md) | arquitetura da biblioteca |
+| [`PRD.pt-BR.md`](PRD.pt-BR.md) | requisitos de produto: problema, usuários, módulos, jornadas, metas e fases |
+| [`Architecture.pt-BR.md`](Architecture.pt-BR.md) | arquitetura da biblioteca |
 
 São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se divergirem.
 
