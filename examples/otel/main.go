@@ -42,20 +42,27 @@ type telemetry struct {
 	lp *sdklog.LoggerProvider
 }
 
+// exportTimeout bounds each OTLP export, and the exporters do not retry: the spans and the log records are exported when they end, inside the
+// session, so an endpoint that does not answer must cost half a second per export and not the minute of the default retry of the exporters.
+const exportTimeout = 500 * time.Millisecond
+
 // exporters returns the exporters of the three signals: OTLP/HTTP without TLS to endpoint when it is not empty (RFC-0017 §5 R8), and the
 // standard ones, which write to w, otherwise.
 func exporters(endpoint string, w io.Writer) (sdktrace.SpanExporter, sdkmetric.Exporter, sdklog.Exporter, error) {
 	if endpoint != "" {
 		ctx := context.Background()
-		te, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpoint(endpoint), otlptracehttp.WithInsecure())
+		te, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpoint(endpoint), otlptracehttp.WithInsecure(),
+			otlptracehttp.WithTimeout(exportTimeout), otlptracehttp.WithRetry(otlptracehttp.RetryConfig{}))
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		me, err := otlpmetrichttp.New(ctx, otlpmetrichttp.WithEndpoint(endpoint), otlpmetrichttp.WithInsecure())
+		me, err := otlpmetrichttp.New(ctx, otlpmetrichttp.WithEndpoint(endpoint), otlpmetrichttp.WithInsecure(),
+			otlpmetrichttp.WithTimeout(exportTimeout), otlpmetrichttp.WithRetry(otlpmetrichttp.RetryConfig{}))
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		le, err := otlploghttp.New(ctx, otlploghttp.WithEndpoint(endpoint), otlploghttp.WithInsecure())
+		le, err := otlploghttp.New(ctx, otlploghttp.WithEndpoint(endpoint), otlploghttp.WithInsecure(),
+			otlploghttp.WithTimeout(exportTimeout), otlploghttp.WithRetry(otlploghttp.RetryConfig{}))
 		if err != nil {
 			return nil, nil, nil, err
 		}
@@ -136,7 +143,10 @@ func runScenario(lang, endpoint string, w io.Writer) (*report.Report, error) {
 	r, runErr := s.Run(context.Background(), collector.Recipe{Name: "otel", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
 	cancel()
 	span.End()
-	if err := tel.shutdown(context.Background()); err != nil && runErr == nil {
+	// The deadline keeps an endpoint that does not answer from holding the exit: the last batch is lost, and the error says so.
+	sctx, stop := context.WithTimeout(context.Background(), 5*time.Second)
+	defer stop()
+	if err := tel.shutdown(sctx); err != nil && runErr == nil {
 		return nil, err
 	}
 	return r, runErr
