@@ -40,6 +40,8 @@ El módulo de OpenTelemetry exporta `ScopeVersion` como `1.0.0` en esta release.
 
 Los tres puntos de esta sección (meta de costo, perfiles grandes, pausa del mundo del `goroutine`) se midieron en BE-F4-008, antes del merge, como exige la puerta de la v1.0.0 (roadmap §4). Los números y el método están en [docs/overhead.es-ES.md](docs/overhead.es-ES.md) §7. La sección se mantiene para que los enlaces de los documentos sigan válidos.
 
+- **p99 del trace por encima de 10%, no cumplido (decisión del owner, 2026-11-29).** En la ronda r3 de `docs/overhead.es-ES.md` §7.1 el `uso-trace` llega a +32,3% de p99 sin deriva que lo explique (deriva −5%); también pasa de 10% en la r2, dentro de la deriva. Queda para investigar **antes de la v1**, en una tarea nueva de la F5 que crea el orquestador. Datos: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+
 ## 4. Deuda técnica conocida
 
 - Los textos del catálogo se generan con una plantilla por código de problema. La redacción varía según el idioma y todavía puede
