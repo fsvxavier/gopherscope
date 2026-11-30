@@ -18,6 +18,9 @@ import (
 	"github.com/fsvxavier/gopherscope/detector"
 	"github.com/fsvxavier/gopherscope/internal/testprog"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/busyloop"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/goleakchan"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/hotpath"
+	_ "github.com/fsvxavier/gopherscope/internal/testprog/leakmap"
 	_ "github.com/fsvxavier/gopherscope/internal/testprog/nplus"
 	"github.com/fsvxavier/gopherscope/report"
 )
@@ -28,34 +31,6 @@ var liveCapture = testprog.Capture{Kinds: []report.Kind{report.KindCPU}, Window:
 // liveThresholds lowers the minimum CPU time of cpu.* detectors (cpu.min_cpu_total, ADR-0013) to what a 2 s window gives under -race,
 // where the runtime takes few samples; the planted problem keeps its share of the samples, so the rule is still the one tested.
 var liveThresholds = detector.Thresholds{"cpu.min_cpu_total": 5e7}
-
-// TestEndToEnd proves that the planted problems of the samples come out of the analysis of the API.
-func TestEndToEnd(t *testing.T) {
-	s, err := New(WithThresholds(liveThresholds))
-	if err != nil {
-		t.Fatal(err)
-	}
-	p, ok := testprog.Get("busyloop")
-	if !ok {
-		t.Fatal("cobaia busyloop not registered")
-	}
-	in := testprog.Collect(t, p, false, liveCapture)
-	r, err := s.Analyze(context.Background(), in)
-	if err != nil {
-		t.Fatalf("Analyze: %v", err)
-	}
-	if err := r.Validate(); err != nil {
-		t.Fatalf("report invalid: %v", err)
-	}
-	// The expectations are the markers "gopherscope:expect" of the sample, checked on the marked line (PRJ-08 §3).
-	exps, err := testprog.Expectations("internal/testprog/busyloop/main.go")
-	if err != nil || len(exps) == 0 {
-		t.Fatalf("no expectations in busyloop: %v", err)
-	}
-	for _, e := range exps {
-		testprog.AssertFinding(t, r.Findings, e)
-	}
-}
 
 // TestSelfExcluded proves that the report of a real Run holds no frame of the module outside the cobaias: the session is not in the
 // result, while the planted problem of the cobaia that runs beside it still is (R7, T8).
@@ -207,5 +182,81 @@ func TestSelfExcludedDiscriminates(t *testing.T) {
 	}
 	if cobaia == 0 {
 		t.Fatal("the cobaia goroutine was dropped with the session: the testprog exemption leaks the other way")
+	}
+}
+
+// The tests above run before the cobaias of this block: the goleak-chan cobaia leaves goroutines blocked on purpose, and their frames
+// would be counted as session stacks by TestSelfExcludedDiscriminates, which reads the live goroutine dump. Keep this block last.
+
+// TestEndToEnd proves that the planted problems of the three samples (hotpath, leakmap, goleak-chan) come out of the analysis of the
+// API, each with its own recipe: the cpu profile, the heap pair, and the goroutine pair (PRJ-08 §3). The expectations are the markers
+// "gopherscope:expect" of each sample, checked on the marked line.
+func TestEndToEnd(t *testing.T) {
+	recipes := map[string]testprog.Capture{
+		"hotpath":     liveCapture,
+		"leakmap":     {Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
+		"goleak-chan": {Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+	}
+	for _, name := range []string{"hotpath", "leakmap", "goleak-chan"} {
+		t.Run(name, func(t *testing.T) {
+			s, err := New(WithThresholds(liveThresholds))
+			if err != nil {
+				t.Fatal(err)
+			}
+			p, ok := testprog.Get(name)
+			if !ok {
+				t.Fatalf("cobaia %s not registered", name)
+			}
+			in := testprog.Collect(t, p, false, recipes[name])
+			r, err := s.Analyze(context.Background(), in)
+			if err != nil {
+				t.Fatalf("Analyze: %v", err)
+			}
+			if err := r.Validate(); err != nil {
+				t.Fatalf("report invalid: %v", err)
+			}
+			exps, err := testprog.Expectations(p.Source)
+			if err != nil || len(exps) == 0 {
+				t.Fatalf("no expectations in %s: %v", name, err)
+			}
+			for _, e := range exps {
+				testprog.AssertFinding(t, r.Findings, e)
+			}
+		})
+	}
+}
+
+// TestRunLocalized proves that a Run gives every finding its title, why and fix in the language of WithLang, pt-BR by default and en-US
+// when asked (RFC-0015 §4.1, RFC-0001 §5 R1): the same finding comes out in two different texts.
+func TestRunLocalized(t *testing.T) {
+	p, ok := testprog.Get("busyloop")
+	if !ok {
+		t.Fatal("cobaia busyloop not registered")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go p.Run(ctx)
+	titles := map[string]string{}
+	for _, lang := range []string{"pt-BR", "en-US"} {
+		s, err := New(WithThresholds(liveThresholds), WithLang(lang))
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := s.Run(context.Background(), collector.Recipe{Name: "loc", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+		if err != nil {
+			t.Fatalf("Run(%s): %v", lang, err)
+		}
+		if len(r.Findings) == 0 {
+			t.Fatalf("Run(%s) gave no finding for the cobaia", lang)
+		}
+		for _, f := range r.Findings {
+			if f.Title == "" || f.Why == "" || f.Fix == "" {
+				t.Fatalf("Run(%s): finding %s without text: title %q why %q fix %q", lang, f.Code, f.Title, f.Why, f.Fix)
+			}
+		}
+		titles[lang] = r.Findings[0].Title
+	}
+	if titles["pt-BR"] == titles["en-US"] {
+		t.Fatalf("the title does not change with the language: %q", titles["pt-BR"])
 	}
 }

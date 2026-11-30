@@ -4,11 +4,17 @@
 package gopherscope
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"runtime"
+	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +22,7 @@ import (
 	"github.com/fsvxavier/gopherscope/analysis/analysistest"
 	"github.com/fsvxavier/gopherscope/collector"
 	"github.com/fsvxavier/gopherscope/detector"
+	"github.com/fsvxavier/gopherscope/report"
 )
 
 // TestNewRejectsBadOptions proves R1: New fails early with the option that is wrong, and the error names the option.
@@ -141,5 +148,193 @@ func TestHandlerRefusesEveryRoute(t *testing.T) {
 		if rec.Code != http.StatusForbidden {
 			t.Fatalf("GET %s = %d, want 403", path, rec.Code)
 		}
+	}
+}
+
+// TestRunFillsSession proves that a Run fills the session the report carries (DER-02 §2): the runtime and build facts, one step per
+// requested profile, the sampling rates, and the times in order.
+func TestRunFillsSession(t *testing.T) {
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Run(context.Background(), collector.Recipe{Name: "heap", Kinds: []report.Kind{report.KindHeap}})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	ss := r.Session
+	if ss.GoVersion != runtime.Version() || ss.GOMAXPROCS != runtime.GOMAXPROCS(0) || ss.NumCPU != runtime.NumCPU() {
+		t.Fatalf("runtime facts = %q %d %d, want %q %d %d", ss.GoVersion, ss.GOMAXPROCS, ss.NumCPU, runtime.Version(), runtime.GOMAXPROCS(0), runtime.NumCPU())
+	}
+	if ss.MainModule == "" || ss.MainModule != analysis.MainModuleFromBuildInfo() {
+		t.Fatalf("MainModule = %q, want the build information's %q", ss.MainModule, analysis.MainModuleFromBuildInfo())
+	}
+	if ss.UptimeNS <= 0 || ss.Trigger != report.TriggerManual || ss.State != report.StateDone {
+		t.Fatalf("session = uptime %d trigger %q state %q", ss.UptimeNS, ss.Trigger, ss.State)
+	}
+	if len(ss.Steps) != 1 || ss.Steps[0].Kind != report.KindHeap {
+		t.Fatalf("Steps = %+v, want one heap step", ss.Steps)
+	}
+	if ss.Rates.MemProfileRateBytes <= 0 {
+		t.Fatalf("Rates = %+v, want the memory profile rate filled", ss.Rates)
+	}
+	if ss.StartedAt.After(ss.FinishedAt) {
+		t.Fatalf("StartedAt %v after FinishedAt %v", ss.StartedAt, ss.FinishedAt)
+	}
+	if err := r.Validate(); err != nil {
+		t.Fatalf("report invalid: %v", err)
+	}
+}
+
+// TestWrappedErrors proves R3: an error of the session keeps the chain of the layer below (errors.Is works) and carries the
+// "gopherscope: run:" prefix of the session. The collector does not prefix its own messages, so the prefix is the session's.
+func TestWrappedErrors(t *testing.T) {
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.Run(context.Background(), collector.Recipe{Name: "bad", Kinds: []report.Kind{"bogus"}})
+	if err == nil {
+		t.Fatal("Run accepted an unknown kind")
+	}
+	if !strings.HasPrefix(err.Error(), "gopherscope: run: ") {
+		t.Fatalf("error = %q, want the prefix %q", err, "gopherscope: run: ")
+	}
+	if !errors.Is(err, collector.ErrRecipe) {
+		t.Fatalf("error %q does not wrap collector.ErrRecipe", err)
+	}
+}
+
+// TestNoStdout proves R5: nothing is written to os.Stdout or os.Stderr during a Run or an Analyze; the library reports through the
+// report and the logger, never through the process's standard streams.
+func TestNoStdout(t *testing.T) {
+	finish := captureStd(t)
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Run(context.Background(), collector.Recipe{Name: "heap", Kinds: []report.Kind{report.KindHeap}}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	in := analysistest.CPU("svc", analysistest.Sample{Stack: []analysistest.Frame{{Function: "example.com/app.spin", File: "app.go", Line: 10}}, Value: 2e9})
+	if _, err := s.Analyze(context.Background(), []analysis.Input{in}); err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	if out, errOut := finish(); out != "" || errOut != "" {
+		t.Fatalf("the library wrote to the standard streams: stdout %q, stderr %q", out, errOut)
+	}
+}
+
+// captureStd replaces os.Stdout and os.Stderr with pipes and returns the function that restores them and returns what was written to
+// each. The restore also runs at the end of the test, so a failed test does not leave the streams replaced.
+func captureStd(t *testing.T) func() (stdout, stderr string) {
+	t.Helper()
+	outR, outW, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	errR, errW, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldOut, oldErr := os.Stdout, os.Stderr
+	os.Stdout, os.Stderr = outW, errW
+	var outBuf, errBuf bytes.Buffer
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() { defer wg.Done(); _, _ = io.Copy(&outBuf, outR) }()
+	go func() { defer wg.Done(); _, _ = io.Copy(&errBuf, errR) }()
+	var once sync.Once
+	finish := func() (string, string) {
+		once.Do(func() {
+			os.Stdout, os.Stderr = oldOut, oldErr
+			_ = outW.Close()
+			_ = errW.Close()
+			wg.Wait()
+			_ = outR.Close()
+			_ = errR.Close()
+		})
+		return outBuf.String(), errBuf.String()
+	}
+	t.Cleanup(func() { finish() })
+	return finish
+}
+
+// TestAnalyzeOptionsFromBuildInfo proves that the pipeline reads the main module and the main package from the build information
+// (RFC-0003 §5 R5). The analysis.Options of the pipeline are built inside Analyze and are not visible from this package, and the
+// reader readBuildInfo is stubbed only inside package analysis, so the test checks the values the report carries (Session.MainModule)
+// against the build information of the test binary. The MainPackage of the options is not observable here (ressalva in the status).
+func TestAnalyzeOptionsFromBuildInfo(t *testing.T) {
+	mod, pkg := analysis.MainModuleFromBuildInfo(), analysis.MainPackageFromBuildInfo()
+	if mod == "" || pkg == "" {
+		t.Fatalf("build information of the test binary: module %q, package %q; both must be set", mod, pkg)
+	}
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := analysistest.CPU("svc", analysistest.Sample{Stack: []analysistest.Frame{{Function: "example.com/app.spin", File: "app.go", Line: 10}}, Value: 2e9})
+	r, err := s.Analyze(context.Background(), []analysis.Input{in})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Session.MainModule != mod {
+		t.Fatalf("Session.MainModule = %q, want %q from the build information", r.Session.MainModule, mod)
+	}
+}
+
+// TestAnalyzeRecorded proves that Analyze of a recorded profile of the cobaia hotpath (go1.27, a file of analysis/testdata) gives the
+// problem the cobaia plants, with the report valid, the session of an offline analysis, and the thresholds in force (PRJ-08 §3).
+func TestAnalyzeRecorded(t *testing.T) {
+	data, err := os.ReadFile("analysis/testdata/hotpath.cpu.go1.27.pprof")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(WithUserPackages("github.com/fsvxavier/gopherscope/internal/testprog/hotpath"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.Analyze(context.Background(), []analysis.Input{{Kind: report.KindCPU, Name: "cpu", Data: data}})
+	if err != nil {
+		t.Fatalf("Analyze: %v", err)
+	}
+	if err := r.Validate(); err != nil {
+		t.Fatalf("report invalid: %v", err)
+	}
+	if r.Session.Trigger != report.TriggerManual || r.Session.State != report.StateDone || r.SchemaVersion != report.SchemaVersion {
+		t.Fatalf("session = trigger %q state %q, schema %d", r.Session.Trigger, r.Session.State, r.SchemaVersion)
+	}
+	if len(r.Thresholds) == 0 {
+		t.Fatal("the report carries no thresholds")
+	}
+	var codes []string
+	for _, f := range r.Findings {
+		codes = append(codes, f.Code)
+	}
+	if !slices.Contains(codes, "cpu.hot_path") {
+		t.Fatalf("the planted cpu.hot_path is missing; codes = %v", codes)
+	}
+}
+
+// TestRunCanceled proves that a Run whose context is cancelled during its window ends with an error that wraps context.Canceled, and
+// that the session is not left busy. The report of a cancelled session is absent (the code gives nil), not a partial report with
+// State "canceled" as BE-F1-015 describes it; that difference is registered in the task status.
+func TestRunCanceled(t *testing.T) {
+	s, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	time.AfterFunc(100*time.Millisecond, cancel)
+	rep, err := s.Run(ctx, collector.Recipe{Name: "cancel", Window: 3 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run after cancel = %v, want an error wrapping context.Canceled", err)
+	}
+	if rep != nil {
+		t.Fatalf("a cancelled Run returned a report: %+v", rep.Session)
+	}
+	if s.coll.Busy() {
+		t.Fatal("the session is still busy after the cancel")
 	}
 }
