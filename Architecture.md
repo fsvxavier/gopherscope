@@ -4,7 +4,7 @@
 
 **Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-11-25 (humanized text, mutation testing, code documentation)
 
-This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a repository bug. What the product must do is in `PRD.md`.
+This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a bug in the documentation archive (`Arch/`). What the product must do is in `PRD.md`.
 
 ---
 

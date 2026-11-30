@@ -1,4 +1,4 @@
-# Architecture.md — GopherScope
+# Architecture.pt-BR.md — GopherScope
 
 [English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
 

@@ -13,7 +13,7 @@ La versión 1.0.0 todavía no se ha publicado. Sin fecha de release: la etiqueta
 - Versión 1.0.0 de la biblioteca, del CLI y de los satélites, con la superficie exportada congelada en `api/*.txt` y verificada por
   `make apicheck` (`tools/apicheck`, solo biblioteca estándar).
 - Esquema del informe fijado en la versión 1 (`report/testdata/schema_v1.golden.json`), con pruebas que rechazan las otras versiones.
-- Documentación de la estabilidad de la API (`docs/api-stability.md`, con traducciones) y `NEXT_STEPS.es-ES.md`.
+- Documentación de la estabilidad de la API (`docs/api-stability.es-ES.md`, con traducciones) y `NEXT_STEPS.es-ES.md`.
 - Resumen por fase:
   - F0 (base comprobable): modelo del informe y JSON determinista, lector de perfiles, atribución al código del usuario, contrato de detector y catálogo de textos humanizados en tres idiomas.
   - F1 (recolección y detectores, v0.1.0): colector en proceso, recetas, 19 detectores de CPU, memoria, concurrencia y E/S, API de nivel superior, ejemplos de biblioteca y pruebas en vivo con Docker.

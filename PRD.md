@@ -4,7 +4,7 @@
 
 **Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Owner:** project owner
 
-This PRD gathers in one place what the product is, who it is for, what it must do, and how success is measured. It is a **summary**: each section points to the source document in the repository, which is the authority. If this text and the source diverge, the source prevails, under the rule `ADR > RFC > DER > Projeto > Plano`; record the divergence as a repository bug.
+This PRD gathers in one place what the product is, who it is for, what it must do, and how success is measured. It is a **summary**: each section points to the source document in the documentation archive (`Arch/`), which is the authority. If this text and the source diverge, the source prevails, under the rule `ADR > RFC > DER > Projeto > Plano`; record the divergence as a bug in the archive.
 
 Paths in backticks (`Arch/...`) are relative to the repository root. The sibling document is `Architecture.md`.
 
