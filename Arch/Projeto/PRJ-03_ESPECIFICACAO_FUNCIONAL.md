@@ -134,7 +134,7 @@ Colunas: **Fase** é a fase do Plano que entrega o requisito (`Arch/Plano/Backen
 | F2 HTTP e relatório | página HTML em todos os frameworks | FR-008, FR-030 a FR-034, FR-040 a FR-043, FR-045, FR-053, FR-070 a FR-072 |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, trace, flame graph, CLI, OpenTelemetry | FR-044, FR-050 a FR-052, FR-055 a FR-057, FR-060, FR-080 a FR-084 |
 | F4 Maturidade e v1.0 | comparação, detectores do usuário, disparo automático; API e esquema congelados, sem tag | FR-027, FR-028, FR-046, FR-061, FR-073 |
-| F5 Dashboards e v1.0 | dashboards do Grafana para a integração OpenTelemetry, stack local de referência, achado ligado ao trace; publicação da v1.0.0 | nenhum FR novo: pedido do owner de 2026-11-29 (ADR-0026, RFC-0017) |
+| F5 Dashboards e v1.0 | dashboards do Grafana para a integração OpenTelemetry, stack local de referência, achado ligado ao trace, valor da evidência como métrica, demonstração dos 22 códigos; publicação da v1.0.0 | nenhum FR novo: pedido do owner de 2026-11-29 (ADR-0026, RFC-0017) |
 
 ## 5. Requisitos não funcionais
 
