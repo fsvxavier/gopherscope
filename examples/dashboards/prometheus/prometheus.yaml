@@ -1,0 +1,14 @@
+# Source: prometheus v3.16.0 documentation/examples/prometheus.yml (global, scrape_configs) and docs/configuration/configuration.md (otlp block, translation_strategy); the flags are in the compose file, from docs/command-line/prometheus.md at v3.16.0.
+global:
+  scrape_interval: 15s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+  evaluation_interval: 15s # Evaluate rules every 15 seconds. The default is every 1 minute.
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+    scrape_native_histograms: true
+
+otlp:
+  # Written out, not left to the default: the metric names of RFC-0017 §4.2 depend on this strategy.
+  translation_strategy: UnderscoreEscapingWithSuffixes
