@@ -279,6 +279,7 @@ Ao vivo, em `tests/live/dashboards`, com a tag `live`:
 
 ### 10.1 Revisões registradas
 
+- **2026-11-30 — BE-F5-012 criada (auditoria F0–F4).** Os três códigos de trace (`conc.low_parallelism`, `rt.gc_latency`, `rt.sched_latency`) ganham `examples/problem-*` na BE-F5-012, antes da BE-F5-011. Onde R9 diz que esses códigos "não têm exemplo", a frase vale até a BE-F5-012; o `-demo` continua usando as cobaias de `internal/testprog` (BE-F5-005), sem mudança.
 - **2026-11-29 — Decisões do owner sobre os abertos de §10.** O ADR-0026 foi aceito, e os dois abertos do owner entram na F5.
   - **Evidência como métrica.** Os quatro *gauges* e os dois atributos estão em RFC-0014 §3 e R14; aqui entram o escopo (§2), os nomes do Prometheus (§4.2), o painel M3 (R3) e o T4. A implementação é a BE-F5-002, e o M3 nasce na BE-F5-007.
   - **Demonstração.** Entram a opção `-demo` (§4.1), R9 e T14. A implementação é a BE-F5-005, e o T14 é da BE-F5-008.
