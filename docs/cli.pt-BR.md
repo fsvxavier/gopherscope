@@ -166,11 +166,11 @@ Uma `analyze` offline grava a sessão da execução do CLI, não a do processo p
 | `go_version` | a versão do Go do binário do CLI (`runtime.Version()`), por exemplo `go1.27.4` |
 | `gomaxprocs` | o `GOMAXPROCS` do processo do CLI |
 | `num_cpu` | `runtime.NumCPU()` da máquina que roda o CLI |
-| `uptime_ns` | o tempo desde que o pacote `gopherscope` iniciou no processo do CLI (9 a 15 ms medidos na análise offline) |
+| `uptime_ns` | o tempo desde que o pacote `gopherscope` iniciou no processo do CLI (7 a 15 ms medidos em várias análises offline) |
 | `main_module` | vazio: numa sessão offline o CLI não toma o módulo principal do binário (seria o próprio módulo do CLI) |
 | `trigger` | `cli` |
 | `instance` | vazio (ADR-0011) |
 | `steps` | `null`: uma análise offline não tem receita, portanto não há passo de coleta |
-| `rates` | zero: nenhuma taxa de amostragem foi definida por uma coleta |
+| `rates` | um objeto com os três campos em zero (`block_rate_ns`, `mutex_fraction`, `mem_profile_rate_bytes`): nenhuma taxa de amostragem foi definida por uma coleta |
 
 Nenhum desses campos descreve o programa que gerou o perfil. Para os valores do processo perfilado, use os mesmos campos de uma sessão de `Run` ou da API (lá o `main_module` é preenchido, a partir do build info do binário perfilado).

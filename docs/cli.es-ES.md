@@ -155,11 +155,11 @@ Un `analyze` sin conexión registra la sesión de la ejecución de la CLI, no la
 | `go_version` | la versión de Go del binario de la CLI (`runtime.Version()`), por ejemplo `go1.27.4` |
 | `gomaxprocs` | el `GOMAXPROCS` del proceso de la CLI |
 | `num_cpu` | `runtime.NumCPU()` de la máquina que ejecuta la CLI |
-| `uptime_ns` | el tiempo desde que se inició el paquete `gopherscope` en el proceso de la CLI (9 a 15 ms medidos en el análisis sin conexión) |
+| `uptime_ns` | el tiempo desde que se inició el paquete `gopherscope` en el proceso de la CLI (7 a 15 ms medidos en varios análisis sin conexión) |
 | `main_module` | vacío: en una sesión sin conexión la CLI no toma el módulo principal del binario (sería el propio módulo de la CLI) |
 | `trigger` | `cli` |
 | `instance` | vacío (ADR-0011) |
 | `steps` | `null`: un análisis sin conexión no tiene receta, así que no hay paso de recolección |
-| `rates` | cero: ninguna recolección fijó tasas de muestreo |
+| `rates` | un objeto con los tres campos en cero (`block_rate_ns`, `mutex_fraction`, `mem_profile_rate_bytes`): ninguna recolección fijó tasas de muestreo |
 
 Ninguno de estos campos describe el programa que generó el perfil. Para los valores del proceso perfilado, use los mismos campos de una sesión de `Run` o de la API (allí `main_module` sí se rellena, a partir del build info del binario perfilado).
