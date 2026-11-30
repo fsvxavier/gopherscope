@@ -145,3 +145,21 @@ bin/gopherscope analyze -format json cpu.pprof
 ## Diferencia respecto de la página
 
 La CLI analiza el perfil por lo que contiene; la página y la API analizan la sesión, que además tiene el instante, la receta y el identificador de la sesión. Por eso el campo `trigger` de la sesión en el informe de la CLI es `cli`, y `instance` queda vacío: el host del proceso que ejecuta la CLI no es el proceso perfilado (ADR-0011). Los problemas, con función, archivo y línea, son los mismos para el mismo perfil.
+
+## Campos de máquina del informe
+
+Un `analyze` sin conexión registra la sesión de la ejecución de la CLI, no la del proceso perfilado. Estos campos describen el proceso que ejecuta la CLI (medidos con `gopherscope analyze -format json` sobre `analysis/testdata/hotpath.cpu.go1.27.pprof`, go1.27.4):
+
+| Campo | Lo que escribe la CLI |
+|---|---|
+| `go_version` | la versión de Go del binario de la CLI (`runtime.Version()`), por ejemplo `go1.27.4` |
+| `gomaxprocs` | el `GOMAXPROCS` del proceso de la CLI |
+| `num_cpu` | `runtime.NumCPU()` de la máquina que ejecuta la CLI |
+| `uptime_ns` | el tiempo desde que se inició el paquete `gopherscope` en el proceso de la CLI (7 a 15 ms medidos en varios análisis sin conexión) |
+| `main_module` | vacío: en una sesión sin conexión la CLI no toma el módulo principal del binario (sería el propio módulo de la CLI) |
+| `trigger` | `cli` |
+| `instance` | vacío (ADR-0011) |
+| `steps` | `null`: un análisis sin conexión no tiene receta, así que no hay paso de recolección |
+| `rates` | un objeto con los tres campos en cero (`block_rate_ns`, `mutex_fraction`, `mem_profile_rate_bytes`): ninguna recolección fijó tasas de muestreo |
+
+Ninguno de estos campos describe el programa que generó el perfil. Para los valores del proceso perfilado, use los mismos campos de una sesión de `Run` o de la API (allí `main_module` sí se rellena, a partir del build info del binario perfilado).

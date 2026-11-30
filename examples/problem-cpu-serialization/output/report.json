@@ -10,16 +10,22 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-cpu-serialization",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -44,14 +50,14 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.944,
+          "value": 0.8974,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
         },
         {
           "metric": "reflect_share",
-          "value": 0.0647,
+          "value": 0.1026,
           "unit": "ratio",
           "threshold": 0,
           "window_ns": 2000000000,
@@ -59,8 +65,8 @@
         }
       ],
       "stack": null,
-      "title": "Serialization uses 94% of the CPU",
-      "why": "This point in the code spends 94% of CPU time serializing data (encoding/json, reflect and similar). Each request pays this reflection cost; service throughput is limited by serialization.",
+      "title": "Serialization uses 90% of the CPU",
+      "why": "This point in the code spends 90% of CPU time serializing data (encoding/json, reflect and similar). Each request pays this reflection cost; service throughput is limited by serialization.",
       "fix": "Serialize once and reuse the bytes, and use a typed struct instead of map[string]any on the hot path. Location: main.defect (main.go:50).",
       "runbook": "cpu-serialization"
     }
@@ -80,21 +86,16 @@
         }
       ],
       "totals": {
-        "cpu": 2320000000,
-        "samples": 232
+        "cpu": 2340000000,
+        "samples": 234
       },
-      "samples": 201,
-      "stacks": 67,
-      "user_attributed_ratio": 0.944,
+      "samples": 206,
+      "stacks": 82,
+      "user_attributed_ratio": 0.8974,
       "top_flat": [
         {
           "function": "encoding/json/v2.makeStructArshaler.func2",
-          "value": 260000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "encoding/json/internal/jsonwire.AppendQuote",
-          "value": 170000000,
+          "value": 330000000,
           "origin": "stdlib"
         },
         {
@@ -104,58 +105,63 @@
         },
         {
           "function": "internal/strconv.formatBase10",
-          "value": 170000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/strconv.fmtEFG",
           "value": 150000000,
           "origin": "stdlib"
         },
         {
-          "function": "encoding/json/v2.makeFloatArshaler.func1",
-          "value": 140000000,
-          "origin": "stdlib"
-        },
-        {
           "function": "encoding/json/v2.makeSliceArshaler.func2",
-          "value": 140000000,
+          "value": 120000000,
           "origin": "stdlib"
         },
         {
-          "function": "internal/strconv.setDigits",
-          "value": 130000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/strconv.ftoa64",
+          "function": "encoding/json/internal/jsonwire.AppendQuote",
           "value": 110000000,
           "origin": "stdlib"
         },
         {
           "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-          "value": 80000000,
+          "value": 110000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.tryDeferToSpanScan",
-          "value": 50000000,
-          "origin": "runtime"
+          "function": "internal/strconv.fmtEFG",
+          "value": 100000000,
+          "origin": "stdlib"
         },
         {
-          "function": "encoding/json/jsontext.(*objectNameStack).ReplaceLastQuotedOffset",
-          "value": 40000000,
+          "function": "internal/strconv.ftoa64",
+          "value": 100000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/v2.makeFloatArshaler.func1",
+          "value": 90000000,
           "origin": "stdlib"
         },
         {
           "function": "reflect.Value.Index",
-          "value": 40000000,
+          "value": 90000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/internal/jsonwire.AppendFloat",
+          "value": 60000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.memmove",
-          "value": 40000000,
+          "value": 60000000,
           "origin": "runtime"
+        },
+        {
+          "function": "internal/strconv.setDigits",
+          "value": 40000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/strconv.shortFloat[go.shape.float64]",
+          "value": 40000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.scanObjectsSmall",
@@ -163,7 +169,17 @@
           "origin": "runtime"
         },
         {
-          "function": "encoding/json/internal/jsonwire.AppendFloat",
+          "function": "encoding/json/internal/jsonflags.Flags.Get",
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/internal/jsonflags.Flags.Has",
+          "value": 30000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "encoding/json/jsontext.Token.Kind",
           "value": 30000000,
           "origin": "stdlib"
         },
@@ -176,72 +192,62 @@
           "function": "reflect.Value.Field",
           "value": 30000000,
           "origin": "stdlib"
-        },
-        {
-          "function": "encoding/json/internal/jsonflags.Flags.Get",
-          "value": 20000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
-          "value": 20000000,
-          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "encoding/json.Marshal",
-          "value": 2190000000,
+          "value": 2100000000,
           "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.Marshal",
-          "value": 2190000000,
+          "value": 2100000000,
           "origin": "stdlib"
         },
         {
           "function": "main.defect",
-          "value": 2190000000,
+          "value": 2100000000,
           "origin": "user"
         },
         {
-          "function": "encoding/json/v2.makeSliceArshaler.func2",
-          "value": 2150000000,
+          "function": "encoding/json/v2.marshalEncode",
+          "value": 2050000000,
           "origin": "stdlib"
         },
         {
-          "function": "encoding/json/v2.marshalEncode",
-          "value": 2150000000,
+          "function": "encoding/json/v2.makeSliceArshaler.func2",
+          "value": 2040000000,
           "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeStructArshaler.func2",
-          "value": 2120000000,
+          "value": 2020000000,
           "origin": "stdlib"
         },
         {
           "function": "encoding/json/v2.makeFloatArshaler.func1",
-          "value": 870000000,
+          "value": 680000000,
           "origin": "stdlib"
         },
         {
           "function": "encoding/json/internal/jsonwire.AppendFloat",
-          "value": 690000000,
+          "value": 540000000,
           "origin": "stdlib"
         },
         {
           "function": "internal/strconv.AppendFloat",
-          "value": 660000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "strconv.AppendFloat",
-          "value": 660000000,
+          "value": 480000000,
           "origin": "stdlib"
         },
         {
           "function": "internal/strconv.ftoa64",
-          "value": 650000000,
+          "value": 480000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "strconv.AppendFloat",
+          "value": 480000000,
           "origin": "stdlib"
         },
         {
@@ -250,17 +256,17 @@
           "origin": "stdlib"
         },
         {
-          "function": "internal/strconv.setDigits",
-          "value": 300000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "encoding/json/internal/jsonwire.AppendQuote",
+          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
           "value": 180000000,
           "origin": "stdlib"
         },
         {
-          "function": "encoding/json/jsontext.(*Encoder).WriteToken",
+          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+          "value": 180000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/strconv.setDigits",
           "value": 180000000,
           "origin": "stdlib"
         },
@@ -271,148 +277,155 @@
         },
         {
           "function": "internal/strconv.formatBase10",
-          "value": 170000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-          "value": 160000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "internal/strconv.fmtEFG",
           "value": 150000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.gcBgMarkWorker",
-          "value": 120000000,
+          "value": 140000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcBgMarkWorker.func2",
+          "value": 140000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcDrain",
+          "value": 140000000,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2320000000,
+        "value": 2340000000,
         "children": [
           {
             "function": "main.defect",
             "file": "main.go",
             "line": 50,
             "origin": "user",
-            "value": 2190000000,
+            "value": 2100000000,
             "children": [
               {
                 "function": "encoding/json.Marshal",
                 "file": "encoding/json/v2_encode.go",
                 "line": 186,
                 "origin": "stdlib",
-                "value": 2190000000,
+                "value": 2100000000,
                 "children": [
                   {
                     "function": "encoding/json/v2.Marshal",
                     "file": "encoding/json/v2/arshal.go",
                     "line": 168,
                     "origin": "stdlib",
-                    "value": 2150000000,
+                    "value": 2050000000,
                     "children": [
                       {
                         "function": "encoding/json/v2.marshalEncode",
                         "file": "encoding/json/v2/arshal.go",
                         "line": 248,
                         "origin": "stdlib",
-                        "value": 2150000000,
+                        "value": 2040000000,
                         "children": [
                           {
                             "function": "encoding/json/v2.makeSliceArshaler.func2",
                             "file": "encoding/json/v2/arshal_default.go",
                             "line": 1531,
                             "origin": "stdlib",
-                            "value": 2130000000,
+                            "value": 2020000000,
                             "children": [
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
                                 "line": 1231,
                                 "origin": "stdlib",
-                                "value": 1650000000,
+                                "value": 1500000000,
                                 "children": [
                                   {
                                     "function": "encoding/json/v2.makeSliceArshaler.func2",
                                     "file": "encoding/json/v2/arshal_default.go",
                                     "line": 1531,
                                     "origin": "stdlib",
-                                    "value": 1210000000,
+                                    "value": 970000000,
                                     "children": [
                                       {
                                         "function": "encoding/json/v2.makeFloatArshaler.func1",
                                         "file": "encoding/json/v2/arshal_default.go",
                                         "line": 685,
                                         "origin": "stdlib",
-                                        "value": 750000000,
+                                        "value": 550000000,
                                         "children": [
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendFloat",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
                                             "line": 226,
                                             "origin": "stdlib",
-                                            "value": 660000000,
+                                            "value": 490000000,
                                             "children": [
                                               {
                                                 "function": "strconv.AppendFloat",
                                                 "file": "strconv/number.go",
                                                 "line": 196,
                                                 "origin": "stdlib",
-                                                "value": 660000000,
+                                                "value": 480000000,
                                                 "children": [
                                                   {
                                                     "function": "internal/strconv.AppendFloat",
                                                     "file": "internal/strconv/ftoa.go",
                                                     "line": 76,
                                                     "origin": "stdlib",
-                                                    "value": 660000000,
+                                                    "value": 480000000,
                                                     "children": [
                                                       {
                                                         "function": "internal/strconv.ftoa64",
                                                         "file": "internal/strconv/ftoa.go",
                                                         "line": 274,
                                                         "origin": "stdlib",
-                                                        "value": 340000000,
+                                                        "value": 220000000,
                                                         "children": [
                                                           {
                                                             "function": "internal/strconv.setDigits",
                                                             "file": "internal/strconv/uscale.go",
                                                             "line": 276,
                                                             "origin": "stdlib",
-                                                            "value": 170000000,
+                                                            "value": 140000000,
                                                             "children": [
                                                               {
                                                                 "function": "internal/strconv.formatBase10",
                                                                 "file": "internal/strconv/itoa.go",
-                                                                "line": 196,
-                                                                "origin": "stdlib",
-                                                                "value": 40000000
-                                                              },
-                                                              {
-                                                                "function": "internal/strconv.formatBase10",
-                                                                "file": "internal/strconv/itoa.go",
-                                                                "line": 201,
-                                                                "origin": "stdlib",
-                                                                "value": 40000000
-                                                              },
-                                                              {
-                                                                "function": "internal/strconv.formatBase10",
-                                                                "file": "internal/strconv/itoa.go",
-                                                                "line": 200,
+                                                                "line": 203,
                                                                 "origin": "stdlib",
                                                                 "value": 30000000
                                                               },
                                                               {
                                                                 "function": "internal/strconv.formatBase10",
                                                                 "file": "internal/strconv/itoa.go",
-                                                                "line": 205,
+                                                                "line": 206,
+                                                                "origin": "stdlib",
+                                                                "value": 30000000
+                                                              },
+                                                              {
+                                                                "function": "internal/strconv.formatBase10",
+                                                                "file": "internal/strconv/itoa.go",
+                                                                "line": 196,
                                                                 "origin": "stdlib",
                                                                 "value": 20000000
+                                                              },
+                                                              {
+                                                                "function": "internal/strconv.formatBase10",
+                                                                "file": "internal/strconv/itoa.go",
+                                                                "line": 199,
+                                                                "origin": "stdlib",
+                                                                "value": 10000000
+                                                              },
+                                                              {
+                                                                "function": "internal/strconv.formatBase10",
+                                                                "file": "internal/strconv/itoa.go",
+                                                                "line": 201,
+                                                                "origin": "stdlib",
+                                                                "value": 10000000
                                                               },
                                                               {
                                                                 "function": "internal/strconv.formatBase10",
@@ -424,21 +437,21 @@
                                                               {
                                                                 "function": "internal/strconv.formatBase10",
                                                                 "file": "internal/strconv/itoa.go",
-                                                                "line": 206,
+                                                                "line": 205,
                                                                 "origin": "stdlib",
                                                                 "value": 10000000
                                                               },
                                                               {
                                                                 "function": "internal/strconv.formatBase10",
                                                                 "file": "internal/strconv/itoa.go",
-                                                                "line": 220,
+                                                                "line": 211,
                                                                 "origin": "stdlib",
                                                                 "value": 10000000
                                                               },
                                                               {
                                                                 "function": "internal/strconv.formatBase10",
                                                                 "file": "internal/strconv/itoa.go",
-                                                                "line": 227,
+                                                                "line": 216,
                                                                 "origin": "stdlib",
                                                                 "value": 10000000
                                                               }
@@ -449,40 +462,26 @@
                                                             "file": "internal/strconv/uscale.go",
                                                             "line": 278,
                                                             "origin": "stdlib",
-                                                            "value": 70000000
+                                                            "value": 30000000
                                                           },
                                                           {
                                                             "function": "internal/strconv.numDigits",
                                                             "file": "internal/strconv/uscale.go",
                                                             "line": 289,
                                                             "origin": "stdlib",
-                                                            "value": 30000000
+                                                            "value": 20000000
+                                                          },
+                                                          {
+                                                            "function": "internal/strconv.numDigits",
+                                                            "file": "internal/strconv/uscale.go",
+                                                            "line": 288,
+                                                            "origin": "stdlib",
+                                                            "value": 10000000
                                                           },
                                                           {
                                                             "function": "internal/strconv.setDigits",
                                                             "file": "internal/strconv/uscale.go",
                                                             "line": 282,
-                                                            "origin": "stdlib",
-                                                            "value": 30000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.setDigits",
-                                                            "file": "internal/strconv/uscale.go",
-                                                            "line": 270,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.setDigits",
-                                                            "file": "internal/strconv/uscale.go",
-                                                            "line": 275,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.setDigits",
-                                                            "file": "internal/strconv/uscale.go",
-                                                            "line": 277,
                                                             "origin": "stdlib",
                                                             "value": 10000000
                                                           }
@@ -493,33 +492,33 @@
                                                         "file": "internal/strconv/ftoa.go",
                                                         "line": 284,
                                                         "origin": "stdlib",
-                                                        "value": 180000000,
+                                                        "value": 120000000,
                                                         "children": [
                                                           {
                                                             "function": "internal/strconv.fmtEFG",
                                                             "file": "internal/strconv/ftoa.go",
-                                                            "line": 451,
+                                                            "line": 438,
                                                             "origin": "stdlib",
                                                             "value": 30000000
                                                           },
                                                           {
                                                             "function": "internal/strconv.fmtEFG",
                                                             "file": "internal/strconv/ftoa.go",
-                                                            "line": 348,
+                                                            "line": 347,
                                                             "origin": "stdlib",
                                                             "value": 20000000
                                                           },
                                                           {
                                                             "function": "internal/strconv.fmtEFG",
                                                             "file": "internal/strconv/ftoa.go",
-                                                            "line": 438,
+                                                            "line": 451,
                                                             "origin": "stdlib",
                                                             "value": 20000000
                                                           },
                                                           {
                                                             "function": "internal/strconv.fmtEFG",
                                                             "file": "internal/strconv/ftoa.go",
-                                                            "line": 458,
+                                                            "line": 453,
                                                             "origin": "stdlib",
                                                             "value": 20000000
                                                           },
@@ -527,41 +526,6 @@
                                                             "function": "internal/strconv.fmtEFG",
                                                             "file": "internal/strconv/ftoa.go",
                                                             "line": 376,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.fmtEFG",
-                                                            "file": "internal/strconv/ftoa.go",
-                                                            "line": 441,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.fmtEFG",
-                                                            "file": "internal/strconv/ftoa.go",
-                                                            "line": 453,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.fmtEFG",
-                                                            "file": "internal/strconv/ftoa.go",
-                                                            "line": 454,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.fmtEFG",
-                                                            "file": "internal/strconv/ftoa.go",
-                                                            "line": 455,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "internal/strconv.fmtEFG",
-                                                            "file": "internal/strconv/ftoa.go",
-                                                            "line": 459,
                                                             "origin": "stdlib",
                                                             "value": 10000000
                                                           }
@@ -572,26 +536,19 @@
                                                         "file": "internal/strconv/ftoa.go",
                                                         "line": 273,
                                                         "origin": "stdlib",
-                                                        "value": 60000000,
+                                                        "value": 80000000,
                                                         "children": [
                                                           {
                                                             "function": "internal/strconv.shortFloat[go.shape.float64]",
                                                             "file": "internal/strconv/uscale.go",
-                                                            "line": 206,
+                                                            "line": 207,
                                                             "origin": "stdlib",
-                                                            "value": 30000000,
+                                                            "value": 20000000,
                                                             "children": [
                                                               {
                                                                 "function": "internal/strconv.uscale",
                                                                 "file": "internal/strconv/uscale.go",
                                                                 "line": 261,
-                                                                "origin": "stdlib",
-                                                                "value": 20000000
-                                                              },
-                                                              {
-                                                                "function": "internal/strconv.unrounded.ceil",
-                                                                "file": "internal/strconv/uscale.go",
-                                                                "line": 57,
                                                                 "origin": "stdlib",
                                                                 "value": 10000000
                                                               }
@@ -600,16 +557,32 @@
                                                           {
                                                             "function": "internal/strconv.shortFloat[go.shape.float64]",
                                                             "file": "internal/strconv/uscale.go",
-                                                            "line": 192,
+                                                            "line": 209,
+                                                            "origin": "stdlib",
+                                                            "value": 20000000
+                                                          },
+                                                          {
+                                                            "function": "internal/strconv.shortFloat[go.shape.float64]",
+                                                            "file": "internal/strconv/uscale.go",
+                                                            "line": 169,
                                                             "origin": "stdlib",
                                                             "value": 10000000
                                                           },
                                                           {
                                                             "function": "internal/strconv.shortFloat[go.shape.float64]",
                                                             "file": "internal/strconv/uscale.go",
-                                                            "line": 195,
+                                                            "line": 192,
                                                             "origin": "stdlib",
-                                                            "value": 10000000
+                                                            "value": 10000000,
+                                                            "children": [
+                                                              {
+                                                                "function": "internal/strconv.log10Pow2",
+                                                                "file": "internal/strconv/uscale.go",
+                                                                "line": 72,
+                                                                "origin": "stdlib",
+                                                                "value": 10000000
+                                                              }
+                                                            ]
                                                           },
                                                           {
                                                             "function": "internal/strconv.shortFloat[go.shape.float64]",
@@ -621,7 +594,7 @@
                                                               {
                                                                 "function": "internal/strconv.prescale",
                                                                 "file": "internal/strconv/uscale.go",
-                                                                "line": 248,
+                                                                "line": 247,
                                                                 "origin": "stdlib",
                                                                 "value": 10000000
                                                               }
@@ -632,7 +605,7 @@
                                                       {
                                                         "function": "internal/strconv.ftoa64",
                                                         "file": "internal/strconv/ftoa.go",
-                                                        "line": 269,
+                                                        "line": 279,
                                                         "origin": "stdlib",
                                                         "value": 20000000
                                                       },
@@ -640,13 +613,6 @@
                                                         "function": "internal/strconv.ftoa64",
                                                         "file": "internal/strconv/ftoa.go",
                                                         "line": 217,
-                                                        "origin": "stdlib",
-                                                        "value": 10000000
-                                                      },
-                                                      {
-                                                        "function": "internal/strconv.ftoa64",
-                                                        "file": "internal/strconv/ftoa.go",
-                                                        "line": 235,
                                                         "origin": "stdlib",
                                                         "value": 10000000
                                                       },
@@ -667,7 +633,7 @@
                                                       {
                                                         "function": "internal/strconv.ftoa64",
                                                         "file": "internal/strconv/ftoa.go",
-                                                        "line": 276,
+                                                        "line": 280,
                                                         "origin": "stdlib",
                                                         "value": 10000000
                                                       }
@@ -680,23 +646,16 @@
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendFloat",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 214,
+                                            "line": 227,
                                             "origin": "stdlib",
-                                            "value": 10000000
+                                            "value": 30000000
                                           },
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendFloat",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 220,
+                                            "line": 213,
                                             "origin": "stdlib",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "encoding/json/internal/jsonwire.AppendFloat",
-                                            "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 221,
-                                            "origin": "stdlib",
-                                            "value": 10000000
+                                            "value": 20000000
                                           },
                                           {
                                             "function": "encoding/json/jsontext.stateMachine.MayAppendDelim",
@@ -713,22 +672,6 @@
                                                 "value": 10000000
                                               }
                                             ]
-                                          },
-                                          {
-                                            "function": "encoding/json/jsontext.stateMachine.MayAppendDelim",
-                                            "file": "encoding/json/jsontext/state.go",
-                                            "line": 393,
-                                            "origin": "stdlib",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "encoding/json/jsontext.stateEntry.needImplicitComma",
-                                                "file": "encoding/json/jsontext/state.go",
-                                                "line": 494,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              }
-                                            ]
                                           }
                                         ]
                                       },
@@ -737,33 +680,19 @@
                                         "file": "encoding/json/v2/arshal_default.go",
                                         "line": 231,
                                         "origin": "stdlib",
-                                        "value": 130000000,
+                                        "value": 90000000,
                                         "children": [
-                                          {
-                                            "function": "encoding/json/internal/jsonwire.AppendQuote",
-                                            "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 65,
-                                            "origin": "stdlib",
-                                            "value": 20000000
-                                          },
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendQuote",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
                                             "line": 70,
                                             "origin": "stdlib",
-                                            "value": 20000000
+                                            "value": 30000000
                                           },
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendQuote",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 71,
-                                            "origin": "stdlib",
-                                            "value": 20000000
-                                          },
-                                          {
-                                            "function": "encoding/json/internal/jsonwire.AppendQuote",
-                                            "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 73,
+                                            "line": 104,
                                             "origin": "stdlib",
                                             "value": 20000000
                                           },
@@ -777,21 +706,14 @@
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendQuote",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 69,
+                                            "line": 65,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           },
                                           {
                                             "function": "encoding/json/internal/jsonwire.AppendQuote",
                                             "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 74,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "encoding/json/internal/jsonwire.AppendQuote",
-                                            "file": "encoding/json/internal/jsonwire/encode.go",
-                                            "line": 104,
+                                            "line": 73,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           }
@@ -805,11 +727,43 @@
                                         "value": 50000000
                                       },
                                       {
+                                        "function": "encoding/json/v2.makeStringArshaler.func1",
+                                        "file": "encoding/json/v2/arshal_default.go",
+                                        "line": 216,
+                                        "origin": "stdlib",
+                                        "value": 50000000,
+                                        "children": [
+                                          {
+                                            "function": "encoding/json/internal/jsonflags.Flags.Has",
+                                            "file": "encoding/json/internal/jsonflags/flags.go",
+                                            "line": 211,
+                                            "origin": "stdlib",
+                                            "value": 30000000
+                                          }
+                                        ]
+                                      },
+                                      {
                                         "function": "encoding/json/v2.makeFloatArshaler.func1",
                                         "file": "encoding/json/v2/arshal_default.go",
                                         "line": 672,
                                         "origin": "stdlib",
-                                        "value": 40000000
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "math.IsNaN",
+                                            "file": "math/bits.go",
+                                            "line": 39,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "encoding/json/v2.makeFloatArshaler.func1",
+                                        "file": "encoding/json/v2/arshal_default.go",
+                                        "line": 690,
+                                        "origin": "stdlib",
+                                        "value": 30000000
                                       },
                                       {
                                         "function": "encoding/json/v2.makeStringArshaler.func1",
@@ -824,22 +778,8 @@
                                             "line": 2454,
                                             "origin": "stdlib",
                                             "value": 10000000
-                                          },
-                                          {
-                                            "function": "reflect.Value.String",
-                                            "file": "reflect/value.go",
-                                            "line": 2457,
-                                            "origin": "stdlib",
-                                            "value": 10000000
                                           }
                                         ]
-                                      },
-                                      {
-                                        "function": "encoding/json/v2.makeStringArshaler.func1",
-                                        "file": "encoding/json/v2/arshal_default.go",
-                                        "line": 228,
-                                        "origin": "stdlib",
-                                        "value": 30000000
                                       },
                                       {
                                         "function": "encoding/json/v2.makeStringArshaler.func1",
@@ -851,9 +791,9 @@
                                           {
                                             "function": "encoding/json/jsontext.stateMachine.MayAppendDelim",
                                             "file": "encoding/json/jsontext/state.go",
-                                            "line": 389,
+                                            "line": 396,
                                             "origin": "stdlib",
-                                            "value": 10000000
+                                            "value": 20000000
                                           },
                                           {
                                             "function": "encoding/json/jsontext.stateMachine.MayAppendDelim",
@@ -874,48 +814,36 @@
                                         ]
                                       },
                                       {
-                                        "function": "encoding/json/v2.makeStringArshaler.func1",
-                                        "file": "encoding/json/v2/arshal_default.go",
-                                        "line": 233,
-                                        "origin": "stdlib",
-                                        "value": 30000000
-                                      },
-                                      {
                                         "function": "encoding/json/v2.makeFloatArshaler.func1",
                                         "file": "encoding/json/v2/arshal_default.go",
                                         "line": 671,
                                         "origin": "stdlib",
-                                        "value": 20000000,
+                                        "value": 10000000,
                                         "children": [
                                           {
                                             "function": "reflect.Value.Float",
                                             "file": "reflect/value.go",
-                                            "line": 1388,
+                                            "line": 1386,
                                             "origin": "stdlib",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "reflect.Value.Float",
-                                            "file": "reflect/value.go",
-                                            "line": 1391,
-                                            "origin": "stdlib",
-                                            "value": 10000000
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "reflect.flag.kind",
+                                                "file": "reflect/value.go",
+                                                "line": 87,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              }
+                                            ]
                                           }
                                         ]
                                       },
                                       {
-                                        "function": "encoding/json/v2.makeStringArshaler.func1",
+                                        "function": "encoding/json/v2.makeFloatArshaler.func1",
                                         "file": "encoding/json/v2/arshal_default.go",
-                                        "line": 213,
+                                        "line": 687,
                                         "origin": "stdlib",
-                                        "value": 20000000
-                                      },
-                                      {
-                                        "function": "encoding/json/v2.makeStringArshaler.func1",
-                                        "file": "encoding/json/v2/arshal_default.go",
-                                        "line": 235,
-                                        "origin": "stdlib",
-                                        "value": 20000000,
+                                        "value": 10000000,
                                         "children": [
                                           {
                                             "function": "encoding/json/jsontext.(*encoderState).NeedFlush",
@@ -927,13 +855,6 @@
                                         ]
                                       },
                                       {
-                                        "function": "encoding/json/v2.makeFloatArshaler.func1",
-                                        "file": "encoding/json/v2/arshal_default.go",
-                                        "line": 660,
-                                        "origin": "stdlib",
-                                        "value": 10000000
-                                      },
-                                      {
                                         "function": "encoding/json/v2.makeStringArshaler.func1",
                                         "file": "encoding/json/v2/arshal_default.go",
                                         "line": 214,
@@ -943,7 +864,37 @@
                                       {
                                         "function": "encoding/json/v2.makeStringArshaler.func1",
                                         "file": "encoding/json/v2/arshal_default.go",
-                                        "line": 216,
+                                        "line": 228,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "encoding/json/v2.makeStringArshaler.func1",
+                                        "file": "encoding/json/v2/arshal_default.go",
+                                        "line": 233,
+                                        "origin": "stdlib",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "gcWriteBarrier",
+                                            "file": "runtime/asm_amd64.s",
+                                            "line": 1325,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "encoding/json/v2.makeStringArshaler.func1",
+                                        "file": "encoding/json/v2/arshal_default.go",
+                                        "line": 234,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "encoding/json/v2.makeStringArshaler.func1",
+                                        "file": "encoding/json/v2/arshal_default.go",
+                                        "line": 238,
                                         "origin": "stdlib",
                                         "value": 10000000
                                       }
@@ -952,7 +903,67 @@
                                   {
                                     "function": "encoding/json/v2.makeSliceArshaler.func2",
                                     "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 1535,
+                                    "line": 1530,
+                                    "origin": "stdlib",
+                                    "value": 110000000,
+                                    "children": [
+                                      {
+                                        "function": "reflect.Value.Index",
+                                        "file": "reflect/value.go",
+                                        "line": 1400,
+                                        "origin": "stdlib",
+                                        "value": 30000000
+                                      },
+                                      {
+                                        "function": "reflect.Value.Index",
+                                        "file": "reflect/value.go",
+                                        "line": 1429,
+                                        "origin": "stdlib",
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "internal/abi.(*Type).Kind",
+                                            "file": "internal/abi/type.go",
+                                            "line": 197,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "reflect.flag.ro",
+                                            "file": "reflect/value.go",
+                                            "line": 91,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "reflect.Value.Index",
+                                        "file": "reflect/value.go",
+                                        "line": 1402,
+                                        "origin": "stdlib",
+                                        "value": 20000000
+                                      },
+                                      {
+                                        "function": "reflect.Value.Index",
+                                        "file": "reflect/value.go",
+                                        "line": 1427,
+                                        "origin": "stdlib",
+                                        "value": 20000000
+                                      },
+                                      {
+                                        "function": "reflect.Value.Index",
+                                        "file": "reflect/value.go",
+                                        "line": 1430,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "encoding/json/v2.makeSliceArshaler.func2",
+                                    "file": "encoding/json/v2/arshal_default.go",
+                                    "line": 1522,
                                     "origin": "stdlib",
                                     "value": 80000000,
                                     "children": [
@@ -961,51 +972,14 @@
                                         "file": "encoding/json/jsontext/encode.go",
                                         "line": 345,
                                         "origin": "stdlib",
-                                        "value": 60000000,
+                                        "value": 70000000,
                                         "children": [
-                                          {
-                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-                                            "file": "encoding/json/jsontext/encode.go",
-                                            "line": 348,
-                                            "origin": "stdlib",
-                                            "value": 20000000
-                                          },
-                                          {
-                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-                                            "file": "encoding/json/jsontext/encode.go",
-                                            "line": 281,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-                                            "file": "encoding/json/jsontext/encode.go",
-                                            "line": 347,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-                                            "file": "encoding/json/jsontext/encode.go",
-                                            "line": 418,
-                                            "origin": "stdlib",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "encoding/json/jsontext.(*stateMachine).popArray",
-                                                "file": "encoding/json/jsontext/state.go",
-                                                "line": 362,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              }
-                                            ]
-                                          },
                                           {
                                             "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                             "file": "encoding/json/jsontext/encode.go",
                                             "line": 427,
                                             "origin": "stdlib",
-                                            "value": 10000000,
+                                            "value": 30000000,
                                             "children": [
                                               {
                                                 "function": "gcWriteBarrier",
@@ -1045,7 +1019,7 @@
                                                                   {
                                                                     "function": "runtime.tryDeferToSpanScan",
                                                                     "file": "runtime/mgcmark_greenteagc.go",
-                                                                    "line": 277,
+                                                                    "line": 265,
                                                                     "origin": "runtime",
                                                                     "value": 10000000
                                                                   }
@@ -1060,31 +1034,20 @@
                                                 ]
                                               }
                                             ]
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  },
-                                  {
-                                    "function": "encoding/json/v2.makeSliceArshaler.func2",
-                                    "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 1522,
-                                    "origin": "stdlib",
-                                    "value": 70000000,
-                                    "children": [
-                                      {
-                                        "function": "encoding/json/jsontext.(*Encoder).WriteToken",
-                                        "file": "encoding/json/jsontext/encode.go",
-                                        "line": 345,
-                                        "origin": "stdlib",
-                                        "value": 70000000,
-                                        "children": [
+                                          },
+                                          {
+                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+                                            "file": "encoding/json/jsontext/encode.go",
+                                            "line": 347,
+                                            "origin": "stdlib",
+                                            "value": 10000000
+                                          },
                                           {
                                             "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                             "file": "encoding/json/jsontext/encode.go",
                                             "line": 348,
                                             "origin": "stdlib",
-                                            "value": 30000000,
+                                            "value": 10000000,
                                             "children": [
                                               {
                                                 "function": "encoding/json/jsontext.Token.Kind",
@@ -1107,41 +1070,43 @@
                                           {
                                             "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                             "file": "encoding/json/jsontext/encode.go",
-                                            "line": 414,
+                                            "line": 352,
                                             "origin": "stdlib",
-                                            "value": 20000000,
+                                            "value": 10000000,
                                             "children": [
                                               {
-                                                "function": "encoding/json/jsontext.(*stateMachine).pushArray",
+                                                "function": "encoding/json/jsontext.stateMachine.MayAppendDelim",
                                                 "file": "encoding/json/jsontext/state.go",
-                                                "line": 347,
+                                                "line": 391,
                                                 "origin": "stdlib",
-                                                "value": 10000000
-                                              },
-                                              {
-                                                "function": "encoding/json/jsontext.(*stateMachine).pushArray",
-                                                "file": "encoding/json/jsontext/state.go",
-                                                "line": 348,
-                                                "origin": "stdlib",
-                                                "value": 10000000
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "encoding/json/jsontext.stateEntry.needImplicitColon",
+                                                    "file": "encoding/json/jsontext/state.go",
+                                                    "line": 481,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "encoding/json/jsontext.stateEntry.needObjectValue",
+                                                        "file": "encoding/json/jsontext/state.go",
+                                                        "line": 487,
+                                                        "origin": "stdlib",
+                                                        "value": 10000000
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
                                               }
                                             ]
                                           },
                                           {
                                             "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                             "file": "encoding/json/jsontext/encode.go",
-                                            "line": 428,
+                                            "line": 356,
                                             "origin": "stdlib",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "encoding/json/jsontext.(*encoderState).NeedFlush",
-                                                "file": "encoding/json/jsontext/encode.go",
-                                                "line": 154,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              }
-                                            ]
+                                            "value": 10000000
                                           }
                                         ]
                                       }
@@ -1150,37 +1115,64 @@
                                   {
                                     "function": "encoding/json/v2.makeSliceArshaler.func2",
                                     "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 1530,
+                                    "line": 1535,
+                                    "origin": "stdlib",
+                                    "value": 60000000,
+                                    "children": [
+                                      {
+                                        "function": "encoding/json/jsontext.(*Encoder).WriteToken",
+                                        "file": "encoding/json/jsontext/encode.go",
+                                        "line": 345,
+                                        "origin": "stdlib",
+                                        "value": 40000000,
+                                        "children": [
+                                          {
+                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+                                            "file": "encoding/json/jsontext/encode.go",
+                                            "line": 347,
+                                            "origin": "stdlib",
+                                            "value": 20000000
+                                          },
+                                          {
+                                            "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+                                            "file": "encoding/json/jsontext/encode.go",
+                                            "line": 348,
+                                            "origin": "stdlib",
+                                            "value": 20000000,
+                                            "children": [
+                                              {
+                                                "function": "encoding/json/jsontext.Token.Kind",
+                                                "file": "encoding/json/jsontext/token.go",
+                                                "line": 607,
+                                                "origin": "stdlib",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "encoding/json/jsontext.(*decodeBuffer).previousOffsetStart",
+                                                    "file": "encoding/json/jsontext/decode.go",
+                                                    "line": 281,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "encoding/json/v2.makeStringArshaler.func1",
+                                    "file": "encoding/json/v2/arshal_default.go",
+                                    "line": 228,
                                     "origin": "stdlib",
                                     "value": 50000000,
                                     "children": [
                                       {
-                                        "function": "reflect.Value.Index",
-                                        "file": "reflect/value.go",
-                                        "line": 1402,
-                                        "origin": "stdlib",
-                                        "value": 20000000
-                                      },
-                                      {
-                                        "function": "reflect.Value.Index",
-                                        "file": "reflect/value.go",
-                                        "line": 1428,
-                                        "origin": "stdlib",
-                                        "value": 20000000,
-                                        "children": [
-                                          {
-                                            "function": "reflect.arrayAt",
-                                            "file": "reflect/value.go",
-                                            "line": 2735,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "function": "reflect.Value.Index",
-                                        "file": "reflect/value.go",
-                                        "line": 1400,
+                                        "function": "encoding/json/internal/jsonflags.Flags.Get",
+                                        "file": "encoding/json/internal/jsonflags/flags.go",
+                                        "line": 205,
                                         "origin": "stdlib",
                                         "value": 10000000
                                       }
@@ -1196,25 +1188,25 @@
                                       {
                                         "function": "encoding/json/internal/jsonwire.AppendQuote",
                                         "file": "encoding/json/internal/jsonwire/encode.go",
-                                        "line": 71,
+                                        "line": 104,
                                         "origin": "stdlib",
-                                        "value": 20000000
+                                        "value": 20000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.memmove",
+                                            "file": "runtime/memmove_amd64.s",
+                                            "line": 173,
+                                            "origin": "runtime",
+                                            "value": 20000000
+                                          }
+                                        ]
                                       },
                                       {
                                         "function": "encoding/json/internal/jsonwire.AppendQuote",
                                         "file": "encoding/json/internal/jsonwire/encode.go",
-                                        "line": 68,
+                                        "line": 65,
                                         "origin": "stdlib",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "slices.Grow[go.shape.[]uint8,go.shape.uint8]",
-                                            "file": "slices/slices.go",
-                                            "line": 423,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          }
-                                        ]
+                                        "value": 10000000
                                       },
                                       {
                                         "function": "encoding/json/internal/jsonwire.AppendQuote",
@@ -1222,104 +1214,102 @@
                                         "line": 70,
                                         "origin": "stdlib",
                                         "value": 10000000
-                                      },
-                                      {
-                                        "function": "encoding/json/internal/jsonwire.AppendQuote",
-                                        "file": "encoding/json/internal/jsonwire/encode.go",
-                                        "line": 73,
-                                        "origin": "stdlib",
-                                        "value": 10000000
                                       }
                                     ]
-                                  },
-                                  {
-                                    "function": "encoding/json/v2.makeSliceArshaler.func2",
-                                    "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 1477,
-                                    "origin": "stdlib",
-                                    "value": 40000000
                                   },
                                   {
                                     "function": "encoding/json/v2.makeIntArshaler.func1",
                                     "file": "encoding/json/v2/arshal_default.go",
                                     "line": 479,
                                     "origin": "stdlib",
-                                    "value": 30000000,
+                                    "value": 40000000,
                                     "children": [
                                       {
                                         "function": "strconv.AppendInt",
                                         "file": "strconv/number.go",
                                         "line": 221,
                                         "origin": "stdlib",
-                                        "value": 20000000,
+                                        "value": 40000000,
                                         "children": [
-                                          {
-                                            "function": "internal/strconv.AppendInt",
-                                            "file": "internal/strconv/itoa.go",
-                                            "line": 58,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          },
                                           {
                                             "function": "internal/strconv.AppendInt",
                                             "file": "internal/strconv/itoa.go",
                                             "line": 64,
                                             "origin": "stdlib",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "function": "gcWriteBarrier",
-                                        "file": "runtime/asm_amd64.s",
-                                        "line": 1362,
-                                        "origin": "stdlib",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.wbBufFlush",
-                                            "file": "runtime/mwbbuf.go",
-                                            "line": 180,
-                                            "origin": "runtime",
-                                            "value": 10000000,
+                                            "value": 30000000,
                                             "children": [
                                               {
-                                                "function": "runtime.systemstack",
-                                                "file": "runtime/asm_amd64.s",
-                                                "line": 531,
-                                                "origin": "runtime",
+                                                "function": "internal/strconv.AppendUint",
+                                                "file": "internal/strconv/itoa.go",
+                                                "line": 75,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "internal/strconv.AppendUint",
+                                                "file": "internal/strconv/itoa.go",
+                                                "line": 76,
+                                                "origin": "stdlib",
                                                 "value": 10000000,
                                                 "children": [
                                                   {
-                                                    "function": "runtime.wbBufFlush.func1",
-                                                    "file": "runtime/mwbbuf.go",
-                                                    "line": 181,
+                                                    "function": "internal/strconv.formatBase10",
+                                                    "file": "internal/strconv/itoa.go",
+                                                    "line": 222,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "internal/strconv.AppendUint",
+                                                "file": "internal/strconv/itoa.go",
+                                                "line": 77,
+                                                "origin": "stdlib",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.memmove",
+                                                    "file": "runtime/memmove_amd64.s",
+                                                    "line": 54,
                                                     "origin": "runtime",
-                                                    "value": 10000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "runtime.wbBufFlush1",
-                                                        "file": "runtime/mwbbuf.go",
-                                                        "line": 240,
-                                                        "origin": "runtime",
-                                                        "value": 10000000,
-                                                        "children": [
-                                                          {
-                                                            "function": "runtime.tryDeferToSpanScan",
-                                                            "file": "runtime/mgcmark_greenteagc.go",
-                                                            "line": 264,
-                                                            "origin": "runtime",
-                                                            "value": 10000000
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
+                                                    "value": 10000000
                                                   }
                                                 ]
                                               }
                                             ]
+                                          },
+                                          {
+                                            "function": "internal/strconv.AppendInt",
+                                            "file": "internal/strconv/itoa.go",
+                                            "line": 60,
+                                            "origin": "stdlib",
+                                            "value": 10000000
                                           }
                                         ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "encoding/json/v2.makeStringArshaler.func1",
+                                    "file": "encoding/json/v2/arshal_default.go",
+                                    "line": 213,
+                                    "origin": "stdlib",
+                                    "value": 20000000
+                                  },
+                                  {
+                                    "function": "encoding/json/v2.makeStringArshaler.func1",
+                                    "file": "encoding/json/v2/arshal_default.go",
+                                    "line": 227,
+                                    "origin": "stdlib",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "reflect.Value.String",
+                                        "file": "reflect/value.go",
+                                        "line": 2457,
+                                        "origin": "stdlib",
+                                        "value": 10000000
                                       }
                                     ]
                                   },
@@ -1328,21 +1318,12 @@
                                     "file": "encoding/json/v2/arshal_default.go",
                                     "line": 472,
                                     "origin": "stdlib",
-                                    "value": 20000000,
-                                    "children": [
-                                      {
-                                        "function": "encoding/json/jsontext.stateEntry.NeedObjectName",
-                                        "file": "encoding/json/jsontext/state.go",
-                                        "line": 475,
-                                        "origin": "stdlib",
-                                        "value": 20000000
-                                      }
-                                    ]
+                                    "value": 10000000
                                   },
                                   {
-                                    "function": "encoding/json/v2.makeIntArshaler.func1",
+                                    "function": "encoding/json/v2.makeSliceArshaler.func2",
                                     "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 470,
+                                    "line": 1477,
                                     "origin": "stdlib",
                                     "value": 10000000
                                   },
@@ -1351,21 +1332,12 @@
                                     "file": "encoding/json/v2/arshal_default.go",
                                     "line": 1480,
                                     "origin": "stdlib",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "encoding/json/jsontext.stateMachine.Depth",
-                                        "file": "encoding/json/jsontext/state.go",
-                                        "line": 250,
-                                        "origin": "stdlib",
-                                        "value": 10000000
-                                      }
-                                    ]
+                                    "value": 10000000
                                   },
                                   {
                                     "function": "encoding/json/v2.makeSliceArshaler.func2",
                                     "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 1525,
+                                    "line": 1505,
                                     "origin": "stdlib",
                                     "value": 10000000
                                   },
@@ -1377,48 +1349,34 @@
                                     "value": 10000000
                                   },
                                   {
-                                    "function": "encoding/json/v2.makeStringArshaler.func1",
+                                    "function": "encoding/json/v2.makeSliceArshaler.func2",
                                     "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 213,
+                                    "line": 1529,
                                     "origin": "stdlib",
                                     "value": 10000000
                                   },
                                   {
                                     "function": "encoding/json/v2.makeStringArshaler.func1",
                                     "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 216,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  },
-                                  {
-                                    "function": "encoding/json/v2.makeStringArshaler.func1",
-                                    "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 227,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  },
-                                  {
-                                    "function": "encoding/json/v2.makeStringArshaler.func1",
-                                    "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 229,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  },
-                                  {
-                                    "function": "encoding/json/v2.makeStringArshaler.func1",
-                                    "file": "encoding/json/v2/arshal_default.go",
-                                    "line": 230,
+                                    "line": 214,
                                     "origin": "stdlib",
                                     "value": 10000000,
                                     "children": [
                                       {
-                                        "function": "encoding/json/jsontext.stateMachine.MayAppendDelim",
-                                        "file": "encoding/json/jsontext/state.go",
-                                        "line": 389,
+                                        "function": "encoding/json/jsontext.export.Encoder",
+                                        "file": "encoding/json/jsontext/export.go",
+                                        "line": 55,
                                         "origin": "stdlib",
                                         "value": 10000000
                                       }
                                     ]
+                                  },
+                                  {
+                                    "function": "encoding/json/v2.makeStringArshaler.func1",
+                                    "file": "encoding/json/v2/arshal_default.go",
+                                    "line": 233,
+                                    "origin": "stdlib",
+                                    "value": 10000000
                                   }
                                 ]
                               },
@@ -1432,25 +1390,25 @@
                                   {
                                     "function": "reflect.Value.Field",
                                     "file": "reflect/value.go",
-                                    "line": 1302,
+                                    "line": 1269,
                                     "origin": "stdlib",
-                                    "value": 20000000,
-                                    "children": [
-                                      {
-                                        "function": "reflect.add",
-                                        "file": "reflect/type.go",
-                                        "line": 1012,
-                                        "origin": "stdlib",
-                                        "value": 20000000
-                                      }
-                                    ]
+                                    "value": 20000000
                                   },
                                   {
                                     "function": "reflect.Value.Field",
                                     "file": "reflect/value.go",
-                                    "line": 1303,
+                                    "line": 1278,
                                     "origin": "stdlib",
-                                    "value": 20000000
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "internal/abi.Name.IsExported",
+                                        "file": "internal/abi/type.go",
+                                        "line": 633,
+                                        "origin": "stdlib",
+                                        "value": 20000000
+                                      }
+                                    ]
                                   },
                                   {
                                     "function": "reflect.Value.Field",
@@ -1462,71 +1420,34 @@
                                   {
                                     "function": "reflect.Value.Field",
                                     "file": "reflect/value.go",
-                                    "line": 1278,
+                                    "line": 1265,
                                     "origin": "stdlib",
                                     "value": 10000000,
                                     "children": [
                                       {
-                                        "function": "internal/abi.Name.IsExported",
-                                        "file": "internal/abi/type.go",
-                                        "line": 633,
+                                        "function": "reflect.flag.kind",
+                                        "file": "reflect/value.go",
+                                        "line": 87,
                                         "origin": "stdlib",
                                         "value": 10000000
                                       }
                                     ]
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "encoding/json/v2.makeStructArshaler.func2",
-                                "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1209,
-                                "origin": "stdlib",
-                                "value": 40000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.memmove",
-                                    "file": "runtime/memmove_amd64.s",
-                                    "line": 41,
-                                    "origin": "runtime",
-                                    "value": 10000000
                                   },
                                   {
-                                    "function": "runtime.memmove",
-                                    "file": "runtime/memmove_amd64.s",
-                                    "line": 61,
-                                    "origin": "runtime",
-                                    "value": 10000000
-                                  },
-                                  {
-                                    "function": "runtime.memmove",
-                                    "file": "runtime/memmove_amd64.s",
-                                    "line": 186,
-                                    "origin": "runtime",
-                                    "value": 10000000
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "encoding/json/v2.makeStructArshaler.func2",
-                                "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1214,
-                                "origin": "stdlib",
-                                "value": 40000000,
-                                "children": [
-                                  {
-                                    "function": "encoding/json/jsontext.(*objectNameStack).ReplaceLastQuotedOffset",
-                                    "file": "encoding/json/jsontext/state.go",
-                                    "line": 600,
+                                    "function": "reflect.Value.Field",
+                                    "file": "reflect/value.go",
+                                    "line": 1302,
                                     "origin": "stdlib",
-                                    "value": 30000000
-                                  },
-                                  {
-                                    "function": "encoding/json/jsontext.(*objectNameStack).ReplaceLastQuotedOffset",
-                                    "file": "encoding/json/jsontext/state.go",
-                                    "line": 599,
-                                    "origin": "stdlib",
-                                    "value": 10000000
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "reflect.add",
+                                        "file": "reflect/type.go",
+                                        "line": 1012,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
                                   }
                                 ]
                               },
@@ -1535,37 +1456,37 @@
                                 "file": "encoding/json/v2/arshal_default.go",
                                 "line": 1139,
                                 "origin": "stdlib",
-                                "value": 30000000,
+                                "value": 50000000,
                                 "children": [
                                   {
                                     "function": "encoding/json/jsontext.(*Encoder).WriteToken",
                                     "file": "encoding/json/jsontext/encode.go",
                                     "line": 345,
                                     "origin": "stdlib",
-                                    "value": 20000000,
+                                    "value": 50000000,
                                     "children": [
                                       {
                                         "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                         "file": "encoding/json/jsontext/encode.go",
                                         "line": 348,
                                         "origin": "stdlib",
-                                        "value": 10000000,
+                                        "value": 30000000,
                                         "children": [
                                           {
                                             "function": "encoding/json/jsontext.Token.Kind",
                                             "file": "encoding/json/jsontext/token.go",
-                                            "line": 610,
+                                            "line": 605,
                                             "origin": "stdlib",
-                                            "value": 10000000
+                                            "value": 20000000
                                           }
                                         ]
                                       },
                                       {
                                         "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                         "file": "encoding/json/jsontext/encode.go",
-                                        "line": 394,
+                                        "line": 399,
                                         "origin": "stdlib",
-                                        "value": 10000000
+                                        "value": 20000000
                                       }
                                     ]
                                   }
@@ -1574,25 +1495,9 @@
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1198,
-                                "origin": "stdlib",
-                                "value": 30000000,
-                                "children": [
-                                  {
-                                    "function": "encoding/json/internal/jsonflags.Flags.Get",
-                                    "file": "encoding/json/internal/jsonflags/flags.go",
-                                    "line": 205,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "encoding/json/v2.makeStructArshaler.func2",
-                                "file": "encoding/json/v2/arshal_default.go",
                                 "line": 1213,
                                 "origin": "stdlib",
-                                "value": 30000000,
+                                "value": 40000000,
                                 "children": [
                                   {
                                     "function": "gcWriteBarrier",
@@ -1632,9 +1537,27 @@
                                                       {
                                                         "function": "runtime.tryDeferToSpanScan",
                                                         "file": "runtime/mgcmark_greenteagc.go",
-                                                        "line": 277,
+                                                        "line": 270,
                                                         "origin": "runtime",
-                                                        "value": 10000000
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.heapArenaOf",
+                                                            "file": "runtime/mheap.go",
+                                                            "line": 758,
+                                                            "origin": "runtime",
+                                                            "value": 10000000,
+                                                            "children": [
+                                                              {
+                                                                "function": "runtime.arenaIndex",
+                                                                "file": "runtime/mheap.go",
+                                                                "line": 607,
+                                                                "origin": "runtime",
+                                                                "value": 10000000
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
                                                       }
                                                     ]
                                                   }
@@ -1651,16 +1574,9 @@
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1232,
-                                "origin": "stdlib",
-                                "value": 30000000
-                              },
-                              {
-                                "function": "encoding/json/v2.makeStructArshaler.func2",
-                                "file": "encoding/json/v2/arshal_default.go",
                                 "line": 1283,
                                 "origin": "stdlib",
-                                "value": 30000000,
+                                "value": 40000000,
                                 "children": [
                                   {
                                     "function": "encoding/json/jsontext.(*Encoder).WriteToken",
@@ -1672,32 +1588,55 @@
                                       {
                                         "function": "encoding/json/jsontext.(*encoderState).WriteToken",
                                         "file": "encoding/json/jsontext/encode.go",
-                                        "line": 404,
-                                        "origin": "stdlib",
-                                        "value": 10000000
-                                      },
-                                      {
-                                        "function": "encoding/json/jsontext.(*encoderState).WriteToken",
-                                        "file": "encoding/json/jsontext/encode.go",
-                                        "line": 405,
+                                        "line": 348,
                                         "origin": "stdlib",
                                         "value": 10000000,
                                         "children": [
                                           {
-                                            "function": "encoding/json/jsontext.(*stateMachine).popObject",
-                                            "file": "encoding/json/jsontext/state.go",
-                                            "line": 322,
+                                            "function": "encoding/json/jsontext.Token.Kind",
+                                            "file": "encoding/json/jsontext/token.go",
+                                            "line": 605,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           }
                                         ]
+                                      },
+                                      {
+                                        "function": "encoding/json/jsontext.(*encoderState).WriteToken",
+                                        "file": "encoding/json/jsontext/encode.go",
+                                        "line": 393,
+                                        "origin": "stdlib",
+                                        "value": 10000000
                                       }
                                     ]
-                                  },
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1168,
+                                "origin": "stdlib",
+                                "value": 30000000
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1198,
+                                "origin": "stdlib",
+                                "value": 30000000
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1202,
+                                "origin": "stdlib",
+                                "value": 30000000,
+                                "children": [
                                   {
-                                    "function": "encoding/json/jsontext.(*Encoder).WriteToken",
-                                    "file": "encoding/json/jsontext/encode.go",
-                                    "line": 344,
+                                    "function": "encoding/json/internal/jsonflags.Flags.Get",
+                                    "file": "encoding/json/internal/jsonflags/flags.go",
+                                    "line": 205,
                                     "origin": "stdlib",
                                     "value": 10000000
                                   }
@@ -1706,9 +1645,41 @@
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1146,
+                                "line": 1232,
                                 "origin": "stdlib",
-                                "value": 20000000
+                                "value": 30000000
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1132,
+                                "origin": "stdlib",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "sync.(*Once).Do",
+                                    "file": "sync/once.go",
+                                    "line": 52,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "sync.(*Once).Do",
+                                    "file": "sync/once.go",
+                                    "line": 67,
+                                    "origin": "stdlib",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "sync/atomic.(*Bool).Load",
+                                        "file": "sync/atomic/type.go",
+                                        "line": 19,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
@@ -1720,14 +1691,14 @@
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1178,
+                                "line": 1169,
                                 "origin": "stdlib",
                                 "value": 20000000
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1202,
+                                "line": 1252,
                                 "origin": "stdlib",
                                 "value": 20000000,
                                 "children": [
@@ -1743,39 +1714,44 @@
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1239,
-                                "origin": "stdlib",
-                                "value": 20000000
-                              },
-                              {
-                                "function": "encoding/json/v2.makeStructArshaler.func2",
-                                "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1122,
+                                "line": 1133,
                                 "origin": "stdlib",
                                 "value": 10000000
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1168,
+                                "line": 1144,
                                 "origin": "stdlib",
                                 "value": 10000000
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1196,
+                                "line": 1145,
                                 "origin": "stdlib",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "encoding/json/jsontext.stateEntry.Length",
-                                    "file": "encoding/json/jsontext/state.go",
-                                    "line": 459,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  }
-                                ]
+                                "value": 10000000
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1146,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1148,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1195,
+                                "origin": "stdlib",
+                                "value": 10000000
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
@@ -1787,21 +1763,53 @@
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1233,
+                                "line": 1208,
                                 "origin": "stdlib",
                                 "value": 10000000
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1252,
+                                "line": 1214,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "encoding/json/jsontext.(*objectNameStack).ReplaceLastQuotedOffset",
+                                    "file": "encoding/json/jsontext/state.go",
+                                    "line": 599,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1215,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "encoding/json/jsontext.(*stateEntry).Increment",
+                                    "file": "encoding/json/jsontext/state.go",
+                                    "line": 502,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "encoding/json/v2.makeStructArshaler.func2",
+                                "file": "encoding/json/v2/arshal_default.go",
+                                "line": 1227,
                                 "origin": "stdlib",
                                 "value": 10000000
                               },
                               {
                                 "function": "encoding/json/v2.makeStructArshaler.func2",
                                 "file": "encoding/json/v2/arshal_default.go",
-                                "line": 1255,
+                                "line": 1239,
                                 "origin": "stdlib",
                                 "value": 10000000
                               }
@@ -1810,9 +1818,59 @@
                           {
                             "function": "encoding/json/v2.makeSliceArshaler.func2",
                             "file": "encoding/json/v2/arshal_default.go",
-                            "line": 1529,
+                            "line": 1530,
                             "origin": "stdlib",
-                            "value": 20000000
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "reflect.Value.Index",
+                                "file": "reflect/value.go",
+                                "line": 1427,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "reflect.Value.Index",
+                                "file": "reflect/value.go",
+                                "line": 1428,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "reflect.arrayAt",
+                                    "file": "reflect/value.go",
+                                    "line": 2735,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "encoding/json/v2.marshalEncode",
+                        "file": "encoding/json/v2/arshal.go",
+                        "line": 237,
+                        "origin": "stdlib",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "reflect.Value.Set",
+                            "file": "reflect/value.go",
+                            "line": 2176,
+                            "origin": "stdlib",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "reflect.typedmemmove",
+                                "file": "runtime/mbarrier.go",
+                                "line": 213,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              }
+                            ]
                           }
                         ]
                       }
@@ -1823,100 +1881,57 @@
                     "file": "encoding/json/v2/arshal.go",
                     "line": 172,
                     "origin": "stdlib",
-                    "value": 40000000,
+                    "value": 50000000,
                     "children": [
                       {
                         "function": "bytes.Clone",
                         "file": "bytes/bytes.go",
                         "line": 1395,
                         "origin": "stdlib",
-                        "value": 40000000,
+                        "value": 50000000,
                         "children": [
                           {
                             "function": "runtime.growslice",
                             "file": "runtime/slice.go",
                             "line": 265,
                             "origin": "runtime",
-                            "value": 30000000,
+                            "value": 20000000,
                             "children": [
                               {
                                 "function": "runtime.mallocgc",
                                 "file": "runtime/malloc.go",
                                 "line": 1137,
                                 "origin": "runtime",
-                                "value": 30000000,
+                                "value": 20000000,
                                 "children": [
                                   {
                                     "function": "runtime.mallocgcLarge",
                                     "file": "runtime/malloc.go",
                                     "line": 1709,
                                     "origin": "runtime",
-                                    "value": 20000000,
+                                    "value": 10000000,
                                     "children": [
                                       {
                                         "function": "runtime.(*mcache).allocLarge",
                                         "file": "runtime/mcache.go",
                                         "line": 257,
                                         "origin": "runtime",
-                                        "value": 20000000,
+                                        "value": 10000000,
                                         "children": [
                                           {
                                             "function": "runtime.(*mheap).alloc",
                                             "file": "runtime/mheap.go",
                                             "line": 1002,
                                             "origin": "runtime",
-                                            "value": 20000000,
+                                            "value": 10000000,
                                             "children": [
                                               {
                                                 "function": "runtime.systemstack",
                                                 "file": "runtime/asm_amd64.s",
                                                 "line": 531,
                                                 "origin": "runtime",
-                                                "value": 20000000,
+                                                "value": 10000000,
                                                 "children": [
-                                                  {
-                                                    "function": "runtime.(*mheap).alloc.func1",
-                                                    "file": "runtime/mheap.go",
-                                                    "line": 1006,
-                                                    "origin": "runtime",
-                                                    "value": 10000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "runtime.(*mheap).reclaim",
-                                                        "file": "runtime/mheap.go",
-                                                        "line": 876,
-                                                        "origin": "runtime",
-                                                        "value": 10000000,
-                                                        "children": [
-                                                          {
-                                                            "function": "runtime.(*mheap).reclaimChunk",
-                                                            "file": "runtime/mheap.go",
-                                                            "line": 944,
-                                                            "origin": "runtime",
-                                                            "value": 10000000,
-                                                            "children": [
-                                                              {
-                                                                "function": "runtime.(*sweepLocked).sweep",
-                                                                "file": "runtime/mgcsweep.go",
-                                                                "line": 656,
-                                                                "origin": "runtime",
-                                                                "value": 10000000,
-                                                                "children": [
-                                                                  {
-                                                                    "function": "runtime.(*mspan).moveInlineMarks",
-                                                                    "file": "runtime/mgcmark_greenteagc.go",
-                                                                    "line": 201,
-                                                                    "origin": "runtime",
-                                                                    "value": 10000000
-                                                                  }
-                                                                ]
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
-                                                  },
                                                   {
                                                     "function": "runtime.(*mheap).alloc.func1",
                                                     "file": "runtime/mheap.go",
@@ -1934,43 +1949,16 @@
                                                           {
                                                             "function": "runtime.(*pageAlloc).alloc",
                                                             "file": "runtime/mpagealloc.go",
-                                                            "line": 922,
+                                                            "line": 908,
                                                             "origin": "runtime",
                                                             "value": 10000000,
                                                             "children": [
                                                               {
-                                                                "function": "runtime.(*pageAlloc).allocRange",
+                                                                "function": "runtime.(*pageAlloc).find",
                                                                 "file": "runtime/mpagealloc.go",
-                                                                "line": 608,
+                                                                "line": 768,
                                                                 "origin": "runtime",
-                                                                "value": 10000000,
-                                                                "children": [
-                                                                  {
-                                                                    "function": "runtime.(*pageAlloc).update",
-                                                                    "file": "runtime/mpagealloc.go",
-                                                                    "line": 559,
-                                                                    "origin": "runtime",
-                                                                    "value": 10000000,
-                                                                    "children": [
-                                                                      {
-                                                                        "function": "runtime.mergeSummaries",
-                                                                        "file": "runtime/mpagealloc.go",
-                                                                        "line": 1092,
-                                                                        "origin": "runtime",
-                                                                        "value": 10000000,
-                                                                        "children": [
-                                                                          {
-                                                                            "function": "runtime.pallocSum.unpack",
-                                                                            "file": "runtime/mpagealloc.go",
-                                                                            "line": 1079,
-                                                                            "origin": "runtime",
-                                                                            "value": 10000000
-                                                                          }
-                                                                        ]
-                                                                      }
-                                                                    ]
-                                                                  }
-                                                                ]
+                                                                "value": 10000000
                                                               }
                                                             ]
                                                           }
@@ -2003,37 +1991,82 @@
                                           {
                                             "function": "runtime.mProf_Malloc",
                                             "file": "runtime/mprof.go",
-                                            "line": 458,
+                                            "line": 443,
                                             "origin": "runtime",
                                             "value": 10000000,
                                             "children": [
                                               {
-                                                "function": "runtime.systemstack",
-                                                "file": "runtime/asm_amd64.s",
-                                                "line": 531,
+                                                "function": "runtime.callers",
+                                                "file": "runtime/traceback.go",
+                                                "line": 1157,
                                                 "origin": "runtime",
                                                 "value": 10000000,
                                                 "children": [
                                                   {
-                                                    "function": "runtime.mProf_Malloc.func1",
-                                                    "file": "runtime/mprof.go",
-                                                    "line": 459,
+                                                    "function": "runtime.systemstack",
+                                                    "file": "runtime/asm_amd64.s",
+                                                    "line": 531,
                                                     "origin": "runtime",
                                                     "value": 10000000,
                                                     "children": [
                                                       {
-                                                        "function": "runtime.setprofilebucket",
-                                                        "file": "runtime/mheap.go",
-                                                        "line": 2710,
+                                                        "function": "runtime.callers.func1",
+                                                        "file": "runtime/traceback.go",
+                                                        "line": 1160,
                                                         "origin": "runtime",
                                                         "value": 10000000,
                                                         "children": [
                                                           {
-                                                            "function": "runtime.(*fixalloc).alloc",
-                                                            "file": "runtime/mfixalloc.go",
-                                                            "line": 84,
+                                                            "function": "runtime.tracebackPCs",
+                                                            "file": "runtime/traceback.go",
+                                                            "line": 634,
                                                             "origin": "runtime",
-                                                            "value": 10000000
+                                                            "value": 10000000,
+                                                            "children": [
+                                                              {
+                                                                "function": "runtime.newInlineUnwinder",
+                                                                "file": "runtime/symtabinl.go",
+                                                                "line": 74,
+                                                                "origin": "runtime",
+                                                                "value": 10000000,
+                                                                "children": [
+                                                                  {
+                                                                    "function": "runtime.(*inlineUnwinder).resolveInternal",
+                                                                    "file": "runtime/symtabinl.go",
+                                                                    "line": 82,
+                                                                    "origin": "runtime",
+                                                                    "value": 10000000,
+                                                                    "children": [
+                                                                      {
+                                                                        "function": "runtime.pcdatavalue1",
+                                                                        "file": "runtime/symtab.go",
+                                                                        "line": 1251,
+                                                                        "origin": "runtime",
+                                                                        "value": 10000000,
+                                                                        "children": [
+                                                                          {
+                                                                            "function": "runtime.pcvalue",
+                                                                            "file": "runtime/symtab.go",
+                                                                            "line": 1081,
+                                                                            "origin": "runtime",
+                                                                            "value": 10000000,
+                                                                            "children": [
+                                                                              {
+                                                                                "function": "runtime.step",
+                                                                                "file": "runtime/symtab.go",
+                                                                                "line": 1292,
+                                                                                "origin": "runtime",
+                                                                                "value": 10000000
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
                                                           }
                                                         ]
                                                       }
@@ -2050,6 +2083,20 @@
                                 ]
                               }
                             ]
+                          },
+                          {
+                            "function": "runtime.memmove",
+                            "file": "runtime/memmove_amd64.s",
+                            "line": 384,
+                            "origin": "runtime",
+                            "value": 10000000
+                          },
+                          {
+                            "function": "runtime.memmove",
+                            "file": "runtime/memmove_amd64.s",
+                            "line": 385,
+                            "origin": "runtime",
+                            "value": 10000000
                           },
                           {
                             "function": "runtime.memmove",
@@ -2071,70 +2118,111 @@
             "file": "runtime/mgc.go",
             "line": 1863,
             "origin": "runtime",
-            "value": 120000000,
+            "value": 140000000,
             "children": [
               {
                 "function": "runtime.systemstack",
                 "file": "runtime/asm_amd64.s",
                 "line": 531,
                 "origin": "runtime",
-                "value": 120000000,
+                "value": 140000000,
                 "children": [
                   {
                     "function": "runtime.gcBgMarkWorker.func2",
                     "file": "runtime/mgc.go",
-                    "line": 1878,
+                    "line": 1897,
                     "origin": "runtime",
-                    "value": 80000000,
+                    "value": 70000000,
                     "children": [
                       {
-                        "function": "runtime.gcDrainMarkWorkerDedicated",
+                        "function": "runtime.gcDrainMarkWorkerIdle",
                         "file": "runtime/mgcmark.go",
-                        "line": 1192,
+                        "line": 1182,
                         "origin": "runtime",
-                        "value": 80000000,
+                        "value": 70000000,
                         "children": [
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1345,
+                            "origin": "runtime",
+                            "value": 30000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1242,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.typePointers.next",
+                                    "file": "runtime/mbitmap.go",
+                                    "line": 243,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1268,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.tryDeferToSpanScan",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 283,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.spanClass.sizeclass",
+                                        "file": "runtime/mheap.go",
+                                        "line": 586,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1270,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
                           {
                             "function": "runtime.gcDrain",
                             "file": "runtime/mgcmark.go",
                             "line": 1347,
                             "origin": "runtime",
-                            "value": 50000000,
+                            "value": 30000000,
                             "children": [
                               {
                                 "function": "runtime.scanSpan",
                                 "file": "runtime/mgcmark_greenteagc.go",
                                 "line": 897,
                                 "origin": "runtime",
-                                "value": 50000000,
+                                "value": 30000000,
                                 "children": [
                                   {
                                     "function": "runtime.scanObjectsSmall",
                                     "file": "runtime/mgcmark_greenteagc.go",
                                     "line": 1030,
                                     "origin": "runtime",
-                                    "value": 20000000
+                                    "value": 10000000
                                   },
                                   {
                                     "function": "runtime.scanObjectsSmall",
                                     "file": "runtime/mgcmark_greenteagc.go",
-                                    "line": 1022,
-                                    "origin": "runtime",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.spanHeapBitsRange",
-                                        "file": "runtime/mbitmap.go",
-                                        "line": 573,
-                                        "origin": "runtime",
-                                        "value": 10000000
-                                      }
-                                    ]
-                                  },
-                                  {
-                                    "function": "runtime.scanObjectsSmall",
-                                    "file": "runtime/mgcmark_greenteagc.go",
-                                    "line": 1051,
+                                    "line": 1043,
                                     "origin": "runtime",
                                     "value": 10000000
                                   },
@@ -2150,7 +2238,16 @@
                                         "file": "runtime/mgcmark_greenteagc.go",
                                         "line": 283,
                                         "origin": "runtime",
-                                        "value": 10000000
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.spanClass.sizeclass",
+                                            "file": "runtime/mheap.go",
+                                            "line": 586,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
                                       }
                                     ]
                                   }
@@ -2161,17 +2258,71 @@
                           {
                             "function": "runtime.gcDrain",
                             "file": "runtime/mgcmark.go",
-                            "line": 1345,
+                            "line": 1334,
                             "origin": "runtime",
-                            "value": 30000000,
+                            "value": 10000000,
                             "children": [
                               {
-                                "function": "runtime.scanObject",
-                                "file": "runtime/mgcmark_greenteagc.go",
-                                "line": 1241,
+                                "function": "runtime.wbBufFlush",
+                                "file": "runtime/mwbbuf.go",
+                                "line": 180,
                                 "origin": "runtime",
-                                "value": 10000000
-                              },
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.wbBufFlush.func1",
+                                    "file": "runtime/mwbbuf.go",
+                                    "line": 181,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.wbBufFlush1",
+                                        "file": "runtime/mwbbuf.go",
+                                        "line": 240,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.tryDeferToSpanScan",
+                                            "file": "runtime/mgcmark_greenteagc.go",
+                                            "line": 283,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.gcBgMarkWorker.func2",
+                    "file": "runtime/mgc.go",
+                    "line": 1878,
+                    "origin": "runtime",
+                    "value": 50000000,
+                    "children": [
+                      {
+                        "function": "runtime.gcDrainMarkWorkerDedicated",
+                        "file": "runtime/mgcmark.go",
+                        "line": 1192,
+                        "origin": "runtime",
+                        "value": 50000000,
+                        "children": [
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1345,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
                               {
                                 "function": "runtime.scanObject",
                                 "file": "runtime/mgcmark_greenteagc.go",
@@ -2184,14 +2335,71 @@
                                     "file": "runtime/mbitmap.go",
                                     "line": 246,
                                     "origin": "runtime",
-                                    "value": 10000000
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.typePointers.nextFast",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 232,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
                                   }
                                 ]
                               },
                               {
                                 "function": "runtime.scanObject",
                                 "file": "runtime/mgcmark_greenteagc.go",
-                                "line": 1250,
+                                "line": 1270,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1347,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 897,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1017,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1050,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1327,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*gcWork).tryGetObjFast",
+                                "file": "runtime/mgcwork.go",
+                                "line": 290,
                                 "origin": "runtime",
                                 "value": 10000000
                               }
@@ -2204,40 +2412,40 @@
                   {
                     "function": "runtime.gcBgMarkWorker.func2",
                     "file": "runtime/mgc.go",
-                    "line": 1897,
+                    "line": 1893,
                     "origin": "runtime",
-                    "value": 30000000,
+                    "value": 20000000,
                     "children": [
                       {
-                        "function": "runtime.gcDrainMarkWorkerIdle",
+                        "function": "runtime.gcDrainMarkWorkerDedicated",
                         "file": "runtime/mgcmark.go",
-                        "line": 1182,
+                        "line": 1192,
                         "origin": "runtime",
-                        "value": 30000000,
+                        "value": 20000000,
                         "children": [
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1337,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*gcWork).tryStealSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 800,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
                           {
                             "function": "runtime.gcDrain",
                             "file": "runtime/mgcmark.go",
                             "line": 1347,
                             "origin": "runtime",
-                            "value": 20000000,
+                            "value": 10000000,
                             "children": [
-                              {
-                                "function": "runtime.scanSpan",
-                                "file": "runtime/mgcmark_greenteagc.go",
-                                "line": 883,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.spanSetScans",
-                                    "file": "runtime/mgcmark_greenteagc.go",
-                                    "line": 972,
-                                    "origin": "runtime",
-                                    "value": 10000000
-                                  }
-                                ]
-                              },
                               {
                                 "function": "runtime.scanSpan",
                                 "file": "runtime/mgcmark_greenteagc.go",
@@ -2255,88 +2463,11 @@
                                       {
                                         "function": "runtime.tryDeferToSpanScan",
                                         "file": "runtime/mgcmark_greenteagc.go",
-                                        "line": 283,
+                                        "line": 290,
                                         "origin": "runtime",
                                         "value": 10000000
                                       }
                                     ]
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "function": "runtime.gcDrain",
-                            "file": "runtime/mgcmark.go",
-                            "line": 1345,
-                            "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.scanObject",
-                                "file": "runtime/mgcmark_greenteagc.go",
-                                "line": 1268,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.tryDeferToSpanScan",
-                                    "file": "runtime/mgcmark_greenteagc.go",
-                                    "line": 299,
-                                    "origin": "runtime",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.(*spanInlineMarkBits).tryAcquire",
-                                        "file": "runtime/mgcmark_greenteagc.go",
-                                        "line": 147,
-                                        "origin": "runtime",
-                                        "value": 10000000
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  },
-                  {
-                    "function": "runtime.gcBgMarkWorker.func2",
-                    "file": "runtime/mgc.go",
-                    "line": 1893,
-                    "origin": "runtime",
-                    "value": 10000000,
-                    "children": [
-                      {
-                        "function": "runtime.gcDrainMarkWorkerDedicated",
-                        "file": "runtime/mgcmark.go",
-                        "line": 1192,
-                        "origin": "runtime",
-                        "value": 10000000,
-                        "children": [
-                          {
-                            "function": "runtime.gcDrain",
-                            "file": "runtime/mgcmark.go",
-                            "line": 1347,
-                            "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.scanSpan",
-                                "file": "runtime/mgcmark_greenteagc.go",
-                                "line": 897,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.scanObjectsSmall",
-                                    "file": "runtime/mgcmark_greenteagc.go",
-                                    "line": 1035,
-                                    "origin": "runtime",
-                                    "value": 10000000
                                   }
                                 ]
                               }
@@ -2355,15 +2486,133 @@
             "file": "runtime/asm_amd64.s",
             "line": 463,
             "origin": "runtime",
-            "value": 10000000,
+            "value": 50000000,
             "children": [
               {
                 "function": "runtime.park_m",
                 "file": "runtime/proc.go",
                 "line": 4319,
                 "origin": "runtime",
-                "value": 10000000,
+                "value": 50000000,
                 "children": [
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4179,
+                    "origin": "runtime",
+                    "value": 40000000,
+                    "children": [
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3537,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3852,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*randomEnum).done",
+                                "file": "runtime/proc.go",
+                                "line": 8081,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3899,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.runqsteal",
+                                "file": "runtime/proc.go",
+                                "line": 7783,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.runqgrab",
+                                    "file": "runtime/proc.go",
+                                    "line": 7718,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3708,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.unlock",
+                            "file": "runtime/lock_spinbit.go",
+                            "line": 270,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.unlockWithRank",
+                                "file": "runtime/lockrank_off.go",
+                                "line": 36,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.unlock2",
+                                    "file": "runtime/lock_spinbit.go",
+                                    "line": 282,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.mutexSampleContention",
+                                        "file": "runtime/lock_spinbit.go",
+                                        "line": 339,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3718,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.checkIdleGCNoP",
+                            "file": "runtime/proc.go",
+                            "line": 3956,
+                            "origin": "runtime",
+                            "value": 10000000
+                          }
+                        ]
+                      }
+                    ]
+                  },
                   {
                     "function": "runtime.schedule",
                     "file": "runtime/proc.go",
@@ -2381,16 +2630,195 @@
                           {
                             "function": "runtime.wakep",
                             "file": "runtime/proc.go",
-                            "line": 3230,
+                            "line": 3258,
                             "origin": "runtime",
                             "value": 10000000,
                             "children": [
                               {
-                                "function": "internal/runtime/atomic.(*Int32).CompareAndSwap",
-                                "file": "internal/runtime/atomic/types.go",
-                                "line": 37,
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.bgsweep",
+            "file": "runtime/mgcsweep.go",
+            "line": 300,
+            "origin": "runtime",
+            "value": 30000000,
+            "children": [
+              {
+                "function": "runtime.sweepone",
+                "file": "runtime/mgcsweep.go",
+                "line": 378,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.(*mheap).nextSpanForSweep",
+                    "file": "runtime/mgcsweep.go",
+                    "line": 98,
+                    "origin": "runtime",
+                    "value": 10000000
+                  }
+                ]
+              },
+              {
+                "function": "runtime.sweepone",
+                "file": "runtime/mgcsweep.go",
+                "line": 383,
+                "origin": "runtime",
+                "value": 10000000
+              },
+              {
+                "function": "runtime.sweepone",
+                "file": "runtime/mgcsweep.go",
+                "line": 396,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.(*sweepLocked).sweep",
+                    "file": "runtime/mgcsweep.go",
+                    "line": 679,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.(*mspan).countAlloc",
+                        "file": "runtime/mbitmap.go",
+                        "line": 1504,
+                        "origin": "runtime",
+                        "value": 10000000
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.morestack",
+            "file": "runtime/asm_amd64.s",
+            "line": 650,
+            "origin": "runtime",
+            "value": 20000000,
+            "children": [
+              {
+                "function": "runtime.newstack",
+                "file": "runtime/stack.go",
+                "line": 1174,
+                "origin": "runtime",
+                "value": 20000000,
+                "children": [
+                  {
+                    "function": "runtime.gopreempt_m",
+                    "file": "runtime/proc.go",
+                    "line": 4377,
+                    "origin": "runtime",
+                    "value": 20000000,
+                    "children": [
+                      {
+                        "function": "runtime.goschedImpl",
+                        "file": "runtime/proc.go",
+                        "line": 4357,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3243,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.pidlegetSpinning",
+                                "file": "runtime/proc.go",
+                                "line": 7481,
                                 "origin": "runtime",
                                 "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
                               }
                             ]
                           }

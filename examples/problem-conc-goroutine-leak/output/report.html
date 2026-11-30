@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Goroutines pile up: 191 more between snapshots</a> <code>conc.goroutine_leak</code></li></ol>
+<ol><li><a href="#gs-f0">Goroutines pile up: 186 more between snapshots</a> <code>conc.goroutine_leak</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>goroutine</code> </p>
 <h3>Skipped profiles</h3>
@@ -143,16 +143,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Goroutines pile up: 191 more between snapshots</h3>
+<h3>Goroutines pile up: 186 more between snapshots</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">conc.goroutine_leak</code>
 </header>
-<p class="evidence"><span class="label">growth</span>: <span class="label">measured</span> <strong>191</strong>; <span class="label">threshold</span> 50</p>
+<p class="evidence"><span class="label">growth</span>: <span class="label">measured</span> <strong>186</strong>; <span class="label">threshold</span> 50</p>
 <p class="note"><span class="label">growth</span>: runtime leak profile not available</p>
 <p class="where"><span class="label">Function</span> <code>main.send</code><br><span class="label">File:line</span> <code>main.go:27</code></p>
-<p class="why"><span class="label">Why it matters</span> Probably the process has 191 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.</p>
+<p class="why"><span class="label">Why it matters</span> Probably the process has 186 more goroutines stuck at the same lines (goroutineleak). It may be a set of long-lived goroutines that the service design expects. Memory and file descriptors stay held; at the limit, the process goes down.</p>
 <p class="fix"><span class="label">How to fix</span> Give every goroutine a way out: a cancellable context in each select, and the sender closes the channel. Location: main.send (main.go:27).</p>
 <p class="guide"><span class="label">Guide</span> <code>conc-goroutine-leak</code></p>
 
@@ -165,20 +165,20 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-goroutine">
 <h3><code>goroutine</code></h3>
-<p><span class="label">Unit</span> count; <span class="label">Total</span> <strong>193</strong></p>
+<p><span class="label">Unit</span> count; <span class="label">Total</span> <strong>188</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>runtime.gopark</code></td><td>193</td><td>100%</td><td>runtime</td></tr></tbody>
+<tbody><tr><td><code>runtime.gopark</code></td><td>188</td><td>100%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>runtime.gopark</code></td><td>193</td><td>100%</td><td>runtime</td></tr><tr><td><code>main.send</code></td><td>192</td><td>99%</td><td>user</td></tr><tr><td><code>runtime.chansend</code></td><td>192</td><td>99%</td><td>runtime</td></tr><tr><td><code>runtime.chansend1</code></td><td>192</td><td>99%</td><td>runtime</td></tr><tr><td><code>main.leak</code></td><td>1</td><td>0.5%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>1</td><td>0.5%</td><td>user</td></tr><tr><td><code>time.Sleep</code></td><td>1</td><td>0.5%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>runtime.gopark</code></td><td>188</td><td>100%</td><td>runtime</td></tr><tr><td><code>main.send</code></td><td>187</td><td>99%</td><td>user</td></tr><tr><td><code>runtime.chansend</code></td><td>187</td><td>99%</td><td>runtime</td></tr><tr><td><code>runtime.chansend1</code></td><td>187</td><td>99%</td><td>runtime</td></tr><tr><td><code>main.leak</code></td><td>1</td><td>0.5%</td><td>user</td></tr><tr><td><code>main.scenario.func1</code></td><td>1</td><td>0.5%</td><td>user</td></tr><tr><td><code>time.Sleep</code></td><td>1</td><td>0.5%</td><td>stdlib</td></tr></tbody>
 </table>
 
-<div class="gs-flame" data-kind="goroutine"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 80" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.send (main.go:27) — 192, 99% — user code</title><rect x="0" y="60" width="1194" height="20"/><text x="3" y="74">main.send</text></g><g class="gs-f-user"><title>main.scenario.func1 (main.go:68) — 1, 0.5% — user code</title><rect x="1194" y="60" width="6" height="20"/></g><g class="gs-f-runtime"><title>runtime.chansend1 (runtime/chan.go:161) — 192, 99% — Go runtime</title><rect x="0" y="40" width="1194" height="20"/><text x="3" y="54">runtime.chansend1</text></g><g class="gs-f-user"><title>main.leak (main.go:38) — 1, 0.5% — user code</title><rect x="1194" y="40" width="6" height="20"/></g><g class="gs-f-runtime"><title>runtime.chansend (runtime/chan.go:283) — 192, 99% — Go runtime</title><rect x="0" y="20" width="1194" height="20"/><text x="3" y="34">runtime.chansend</text></g><g class="gs-f-stdlib"><title>time.Sleep (runtime/time.go:368) — 1, 0.5% — standard library</title><rect x="1194" y="20" width="6" height="20"/></g><g class="gs-f-runtime"><title>runtime.gopark (runtime/proc.go:474) — 192, 99% — Go runtime</title><rect x="0" y="0" width="1194" height="20"/><text x="3" y="14">runtime.gopark</text></g><g class="gs-f-runtime"><title>runtime.gopark (runtime/proc.go:474) — 1, 0.5% — Go runtime</title><rect x="1194" y="0" width="6" height="20"/></g></svg>
+<div class="gs-flame" data-kind="goroutine"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 80" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.send (main.go:27) — 187, 99% — user code</title><rect x="0" y="60" width="1194" height="20"/><text x="3" y="74">main.send</text></g><g class="gs-f-user"><title>main.scenario.func1 (main.go:68) — 1, 0.5% — user code</title><rect x="1194" y="60" width="6" height="20"/></g><g class="gs-f-runtime"><title>runtime.chansend1 (runtime/chan.go:161) — 187, 99% — Go runtime</title><rect x="0" y="40" width="1194" height="20"/><text x="3" y="54">runtime.chansend1</text></g><g class="gs-f-user"><title>main.leak (main.go:38) — 1, 0.5% — user code</title><rect x="1194" y="40" width="6" height="20"/></g><g class="gs-f-runtime"><title>runtime.chansend (runtime/chan.go:283) — 187, 99% — Go runtime</title><rect x="0" y="20" width="1194" height="20"/><text x="3" y="34">runtime.chansend</text></g><g class="gs-f-stdlib"><title>time.Sleep (runtime/time.go:368) — 1, 0.5% — standard library</title><rect x="1194" y="20" width="6" height="20"/></g><g class="gs-f-runtime"><title>runtime.gopark (runtime/proc.go:474) — 187, 99% — Go runtime</title><rect x="0" y="0" width="1194" height="20"/><text x="3" y="14">runtime.gopark</text></g><g class="gs-f-runtime"><title>runtime.gopark (runtime/proc.go:474) — 1, 0.5% — Go runtime</title><rect x="1194" y="0" width="6" height="20"/></g></svg>
 </div>
 </section>
 </section>

@@ -10,22 +10,28 @@
     "service": "auth-prefix-example",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/auth-prefix",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
     "counts": {}
   },
-  "findings": null,
+  "findings": [],
   "suppressed": null,
   "profiles": [
     {
@@ -41,124 +47,15 @@
         }
       ],
       "totals": {
-        "cpu": 10000000,
-        "samples": 1
+        "cpu": 0,
+        "samples": 0
       },
-      "samples": 1,
-      "stacks": 1,
+      "samples": 0,
+      "stacks": 0,
       "user_attributed_ratio": 0,
-      "top_flat": [
-        {
-          "function": "runtime.heapArenaOf",
-          "value": 10000000,
-          "origin": "runtime"
-        }
-      ],
-      "top_cum": [
-        {
-          "function": "runtime.gcBgMarkWorker",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gcMarkDone",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gcMarkDone.func3",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.heapArenaOf",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.systemstack",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.tryDeferToSpanScan",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.wbBufFlush1",
-          "value": 10000000,
-          "origin": "runtime"
-        }
-      ],
-      "is_delta": false,
-      "flame": {
-        "function": "",
-        "value": 10000000,
-        "children": [
-          {
-            "function": "runtime.gcBgMarkWorker",
-            "file": "runtime/mgc.go",
-            "line": 1928,
-            "origin": "runtime",
-            "value": 10000000,
-            "children": [
-              {
-                "function": "runtime.gcMarkDone",
-                "file": "runtime/mgc.go",
-                "line": 1085,
-                "origin": "runtime",
-                "value": 10000000,
-                "children": [
-                  {
-                    "function": "runtime.systemstack",
-                    "file": "runtime/asm_amd64.s",
-                    "line": 531,
-                    "origin": "runtime",
-                    "value": 10000000,
-                    "children": [
-                      {
-                        "function": "runtime.gcMarkDone.func3",
-                        "file": "runtime/mgc.go",
-                        "line": 1087,
-                        "origin": "runtime",
-                        "value": 10000000,
-                        "children": [
-                          {
-                            "function": "runtime.wbBufFlush1",
-                            "file": "runtime/mwbbuf.go",
-                            "line": 240,
-                            "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.tryDeferToSpanScan",
-                                "file": "runtime/mgcmark_greenteagc.go",
-                                "line": 270,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.heapArenaOf",
-                                    "file": "runtime/mheap.go",
-                                    "line": 774,
-                                    "origin": "runtime",
-                                    "value": 10000000
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
+      "top_flat": [],
+      "top_cum": [],
+      "is_delta": false
     }
   ],
   "not_evaluated": [
@@ -188,27 +85,27 @@
     },
     {
       "code": "cpu.busy_loop",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "cpu.gc_pressure",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "cpu.hot_path",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "cpu.logging",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "cpu.regex_compile",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "cpu.serialization",
-      "reason": "idle: cpu total 10ms below 1s"
+      "reason": "idle: cpu total 0s below 1s"
     },
     {
       "code": "io.conn_pool_starvation",

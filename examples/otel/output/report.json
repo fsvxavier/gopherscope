@@ -10,16 +10,22 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/otel",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -44,21 +50,21 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 7.735,
+          "value": 6.95,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 774% of the CPU",
-      "why": "Probably this point in the code spends 774% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 695% of the CPU",
+      "why": "Probably this point in the code spends 695% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:73).",
       "runbook": "cpu-busy-loop",
       "exemplars": [
         {
           "label": "trace_id",
-          "value": "58067da3a87d8233ed5517ce8dbe14cc",
+          "value": "735a2a896250a4c44413539a5034e074",
           "share": 1,
           "samples": 8
         }
@@ -80,54 +86,64 @@
         }
       ],
       "totals": {
-        "cpu": 15650000000,
-        "samples": 1565
+        "cpu": 14380000000,
+        "samples": 1438
       },
-      "samples": 13,
-      "stacks": 2,
+      "samples": 15,
+      "stacks": 3,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 15470000000,
+          "value": 13900000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 180000000,
+          "value": 470000000,
           "origin": "runtime"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 15650000000,
+          "value": 14380000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 180000000,
+          "value": 470000000,
           "origin": "runtime"
+        },
+        {
+          "function": "context.(*cancelCtx).Err",
+          "value": 10000000,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 15650000000,
+        "value": 14380000000,
         "children": [
           {
             "function": "main.spin",
             "file": "main.go",
             "line": 73,
             "origin": "user",
-            "value": 9950000000,
+            "value": 9630000000,
             "children": [
               {
                 "function": "runtime.asyncPreempt",
                 "file": "runtime/preempt_amd64.s",
                 "line": 9,
                 "origin": "runtime",
-                "value": 110000000
+                "value": 320000000
               }
             ]
           },
@@ -136,14 +152,14 @@
             "file": "main.go",
             "line": 72,
             "origin": "user",
-            "value": 5690000000,
+            "value": 4710000000,
             "children": [
               {
                 "function": "runtime.asyncPreempt",
                 "file": "runtime/preempt_amd64.s",
                 "line": 9,
                 "origin": "runtime",
-                "value": 70000000
+                "value": 150000000
               }
             ]
           },
@@ -152,7 +168,16 @@
             "file": "main.go",
             "line": 71,
             "origin": "user",
-            "value": 10000000
+            "value": 40000000,
+            "children": [
+              {
+                "function": "context.(*cancelCtx).Err",
+                "file": "context/context.go",
+                "line": 464,
+                "origin": "stdlib",
+                "value": 10000000
+              }
+            ]
           }
         ]
       }

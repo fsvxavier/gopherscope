@@ -23,23 +23,23 @@ const (
 	escapeSrc    = "internal/testprog/escape/main.go"
 )
 
-// liveCapture is the capture of the live samples: two heap portraits, the first 0,5 s in and the second at the end of a 1,5 s window.
+// liveCapture is the capture of the live samples: two heap portraits, the first 0,4 s in and the second at the end of a 1 s window.
 // The window is well under the 2 s cap of the harness, so a test stays under its -timeout 30s (PRJ-08 §2).
 var liveCapture = testprog.Capture{
 	Kinds:   []report.Kind{report.KindHeap},
-	Window:  1500 * time.Millisecond,
+	Window:  time.Second,
 	Pair:    true,
-	PairGap: 500 * time.Millisecond,
+	PairGap: 400 * time.Millisecond,
 }
 
-// allocCapture is the capture of the allocation samples: a CPU profile and two heap portraits, the first 0,5 s in and the second at the
-// end of a 1,5 s window. The rules of R2 to R5 read the delta of the pair, so the allocation of an earlier run in the same process is not
+// allocCapture is the capture of the allocation samples: a CPU profile and two heap portraits, the first 0,4 s in and the second at the
+// end of a 1 s window. The rules of R2 to R5 read the delta of the pair, so the allocation of an earlier run in the same process is not
 // counted, and the CPU profile gives the kind of each allocation (RFC-0005 §10.1, 2026-11-26).
 var allocCapture = testprog.Capture{
 	Kinds:   []report.Kind{report.KindCPU, report.KindHeap},
-	Window:  1500 * time.Millisecond,
+	Window:  time.Second,
 	Pair:    true,
-	PairGap: 500 * time.Millisecond,
+	PairGap: 400 * time.Millisecond,
 }
 
 // expectOf returns the single marker of code in the sample file src.
