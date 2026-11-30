@@ -5,6 +5,7 @@
 - **Decisores:** Owner (Fabricio) · Tech Lead (agente de análise)
 - **Origem:** decisão do owner em 2026-11-26, em três pontos: escopo (só servidor externo real), módulo satélite próprio e os testes em processo continuam, com alvo `make live` e job de CI com Docker. Os detalhes de implementação da seção Decisão (itens 4 a 9) são a proposta do agente de análise, conferida na fonte em 2026-11-26 (seção Versões conferidas).
 - **Referências:** ADR-0002 · ADR-0006 · ADR-0012 · ADR-0015 · ADR-0017 (itens 5, 9, 10 e 11) · ADR-0020 · RFC-0007 (§3, §9 e §10.1) · PRJ-04 §3.4 · PRJ-05 §3 · PRJ-08 §2 e §3 · BE-F1-014 · BE-F1-019 · `AGENTS.md` §2, §3, §6 · documentação oficial do testcontainers-go, https://golang.testcontainers.org/ (consultada em 2026-11-26)
+- **Nota de revisão (2026-11-29, ADR-0026, vigente desde o aceite do ADR-0026 em 2026-11-29):** o item 1 ganha a stack de observabilidade de `examples/dashboards/compose.yaml` no escopo do container, e o item 6 ganha `github.com/testcontainers/testcontainers-go/modules/compose` na mesma versão do `testcontainers-go` (teste em `tests/live/dashboards`, RFC-0017 §9). Os demais itens não mudam.
 
 ## Contexto
 
