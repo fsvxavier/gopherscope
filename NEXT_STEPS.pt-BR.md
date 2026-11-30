@@ -40,7 +40,7 @@ O módulo de OpenTelemetry exporta `ScopeVersion` como `1.0.0` nesta release.
 
 Os três itens desta seção (meta de custo, perfis grandes, pausa do mundo do `goroutine`) foram medidos no BE-F4-008, antes do merge, como exige o gate da v1.0.0 (roadmap §4). Os números e o método estão em [docs/overhead.pt-BR.md](docs/overhead.pt-BR.md) §7. A seção fica para que os links dos documentos continuem válidos.
 
-- **p99 do trace acima de 10%, não cumprido (decisão do owner, 2026-11-29).** Na rodada r3 de `docs/overhead.pt-BR.md` §7.1 o `uso-trace` chega a +32,3% de p99 sem deriva que o explique (deriva −5%); também passa de 10% na r2, dentro da deriva. Fica para investigar **antes da v1**, numa tarefa nova da F5 que o orquestrador cria. Dados: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+- **p99 do trace acima de 10%, não cumprido (decisão do owner, 2026-11-29).** Na rodada r3 de `docs/overhead.pt-BR.md` §7.1 o `uso-trace` chega a +32,3% de p99 sem deriva que o explique (deriva −5%); também passa de 10% na r2, dentro da deriva. Fica para investigar **antes da v1**, na tarefa BE-F5-010 (`Investigar e reduzir o p99 do trace`, em `Arch/Plano/Backend/next_steps/F5.md`). A F5 é o gate da v1.0.0: a BE-F5-011 (`Publicar a v1.0.0`, marco MS-04) depende da BE-F5-010. Dados: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
 
 ## 4. Dívida técnica conhecida
 

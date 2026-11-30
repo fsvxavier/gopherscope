@@ -10,16 +10,22 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-cpu-serialization",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -41,35 +47,35 @@
         }
       ],
       "totals": {
-        "cpu": 2160000000,
-        "samples": 216
+        "cpu": 2190000000,
+        "samples": 219
       },
       "samples": 13,
       "stacks": 5,
-      "user_attributed_ratio": 0.9907,
+      "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 1570000000,
+          "value": 1430000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 560000000,
+          "value": 730000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.(*mcache).releaseAll",
+          "function": "runtime.asyncPreempt",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.mput",
+          "function": "slices.choosePivotOrdered[go.shape.int]",
           "value": 10000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         },
         {
-          "function": "slices.order2Ordered[go.shape.int]",
+          "function": "sort.Ints",
           "value": 10000000,
           "origin": "stdlib"
         }
@@ -77,151 +83,98 @@
       "top_cum": [
         {
           "function": "main.corrected",
-          "value": 2140000000,
+          "value": 2190000000,
           "origin": "user"
         },
         {
+          "function": "sort.Ints",
+          "value": 2190000000,
+          "origin": "stdlib"
+        },
+        {
           "function": "slices.Sort[go.shape.[]int,go.shape.int]",
-          "value": 2140000000,
+          "value": 2180000000,
           "origin": "stdlib"
         },
         {
           "function": "slices.pdqsortOrdered[go.shape.int]",
-          "value": 2140000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "sort.Ints",
-          "value": 2140000000,
+          "value": 2180000000,
           "origin": "stdlib"
         },
         {
           "function": "slices.partialInsertionSortOrdered[go.shape.int]",
-          "value": 2130000000,
+          "value": 2170000000,
           "origin": "stdlib"
         },
         {
           "function": "cmp.Less[go.shape.int]",
-          "value": 560000000,
+          "value": 730000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.findRunnable",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.schedule",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.stopm",
-          "value": 20000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*mcache).prepareForSweep",
+          "function": "runtime.asyncPreempt",
           "value": 10000000,
           "origin": "runtime"
         },
         {
-          "function": "runtime.(*mcache).releaseAll",
+          "function": "slices.choosePivotOrdered[go.shape.int]",
           "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.acquirep",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.acquirepNoTrace",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gcstopm",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gopreempt_m",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.goschedImpl",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mcall",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.morestack",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mput",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.newstack",
-          "value": 10000000,
-          "origin": "runtime"
+          "origin": "stdlib"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2160000000,
+        "value": 2190000000,
         "children": [
           {
             "function": "main.corrected",
             "file": "main.go",
             "line": 64,
             "origin": "user",
-            "value": 2140000000,
+            "value": 2190000000,
             "children": [
               {
                 "function": "sort.Ints",
                 "file": "sort/sort.go",
                 "line": 170,
                 "origin": "stdlib",
-                "value": 2140000000,
+                "value": 2190000000,
                 "children": [
                   {
                     "function": "slices.Sort[go.shape.[]int,go.shape.int]",
                     "file": "slices/sort.go",
                     "line": 18,
                     "origin": "stdlib",
-                    "value": 2140000000,
+                    "value": 2180000000,
                     "children": [
                       {
                         "function": "slices.pdqsortOrdered[go.shape.int]",
                         "file": "slices/zsortordered.go",
                         "line": 103,
                         "origin": "stdlib",
-                        "value": 2130000000,
+                        "value": 2170000000,
                         "children": [
                           {
                             "function": "slices.partialInsertionSortOrdered[go.shape.int]",
                             "file": "slices/zsortordered.go",
                             "line": 204,
                             "origin": "stdlib",
-                            "value": 1840000000,
+                            "value": 1960000000,
                             "children": [
                               {
                                 "function": "cmp.Less[go.shape.int]",
                                 "file": "cmp/cmp.go",
                                 "line": 29,
                                 "origin": "stdlib",
-                                "value": 560000000
+                                "value": 730000000
+                              },
+                              {
+                                "function": "runtime.asyncPreempt",
+                                "file": "runtime/preempt_amd64.s",
+                                "line": 9,
+                                "origin": "runtime",
+                                "value": 10000000
                               }
                             ]
                           },
@@ -230,7 +183,7 @@
                             "file": "slices/zsortordered.go",
                             "line": 205,
                             "origin": "stdlib",
-                            "value": 290000000
+                            "value": 210000000
                           }
                         ]
                       },
@@ -244,194 +197,9 @@
                           {
                             "function": "slices.choosePivotOrdered[go.shape.int]",
                             "file": "slices/zsortordered.go",
-                            "line": 282,
+                            "line": 275,
                             "origin": "stdlib",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "slices.medianAdjacentOrdered[go.shape.int]",
-                                "file": "slices/zsortordered.go",
-                                "line": 318,
-                                "origin": "stdlib",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "slices.medianOrdered[go.shape.int]",
-                                    "file": "slices/zsortordered.go",
-                                    "line": 310,
-                                    "origin": "stdlib",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "slices.order2Ordered[go.shape.int]",
-                                        "file": "slices/zsortordered.go",
-                                        "line": 301,
-                                        "origin": "stdlib",
-                                        "value": 10000000
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "function": "runtime.mcall",
-            "file": "runtime/asm_amd64.s",
-            "line": 463,
-            "origin": "runtime",
-            "value": 10000000,
-            "children": [
-              {
-                "function": "runtime.park_m",
-                "file": "runtime/proc.go",
-                "line": 4319,
-                "origin": "runtime",
-                "value": 10000000,
-                "children": [
-                  {
-                    "function": "runtime.schedule",
-                    "file": "runtime/proc.go",
-                    "line": 4179,
-                    "origin": "runtime",
-                    "value": 10000000,
-                    "children": [
-                      {
-                        "function": "runtime.findRunnable",
-                        "file": "runtime/proc.go",
-                        "line": 3811,
-                        "origin": "runtime",
-                        "value": 10000000,
-                        "children": [
-                          {
-                            "function": "runtime.stopm",
-                            "file": "runtime/proc.go",
-                            "line": 3021,
-                            "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.mput",
-                                "file": "runtime/proc.go",
-                                "line": 7251,
-                                "origin": "runtime",
-                                "value": 10000000
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "function": "runtime.morestack",
-            "file": "runtime/asm_amd64.s",
-            "line": 650,
-            "origin": "runtime",
-            "value": 10000000,
-            "children": [
-              {
-                "function": "runtime.newstack",
-                "file": "runtime/stack.go",
-                "line": 1174,
-                "origin": "runtime",
-                "value": 10000000,
-                "children": [
-                  {
-                    "function": "runtime.gopreempt_m",
-                    "file": "runtime/proc.go",
-                    "line": 4377,
-                    "origin": "runtime",
-                    "value": 10000000,
-                    "children": [
-                      {
-                        "function": "runtime.goschedImpl",
-                        "file": "runtime/proc.go",
-                        "line": 4360,
-                        "origin": "runtime",
-                        "value": 10000000,
-                        "children": [
-                          {
-                            "function": "runtime.schedule",
-                            "file": "runtime/proc.go",
-                            "line": 4179,
-                            "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.findRunnable",
-                                "file": "runtime/proc.go",
-                                "line": 3419,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.gcstopm",
-                                    "file": "runtime/proc.go",
-                                    "line": 3334,
-                                    "origin": "runtime",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.stopm",
-                                        "file": "runtime/proc.go",
-                                        "line": 3024,
-                                        "origin": "runtime",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.acquirep",
-                                            "file": "runtime/proc.go",
-                                            "line": 6312,
-                                            "origin": "runtime",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.acquirepNoTrace",
-                                                "file": "runtime/proc.go",
-                                                "line": 6338,
-                                                "origin": "runtime",
-                                                "value": 10000000,
-                                                "children": [
-                                                  {
-                                                    "function": "runtime.(*mcache).prepareForSweep",
-                                                    "file": "runtime/mcache.go",
-                                                    "line": 366,
-                                                    "origin": "runtime",
-                                                    "value": 10000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "runtime.(*mcache).releaseAll",
-                                                        "file": "runtime/mcache.go",
-                                                        "line": 298,
-                                                        "origin": "runtime",
-                                                        "value": 10000000
-                                                      }
-                                                    ]
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
+                            "value": 10000000
                           }
                         ]
                       }

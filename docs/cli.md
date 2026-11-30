@@ -145,3 +145,21 @@ bin/gopherscope analyze -format json cpu.pprof
 ## Difference from the page
 
 The CLI analyzes the profile by what it contains; the page and the API analyze the session, which also has the instant, the recipe, and the session identifier. That is why the session's `trigger` field in the CLI report is `cli`, and `instance` is empty: the host of the process running the CLI is not the profiled process (ADR-0011). The problems, with function, file, and line, are the same for the same profile.
+
+## Machine fields of the report
+
+An offline `analyze` writes the session of the CLI run, not of the profiled process. These fields describe the process that runs the CLI (measured with `gopherscope analyze -format json` on `analysis/testdata/hotpath.cpu.go1.27.pprof`, go1.27.4):
+
+| Field | What the CLI writes |
+|---|---|
+| `go_version` | the Go version of the CLI binary (`runtime.Version()`), for example `go1.27.4` |
+| `gomaxprocs` | `GOMAXPROCS` of the CLI process |
+| `num_cpu` | `runtime.NumCPU()` of the machine that runs the CLI |
+| `uptime_ns` | time since the `gopherscope` package started in the CLI process (7 to 15 ms measured over several offline runs) |
+| `main_module` | empty: the CLI does not take a main module from the binary for an offline session (it would be the CLI's own module) |
+| `trigger` | `cli` |
+| `instance` | empty (ADR-0011) |
+| `steps` | `null`: an offline analysis has no recipe, so there is no collection step |
+| `rates` | an object with the three fields at zero (`block_rate_ns`, `mutex_fraction`, `mem_profile_rate_bytes`): no sampling rate was set by a collection |
+
+None of these fields describes the program that produced the profile. Use the same fields of a session of `Run` or of the API when you need the values of the profiled process (`main_module` is set there, from the build information of the profiled binary).
