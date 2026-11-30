@@ -140,12 +140,70 @@ Notes:
 - **Only Linux and macOS.** `syscall.Getrusage` does not exist on Windows, so `tools/overhead` does not compile there. CI runs only on `ubuntu-latest`.
 - **Loopback.** The load does not go through the network, so the cost of real I/O does not appear.
 - **Instant phases with continuous session.** See section 2.2, point 1. Rows with thousands of sessions are not the cost of one session.
-- **No cost target in the corpus.** PRJ-09 says the values are "to be measured", with no limit. The thresholds below are those the owner asked to highlight (section 6), and the decision about them belongs to the owner.
+- **No cost target in the corpus.** PRJ-09 sets no limit. On 2026-11-29 the owner decided reading A (points of one core) for the 5% limit, and that the p99 of 10% not met by the trace goes to an F5 task before v1. The measurements and the verdicts by phase are in section 7.1.
 
 ## 6. Pending items for the owner and gaps
 
-- **Highlight threshold.** The deliverable asked to highlight rows above 5% CPU or 10% latency at p99. The word "CPU" has two readings, and the decision about which one applies belongs to the owner. **Reading A, points of one core** (the "%CPU" of `top`; `CPU with session` minus `CPU without session`): it does not depend on the reference load and can be compared with the cost per session × frequency. **Reading B, relative increase** (Δ ÷ CPU without session): it depends on the reference load (the 13.5% baseline is the product of this service at 300 req/s), so the same absolute cost would or would not exceed 5% depending on the load. Proposed reading, without deciding for the owner: use A, on the estimated actual use (cost per session × sessions per minute), and not on the continuous session; under this criterion no row exceeds 1 point with one session per minute, and `full` (484 ms) reaches 0.8 point. Under reading B, `full` at one session per minute would be 0.8 ÷ 13.5 ≈ 6%, above 5%. The lists below are from the continuous session (worst case), not from actual use. In points of one core, these exceed 5 points: `goroutine`, `goroutineleak`, `threadcreate`, `heap`, `allocs`, and `stuck`, all with continuous session. In relative increase over the baseline, these exceed 5%: `full` (+35%), `memory-growth` (+30%), `trace` (+24%), `gc-latency` (+23%), `latency-low-cpu` (+15%), `goroutine-growth` (+15%), `block` (+10%), and `mutex` (+8%), in addition to the six of continuous session. Below 5%, only `cpu-high` (+3.6%) and `cpu` (+2.9%). In p99, these exceed 10%: `heap` (+69%), `threadcreate` (+36%), `stuck` (+29%), `goroutine` (+22%), `allocs` (+20%), and `goroutineleak` (+16%). `trace` (+9.7%) sits at the limit, with a range between rounds of 0% to +67%.
+- **Highlight threshold.** The deliverable asked to highlight rows above 5% CPU or 10% latency at p99. The word "CPU" has two readings. **Decided by the owner on 2026-11-29: reading A.** The relative reading B is not decided. **Reading A, points of one core** (the "%CPU" of `top`; `CPU with session` minus `CPU without session`): it does not depend on the reference load and can be compared with the cost per session × frequency. **Reading B, relative increase** (Δ ÷ CPU without session): it depends on the reference load (the 13.5% baseline is the product of this service at 300 req/s), so the same absolute cost would or would not exceed 5% depending on the load. Under the decided reading A, applied to the estimated actual use (cost per session × sessions per minute), and not on the continuous session; under this criterion no row exceeds 1 point with one session per minute, and `full` (484 ms) reaches 0.8 point. Under reading B, `full` at one session per minute would be 0.8 ÷ 13.5 ≈ 6%, above 5%. The lists below are from the continuous session (worst case), not from actual use. In points of one core, these exceed 5 points: `goroutine`, `goroutineleak`, `threadcreate`, `heap`, `allocs`, and `stuck`, all with continuous session. In relative increase over the baseline, these exceed 5%: `full` (+35%), `memory-growth` (+30%), `trace` (+24%), `gc-latency` (+23%), `latency-low-cpu` (+15%), `goroutine-growth` (+15%), `block` (+10%), and `mutex` (+8%), in addition to the six of continuous session. Below 5%, only `cpu-high` (+3.6%) and `cpu` (+2.9%). In p99, these exceed 10%: `heap` (+69%), `threadcreate` (+36%), `stuck` (+29%), `goroutine` (+22%), `allocs` (+20%), and `goroutineleak` (+16%). `trace` (+9.7%) sits at the limit, with a range between rounds of 0% to +67%.
 - **Optimization.** It is outside the scope of this task and becomes a new task if the owner decides that the cost is high.
-- **Analysis per large profile (megabyte scale).** Not yet measured with profiles of 1 MB or more. The candidate is `detector/rt/testdata/recorded/go1.27/serial.trace` (1.1 MB) for `analysis.Load`, and a recorded `cpu` from a larger test program.
+- **Analysis per large profile (megabyte scale).** Measured in section 7 (synthetic pprof of 1.28 MB, and the two recorded traces of 1.39 MB and 1.80 MB).
 - **Set of nine profiles from a single test program.** `BenchmarkAnalyzeFull` uses only the `cpu` and `allocs` profiles of `gcpressure`, the largest recorded set of one test program among the fixtures. The full set of nine profiles exists only in the live collection of `tools/overhead`, not in the benchmarks.
-- **Stop-the-world pause of `goroutine`.** The cost of stopping the world, marked `[não verificado]` in PRJ-09 §2, was not measured separately; what is measured here is the CPU and the p99 with the session active.
+- **Stop-the-world pause of `goroutine`.** Measured in section 7.
+
+- **Owner decision (2026-11-29): the 5% limit of PRJ-09 §2 is read in points of one core, over real use.** The 10% p99 candidate stays relative and is not met by the trace in round r3 (section 7.1); that item goes to an F5 task before v1. The verdict by phase and round, with the drift of each round, is in section 7.1; the relative reading (B) is listed there for reference and is not decided.
+
+## 7. Measurements closed in BE-F4-008 (v1.0.0 gate)
+
+These are the three items that were open in section 6 and in [NEXT_STEPS.md](../NEXT_STEPS.md) §3. Raw data: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Same machine as section 1; the process ran alone, with no other test suite running.
+
+### 7.1 Real-use cost (phases `uso-cpu` and `uso-trace` of `tools/overhead`)
+
+The phases use the default window of each profile and start a session once per `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), not back to back. Each phase is 120 s, with 2 sessions. Three rounds were run one after another on an idle machine (`uso-r1`, `uso-r2`, `uso-r3`, 2026-11-29). Each round is a batch: baseline, the two phases, and the final baseline. The **drift** of a round is the final baseline minus the initial one, in CPU points and in p99.
+
+| Round | Phase | CPU without (%) | CPU with (%) | Δ CPU (points) | p99 without (ms) | p99 with (ms) | Δ p99 | Drift of the round (CPU points / p99) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| r1 | `uso-cpu` (window 30 s) | 15.99 | 16.47 | +0.47 | 1.603 | 1.666 | +3.9% | +4.7 / +43% |
+| r1 | `uso-trace` (window 5 s) | 15.99 | 20.52 | +4.53 | 1.603 | 1.760 | +9.7% | +4.7 / +43% |
+| r2 | `uso-cpu` | 19.02 | 21.67 | +2.65 | 1.636 | 2.580 | +57.7% | +6.0 / +67% |
+| r2 | `uso-trace` | 19.02 | 19.45 | +0.44 | 1.636 | 1.978 | +20.9% | +6.0 / +67% |
+| r3 | `uso-cpu` | 18.11 | 18.22 | +0.11 | 1.688 | 1.626 | −3.7% | +1.0 / −5% |
+| r3 | `uso-trace` | 18.11 | 18.56 | +0.45 | 1.688 | 2.233 | +32.3% | +1.0 / −5% |
+
+Range over the three rounds: CPU Δ of `uso-cpu` from +0.11 to +2.65 (median +0.47); of `uso-trace` from +0.44 to +4.53 (median +0.45). p99 Δ of `uso-cpu` from −3.7% to +57.7%; of `uso-trace` from +9.7% to +32.3%. Per-round raw files: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+
+**Outlier in CPU per session.** The +4.53 of `uso-trace` in r1 comes with a CPU per session of 2,719 ms (computed as in section 2.2: (CPU with − CPU without × wall with ÷ wall without) ÷ sessions). The same phase has 262 ms in r2 and 269 ms in r3, about ten times less. I did not find a cause in the data. `uso-cpu` also varies a lot between rounds (284, 1,593 and 64 ms per session). The per-session cost is therefore not stable across rounds, and the median (+0.45 points for `uso-trace`) is the representative reading, not the maximum.
+
+**Verdict by phase, under the reading decided by the owner (2026-11-29): the 5% limit is read in points of one core, over real use (section 6).**
+
+- **CPU, 5 points: met in the three rounds, for both phases.** The highest Δ is +4.53 (`uso-trace`, r1). Each Δ is inside the drift of its own round, so the result is "below 5 points" and it cannot be separated from the noise of this method.
+- **p99, candidate limit of 10% (section 6): not met by `uso-trace` in r3** (+32.3%) and exceeded by it in r2 (+20.9%) and by `uso-cpu` in r2 (+57.7%). The r2 cases are inside that round's drift (+67%). The r3 case is **not** explained by drift (−5%). The p99 limit is relative, because p99 has no points of one core; the owner decided that it is investigated in an F5 task before v1.
+
+For reference only, the relative CPU increase (reading B, not decided) is +28% (`uso-trace` r1), +2.3% (`uso-trace` r2), +2.5% (`uso-trace` r3), +2.9% (`uso-cpu` r1), +13.9% (`uso-cpu` r2) and +0.6% (`uso-cpu` r3).
+
+### 7.2 Stop-the-world pause of a `goroutine` session
+
+`BenchmarkGoroutineSessionSTW` (`tools/overhead/stw_test.go`) runs one session of the `goroutine` kind through the public `Scope.Run`, with 1k, 10k and 100k goroutines alive, read from `/sched/pauses/total/other:seconds` before and after 20 operations. The histogram only gives buckets: each row shows the lower and upper bound of the total pause time per operation. Command: `go test -run '^$' -bench 'GoroutineSessionSTW|GoroutineControlSTW' -benchtime 20x -count 3 ./tools/overhead`. Three runs, the ranges are the minimum and maximum of the three.
+
+| Goroutines alive | Time per session (ms) | Pauses per session | Pause total, lower bound (ms) | Pause total, upper bound (ms) |
+|---:|---:|---:|---:|---:|
+| 1 000 | 10.9 to 11.6 | 3.1 | 2.23 to 2.39 | 2.66 to 2.89 |
+| 10 000 | 130 to 135 | 5.1 | 67.1 to 72.1 | 80.5 to 86.0 |
+| 100 000 | 1 584 to 1 839 | 9.1 | 1 075 to 1 271 | 1 310 to 1 524 |
+
+The control with no session (`BenchmarkGoroutineControlSTW`) gives 0.1 pauses per operation, that is 2 pauses per run of 20 operations, and under 0.04 ms per operation: the harness contributes almost nothing. **At 100 000 goroutines a session stops the world for about 1.1 to 1.5 s, which is most of its 1.6 to 1.8 s duration.** That is above the warning threshold of the page (PRJ-09 §2). The number of pauses per session (3, 5, 9) was observed, not broken down by stop; the profile takes the concurrent path and the `debug=2` dump, both of which stop the world (`runtime/mprof.go`).
+
+- **Pause of the `goroutine` profile with 100,000 goroutines (warning, registered 2026-11-29).** One goroutine session stops the world for about 1.1 to 1.5 s, most of its 1.6 to 1.8 s duration (section 7.2). Collecting `goroutine` with that many goroutines alive is costly for the service; the page already warns above 100,000 (PRJ-09 §2).
+
+### 7.3 Analysis of profiles of 1 MB or more
+
+No recorded `.pprof` fixture reaches 1 MB. Two inputs were measured, and they are not the same thing:
+
+- **`analysis.Load` on a synthetic cpu profile of 1,278,476 bytes** (`analysis/analysis_large_benchmark_test.go`, built in memory with `github.com/google/pprof/profile`; 60 000 samples, 12 frames each, 2 000 functions). Five runs of five operations: 361 to 380 ms per operation (median 370 ms), 3.4 to 3.5 MB/s, 281 MB and 2.71 M allocations per operation. It is synthetic: it measures the parser at this scale, not the shape of a real program.
+- **`tracex.Summarize` on the two recorded traces of 1 MB or more** of `detector/rt` (`tracex/tracex_benchmark_test.go`, `BenchmarkSummarizeMegabyte`). Five runs of ten operations each:
+
+| Trace | Size | Time per operation (ms) | Throughput (MB/s) |
+|---|---:|---:|---:|
+| `serial.trace` (go1.27) | 1.39 MB | 119.8 to 131.4 (median 125) | 10.6 to 11.6 |
+| `gcheavy.trace` (go1.27) | 1.80 MB | 72.7 to 79.7 (median 76) | 22.6 to 24.8 |
+
+`analysis.Load` does not parse a trace: it keeps the bytes for `tracex` (`analysis/bundle.go`), so the trace cost is the `tracex` cost above. A recorded `.pprof` of 1 MB or more is still missing from the fixtures; the synthetic profile covers the parser, not a real recording.

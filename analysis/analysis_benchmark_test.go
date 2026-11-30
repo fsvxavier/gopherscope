@@ -19,6 +19,12 @@ func benchLoad(b *testing.B, k report.Kind, path string) {
 	if err != nil {
 		b.Fatal(err)
 	}
+	benchLoadData(b, k, data)
+}
+
+// benchLoadData analyzes the bytes of one profile of kind k in a loop; the size of data is the bytes per operation.
+func benchLoadData(b *testing.B, k report.Kind, data []byte) {
+	b.Helper()
 	in := []analysis.Input{{Kind: k, Name: string(k), Data: data}}
 	meta := analysis.Meta{GoVersion: "go1.27", Uptime: time.Hour}
 	opts := analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"}

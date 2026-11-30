@@ -6,9 +6,9 @@ package otelscope
 // ScopeName is the instrumentation scope of the three signals (RFC-0014 §3).
 const ScopeName = "github.com/fsvxavier/gopherscope/integrations/otel"
 
-// ScopeVersion is the version of the instrumentation scope. shortcut: a constant set to the release that adds this module (v0.3.0,
-// BE-F3-011), because the module has no version to read at run time; upgrade it with each release.
-const ScopeVersion = "0.3.0"
+// ScopeVersion is the version of the instrumentation scope. shortcut: a constant set to the release that adds this module (v1.0.0 now;
+// v0.3.0 when BE-F3-011 added it), because the module has no version to read at run time; upgrade it with each release.
+const ScopeVersion = "1.0.0"
 
 // Span names (RFC-0014 §3).
 const (

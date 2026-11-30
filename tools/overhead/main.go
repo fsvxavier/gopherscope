@@ -30,6 +30,44 @@ import (
 // at the phase duration (see measure).
 const sessionWindow = 5 * time.Second
 
+// Windows of the real-use phases: the default of each recipe, not the measurement window above. The CPU default is the recipe window of
+// collector/recipe.go (30 s); the trace default is the one of PRJ-09 §2 (5 s).
+const (
+	usoCPUWindow   = 30 * time.Second
+	usoTraceWindow = 5 * time.Second
+)
+
+// usoRecipe returns the recipe of a real-use phase, "uso-cpu" or "uso-trace": one profile with its default window, started once per
+// MinInterval (see pacedLoop). It is the duty cycle of a service that collects on a schedule, not the worst case of sessionLoop.
+func usoRecipe(name string, d time.Duration) (collector.Recipe, bool) {
+	switch name {
+	case "uso-cpu":
+		return collector.Recipe{Name: name, Window: min(usoCPUWindow, d), Kinds: []report.Kind{report.KindCPU}}, true
+	case "uso-trace":
+		w := min(usoTraceWindow, d)
+		return collector.Recipe{Name: name, Window: w, TraceWindow: w, Kinds: []report.Kind{report.KindTrace}}, true
+	}
+	return collector.Recipe{}, false
+}
+
+// pacedLoop runs rc in sessions that start every interval, which is the MinInterval of PRJ-09 §3, and counts them until the phase ends.
+// A session that outlasts its slot delays the next one; a session is never started after until.
+func pacedLoop(sc *gopherscope.Scope, rc collector.Recipe, interval time.Duration) func(until time.Time) (int, error) {
+	return func(until time.Time) (int, error) {
+		n := 0
+		for start := time.Now(); start.Before(until); start = start.Add(interval) {
+			if wait := time.Until(start); wait > 0 {
+				time.Sleep(wait)
+			}
+			if _, err := sc.Run(context.Background(), rc); err != nil {
+				return n, err
+			}
+			n++
+		}
+		return n, nil
+	}
+}
+
 // warmup is the load run before the first baseline, which is not measured: the first requests open the connections and fill the caches,
 // and a baseline taken on them is higher than the phases that follow.
 const warmup = 5 * time.Second
@@ -325,6 +363,9 @@ func limitsFor(d time.Duration) gopherscope.Limits {
 // phaseRecipe returns the recipe that a phase name stands for: one profile alone, or one of the named recipes of PRJ-04 §4. The window
 // is capped at the phase duration; the pair gap of a recipe is capped at half its window, as the recipe needs it shorter than the window.
 func phaseRecipe(name string, d time.Duration) (collector.Recipe, string, error) {
+	if rc, ok := usoRecipe(name, d); ok {
+		return rc, "uso", nil
+	}
 	window := min(sessionWindow, d)
 	if slices.Contains(profileKinds(), name) {
 		k := report.Kind(name)
@@ -379,7 +420,11 @@ func measure(cfg config) (result, error) {
 		if err != nil {
 			return result{}, err
 		}
-		with, err := measurePhase(l, cfg.duration, sessionLoop(sc, rc))
+		loop := sessionLoop(sc, rc)
+		if kind == "uso" {
+			loop = pacedLoop(sc, rc, gopherscope.DefaultLimits().MinInterval)
+		}
+		with, err := measurePhase(l, cfg.duration, loop)
 		cerr := sc.Close()
 		if err != nil {
 			return result{}, fmt.Errorf("%s: %w", name, err)

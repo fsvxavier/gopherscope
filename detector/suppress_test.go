@@ -4,7 +4,6 @@
 package detector
 
 import (
-	"strings"
 	"testing"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -64,7 +63,8 @@ func TestSuppressAfterMerge(t *testing.T) {
 	}
 }
 
-// TestSuppressionOrder: with several rules, the first one that matches is the one that counts, and Rule names it.
+// TestSuppressionOrder: with several rules, the first one that matches is the one that counts, and Rule names it with its
+// position from 1, its code and its prefix (DER-02 §3 suppress_rule; the example of ApplySuppressions).
 func TestSuppressionOrder(t *testing.T) {
 	fs := []report.Finding{finding("mem.alloc_churn", "a.F", 1)}
 	ss := []Suppression{
@@ -75,8 +75,22 @@ func TestSuppressionOrder(t *testing.T) {
 	if len(sup) != 1 || sup[0].SuppressReason != "primeira" {
 		t.Fatalf("suppressed = %+v, want the reason of the first rule", sup)
 	}
-	if !strings.Contains(sup[0].SuppressRule, "1") || !strings.Contains(sup[0].SuppressRule, "mem.alloc_churn") {
-		t.Fatalf("Rule = %q, want the index 1 and the code", sup[0].SuppressRule)
+	if want := "regra 1: mem.alloc_churn a."; sup[0].SuppressRule != want {
+		t.Fatalf("Rule = %q, want %q", sup[0].SuppressRule, want)
+	}
+}
+
+// TestSuppressionRuleNumber checks that a rule that is not the first names itself by its own position: the second rule,
+// with an empty prefix, gives "regra 2: mem.alloc_churn" once the trailing space is trimmed.
+func TestSuppressionRuleNumber(t *testing.T) {
+	fs := []report.Finding{finding("mem.alloc_churn", "a.F", 1)}
+	ss := []Suppression{
+		{Code: "mem.alloc_churn", FunctionPrefix: "b.", Reason: "outra"},
+		{Code: "mem.alloc_churn", Reason: "segunda"},
+	}
+	_, sup := ApplySuppressions(fs, ss)
+	if len(sup) != 1 || sup[0].SuppressRule != "regra 2: mem.alloc_churn" {
+		t.Fatalf("suppressed = %+v, want rule regra 2: mem.alloc_churn", sup)
 	}
 }
 

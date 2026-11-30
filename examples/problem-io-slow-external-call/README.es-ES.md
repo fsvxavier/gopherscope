@@ -6,7 +6,7 @@ Ochenta goroutines llaman a un servidor que responde tarde, sin plazo, así que 
 
 ## Qué muestra
 
-El síntoma es un manejador de peticiones que espera a un servicio externo: muchas goroutines se acumulan en la espera de red, y permanecen ahí
+El síntoma es un manejador de solicitudes que espera a un servicio externo: muchas goroutines se acumulan en la espera de red, y permanecen ahí
 mientras el servicio esté lento. El código plantado es `fetch` en [main.go](main.go): una ida y vuelta por un `http.Transport` sin plazo, cuya línea
 señala el informe. La biblioteca lee el perfil de goroutines e informa `io.slow_external_call` para el grupo de goroutines que esperan en esa llamada,
 cuando son más de `extcall_min_goroutines` (RFC-0007 §5 R1, ADR-0013). El servidor es un servidor local `net/http/httptest`, así que ninguna red sale
@@ -71,7 +71,7 @@ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.slo
 ./problem-io-slow-external-call -fixed
 ```
 
-Con `-fixed` el comando no imprime nada: cada petición tiene un plazo de 100 ms, así que su goroutine termina antes de la instantánea.
+Con `-fixed` el comando no imprime nada: cada solicitud tiene un plazo de 100 ms, así que su goroutine termina antes de la instantánea.
 
 ## Salida esperada
 
@@ -83,7 +83,7 @@ lenta. La regla mantiene `medium` solo con los minutos por encima de `extcall_mi
 El informe del defecto está en [output/report.json](output/report.json), y la salida de los comandos está en [output/commands.txt](output/commands.txt).
 
 La corrección es la diferencia entre `http.NewRequestWithContext(context.Background(), ...)` y `context.WithTimeout(context.Background(), 100 * time.Millisecond)`
-en la misma petición: la ida y vuelta retorna cuando pasa el plazo, en lugar de esperar a un servidor que no responde a tiempo.
+en la misma solicitud: la ida y vuelta retorna cuando pasa el plazo, en lugar de esperar a un servidor que no responde a tiempo.
 
 El informe de la versión corregida está en [output-fixed/report.json](output-fixed/report.json).
 

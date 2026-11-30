@@ -11,11 +11,16 @@ type Severity string
 
 // The severities of PRJ-04 §2, from the most to the least severe.
 const (
+	// SeverityCritical is the value "critical" of Severity.
 	SeverityCritical Severity = "critical"
-	SeverityHigh     Severity = "high"
-	SeverityMedium   Severity = "medium"
-	SeverityLow      Severity = "low"
-	SeverityInfo     Severity = "info"
+	// SeverityHigh is the value "high" of Severity.
+	SeverityHigh Severity = "high"
+	// SeverityMedium is the value "medium" of Severity.
+	SeverityMedium Severity = "medium"
+	// SeverityLow is the value "low" of Severity.
+	SeverityLow Severity = "low"
+	// SeverityInfo is the value "info" of Severity.
+	SeverityInfo Severity = "info"
 )
 
 // Rank orders severities: critical is 5, high 4, medium 3, low 2 and info 1. An unknown value is 0.
@@ -44,9 +49,12 @@ type Confidence string
 
 // The confidences of PRJ-04 §2.
 const (
-	ConfidenceHigh   Confidence = "high"
+	// ConfidenceHigh is the value "high" of Confidence.
+	ConfidenceHigh Confidence = "high"
+	// ConfidenceMedium is the value "medium" of Confidence.
 	ConfidenceMedium Confidence = "medium"
-	ConfidenceLow    Confidence = "low"
+	// ConfidenceLow is the value "low" of Confidence.
+	ConfidenceLow Confidence = "low"
 )
 
 // Rank orders confidences: high is 3, medium 2 and low 1. An unknown value is 0.
@@ -70,10 +78,14 @@ type Origin string
 
 // The origins of a frame.
 const (
-	OriginUser       Origin = "user"
+	// OriginUser is the value "user" of Origin.
+	OriginUser Origin = "user"
+	// OriginDependency is the value "dependency" of Origin.
 	OriginDependency Origin = "dependency"
-	OriginStdlib     Origin = "stdlib"
-	OriginRuntime    Origin = "runtime"
+	// OriginStdlib is the value "stdlib" of Origin.
+	OriginStdlib Origin = "stdlib"
+	// OriginRuntime is the value "runtime" of Origin.
+	OriginRuntime Origin = "runtime"
 )
 
 // valid reports whether o is one of the four origins above.
@@ -90,7 +102,9 @@ type Attribution string
 
 // The attributions of a finding.
 const (
-	AttributionUser    Attribution = "user"
+	// AttributionUser is the value "user" of Attribution.
+	AttributionUser Attribution = "user"
+	// AttributionNearest is the value "nearest" of Attribution.
 	AttributionNearest Attribution = "nearest"
 )
 
@@ -109,9 +123,13 @@ type Mark string
 
 // The comparison outcomes of a finding.
 const (
-	MarkNew      Mark = "new"
-	MarkWorse    Mark = "worse"
-	MarkBetter   Mark = "better"
+	// MarkNew is the value "new" of Mark.
+	MarkNew Mark = "new"
+	// MarkWorse is the value "worse" of Mark.
+	MarkWorse Mark = "worse"
+	// MarkBetter is the value "better" of Mark.
+	MarkBetter Mark = "better"
+	// MarkResolved is the value "resolved" of Mark.
 	MarkResolved Mark = "resolved"
 )
 

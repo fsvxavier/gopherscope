@@ -7,10 +7,10 @@ Un pequeño servicio chi con el GopherScope montado en `/debug/gopherscope` con 
 ## Qué muestra
 
 La API servida bajo un prefijo público en chi (RFC-0009 §5 R3, ADR-0002). `chi.Mount` entrega al handler la ruta completa de la
-petición, así que `HandlerAt` quita el prefijo por su cuenta; los enlaces de la página y las cabeceras `Location` llevan el prefijo, y el
+solicitud, así que `HandlerAt` quita el prefijo por su cuenta; los enlaces de la página y las encabezados `Location` llevan el prefijo, y el
 prefijo sin barra final redirige al prefijo con barra. chi es una dependencia solo de este módulo de ejemplo, no de la biblioteca
 (ADR-0002). Sin `-token`, el servidor responde solo a `127.0.0.1`; con `-token`, exige el token bearer (RFC-0016 §5 R3, ADR-0011). La ruta
-`/slug` planta un problema, `cpu.regex_compile`: compila una expresión regular en cada petición, y `-fixed` sirve la ruta corregida, que la
+`/slug` planta un problema, `cpu.regex_compile`: compila una expresión regular en cada solicitud, y `-fixed` sirve la ruta corregida, que la
 compila una sola vez (RFC-0016 §10.1, ADR-0021 ítems 2 y 3).
 
 ## Integrar en 3 pasos
@@ -18,7 +18,7 @@ compila una sola vez (RFC-0016 §10.1, ADR-0021 ítems 2 y 3).
 La integración son tres llamadas, escritas en `newService` en `main.go`:
 
 1. Crear el `Scope` con `gopherscope.New`. Guarda las sesiones, y `WithAuthorizer` decide quién puede llamar a la API. Sin autorizador, se
-   rechaza toda petición.
+   rechaza toda solicitud.
 2. Montar la API bajo un prefijo de su enrutador con `r.Mount` y `s.HandlerAt`. El prefijo en `Mount` y en `HandlerAt` debe ser el mismo.
 3. Abrir la página en `/debug/gopherscope/`. La página de inicio lista las recetas y tiene el formulario que inicia una sesión.
 
@@ -30,7 +30,7 @@ r.Mount("/debug/gopherscope", s.HandlerAt("/debug/gopherscope"))
 
 ## Leer el informe
 
-La ruta `/slug` de este ejemplo planta un problema: compila una expresión regular en cada petición. El informe escrito por `-record` tiene
+La ruta `/slug` de este ejemplo planta un problema: compila una expresión regular en cada solicitud. El informe escrito por `-record` tiene
 su hallazgo, de `output/report.json`:
 
 <!-- verify expect="cpu\.regex_compile" -->
@@ -125,7 +125,7 @@ detiene; `timeout` lo detiene a los 2 s, y el segundo comando acepta eso como es
 
 Con `-fixed`, `-record` escribe la ruta corregida en `output-fixed/`: `report.json` y `report.html` sin ningún hallazgo de
 `cpu.regex_compile`. La ruta la recibe el cliente de grabación durante los 2 s de la sesión, así que el hallazgo viene del trabajo de las
-peticiones.
+solicitudes.
 
 ## Junto al middleware de pprof
 

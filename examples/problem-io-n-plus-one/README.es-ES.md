@@ -6,7 +6,7 @@ Una lista hace una consulta por cada uno de sus cincuenta elementos, en un bucle
 
 ## Qué muestra
 
-El síntoma es una petición cuyo tiempo en la base de datos crece con el número de filas que lista: cada fila cuesta una ida y vuelta. El código
+El síntoma es una solicitud cuyo tiempo en la base de datos crece con el número de filas que lista: cada fila cuesta una ida y vuelta. El código
 plantado es `listOrders` en [main.go](main.go): un bucle que llama a `getItem`, el punto de entrada de acceso a datos, una vez por cada elemento.
 La base de datos es un driver en proceso de `pkg/sqltest` que gasta 1 ms de CPU en cada consulta, así que el coste aparece en el perfil de CPU, y
 ninguna red sale del proceso (ADR-0021 ítem 5). La biblioteca lee el perfil de CPU e informa `io.n_plus_one` en la línea del bucle que llama a

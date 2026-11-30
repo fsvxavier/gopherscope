@@ -32,12 +32,18 @@ type State string
 
 // The lifecycle states of a session.
 const (
-	StatePending    State = "pending"
+	// StatePending is the value "pending" of State.
+	StatePending State = "pending"
+	// StateCollecting is the value "collecting" of State.
 	StateCollecting State = "collecting"
-	StateAnalyzing  State = "analyzing"
-	StateDone       State = "done"
-	StateFailed     State = "failed"
-	StateCanceled   State = "canceled"
+	// StateAnalyzing is the value "analyzing" of State.
+	StateAnalyzing State = "analyzing"
+	// StateDone is the value "done" of State.
+	StateDone State = "done"
+	// StateFailed is the value "failed" of State.
+	StateFailed State = "failed"
+	// StateCanceled is the value "canceled" of State.
+	StateCanceled State = "canceled"
 )
 
 // valid reports whether s is one of the six states above.
@@ -54,9 +60,12 @@ type Trigger string
 
 // The ways a session can start.
 const (
+	// TriggerManual is the value "manual" of Trigger.
 	TriggerManual Trigger = "manual"
-	TriggerAuto   Trigger = "auto"
-	TriggerCLI    Trigger = "cli"
+	// TriggerAuto is the value "auto" of Trigger.
+	TriggerAuto Trigger = "auto"
+	// TriggerCLI is the value "cli" of Trigger.
+	TriggerCLI Trigger = "cli"
 )
 
 // valid reports whether t is one of the three triggers above.

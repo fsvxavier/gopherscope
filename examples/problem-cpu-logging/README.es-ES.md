@@ -6,7 +6,7 @@ Un bucle escribe una línea de log por elemento en el camino caliente, y el tiem
 
 ## Qué muestra
 
-El síntoma es CPU gastada en `log/slog` en un camino que se ejecuta para cada petición. El código plantado es `defect` en [main.go](main.go). Los
+El síntoma es CPU gastada en `log/slog` en un camino que se ejecuta para cada solicitud. El código plantado es `defect` en [main.go](main.go). Los
 argumentos son cadenas y enteros, así que el coste es del logger, y no de la reflexión (RFC-0004 §5 R5). La regla tiene confianza y severidad
 `medium`, tal como la define PRJ-04 §3.1.
 

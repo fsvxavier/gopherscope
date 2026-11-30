@@ -6,7 +6,7 @@ Un archivo de 16 MiB se lee entero en memoria en cada ronda, cuando leerlo en fl
 
 ## Qué muestra
 
-El síntoma es una asignación tan grande como el archivo, una vez por petición. El código plantado es `defect` en [main.go](main.go): `os.ReadFile`
+El síntoma es una asignación tan grande como el archivo, una vez por solicitud. El código plantado es `defect` en [main.go](main.go): `os.ReadFile`
 sobre un archivo temporal de 16 MiB. La regla lee la asignación del tamaño del archivo y nombra la llamada (RFC-0005 §5 R3); solo cuentan las
 muestras de la propia lectura. El ejemplo crea y elimina su archivo temporal en el directorio temporal del sistema. El umbral de crecimiento
 `mem.leak_min_growth_bytes` se sube a 64 MiB en [main.go](main.go), para que el búfer transitorio no se informe como fuga; el umbral pertenece al

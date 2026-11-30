@@ -3,14 +3,14 @@
 [English](README.md) · [Português (Brasil)](README.pt-BR.md) · [Español](README.es-ES.md)
 
 El ejemplo otel muestra la integración de GopherScope con OpenTelemetry: una sesión de CPU que envía sus spans, sus métricas y sus registros de
-log al SDK de OpenTelemetry, y un perfil cuyas muestras llevan la traza de la petición que inició el bucle (ADR-0016, RFC-0014).
+log al SDK de OpenTelemetry, y un perfil cuyas muestras llevan la traza de la solicitud que inició el bucle (ADR-0016, RFC-0014).
 
 ## Qué muestra
 
 `otelscope.Observer` convierte los eventos de una sesión en un span de sesión, un span por paso, los contadores del catálogo y un registro de
-log por hallazgo (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` escribe el `trace_id` y el `span_id` de un span de petición muestreado
+log por hallazgo (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` escribe el `trace_id` y el `span_id` de un span de solicitud muestreado
 como etiquetas de pprof en las goroutines que se ejecutan bajo él (RFC-0014 §5 R8, Parte B). El análisis lee esas etiquetas como ejemplares del
-hallazgo (RFC-0014 §5 R10): el hallazgo `cpu.busy_loop` de este ejemplo lista la traza de la petición `GET /spin`. El SDK y sus exportadores de
+hallazgo (RFC-0014 §5 R10): el hallazgo `cpu.busy_loop` de este ejemplo lista la traza de la solicitud `GET /spin`. El SDK y sus exportadores de
 stdout pertenecen a este ejemplo, no al módulo (ADR-0016).
 
 ## Integrar en 3 pasos
@@ -18,9 +18,9 @@ stdout pertenecen a este ejemplo, no al módulo (ADR-0016).
 La integración son tres llamadas, escritas en `scenario` y `newTelemetry` en `main.go`:
 
 1. Construir los tres providers del SDK con sus exportadores, y envolver el provider de tracer con `otelscope.NewTracerProvider`, para que el span
-   de la petición etiquete sus goroutines.
+   de la solicitud etiquete sus goroutines.
 2. Crear el `Scope` con `gopherscope.WithObserver(otelscope.Observer(...))`, entregándole los tres providers del SDK.
-3. Ejecutar una sesión con `Scope.Run` bajo el span de la petición. El informe es el mismo que sin el módulo; la telemetría va a los
+3. Ejecutar una sesión con `Scope.Run` bajo el span de la solicitud. El informe es el mismo que sin el módulo; la telemetría va a los
    exportadores.
 
 ```go
@@ -45,7 +45,7 @@ El defecto de este ejemplo es el bucle ocupado `spin` en `main.go`. El informe e
 sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
 ```
 
-El hallazgo nombra la petición cuyas muestras cayeron en el bucle. Su ejemplar es el `trace_id` que el span de la petición escribió como
+El hallazgo nombra la solicitud cuyas muestras cayeron en el bucle. Su ejemplar es el `trace_id` que el span de la solicitud escribió como
 etiqueta, un identificador hexadecimal de 32 caracteres:
 
 <!-- verify expect="trace_id" -->
@@ -76,7 +76,7 @@ línea por span, por registro de log y para las métricas de la sesión:
 ## Salida esperada
 
 Las primeras líneas de la ejecución son los spans de la sesión, en el orden en que los escribe el exportador: el paso de recolección, el paso de
-análisis y el span de la sesión, cada uno con el `trace_id` de su sesión. El span de la petición `GET /spin` procede de la misma ejecución y
+análisis y el span de la sesión, cada uno con el `trace_id` de su sesión. El span de la solicitud `GET /spin` procede de la misma ejecución y
 guarda el `trace_id` que lista el ejemplar. La línea siguiente es el registro de log del hallazgo, con `gopherscope.finding` como nombre del
 evento y la traza del span de la sesión. Las últimas líneas son las métricas y el recurso. La última línea de la salida de la terminal es el
 hallazgo: `cpu.busy_loop main.spin main.go:<línea>`, donde la línea es la del bucle en `spin`.

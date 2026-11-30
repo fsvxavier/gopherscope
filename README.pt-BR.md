@@ -8,10 +8,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: v0.3.0, não publicada.** As fases F0 a F3 estão concluídas no código: a coleta e os detectores (F1), a página HTML e a API
-> em `net/http`, chi, gin, echo, fiber e fasthttp (F2), e a exportação em CSV, DOCX e PDF, o flame graph, o trace, o CLI e o módulo
-> OpenTelemetry (F3). A publicação (tags `v0.3.0` e as dos módulos) depende do owner. A F4 (maturidade, com o `collect` do CLI) não começou
-> (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. O release depende do owner, que cria as tags na ordem de [`NEXT_STEPS.pt-BR.md`](NEXT_STEPS.pt-BR.md) §1. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalação
 
@@ -20,6 +17,8 @@ go get github.com/fsvxavier/gopherscope
 ```
 
 Requer Go 1.26 ou mais novo (ADR-0012).
+
+API pública, o que a promessa de compatibilidade cobre e o que fica fora dela: [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md).
 
 ## Uso pela API Go
 
@@ -96,6 +95,10 @@ Detalhes em [`docs/export.pt-BR.md`](docs/export.pt-BR.md). O CLI `gopherscope a
 com códigos de saída para pipeline (`--fail-on`); veja [`docs/cli.pt-BR.md`](docs/cli.pt-BR.md). A integração com OpenTelemetry está em
 [`docs/opentelemetry.pt-BR.md`](docs/opentelemetry.pt-BR.md).
 
+## Licença
+
+Licença Apache 2.0; ver [`LICENSE`](LICENSE). Caminho do módulo: `github.com/fsvxavier/gopherscope`.
+
 ## Idioma da documentação do código
 
 Os comentários godoc, os cabeçalhos de arquivo `.go` e os `README.md` de pacote ficam em
@@ -105,6 +108,7 @@ no meio do projeto. Documentos do acervo, mensagens e interação seguem em pt-B
 ## Resumo do produto
 
 - **O que analisa:** CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e execution trace (PRJ-04 §1).
+- **Custo de coleta:** ver [docs/overhead.pt-BR.md](docs/overhead.pt-BR.md). Com 100 mil goroutines vivas, uma sessão de `goroutine` para o mundo por cerca de 1,1 a 1,5 s (medido em 2026-11-29, seção 7.2). A página avisa acima de 100 mil.
 - **O que encontra:** 22 problemas em cinco áreas (PRJ-04 §3): CPU (função quente, serialização, regex por requisição, pressão de GC, log, laço sem bloqueio), memória (vazamento, alocação excessiva, leitura inteira em memória, escape para o heap, concatenação em laço), concorrência (goroutine leak, travamento, contenção de mutex, bloqueio em channel, falta de paralelismo, excesso de threads), I/O (chamada externa lenta, pool de conexões, N+1) e runtime (latência de GC e de escalonador).
 - **Como aponta:** todo problema traz função, arquivo e linha do código do usuário, não do runtime (ADR-0005), com severidade, confiança e a evidência numérica.
 - **Como explica:** traduz os números do pprof em texto humanizado, em pt-BR, en-US ou es-ES: o que acontece, onde, quanto custa, por que importa e o que fazer (RFC-0015).
