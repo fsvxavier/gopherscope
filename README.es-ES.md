@@ -124,8 +124,8 @@ Los comentarios godoc, los encabezados de archivo `.go` y los `README.md` de paq
 
 | Documento | Contenido |
 |---|---|
-| [`PRD.md`](PRD.md) | requisitos de producto: problema, usuarios, módulos, recorridos, metas y fases |
-| [`Architecture.md`](Architecture.md) | arquitectura de la biblioteca |
+| [`PRD.es-ES.md`](PRD.es-ES.md) | requisitos de producto: problema, usuarios, módulos, recorridos, metas y fases |
+| [`Architecture.es-ES.md`](Architecture.es-ES.md) | arquitectura de la biblioteca |
 
 Son síntesis del acervo: cada afirmación apunta a su fuente, y la fuente prevalece si divergen.
 

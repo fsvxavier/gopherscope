@@ -45,7 +45,7 @@ conflito em silêncio.
 ```
 gopherscope/
 ├── README.md, AGENTS.md, CLAUDE.md   # entrada: resumo do projeto e regras dos agentes
-├── PRD.md, Architecture.md           # sínteses do acervo
+├── PRD*.md, Architecture*.md         # sínteses do acervo (en, pt-BR, es-ES)
 ├── PLANO_STATUS.md                   # tarefas concluídas e marcos fechados
 └── Arch/
     ├── README.md                     # este arquivo
