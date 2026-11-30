@@ -156,3 +156,21 @@ bin/gopherscope analyze -format json cpu.pprof
 O CLI analisa o perfil pelo que ele contém; a página e a API analisam a sessão, que também tem o instante, a receita e o identificador da
 sessão. Por isso o campo `trigger` da sessão no relatório do CLI é `cli`, e o `instance` fica vazio: o host do processo que roda o CLI não
 é o processo perfilado (ADR-0011). Os problemas, com função, arquivo e linha, são os mesmos para o mesmo perfil.
+
+## Campos de máquina do relatório
+
+Uma `analyze` offline grava a sessão da execução do CLI, não a do processo perfilado. Estes campos descrevem o processo que roda o CLI (medidos com `gopherscope analyze -format json` sobre `analysis/testdata/hotpath.cpu.go1.27.pprof`, go1.27.4):
+
+| Campo | O que o CLI grava |
+|---|---|
+| `go_version` | a versão do Go do binário do CLI (`runtime.Version()`), por exemplo `go1.27.4` |
+| `gomaxprocs` | o `GOMAXPROCS` do processo do CLI |
+| `num_cpu` | `runtime.NumCPU()` da máquina que roda o CLI |
+| `uptime_ns` | o tempo desde que o pacote `gopherscope` iniciou no processo do CLI (9 a 15 ms medidos na análise offline) |
+| `main_module` | vazio: numa sessão offline o CLI não toma o módulo principal do binário (seria o próprio módulo do CLI) |
+| `trigger` | `cli` |
+| `instance` | vazio (ADR-0011) |
+| `steps` | `null`: uma análise offline não tem receita, portanto não há passo de coleta |
+| `rates` | zero: nenhuma taxa de amostragem foi definida por uma coleta |
+
+Nenhum desses campos descreve o programa que gerou o perfil. Para os valores do processo perfilado, use os mesmos campos de uma sessão de `Run` ou da API (lá o `main_module` é preenchido, a partir do build info do binário perfilado).

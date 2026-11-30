@@ -89,6 +89,8 @@ Mensagens de erro dizem o arquivo e o motivo; arquivo ilegível não impede a an
 
 ### 10.1 Revisões registradas
 
+- **2026-11-30 — CLI: campos de máquina do relatório (BE-F3-008 B1, auditoria F0–F4).** Numa análise offline o relatório do CLI descreve o processo do CLI, não o perfilado. Medido com `gopherscope analyze -format json` sobre `analysis/testdata/hotpath.cpu.go1.27.pprof` (go1.27.4): `go_version` = versão do binário do CLI; `gomaxprocs` e `num_cpu` = do processo e da máquina do CLI; `uptime_ns` = tempo desde o início do pacote no processo do CLI (9 a 15 ms); `main_module` vazio; `instance` vazio; `trigger` = `cli`; `steps` = `null`; `rates` = zero. Esses campos são documentados em `docs/cli.md` §Machine fields (e nas traduções). `main_module` só é preenchido na sessão viva de `Run` (BE-F1-015), porque no CLI seria o módulo do próprio CLI.
+
 - **2026-11-27 — idioma es-ES (ADR-0025, BE-F2-013).** `--lang` aceita `pt-BR`, `en-US` e `es-ES`.
 
 - **2026-11-25 — Texto dos problemas.** Títulos, explicações e sugestões exportados são os de RFC-0015 (texto humanizado, números formatados por idioma); os valores crus continuam nas colunas e campos de evidência.
