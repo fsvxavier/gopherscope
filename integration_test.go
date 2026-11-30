@@ -194,7 +194,7 @@ func TestSelfExcludedDiscriminates(t *testing.T) {
 func TestEndToEnd(t *testing.T) {
 	recipes := map[string]testprog.Capture{
 		"hotpath":     {Kinds: []report.Kind{report.KindCPU}, Window: time.Second},
-		"leakmap":     {Kinds: []report.Kind{report.KindHeap}, Window: time.Second, Pair: true, PairGap: 400 * time.Millisecond},
+		"leakmap":     {Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
 		"goleak-chan": {Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: time.Second, Pair: true, PairGap: 400 * time.Millisecond},
 	}
 	for _, name := range []string{"hotpath", "leakmap", "goleak-chan"} {
