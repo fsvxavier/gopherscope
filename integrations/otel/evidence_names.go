@@ -18,31 +18,22 @@ var evidenceNames = []evidenceEntry{
 	{"conc.mutex_contention", "delay", "nanoseconds", false},
 	{"conc.mutex_contention", "contentions", "count", false},
 	{"conc.mutex_contention", "avg_wait", "nanoseconds", false},
-	// unverified: nenhum perfil gravado (cpu, allocs, heap, block, mutex) dispara o ramo runtime_lock; o trace de runtime fica para a verificação ao vivo
+	// unverified: nenhum perfil, dump ou trace gravado dispara o ramo runtime_lock, nem com limiar 0
 	{"conc.mutex_contention", "runtime_lock_delay", "nanoseconds", false},
-	// unverified: o espera por goroutine vem do dump de goroutine, que o teste de completude não carrega
+	// unverified: o espera por goroutine (waitersOf) precisa de goroutine em espera por mutex num dump gravado; nenhum dump gravado tem, nem com limiar 0
 	{"conc.mutex_contention", "waiter", "nanoseconds", false},
 	{"conc.channel_block", "wait_ratio", "ratio", true},
 	{"conc.channel_block", "delay", "nanoseconds", false},
-	// unverified: precisa do dump de goroutine gravado (debug=2), que o teste de completude não carrega
 	{"conc.goroutine_leak", "leaked_goroutines", "count", false},
-	// unverified: precisa de dois dumps de goroutine gravados, que o teste de completude não carrega
 	{"conc.goroutine_leak", "growth", "count", true},
-	// unverified: precisa de dois dumps de goroutine gravados, que o teste de completude não carrega
 	{"conc.goroutine_leak", "goroutines_first", "count", false},
-	// unverified: precisa de dois dumps de goroutine gravados, que o teste de completude não carrega
 	{"conc.goroutine_leak", "goroutines_second", "count", false},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
 	{"conc.goroutine_leak", "goroutines", "count", true},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
 	{"conc.deadlock", "stuck_fraction", "ratio", true},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
 	{"conc.deadlock", "stuck_goroutines", "count", true},
-	// unverified: precisa do perfil threadcreate gravado, que o teste de completude não carrega
 	{"conc.thread_creation", "threadcreate_total", "count", true},
-	// unverified: precisa do perfil threadcreate gravado, que o teste de completude não carrega
 	{"conc.thread_creation", "gomaxprocs", "count", false},
-	// unverified: nenhum perfil gravado do cobaia de cpu.busy_loop dispara a regra com o limiar padrão nem com limiar 0
+	// unverified: nenhum perfil gravado do cobaia de cpu.busy_loop dispara a regra, nem com o limiar padrão nem com limiar 0
 	{"cpu.busy_loop", "core_fraction", "ratio", true},
 	{"cpu.gc_pressure", "gc_share", "ratio", true},
 	{"cpu.gc_pressure", "malloc_share", "ratio", false},
@@ -69,36 +60,24 @@ var evidenceNames = []evidenceEntry{
 	{"mem.leak", "inuse_first", "bytes", false},
 	{"mem.leak", "inuse_second", "bytes", false},
 	{"mem.leak", "bytes_per_minute", "bytes", false},
-	// unverified: precisa do par de perfis heap gravado da regra de retenção, que o teste de completude não monta
+	// unverified: o ramo de retenção precisa de um par de perfis heap com a retenção da regra; nenhum par gravado a dispara, nem com limiar 0
 	{"mem.leak", "inuse_retained", "bytes", false},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"rt.gc_latency", "gc_time_share", "ratio", true},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"rt.gc_latency", "gc_assist_share", "ratio", true},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"conc.low_parallelism", "idle_share", "ratio", false},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"conc.low_parallelism", "utilization", "ratio", true},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"conc.low_parallelism", "wait_share", "ratio", true},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"rt.sched_latency", "runnable_wait_p99", "nanoseconds", true},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"rt.sched_latency", "runnable_wait_p50", "nanoseconds", false},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"rt.sched_latency", "runnable_wait_max", "nanoseconds", false},
-	// unverified: precisa do trace gravado (tracex), que o teste de completude não carrega
 	{"rt.sched_latency", "gomaxprocs", "count", false},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
 	{"io.slow_external_call", "waiting_goroutines", "count", true},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
+	// unverified: o tempo de espera do grupo (wait_minutes) não passa do mínimo nos dumps gravados de httppool e slowhttp, nem com limiar 0
 	{"io.slow_external_call", "wait_minutes", "count", true},
-	// unverified: precisa de dois dumps de goroutine gravados, que o teste de completude não carrega
 	{"io.slow_external_call", "growth", "count", false},
 	{"io.n_plus_one", "sql_share", "ratio", true},
 	{"io.n_plus_one", "sql_total_share", "ratio", true},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
 	{"io.conn_pool_starvation", "waiting_goroutines", "count", true},
-	// unverified: precisa do dump de goroutine gravado, que o teste de completude não carrega
+	// unverified: nenhum perfil ou dump gravado de io.conn_pool_starvation tem o bloqueio do pool (o cobaia sqlpool não tem dump gravado), nem com limiar 0
 	{"io.conn_pool_starvation", "block_delay", "nanoseconds", false},
 }

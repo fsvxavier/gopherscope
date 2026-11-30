@@ -1,7 +1,8 @@
 // File evidence_list_test.go checks the hand-written closed list of the evidence gauges (RFC-0014 §5 R14 regra 1,
-// integrations/otel/evidence_names.go) against the detectors: every pair the detectors emit on the recorded profiles of make record is in
-// the list, every entry is emitted or carries an "unverified" reason, and every metric literal of detector/** is in the list for some code.
-// The list is read with go/parser only, because the root module cannot import the integrations/otel module.
+// integrations/otel/evidence_names.go) against the detectors: every pair the detectors emit on the recorded profiles, dumps and traces of
+// make record, and on one synthetic threadcreate profile, is in the list; every entry is emitted or carries an "unverified" reason; and
+// every metric literal of detector/** is in the list for some code. The list is read with go/parser only, because the root module cannot
+// import the integrations/otel module.
 
 package archtest
 
@@ -15,12 +16,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
+	"github.com/fsvxavier/gopherscope/analysis/analysistest"
 	"github.com/fsvxavier/gopherscope/detector"
 	_ "github.com/fsvxavier/gopherscope/detector/conc"
 	_ "github.com/fsvxavier/gopherscope/detector/cpu"
@@ -39,9 +42,9 @@ type evidenceListEntry struct {
 	unverified         bool
 }
 
-// readList parses integrations/otel/evidence_names.go and returns its entries in order. An entry is unverified when a comment that starts
-// with "unverified:" ends on the line above it.
-func readList(t *testing.T) []evidenceListEntry {
+// readEvidenceList parses integrations/otel/evidence_names.go and returns its entries in order. An entry is unverified when a comment that
+// contains "unverified:" ends on the line above it.
+func readEvidenceList(t *testing.T) []evidenceListEntry {
 	t.Helper()
 	path := filepath.Join("..", "..", "integrations", "otel", "evidence_names.go")
 	fset := token.NewFileSet()
@@ -89,79 +92,40 @@ func readList(t *testing.T) []evidenceListEntry {
 	return out
 }
 
-// emission is one pair the detectors emitted, with whether any of its evidence carried a non-zero Threshold.
-type emission struct{ threshold bool }
-
-// emitted runs the default detectors, with the default thresholds and with every threshold at 0, on every recorded profile of the running
-// Go minor (make record) and returns the pairs (code, metric, unit) they emitted.
-func emitted(t *testing.T) map[[3]string]emission {
+// evidenceGoMinor is the go1.X form of the running toolchain, the form of the recorded file names (make record).
+func evidenceGoMinor(t *testing.T) string {
 	t.Helper()
-	gv := evidenceGoMinor(t)
-	raw, err := os.ReadFile(filepath.Join("..", "testprog", "MANIFEST.json"))
-	if err != nil {
-		t.Fatal(err)
+	parts := strings.Split(strings.TrimPrefix(runtime.Version(), "go"), ".")
+	if len(parts) < 2 {
+		t.Skipf("versão do Go sem a forma go1.X: %s", runtime.Version())
 	}
-	var m struct {
-		Files []struct{ File, Prog, Kind, Go string }
-	}
-	if err := json.Unmarshal(raw, &m); err != nil {
-		t.Fatal(err)
-	}
-	// have holds the recorded files of the running Go minor, by name: a glob of the module tree is slow on some checkouts.
-	have := map[string]bool{}
-	progs := map[string]bool{}
-	for _, f := range m.Files {
-		if !strings.HasPrefix(f.Go, gv+".") {
-			continue
-		}
-		have[filepath.Base(f.File)] = true
-		name := f.Prog
-		if strings.HasPrefix(f.Kind, "fixed.") {
-			name += ".fixed"
-		}
-		progs[name] = true
-	}
-	out := map[[3]string]emission{}
-	for name := range progs {
-		in := recordedInputs(t, name, gv, have)
-		if len(in) == 0 {
-			continue
-		}
-		b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour}, analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"})
-		if err != nil {
-			t.Fatalf("analysis.Load(%s): %v", name, err)
-		}
-		def := detector.DefaultThresholds()
-		zero := detector.DefaultThresholds()
-		for k := range zero {
-			zero[k] = 0
-		}
-		for _, th := range []detector.Thresholds{def, zero} {
-			fs, _, err := detector.Run(context.Background(), detector.Default(), b, th)
-			if err != nil {
-				t.Fatalf("detector.Run(%s): %v", name, err)
-			}
-			for _, f := range fs {
-				for _, e := range f.Evidence {
-					k := [3]string{f.Code, e.Metric, e.Unit}
-					em := out[k]
-					em.threshold = em.threshold || e.Threshold != 0
-					out[k] = em
-				}
-			}
-		}
-	}
-	return out
+	return "go" + parts[0] + "." + parts[1]
 }
 
-// recordedInputs loads every recorded kind of prog for gv with the instants of the calibration (detector/calibration_integration_test.go):
-// the first of a pair is the earlier portrait, and the cpu and allocs profiles take the 2 s window.
+// evidenceDirs are the testdata directories of the detectors whose recorded dumps the list test reads (make record writes them there).
+var evidenceDirs = []string{
+	filepath.Join("..", "..", "detector", "conc", "testdata"),
+	filepath.Join("..", "..", "detector", "ioint", "testdata"),
+}
+
+// dumpText returns the recorded goroutine dump <prog>.<kind>.<gv>.dump.txt, or nil when make record did not write it.
+func dumpText(prog, kind, gv string) []byte {
+	for _, dir := range evidenceDirs {
+		if data, err := os.ReadFile(filepath.Join(dir, fmt.Sprintf("%s.%s.%s.dump.txt", prog, kind, gv))); err == nil {
+			return data
+		}
+	}
+	return nil
+}
+
+// recordedInputs loads the recorded profiles of prog for gv, with the instants of the calibration (detector/calibration_integration_test.go)
+// and of the goroutine pair (detector/conc/recorded_test.go): the first of a pair is the earlier portrait, and the goroutine dumps are
+// the text of their profile (detector/ioint/recorded_test.go). have holds the recorded file names of gv.
 func recordedInputs(t *testing.T, prog, gv string, have map[string]bool) []analysis.Input {
 	t.Helper()
 	t0 := time.Date(2026, time.November, 29, 10, 0, 0, 0, time.UTC)
-	kinds := []report.Kind{report.KindCPU, report.KindAllocs, report.KindBlock, report.KindMutex}
 	var in []analysis.Input
-	for _, k := range kinds {
+	for _, k := range []report.Kind{report.KindCPU, report.KindAllocs, report.KindBlock, report.KindMutex} {
 		if !have[recordedName(prog, k, gv)] {
 			continue
 		}
@@ -176,29 +140,146 @@ func recordedInputs(t *testing.T, prog, gv string, have map[string]bool) []analy
 		second.Kind, second.TakenAt = report.KindHeap, t0.Add(time.Second)
 		in = append(in, first, second)
 	}
+	at := t0.Add(1500 * time.Millisecond)
+	if have[recordedName(prog, report.KindGoroutine, gv)] {
+		second := testprog.LoadRecorded(t, prog, report.KindGoroutine, gv)
+		second.Kind, second.TakenAt, second.Text = report.KindGoroutine, at, dumpText(prog, "goroutine", gv)
+		if have[recordedName(prog, "goroutine.first", gv)] {
+			first := testprog.LoadRecorded(t, prog, report.Kind("goroutine.first"), gv)
+			first.Kind, first.TakenAt, first.Text = report.KindGoroutine, t0, dumpText(prog, "goroutine.first", gv)
+			in = append(in, first)
+		}
+		in = append(in, second)
+		if have[recordedName(prog, report.KindGoroutineLeak, gv)] {
+			leak := testprog.LoadRecorded(t, prog, report.KindGoroutineLeak, gv)
+			leak.Kind, leak.TakenAt = report.KindGoroutineLeak, at
+			in = append(in, leak)
+		}
+	}
 	return in
 }
 
-// recordedName is the file name make record gives <prog>.<kind> for gv.
+// recordedName is the file name make record gives <prog>.<kind>.<gv>.pprof.
 func recordedName(prog string, kind any, gv string) string {
 	return prog + "." + fmt.Sprint(kind) + "." + gv + ".pprof"
 }
 
-// evidenceGoMinor is the go1.X form of the running toolchain, the form of the recorded file names.
-func evidenceGoMinor(t *testing.T) string {
-	t.Helper()
-	parts := strings.Split(strings.TrimPrefix(runtime.Version(), "go"), ".")
-	if len(parts) < 2 {
-		t.Skipf("versão do Go sem a forma go1.X: %s", runtime.Version())
-	}
-	return "go" + parts[0] + "." + parts[1]
+// threadcreateSynthetic is a threadcreate profile of 120 threads under runtime.newm, the case of detector/conc/threads_test.go (R6), which
+// no recording covers: make record writes no threadcreate profile.
+func threadcreateSynthetic() analysis.Input {
+	return analysistest.Profile("threadcreate", report.KindThreadCreate, "threadcreate", "count",
+		analysistest.Sample{Stack: []analysistest.Frame{{Function: "runtime.newm", File: "/usr/local/go/src/runtime/proc.go", Line: 2000}}, Value: 120})
 }
 
-// TestEvidenceListComplete (RFC-0014 §5 R14 regra 1, option c): the list and the detectors agree in both directions. A pair the detectors
-// emit must be in the list with the same unit, and a non-zero threshold needs the threshold flag; an entry the recorded profiles do not
-// emit needs its "unverified:" reason.
+// emission is one pair the detectors emitted, with whether any of its evidence carried a non-zero Threshold.
+type emission struct{ threshold bool }
+
+// emitted runs the default detectors, with the default thresholds and with every threshold at 0, on the recorded profiles of the running
+// Go minor (one bundle per program), on the recorded traces of the same minor (one bundle per trace, GOMAXPROCS 8, as the rt tests) and on
+// the synthetic threadcreate profile (GOMAXPROCS 8), and returns the pairs (code, metric, unit) they emitted.
+func emitted(t *testing.T) map[[3]string]emission {
+	t.Helper()
+	gv := evidenceGoMinor(t)
+	raw, err := os.ReadFile(filepath.Join("..", "testprog", "MANIFEST.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Files []struct{ File, Prog, Kind, Go string }
+	}
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	// have holds the recorded profile names of the running Go minor: a glob of the module tree is slow on some checkouts.
+	have := map[string]bool{}
+	progs := map[string]bool{}
+	traces := map[string]string{}
+	for _, f := range m.Files {
+		if !strings.HasPrefix(f.Go, gv+".") {
+			continue
+		}
+		name := f.Prog
+		if strings.HasPrefix(f.Kind, "fixed.") || strings.HasSuffix(f.Kind, ".fixed") {
+			name += ".fixed"
+		}
+		switch f.Kind {
+		case "trace", "trace.fixed":
+			traces[name] = filepath.Join("..", "..", f.File)
+			continue
+		}
+		have[filepath.Base(f.File)] = true
+		progs[name] = true
+	}
+	opts := analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"}
+	var bundles []*analysis.Bundle
+	for _, name := range sortedKeys(progs) {
+		in := recordedInputs(t, name, gv, have)
+		if len(in) == 0 {
+			continue
+		}
+		b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour, GoVersion: gv}, opts)
+		if err != nil {
+			t.Fatalf("analysis.Load(%s): %v", name, err)
+		}
+		bundles = append(bundles, b)
+	}
+	for _, name := range sortedKeys(traces) {
+		data, err := os.ReadFile(traces[name])
+		if err != nil {
+			t.Fatalf("trace %s: %v", name, err)
+		}
+		b, err := analysis.Load([]analysis.Input{{Kind: report.KindTrace, Name: "trace", Data: data}}, analysis.Meta{GOMAXPROCS: 8}, opts)
+		if err != nil {
+			t.Fatalf("analysis.Load(trace %s): %v", name, err)
+		}
+		bundles = append(bundles, b)
+	}
+	b, err := analysis.Load([]analysis.Input{threadcreateSynthetic()}, analysis.Meta{Uptime: time.Hour, GOMAXPROCS: 8}, opts)
+	if err != nil {
+		t.Fatalf("analysis.Load(threadcreate): %v", err)
+	}
+	bundles = append(bundles, b)
+
+	out := map[[3]string]emission{}
+	for _, b := range bundles {
+		def := detector.DefaultThresholds()
+		zero := detector.DefaultThresholds()
+		for k := range zero {
+			zero[k] = 0
+		}
+		for _, th := range []detector.Thresholds{def, zero} {
+			fs, _, err := detector.Run(context.Background(), detector.Default(), b, th)
+			if err != nil {
+				t.Fatalf("detector.Run: %v", err)
+			}
+			for _, f := range fs {
+				for _, e := range f.Evidence {
+					k := [3]string{f.Code, e.Metric, e.Unit}
+					em := out[k]
+					em.threshold = em.threshold || e.Threshold != 0
+					out[k] = em
+				}
+			}
+		}
+	}
+	return out
+}
+
+// sortedKeys returns the keys of m in order, so that the runs are the same each time.
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// TestEvidenceListComplete (RFC-0014 §5 R14 regra 1, (i) and (ii)): the list and the detectors agree in both directions. A pair the detectors
+// emit must be in the list with the same unit, and a non-zero threshold needs the threshold flag. An entry the recordings do not emit needs
+// its "unverified:" reason, and an entry that they emit must not carry one.
 func TestEvidenceListComplete(t *testing.T) {
-	list := readList(t)
+	list := readEvidenceList(t)
 	got := emitted(t)
 	known := map[[3]string]evidenceListEntry{}
 	for _, e := range list {
@@ -215,20 +296,21 @@ func TestEvidenceListComplete(t *testing.T) {
 		}
 	}
 	for _, e := range list {
-		if _, ok := got[[3]string{e.code, e.metric, e.unit}]; ok {
-			continue
-		}
-		if !e.unverified {
+		_, emittedNow := got[[3]string{e.code, e.metric, e.unit}]
+		switch {
+		case !emittedNow && !e.unverified:
 			t.Errorf("entrada da lista (linha %d) %s/%s não é emitida por nenhum perfil gravado: falta // unverified: <motivo>", e.line, e.code, e.metric)
+		case emittedNow && e.unverified:
+			t.Errorf("entrada da lista (linha %d) %s/%s é emitida e não deve ter // unverified:", e.line, e.code, e.metric)
 		}
 	}
 }
 
-// TestEvidenceMetricsInList (RFC-0014 §5 R14 regra 1, prova barata): every metric literal and every metric constant of detector/**, in the
+// TestEvidenceMetricsInList (RFC-0014 §5 R14 regra 1, (iii)): every metric literal and every metric constant of detector/**, in the
 // non-test files, is the metric of some entry of the list. A param metric (cpu/hotpath.go hotFinding) is covered by TestEvidenceListComplete.
 func TestEvidenceMetricsInList(t *testing.T) {
 	inList := map[string]bool{}
-	for _, e := range readList(t) {
+	for _, e := range readEvidenceList(t) {
 		inList[e.metric] = true
 	}
 	fset := token.NewFileSet()
