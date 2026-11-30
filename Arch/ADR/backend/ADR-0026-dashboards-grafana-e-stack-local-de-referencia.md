@@ -1,6 +1,6 @@
 # ADR-0026 — Dashboards do Grafana importáveis e uma stack local de referência em `examples/dashboards`, provados por teste estático e ao vivo
 
-- **Status:** 🟡 Proposto
+- **Status:** ✅ Aceito (owner, 2026-11-29)
 - **Data:** 2026-11-29
 - **Decisores:** Owner (Fabricio) · papel de análise (construtor do acervo)
 - **Origem:** pedido do owner em 2026-11-29: dashboards do Grafana importáveis em `examples/dashboards`, para usar com a integração OpenTelemetry, cobrindo todos os problemas analisados, com stack local, teste ao vivo e teste estático, numa fase F5 antes da v1.0.0

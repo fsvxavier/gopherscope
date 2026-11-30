@@ -12,8 +12,8 @@ cabeçalho. Modelo em `TEMPLATE.md`.
   pastas quando a decisão desenha uma árvore; Alternativas em tabela; Consequências (positivas,
   negativas, neutras e impacto em outros documentos); Reversibilidade e gatilhos.
 
-**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 os ADR-0020 a ADR-0022 em 2026-11-26 e o ADR-0023 em 2026-11-27; os ADR-0001 a ADR-0025 estão como
-`✅ Aceito` e são imutáveis: mudança gera um novo ADR que substitui o anterior. O ADR-0026 (2026-11-29) está `🟡 Proposto`.
+**Estado desta linha de base:** os ADR-0001 a ADR-0019 foram aceitos pelo owner em 2026-11-25 os ADR-0020 a ADR-0022 em 2026-11-26 e o ADR-0023 em 2026-11-27; os ADR-0001 a ADR-0026 estão como
+`✅ Aceito` e são imutáveis: mudança gera um novo ADR que substitui o anterior. O ADR-0026 foi aceito em 2026-11-29.
 
 ## 1. Índice
 
@@ -44,7 +44,7 @@ cabeçalho. Modelo em `TEMPLATE.md`.
 | [ADR-0023](backend/ADR-0023-driver-de-banco-dos-exemplos-em-pkg-sqltest.md) | O driver de banco simulado dos exemplos vem do wrapper `pkg/sqltest`, não do próprio exemplo | ✅ Aceito |
 | [ADR-0024](backend/ADR-0024-modos-de-integracao-amigaveis.md) | Integração com API, worker e gRPC pelo mesmo handler HTTP ou pela API Go, em exemplos que um júnior implementa, entende e explica | ✅ Aceito |
 | [ADR-0025](backend/ADR-0025-terceiro-idioma-es-ES.md) | O relatório e a página saem em três idiomas: pt-BR, en-US e es-ES | ✅ Aceito |
-| [ADR-0026](backend/ADR-0026-dashboards-grafana-e-stack-local-de-referencia.md) | Dashboards do Grafana importáveis e uma stack local de referência em `examples/dashboards`, provados por teste estático e ao vivo | 🟡 Proposto |
+| [ADR-0026](backend/ADR-0026-dashboards-grafana-e-stack-local-de-referencia.md) | Dashboards do Grafana importáveis e uma stack local de referência em `examples/dashboards`, provados por teste estático e ao vivo | ✅ Aceito |
 
 ## 2. Decisões que mais mudam o projeto
 
@@ -66,5 +66,5 @@ de diagnóstico ficaram de fora, e isso fica registrado para ninguém criá-las 
 | UUID v7 como chave primária | Não há tabela. O identificador de sessão é definido em DER-02 §2. |
 | Stack de serviço (framework HTTP, PostgreSQL, RabbitMQ, Valkey, storage S3) | A biblioteca não tem banco, fila, cache nem storage, e o núcleo não usa framework (ADR-0002, PRJ-05 §3). |
 | Wrappers `pkg/` como único ponto de infraestrutura | A regra vale; a biblioteca não tem infraestrutura para embrulhar (o driver do satélite de testes fica em `tests/live/pkg`, ADR-0022); o único HTTP externo é o do `gopherscope collect`, já previsto em ADR-0017 §11. Não precisa de ADR próprio. |
-| Observabilidade da própria aplicação com Alloy, Mimir, Tempo, Loki e Grafana; carga com k6 | A biblioteca não escolhe o destino da telemetria: só emite pela API do OpenTelemetry, e o SDK da aplicação decide (ADR-0016). O custo de coleta é medido por benchmark (PRJ-09), não por teste de carga. A stack da Grafana entra como backend de referência na documentação (ADR-0016 item 14) e, se o ADR-0026 for aceito, como stack local de exemplo com dashboards em `examples/dashboards` (RFC-0017). |
-| Migrações com Atlas e stack local por Docker Compose | A biblioteca não tem banco nem serviço a subir. Os testes ao vivo sobem container Postgres e servidor HTTP só no satélite `tests/live` (ADR-0022); não há migração. A única stack local por Docker Compose é a de observabilidade de `examples/dashboards`, que é exemplo e não serviço do produto (ADR-0026, proposto). |
+| Observabilidade da própria aplicação com Alloy, Mimir, Tempo, Loki e Grafana; carga com k6 | A biblioteca não escolhe o destino da telemetria: só emite pela API do OpenTelemetry, e o SDK da aplicação decide (ADR-0016). O custo de coleta é medido por benchmark (PRJ-09), não por teste de carga. A stack da Grafana entra como backend de referência na documentação (ADR-0016 item 14) e, desde o aceite do ADR-0026 em 2026-11-29, como stack local de exemplo com dashboards em `examples/dashboards` (RFC-0017). |
+| Migrações com Atlas e stack local por Docker Compose | A biblioteca não tem banco nem serviço a subir. Os testes ao vivo sobem container Postgres e servidor HTTP só no satélite `tests/live` (ADR-0022); não há migração. A única stack local por Docker Compose é a de observabilidade de `examples/dashboards`, que é exemplo e não serviço do produto (ADR-0026). |
