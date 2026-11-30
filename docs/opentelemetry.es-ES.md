@@ -68,7 +68,9 @@ Los nombres que emite el módulo están fijos en `integrations/otel/catalog.go`.
 | histograma | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
 | contador | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
 | contador | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
-| log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number` |
+| log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number`, `gopherscope.finding.exemplar.trace_id` (solo cuando el primer exemplar es `trace_id`) |
+
+La fila del log también tiene `gopherscope.finding.exemplar.trace_id`, que añade RFC-0017 §5 R6: se escribe solo cuando el primer exemplar del problema tiene la etiqueta `trace_id`, y nunca es atributo de métrica.
 
 RFC-0014 §3 lista `gopherscope.detectors.count` en el span de análisis, pero el módulo no lo emite: el evento no trae el conteo de detectores (RFC-0014 §4.1), y el módulo no lo inventa (`integrations/otel/traces.go`). Es una diferencia registrada, no un nombre que falte en el catálogo.
 
@@ -80,6 +82,16 @@ Los atributos `code.*` siguen las convenciones semánticas de OpenTelemetry (ver
 - Fin de cada paso: un span hijo `gopherscope.collect` o `gopherscope.analyze`, con inicio y fin.
 - Fin de la sesión: cierra el span, suma `gopherscope.sessions` y registra `gopherscope.session.duration`; suma `gopherscope.findings` uno por problema y emite un `gopherscope.finding` por problema.
 - Solicitud rechazada por la autorización: suma `gopherscope.denied` con el motivo.
+
+## Vínculo del hallazgo con el trace
+
+El contador `gopherscope.findings` apunta cada problema a un trace cuando hay un trace al que apuntar. El módulo elige el contexto de cada suma en este orden (RFC-0017 §5 R5):
+
+1. el trace de la solicitud, cuando el primer exemplar del problema tiene la etiqueta `trace_id` y el valor es un identificador de trace válido (32 dígitos hexadecimales, no todos ceros); un valor que no se interpreta pasa a la regla siguiente, sin error;
+2. el span de la sesión, cuando está muestreado;
+3. el contexto base, sin exemplar.
+
+El contador de sesiones y la duración de la sesión usan solo las reglas 2 y 3. El SDK guarda un exemplar solo desde un contexto muestreado, que es su filtro predeterminado de exemplares. El exemplar lleva el `trace_id` y no lleva `span_id`, porque el módulo no tiene el span de la solicitud. La aplicación puede configurar otro filtro de exemplares en el SDK; el módulo no lo cambia.
 
 ## Lo que no se hace
 

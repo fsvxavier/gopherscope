@@ -68,7 +68,9 @@ The names the module emits are fixed in `integrations/otel/catalog.go`. The RFC-
 | histogram | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
 | counter | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
 | counter | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
-| log | `gopherscope.finding` | event | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number` |
+| log | `gopherscope.finding` | event | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number`, `gopherscope.finding.exemplar.trace_id` (only when the first exemplar is a `trace_id`) |
+
+The log row also has `gopherscope.finding.exemplar.trace_id`, which RFC-0017 §5 R6 adds: it is written only when the first exemplar of the problem is labelled `trace_id`, and it is never a metric attribute.
 
 RFC-0014 §3 lists `gopherscope.detectors.count` on the analysis span, but the module does not emit it: the event does not carry the detector count (RFC-0014 §4.1), and the module does not invent it (`integrations/otel/traces.go`). This is a recorded difference, not a missing name in the catalog.
 
@@ -80,6 +82,16 @@ The `code.*` attributes follow the OpenTelemetry semantic conventions (version 1
 - End of each step: a child span `gopherscope.collect` or `gopherscope.analyze`, with start and end.
 - End of the session: closes the span, adds to `gopherscope.sessions`, and records `gopherscope.session.duration`; adds to `gopherscope.findings` one per problem and emits one `gopherscope.finding` per problem.
 - Request denied by authorization: adds to `gopherscope.denied` with the reason.
+
+## Link from a finding to a trace
+
+The counter `gopherscope.findings` points each problem to a trace when there is one to point to. The module picks the context of each count in this order (RFC-0017 §5 R5):
+
+1. the request trace, when the first exemplar of the problem is labelled `trace_id` and its value is a valid trace id (32 hexadecimal digits, not all zeros); a value that does not parse falls through to the next rule, without an error;
+2. the session span, when it is sampled;
+3. the base context, with no exemplar.
+
+The session counter and the session duration use rules 2 and 3 only. The SDK keeps an exemplar only from a sampled context, which is its default exemplar filter. The exemplar carries the `trace_id` and no `span_id`, because the module does not have the span of the request. The application can set another exemplar filter in the SDK; the module does not change it.
 
 ## What is not done
 
