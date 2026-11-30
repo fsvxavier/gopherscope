@@ -105,6 +105,16 @@ func TestEvidenceDurationSeconds(t *testing.T) {
 	}
 }
 
+// TestEvidenceDurationThresholdSeconds (RFC-0014 R14): the threshold of a duration pair is converted like its value; rt.sched_latency
+// runnable_wait_p99 of 20 ms against the default 10 ms is 0.02 s and 0.01 s on the duration gauge.
+func TestEvidenceDurationThresholdSeconds(t *testing.T) {
+	h := endWith(t, evFinding("rt.sched_latency", "runnable_wait_p99", "nanoseconds", 20e6, 10e6))
+	got := gaugePoints(t, h, metricEvidenceDuration)
+	if got["runnable_wait_p99/value"] != 0.02 || got["runnable_wait_p99/threshold"] != 0.01 {
+		t.Errorf("duration points = %v, want value 0.02 and threshold 0.01", got)
+	}
+}
+
 // TestEvidenceUnitRouting (RFC-0014 T13): each unit goes to its own gauge, and no other gauge receives it.
 func TestEvidenceUnitRouting(t *testing.T) {
 	h := endWith(t,

@@ -40,7 +40,7 @@ func (o *observer) gaugeFor(u string) metric.Float64Gauge {
 // recordEvidence records, for each pair of the closed list met in the findings of the session, the value of its first evidence and, when
 // the list says that the literal carries a threshold, the threshold (RFC-0014 §5 R14 regras 1 to 3). The findings come in report order
 // (RFC-0003 §5 R9), so the first one is the most severe; the pair is then marked seen even when its unit differs, so that a later
-// finding cannot record it. A nanosecond value is converted to seconds by 10^9, without rounding (RFC-0015 §5 R3).
+// finding cannot record it. A nanosecond value and its threshold are converted to seconds by 10^9, without rounding (RFC-0015 §5 R3).
 func (o *observer) recordEvidence(s *session, findings []report.Finding) {
 	seen := map[[2]string]bool{}
 	for _, f := range findings {
@@ -63,13 +63,13 @@ func (o *observer) recordEvidence(s *session, findings []report.Finding) {
 					attribute.String(attrEvidenceRole, role),
 				)
 			}
-			value := e.Value
+			scale := 1.0
 			if entry.unit == "nanoseconds" {
-				value /= 1e9
+				scale = 1e9
 			}
-			g.Record(ctx, value, attrs(roleValue))
+			g.Record(ctx, e.Value/scale, attrs(roleValue))
 			if entry.threshold {
-				g.Record(ctx, e.Threshold, attrs(roleThreshold))
+				g.Record(ctx, e.Threshold/scale, attrs(roleThreshold))
 			}
 		}
 	}
