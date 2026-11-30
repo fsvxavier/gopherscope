@@ -10,8 +10,8 @@ log al SDK de OpenTelemetry, y un perfil cuyas muestras llevan la traza de la so
 `otelscope.Observer` convierte los eventos de una sesión en un span de sesión, un span por paso, los contadores del catálogo y un registro de
 log por hallazgo (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` escribe el `trace_id` y el `span_id` de un span de solicitud muestreado
 como etiquetas de pprof en las goroutines que se ejecutan bajo él (RFC-0014 §5 R8, Parte B). El análisis lee esas etiquetas como ejemplares del
-hallazgo (RFC-0014 §5 R10): el hallazgo `cpu.busy_loop` de este ejemplo lista la traza de la solicitud `GET /spin`. El SDK y sus exportadores de
-stdout pertenecen a este ejemplo, no al módulo (ADR-0016).
+hallazgo (RFC-0014 §5 R10): el hallazgo `cpu.busy_loop` de este ejemplo lista la traza de la solicitud `GET /spin`. El SDK y sus exportadores (de stdout y de
+OTLP/HTTP) pertenecen a este ejemplo, no al módulo (ADR-0016).
 
 ## Integrar en 3 pasos
 
@@ -72,6 +72,21 @@ línea por span, por registro de log y para las métricas de la sesión:
 ```sh
 ./otel | grep -o '"Name":"gopherscope.session"'
 ```
+
+## Enviar por OTLP
+
+`-otlp <host:puerto>` cambia los exportadores de salida estándar por exportadores OTLP/HTTP sin TLS, que envían las tres señales al endpoint
+indicado (RFC-0017 §5 R8). El endpoint no tiene esquema ni ruta. Para enviar la sesión a la pila local de `examples/dashboards`, cuyo
+colector escucha en `127.0.0.1:4318`:
+
+```sh
+docker compose -f ../dashboards/compose.yaml up -d
+./otel -otlp 127.0.0.1:4318
+docker compose -f ../dashboards/compose.yaml down -v
+```
+
+Con `-otlp`, la salida mantiene solo los hallazgos. `-record` ignora `-otlp`. Tras arrancar la pila, Loki puede tardar unos 100 segundos en
+responder 200 en `/ready`, así que espere por él antes de mirar los logs.
 
 ## Salida esperada
 
