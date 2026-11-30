@@ -45,11 +45,15 @@ Catálogo de nomes. É fechado: o teste T7 falha se o módulo emitir nome fora d
 | histograma | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
 | contador | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
 | contador | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
+| gauge | `gopherscope.finding.evidence.duration` | `s` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` (R14; vigente desde a decisão do owner de 2026-11-29) |
+| gauge | `gopherscope.finding.evidence.size` | `By` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` (R14) |
+| gauge | `gopherscope.finding.evidence.count` | `{item}` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` (R14) |
+| gauge | `gopherscope.finding.evidence.ratio` | `1` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` (R14) |
 | log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number`, `gopherscope.finding.exemplar.trace_id` (só com exemplar `trace_id`, R7; vigente desde o aceite do ADR-0026 em 2026-11-29) |
 
 Nome do escopo de instrumentação: `github.com/fsvxavier/gopherscope/integrations/otel`, com a versão do módulo.
 
-Invariante de cardinalidade: atributo de métrica só tem valor de enum do acervo (código de PRJ-04, severidade, confiança, estado, gatilho, motivo) ou nome de receita. Função, arquivo, linha e identificador de sessão só aparecem em span e em log.
+Invariante de cardinalidade: atributo de métrica só tem valor de enum do acervo (código de PRJ-04, severidade, confiança, estado, gatilho, motivo) ou nome de receita, e, desde 2026-11-29, nome de métrica de evidência da lista fechada de R14 e o papel `value` ou `threshold`. Função, arquivo, linha e identificador de sessão só aparecem em span e em log.
 
 ## 4. Contratos
 
@@ -155,6 +159,12 @@ Os de §3. São chamadas de função em memória, síncronas, na goroutine da se
 - **R11 — Sem rótulo, sem lista.** Problema de perfil que não carrega rótulo (`heap`, `allocs`, `block`, `mutex`, `threadcreate`, `trace`) não tem `exemplars`, e o relatório diz que a correlação não existe para aquele perfil. Problema de perfil que carrega rótulo, mas sem amostra rotulada, tem lista vazia e nenhum aviso.
 - **R12 — Máscara.** As chaves de correlação passam pela máscara de RFC-0012 §5 R5 como qualquer outra; as chaves padrão não casam com a lista de chaves sensíveis.
 - **R13 — Determinismo.** `exemplars` é ordenado por valor decrescente e, no empate, pelo identificador (ADR-0004).
+- **R14 — Evidência como métrica (vigente desde a decisão do owner de 2026-11-29).** Em `EventSessionEnd`, depois de `gopherscope.findings`, o observador grava o valor e o limiar da evidência dos problemas do relatório num dos quatro *gauges* de §3, escolhido pela unidade de DER-01 §1 item 3: `nanoseconds` vai para `.duration`, convertido para segundos (valor ÷ 10⁹, sem arredondar); `bytes` vai para `.size`; `count` vai para `.count`; `ratio` vai para `.ratio`. Cada gravação leva `gopherscope.finding.code`, `gopherscope.evidence.metric` (o `Evidence.Metric`) e `gopherscope.evidence.role`, que é `value` para `Evidence.Value` e `threshold` para `Evidence.Threshold`. Regras:
+  1. **Lista fechada.** Só grava o par (código, métrica) que está na lista não exportada de `integrations/otel/evidence_names.go`, com a unidade da lista. Essa lista é gerada por `(cd integrations/otel && go generate ./...)` a partir dos literais `Metric:` dos `report.Evidence` dos arquivos que não são de teste de `detector/**`, com `go/parser` e `go/ast`; um `Metric` que não é literal faz o gerador falhar. Par fora da lista, código de detector do usuário (RFC-0003 §10.1, BE-F4-002) ou unidade diferente da lista: nada é gravado, e o problema continua no contador e no log. Assim, o número de séries por serviço tem teto: duas por par da lista.
+  2. **Um valor por par e sessão.** Com vários problemas do mesmo código e da mesma métrica na sessão, grava o maior `Value` e o `Threshold` do problema que o tem. No empate, vale o primeiro na ordem do relatório (ADR-0004).
+  3. **Contexto.** O da medida de `gopherscope.findings` desse problema (R6, RFC-0017 §5 R5), para que o *gauge* saia com o mesmo exemplar.
+  4. **O que não vira atributo.** Função, arquivo, linha, `WindowNS`, `Note` e o identificador da sessão não entram; ficam no log e no relatório.
+  A assinatura `metric.Meter.Float64Gauge(name string, options ...Float64GaugeOption) (Float64Gauge, error)` foi conferida na fonte da API v1.47.0 (`metric/meter.go`) em 2026-11-29.
 
 | Limiar | Padrão | Significado |
 |---|---|---|
@@ -192,6 +202,8 @@ Todo `go test` com `-race -timeout 30s`.
 - **T10.** Mapeamento de severidade de R7 e filtro `WithMinSeverity`.
 - **T11 (vigente desde o aceite do ADR-0026 em 2026-11-29).** Contexto das medidas de R6: problema com exemplar `trace_id` válido sai com exemplar desse trace; sem exemplar, com o do span da sessão; sem span da sessão e sem exemplar, sem exemplar (RFC-0017 §5 R5).
 - **T12 (vigente desde o aceite do ADR-0026 em 2026-11-29).** Atributo `gopherscope.finding.exemplar.trace_id` de R7 presente só com exemplar `trace_id`, e aceito pelo catálogo de T7 (RFC-0017 §5 R6).
+- **T13 (vigente desde a decisão do owner de 2026-11-29).** Evidência como métrica (R14): sessão com dois problemas do mesmo código e da mesma métrica de razão, com `Value` 0,4 e 0,7, grava um ponto `value` 0,7 e um `threshold` igual ao do segundo problema em `gopherscope.finding.evidence.ratio`; evidência em `nanoseconds` de 1 500 000 000 sai como 1,5 em `.duration`; cada unidade vai para o seu *gauge*.
+- **T14 (vigente desde a decisão do owner de 2026-11-29).** Lista fechada (R14 regra 1): código de detector do usuário, par fora da lista e unidade divergente não gravam nada; `evidence_names.go` é igual à saída do gerador; T9 continua verde com os atributos novos.
 
 ## 10. Abertos
 
@@ -210,3 +222,8 @@ Todo `go test` com `-race -timeout 30s`.
   - **R6.** A medida de `gopherscope.findings` passa a usar o contexto do trace da requisição (primeiro exemplar `trace_id`) ou do span da sessão. `gopherscope.sessions` e `gopherscope.session.duration` usam o do span da sessão. O motivo: o filtro padrão de exemplares do SDK v1.47.0 é `TraceBasedFilter`, e a medida com o contexto de base (`metrics.go`) nunca saía com exemplar.
   - **R7.** O registro de log ganha `gopherscope.finding.exemplar.trace_id`, que entra na linha do log no catálogo de §3. O atributo é só de log; a invariante de cardinalidade não muda.
   - **Testes.** T11 e T12 entram em §9. A tarefa é a BE-F5-001, e o que ficar `[não verificado]` em RFC-0017 §5 R5 é registrado aqui quando ela concluir.
+
+- **2026-11-29 — Valor da evidência como métrica (decisão do owner, RFC-0017 §10.1).** O owner pediu o valor da evidência de cada problema nos dashboards. Entram em §3 quatro *gauges* `gopherscope.finding.evidence.*`, um por unidade de DER-01 §1 item 3, porque um instrumento do OTel tem uma unidade só; entram os atributos `gopherscope.evidence.metric` e `gopherscope.evidence.role`; a invariante de cardinalidade passa a aceitar os dois, com valor de lista fechada.
+  - **R14.** Regra nova, com a lista fechada gerada do código dos detectores, um valor por par e sessão e o contexto de R6.
+  - **Testes.** T13 e T14 entram em §9. A tarefa é a BE-F5-002. Os nomes que o Prometheus grava ficam em RFC-0017 §4.2, conferidos ao vivo na BE-F5-008.
+  - **Por que *gauge*.** O painel mostra o número que disparou a regra em cada sessão, ao lado do limiar. Um histograma daria a distribuição entre sessões, que não foi pedida, e com buckets que variam por métrica.
