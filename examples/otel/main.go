@@ -1,10 +1,11 @@
 // File main.go is the OpenTelemetry example (ADR-0016, RFC-0014 §4.1, RFC-0016 §4.1): it runs one CPU session of GopherScope with the observer
-// of the otelscope module, under a request span, and sends the spans, the metrics and the log records to the standard output with the
-// exporters of the OpenTelemetry SDK. The SDK is a dependency of this example and not of the module (ADR-0016).
+// of the otelscope module, under a request span, and sends the spans, the metrics and the log records to the standard output, or with -otlp
+// to an OTLP/HTTP endpoint (RFC-0017 §5 R8), with the exporters of the OpenTelemetry SDK. The SDK is a dependency of this example and not
+// of the module (ADR-0016).
 
 // Command otel runs one CPU session of GopherScope on a busy loop planted in this package, with the OpenTelemetry observer, and prints the
-// findings. The telemetry of the session goes to the standard output as JSON. With -record it writes output/report.json and sends no
-// telemetry (RFC-0016 §5 R5).
+// findings. The telemetry of the session goes to the standard output as JSON, or to the endpoint of -otlp. With -record it writes
+// output/report.json and sends no telemetry (RFC-0016 §5 R5).
 package main
 
 import (
@@ -17,6 +18,9 @@ import (
 	"runtime"
 	"time"
 
+	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
+	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutlog"
 	"go.opentelemetry.io/otel/exporters/stdout/stdoutmetric"
 	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
@@ -38,18 +42,44 @@ type telemetry struct {
 	lp *sdklog.LoggerProvider
 }
 
-// newTelemetry builds the providers. The metric reader exports only when the providers shut down, so the example writes one batch of
-// metrics at the end.
-func newTelemetry(w io.Writer) (*telemetry, error) {
+// exporters returns the exporters of the three signals: OTLP/HTTP without TLS to endpoint when it is not empty (RFC-0017 §5 R8), and the
+// standard ones, which write to w, otherwise.
+func exporters(endpoint string, w io.Writer) (sdktrace.SpanExporter, sdkmetric.Exporter, sdklog.Exporter, error) {
+	if endpoint != "" {
+		ctx := context.Background()
+		te, err := otlptracehttp.New(ctx, otlptracehttp.WithEndpoint(endpoint), otlptracehttp.WithInsecure())
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		me, err := otlpmetrichttp.New(ctx, otlpmetrichttp.WithEndpoint(endpoint), otlpmetrichttp.WithInsecure())
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		le, err := otlploghttp.New(ctx, otlploghttp.WithEndpoint(endpoint), otlploghttp.WithInsecure())
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		return te, me, le, nil
+	}
 	te, err := stdouttrace.New(stdouttrace.WithWriter(w))
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	me, err := stdoutmetric.New(stdoutmetric.WithWriter(w))
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	le, err := stdoutlog.New(stdoutlog.WithWriter(w))
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return te, me, le, nil
+}
+
+// newTelemetry builds the providers over the exporters of endpoint or w. The metric reader exports only when the providers shut down, so
+// the example writes one batch of metrics at the end.
+func newTelemetry(endpoint string, w io.Writer) (*telemetry, error) {
+	te, me, le, err := exporters(endpoint, w)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +110,12 @@ func spin(ctx context.Context) uint64 {
 // that spin starts inherit its labels, so the samples of the loop carry its trace_id, and the finding lists that trace as an exemplar. The
 // telemetry of the session goes to w.
 func scenario(lang string, w io.Writer) (*report.Report, error) {
-	tel, err := newTelemetry(w)
+	return runScenario(lang, "", w)
+}
+
+// runScenario is scenario with the OTLP endpoint of -otlp: when endpoint is not empty the telemetry goes to it, and w gets none of it.
+func runScenario(lang, endpoint string, w io.Writer) (*report.Report, error) {
+	tel, err := newTelemetry(endpoint, w)
 	if err != nil {
 		return nil, err
 	}
@@ -110,12 +145,14 @@ func scenario(lang string, w io.Writer) (*report.Report, error) {
 func main() {
 	record := flag.String("record", "", "write report.json into this directory and exit; the telemetry is not written")
 	lang := flag.String("lang", "en-US", "language of the text: en-US or pt-BR")
+	otlp := flag.String("otlp", "", "send the telemetry by OTLP/HTTP without TLS to this host:port, for example 127.0.0.1:4318, instead of the standard output; -record ignores it")
 	flag.Parse()
+	endpoint := *otlp
 	var w io.Writer = os.Stdout
 	if *record != "" {
-		w = io.Discard
+		w, endpoint = io.Discard, ""
 	}
-	r, err := scenario(*lang, w)
+	r, err := runScenario(*lang, endpoint, w)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)

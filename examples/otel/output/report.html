@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Busy loop with no blocking uses 695% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
+<ol><li><a href="#gs-f0">Busy loop with no blocking uses 778% of the CPU</a> <code>cpu.busy_loop</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>cpu</code> </p>
 <h3>Skipped profiles</h3>
@@ -143,21 +143,21 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Busy loop with no blocking uses 695% of the CPU</h3>
+<h3>Busy loop with no blocking uses 778% of the CPU</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">cpu.busy_loop</code>
 </header>
-<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>695%</strong>; <span class="label">threshold</span> 90%</p>
+<p class="evidence"><span class="label">core_fraction</span>: <span class="label">measured</span> <strong>778%</strong>; <span class="label">threshold</span> 90%</p>
 
-<p class="where"><span class="label">Function</span> <code>main.spin</code><br><span class="label">File:line</span> <code>main.go:73</code></p>
-<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 695% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
-<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:73).</p>
+<p class="where"><span class="label">Function</span> <code>main.spin</code><br><span class="label">File:line</span> <code>main.go:103</code></p>
+<p class="why"><span class="label">Why it matters</span> Probably this point in the code spends 778% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.</p>
+<p class="fix"><span class="label">How to fix</span> Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:103).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-busy-loop</code></p>
 
 <details open><summary>Exemplars</summary>
-<ul class="exemplars"><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>735a2a896250a4c44413539a5034e074</code>; <span class="label">Share of samples</span> 100%</li></ul>
+<ul class="exemplars"><li class="exemplar"><span class="label">Type</span> trace_id; <span class="label">Identifier</span> <code>84879de647c42f603f266b255791cabe</code>; <span class="label">Share of samples</span> 100%</li></ul>
 </details>
 </article>
 </div>
@@ -167,20 +167,20 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-cpu">
 <h3><code>cpu</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>14 s</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>16 s</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.spin</code></td><td>14 s</td><td>97%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>470 ms</td><td>3.3%</td><td>runtime</td></tr><tr><td><code>context.(*cancelCtx).Err</code></td><td>10 ms</td><td>&lt; 0.1%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.spin</code></td><td>16 s</td><td>99%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>150 ms</td><td>1%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.spin</code></td><td>14 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>470 ms</td><td>3.3%</td><td>runtime</td></tr><tr><td><code>context.(*cancelCtx).Err</code></td><td>10 ms</td><td>&lt; 0.1%</td><td>stdlib</td></tr></tbody>
+<tbody><tr><td><code>main.spin</code></td><td>16 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>150 ms</td><td>1%</td><td>runtime</td></tr></tbody>
 </table>
 
-<div class="gs-flame" data-kind="cpu"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 40" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.spin (main.go:73) — 9.6 s, 67% — user code</title><rect x="0" y="20" width="804" height="20"/><text x="3" y="34">main.spin</text></g><g class="gs-f-user"><title>main.spin (main.go:72) — 4.7 s, 33% — user code</title><rect x="804" y="20" width="393" height="20"/><text x="807" y="34">main.spin</text></g><g class="gs-f-runtime"><title>runtime.asyncPreempt (runtime/preempt_amd64.s:9) — 320 ms, 2.2% — Go runtime</title><rect x="0" y="0" width="27" height="20"/><text x="3" y="14">ru…</text></g><g class="gs-f-runtime"><title>runtime.asyncPreempt (runtime/preempt_amd64.s:9) — 150 ms, 1% — Go runtime</title><rect x="804" y="0" width="12" height="20"/></g></svg>
+<div class="gs-flame" data-kind="cpu"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 40" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.spin (main.go:103) — 11 s, 68% — user code</title><rect x="0" y="20" width="811" height="20"/><text x="3" y="34">main.spin</text></g><g class="gs-f-user"><title>main.spin (main.go:102) — 5.1 s, 32% — user code</title><rect x="811" y="20" width="389" height="20"/><text x="814" y="34">main.spin</text></g><g class="gs-f-runtime"><title>runtime.asyncPreempt (runtime/preempt_amd64.s:9) — 110 ms, 0.7% — Go runtime</title><rect x="0" y="0" width="8" height="20"/></g></svg>
 </div>
 </section>
 </section>
@@ -210,7 +210,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Binary dependencies</h3>
 <table class="top">
 <thead><tr><th scope="col">Module</th><th scope="col">Version</th></tr></thead>
-<tbody><tr><td><code>github.com/cespare/xxhash/v2</code></td><td><code>v2.3.0</code></td></tr><tr><td><code>github.com/fsvxavier/gopherscope</code></td><td><code>v0.0.0</code></td></tr><tr><td><code>github.com/fsvxavier/gopherscope/integrations/otel</code></td><td><code>v0.0.0</code></td></tr><tr><td><code>github.com/go-logr/logr</code></td><td><code>v1.4.4</code></td></tr><tr><td><code>github.com/go-logr/stdr</code></td><td><code>v1.2.2</code></td></tr><tr><td><code>github.com/google/pprof</code></td><td><code>v0.0.0-20261118010117-084b33a85f63</code></td></tr><tr><td><code>github.com/google/uuid</code></td><td><code>v1.6.0</code></td></tr><tr><td><code>go.opentelemetry.io/auto/sdk</code></td><td><code>v1.2.1</code></td></tr><tr><td><code>go.opentelemetry.io/otel</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/stdout/stdoutlog</code></td><td><code>v0.23.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/stdout/stdoutmetric</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/stdout/stdouttrace</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/log</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/metric</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/sdk</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/sdk/log</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/sdk/metric</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/trace</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>golang.org/x/exp</code></td><td><code>v0.0.0-20261124000051-d6646c509b6d</code></td></tr><tr><td><code>golang.org/x/sys</code></td><td><code>v0.48.0</code></td></tr></tbody>
+<tbody><tr><td><code>github.com/cenkalti/backoff/v5</code></td><td><code>v5.0.3</code></td></tr><tr><td><code>github.com/cespare/xxhash/v2</code></td><td><code>v2.3.0</code></td></tr><tr><td><code>github.com/fsvxavier/gopherscope</code></td><td><code>v0.0.0</code></td></tr><tr><td><code>github.com/fsvxavier/gopherscope/integrations/otel</code></td><td><code>v0.0.0</code></td></tr><tr><td><code>github.com/go-logr/logr</code></td><td><code>v1.4.4</code></td></tr><tr><td><code>github.com/go-logr/stdr</code></td><td><code>v1.2.2</code></td></tr><tr><td><code>github.com/google/pprof</code></td><td><code>v0.0.0-20261118010117-084b33a85f63</code></td></tr><tr><td><code>github.com/google/uuid</code></td><td><code>v1.6.0</code></td></tr><tr><td><code>github.com/grpc-ecosystem/grpc-gateway/v2</code></td><td><code>v2.30.0</code></td></tr><tr><td><code>go.opentelemetry.io/auto/sdk</code></td><td><code>v1.2.1</code></td></tr><tr><td><code>go.opentelemetry.io/otel</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp</code></td><td><code>v0.23.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/otlp/otlptrace</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/stdout/stdoutlog</code></td><td><code>v0.23.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/stdout/stdoutmetric</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/exporters/stdout/stdouttrace</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/log</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/metric</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/sdk</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/sdk/log</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/sdk/metric</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/otel/trace</code></td><td><code>v1.47.0</code></td></tr><tr><td><code>go.opentelemetry.io/proto/otlp</code></td><td><code>v1.11.0</code></td></tr><tr><td><code>golang.org/x/exp</code></td><td><code>v0.0.0-20261124000051-d6646c509b6d</code></td></tr><tr><td><code>golang.org/x/net</code></td><td><code>v0.59.0</code></td></tr><tr><td><code>golang.org/x/sys</code></td><td><code>v0.48.0</code></td></tr><tr><td><code>golang.org/x/text</code></td><td><code>v0.42.0</code></td></tr><tr><td><code>google.golang.org/genproto/googleapis/api</code></td><td><code>v0.0.0-20260928230214-8a89bd6388cc</code></td></tr><tr><td><code>google.golang.org/genproto/googleapis/rpc</code></td><td><code>v0.0.0-20260928230214-8a89bd6388cc</code></td></tr><tr><td><code>google.golang.org/grpc</code></td><td><code>v1.83.2</code></td></tr><tr><td><code>google.golang.org/protobuf</code></td><td><code>v1.36.12</code></td></tr></tbody>
 </table>
 </section>
 
