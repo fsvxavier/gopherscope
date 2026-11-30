@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F4-008` (60 tarefas): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F5-008` (68 tarefas): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -17,8 +17,9 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 | F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 19 | 37 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
 | F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 13 | 24 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
-| F4 Maturidade e v1.0 | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | **v1.0.0** |
-| **Total** | | **60** | **110** | |
+| F4 Maturidade e v1.0 | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | API e esquema do relatório congelados, sem tag |
+| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 8 | 11,5 | **v1.0.0**: dashboards do Grafana, stack local e achado ligado ao trace |
+| **Total** | | **68** | **121,5** | |
 
 Colunas do esqueleto:
 
@@ -110,4 +111,17 @@ Colunas do esqueleto:
 | BE-F4-005 | Medir o custo de coleta e de análise e preencher a tabela de custo | BE-F4-004 | — | PRJ-09 §2, §3; PRJ-08 §5; PRJ-12 §4; PRJ-11 | 2 |
 | BE-F4-006 | Calibrar os limiares padrão | BE-F4-005 | — | ADR-0013; RFC-0004 §5; RFC-0005 §5; RFC-0006 §5; RFC-0007 §5; RFC-0008 §5; PRJ-11 | 2 |
 | BE-F4-007 | Fechar a matriz de versões do Go e o catálogo de símbolos | BE-F4-006 | — | ADR-0012; RFC-0003 §5 R6; PRJ-08 §3; PRJ-11; PRJ-12 §2 V9 | 1,5 |
-| BE-F4-008 | Publicar a v1.0.0 | BE-F4-007 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 | 1 |
+| BE-F4-008 | Congelar a API pública e o esquema do relatório | BE-F4-007 | — | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019; ADR-0026 item 10 | 1 |
+
+## F5 — Dashboards e v1.0
+
+| ID | Título | Depende de | Marco | Referências | pd |
+|---|---|---|---|---|---:|
+| BE-F5-001 | Ligar o achado ao trace nas métricas e nos logs do `integrations/otel` | BE-F4-008 | — | ADR-0026 item 5; RFC-0017 §5 R5, R6, §9 T11, T12; RFC-0014 §3, §5 R6, R7, §10.1 | 1,5 |
+| BE-F5-002 | Montar a stack local de observabilidade em `examples/dashboards` | BE-F5-001 | — | ADR-0026 itens 3, 4, 6, 9; RFC-0017 §4.4, §5 R7, §7, §9 T6, T7 | 1,5 |
+| BE-F5-003 | Enviar a telemetria do `examples/otel` por OTLP | BE-F5-002 | — | ADR-0026 item 3; RFC-0017 §4.1, §5 R8; RFC-0016 §5 R5 | 1 |
+| BE-F5-004 | Criar o teste estático dos dashboards e o dashboard de visão geral | BE-F5-003 | — | ADR-0026 itens 1, 2, 7; RFC-0017 §4.2, §5 R1, R2, R4, §9 T1, T2, T3, T5, T8 | 1,5 |
+| BE-F5-005 | Gerar os dashboards de área com um painel por código de problema | BE-F5-004 | — | ADR-0026 item 1; RFC-0017 §5 R3, R4, §5.1, §9 T4; PRJ-04 §3 | 2 |
+| BE-F5-006 | Provar ao vivo que cada painel recebe dados | BE-F5-005 | — | ADR-0026 item 8; ADR-0022; RFC-0017 §9 T9 a T13 | 2 |
+| BE-F5-007 | Documentar os dashboards e a stack em três idiomas | BE-F5-006 | — | ADR-0026 itens 2, 3, 9; RFC-0017 §5 R4, §7, §9 T13 | 1 |
+| BE-F5-008 | Publicar a v1.0.0 | BE-F5-007 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |

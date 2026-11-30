@@ -12,7 +12,7 @@ declarados na tabela de §5.
 ## 1. Princípios da sequência
 
 1. **Do zero e linear:** a primeira tarefa é o bootstrap do repositório; cada tarefa só depende de tarefas anteriores.
-2. **De dentro para fora:** modelo e análise (F0) → coleta e detectores (F1) → HTTP e página (F2) → exportação, trace e CLI (F3) → maturidade (F4). Cada fase é utilizável sozinha.
+2. **De dentro para fora:** modelo e análise (F0) → coleta e detectores (F1) → HTTP e página (F2) → exportação, trace e CLI (F3) → maturidade (F4) → dashboards e v1.0 (F5). Cada fase é utilizável sozinha.
 3. **Detector só com prova:** nenhum detector entra sem programa-cobaia e perfil gravado (PRJ-08 §3).
 4. **Valor cedo:** ao fim da F1 a biblioteca já diagnostica pela API Go; ao fim da F2 já há página em todos os frameworks.
 5. **O que é incerto fica isolado:** DOCX mínimo, biblioteca de PDF e leitor de trace têm tarefa própria, com a decisão registrada no RFC (PRJ-12 §4).
@@ -25,9 +25,10 @@ declarados na tabela de §5.
 | F1 Coleta e detectores | coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo, mutation testing, exemplos de biblioteca, de sucesso e um por problema, testes ao vivo com Docker | BE-F1-001 … BE-F1-019 | 37 | **v0.1.0** |
 | F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em três idiomas, adaptadores de gin, echo, fiber e fasthttp, exemplos de servidor | BE-F2-001 … BE-F2-013 | 24 | **v0.2.0** |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise, integração com OpenTelemetry | BE-F3-001 … BE-F3-011 | 21,5 | **v0.3.0** |
-| F4 Maturidade e v1.0 | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões | BE-F4-001 … BE-F4-008 | 13 | **v1.0.0** |
+| F4 Maturidade e v1.0 | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões, API e esquema congelados | BE-F4-001 … BE-F4-008 | 13 | API congelada, sem tag |
+| F5 Dashboards e v1.0 | achado ligado ao trace, stack local de observabilidade, dashboards do Grafana com teste estático e ao vivo, publicação | BE-F5-001 … BE-F5-008 | 11,5 | **v1.0.0** |
 
-Total: 60 tarefas, 110 pessoas-dia. As estimativas não têm histórico de execução por trás.
+Total: 68 tarefas, 121,5 pessoas-dia. As estimativas não têm histórico de execução por trás.
 
 ## 3. Épicos por fase
 
@@ -54,6 +55,10 @@ Total: 60 tarefas, 110 pessoas-dia. As estimativas não têm histórico de execu
 | E3.4 OpenTelemetry e publicação | F3 | BE-F3-009 … BE-F3-011 | RFC-0014, RFC-0012, RFC-0003 |
 | E4.1 Recursos de maturidade | F4 | BE-F4-001 … BE-F4-004 | RFC-0010, RFC-0003, RFC-0012, RFC-0013 |
 | E4.2 Medição e calibração | F4 | BE-F4-005 … BE-F4-008 | RFC-0004 a RFC-0008 |
+| E5.1 Achado ligado ao trace | F5 | BE-F5-001 | RFC-0014, RFC-0017 |
+| E5.2 Stack local e exemplo OTLP | F5 | BE-F5-002, BE-F5-003 | RFC-0017, RFC-0016 |
+| E5.3 Dashboards e testes | F5 | BE-F5-004 … BE-F5-006 | RFC-0017 |
+| E5.4 Documentação e publicação | F5 | BE-F5-007, BE-F5-008 | RFC-0017, PRJ-08 |
 
 ## 4. Gates de saída
 
@@ -63,18 +68,19 @@ Total: 60 tarefas, 110 pessoas-dia. As estimativas não têm histórico de execu
 | F1 | os 19 problemas de perfil de PRJ-04 §3.1 a §3.4 (todos menos `conc.low_parallelism`, que é de trace, F3) têm cobaia que dispara e versão corrigida que não dispara, e saem com texto humanizado; cobertura ≥ 98%; mutation testing ≥ 80% em `detector/**` (ADR-0019), conferido na BE-F1-016, depois da tag v0.1.0; taxas do runtime restauradas em todos os caminhos |
 | F2 | teste ponta a ponta verde nos sete frameworks; sem autorizador, toda rota devolve 403; página sem URL externa |
 | F3 | os quatro formatos baixados por HTTP e validados; DOCX aberto nos três leitores (registro manual); módulo raiz sem dependência de PDF nem de OpenTelemetry; telemetria conferida contra o catálogo de RFC-0014 §3 |
-| F4 | nenhum "a medir" em PRJ-09 §2; serviço de referência sem problema `high`; suíte verde em todas as versões suportadas do Go |
+| F4 | nenhum "a medir" em PRJ-09 §2; serviço de referência sem problema `high`; suíte verde em todas as versões suportadas do Go; `make apicheck` verde |
+| F5 | teste estático dos dashboards verde com os 22 códigos cobertos; `make live` verde com todo painel recebendo dado e o exemplar do achado apontando para o trace; nenhum `[não verificado]` de RFC-0017 sem resolução em §10.1 |
 
 ## 5. Marcos
 
-Um marco é uma versão publicada. A tarefa da coluna "Fechado por" é a única com `Marco:` preenchido.
+Um marco é uma versão publicada. A tarefa da coluna "Fechado por" é a única com `Marco:` preenchido. O MS-04 passou da BE-F4-008 para a BE-F5-008 em 2026-11-29 (ADR-0026 item 10): continua sendo a v1.0.0, e assim ADR-0019 item 4 e PRJ-08 não mudam.
 
 | Marco | Versão | Fechado por | O que libera |
 |---|---|---|---|
 | MS-01 | v0.1.0 | BE-F1-015 | diagnóstico pela API Go (`Run`, `Analyze`) com saída JSON; 19 detectores |
 | MS-02 | v0.2.0 | BE-F2-010 | página HTML e API HTTP em `net/http`, chi, gin, echo, fiber v3, fiber v2 e fasthttp |
 | MS-03 | v0.3.0 | BE-F3-011 | exportação em CSV, DOCX e PDF; flame graph; trace; CLI de análise; integração com OpenTelemetry |
-| MS-04 | v1.0.0 | BE-F4-008 | API e esquema do relatório estáveis |
+| MS-04 | v1.0.0 | BE-F5-008 | API e esquema do relatório estáveis (congelados na BE-F4-008); dashboards do Grafana e stack local de referência (ADR-0026) |
 
 ## 6. Caminho crítico
 
@@ -88,3 +94,4 @@ BE-F0-004 → BE-F0-005 (atribuição ao quadro do usuário) → BE-F0-008 (banc
 | Leitor de trace instável | BE-F3-005 | degradação já desenhada (RFC-0008 §5 R5); os três detectores de trace podem sair da v0.3.0 sem bloquear o marco |
 | Detector com falso positivo persistente | F1, BE-F4-006 | rebaixar a confiança padrão ou tirar da lista padrão; nunca esconder a evidência |
 | Cobaia de travamento lento demais para o limite de 30 s | BE-F1-012 | limiar reduzido por opção no teste; caso real só com tag `integration` |
+| Teste ao vivo da stack passa de 30 s ou um nome de backend difere do previsto | BE-F5-006 | subida no `TestMain`, fora do alarme (ADR-0022 item 7); nome conferido no backend e registrado em RFC-0017 §10.1 antes de mexer no painel |
