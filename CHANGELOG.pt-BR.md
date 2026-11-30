@@ -7,14 +7,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões s
 ## [1.0.0] - não publicada
 
 Sem data de release: a tag `v1.0.0` e as tags `<módulo>/v1.0.0` ficam para o owner criar depois de confirmar a promessa de
-compatibilidade e a licença e o caminho do módulo (`docs/api-stability.md` §5). Os pendentes estão em `NEXT_STEPS.md` §1.
+compatibilidade e a licença e o caminho do módulo (`docs/api-stability.pt-BR.md` §5). Os pendentes estão em `NEXT_STEPS.pt-BR.md` §1.
 
 ### Adicionado
 
 - Versão 1.0.0 da biblioteca, do CLI e dos satélites, com a superfície exportada congelada em `api/*.txt` e checada por
   `make apicheck` (`tools/apicheck`, só biblioteca padrão).
 - Esquema do relatório fixado na versão 1 (`report/testdata/schema_v1.golden.json`), com testes que recusam as outras versões.
-- Documentação da estabilidade da API (`docs/api-stability.md`, com traduções) e `NEXT_STEPS.md`.
+- Documentação da estabilidade da API (`docs/api-stability.pt-BR.md`, com traduções) e `NEXT_STEPS.pt-BR.md`.
 - Resumo por fase:
   - F0 (base testável): modelo do relatório e JSON determinístico, leitor de perfis, atribuição ao código do usuário, contrato de
     detector e catálogo de textos humanizados em três idiomas.
@@ -25,7 +25,7 @@ compatibilidade e a licença e o caminho do módulo (`docs/api-stability.md` §5
   - F3 (exportação, trace, CLI e OpenTelemetry, v0.3.0): CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise e
     módulo `integrations/otel`.
   - F4 (maturidade): comparação entre perfis, extensão por detectores próprios, disparo automático, coleta remota, custo medido
-    (`docs/overhead.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.pt-BR.md`).
+    (`docs/overhead.pt-BR.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.pt-BR.md`).
 
 ### Mudanças incompatíveis desde a v0.3.0
 
@@ -47,7 +47,7 @@ para o owner criar depois da integração (BE-F3-011, passo 7).
 - CLI `gopherscope analyze`, com JSON, HTML, CSV, DOCX e PDF, e códigos de saída para pipeline (`--fail-on`).
 - Módulo `integrations/otel` (pacote `otelscope`): observador com spans, métricas e logs do catálogo de RFC-0014, e rótulos de pprof com
   `trace_id` e `span_id`.
-- Documentação: `docs/export.md`, `docs/cli.md`, `docs/opentelemetry.md`, e as seções de exportação e trace em `docs/integration.md`.
+- Documentação: `docs/export.pt-BR.md`, `docs/cli.pt-BR.md`, `docs/opentelemetry.pt-BR.md`, e as seções de exportação e trace em `docs/integration.pt-BR.md`.
 
 ### Alterado
 
