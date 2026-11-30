@@ -193,9 +193,9 @@ func TestSelfExcludedDiscriminates(t *testing.T) {
 // "gopherscope:expect" of each sample, checked on the marked line.
 func TestEndToEnd(t *testing.T) {
 	recipes := map[string]testprog.Capture{
-		"hotpath":     liveCapture,
-		"leakmap":     {Kinds: []report.Kind{report.KindHeap}, Window: 1500 * time.Millisecond, Pair: true, PairGap: 500 * time.Millisecond},
-		"goleak-chan": {Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: 2 * time.Second, Pair: true, PairGap: 500 * time.Millisecond},
+		"hotpath":     {Kinds: []report.Kind{report.KindCPU}, Window: time.Second},
+		"leakmap":     {Kinds: []report.Kind{report.KindHeap}, Window: time.Second, Pair: true, PairGap: 400 * time.Millisecond},
+		"goleak-chan": {Kinds: []report.Kind{report.KindGoroutine, report.KindGoroutineLeak}, Window: time.Second, Pair: true, PairGap: 400 * time.Millisecond},
 	}
 	for _, name := range []string{"hotpath", "leakmap", "goleak-chan"} {
 		t.Run(name, func(t *testing.T) {
@@ -242,7 +242,7 @@ func TestRunLocalized(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		r, err := s.Run(context.Background(), collector.Recipe{Name: "loc", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+		r, err := s.Run(context.Background(), collector.Recipe{Name: "loc", Window: time.Second, Kinds: []report.Kind{report.KindCPU}})
 		if err != nil {
 			t.Fatalf("Run(%s): %v", lang, err)
 		}
