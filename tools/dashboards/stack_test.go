@@ -177,3 +177,21 @@ func TestNoSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// TestStackSettings checks two settings the review focus of BE-F5-003 names: the anonymous Grafana user is a Viewer only
+// (RFC-0017 §7) and Prometheus translates OTLP names with the strategy that §4.2 assumes. Both are plain line checks.
+func TestStackSettings(t *testing.T) {
+	cases := []struct{ file, want string }{
+		{"compose.yaml", "GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer"},
+		{filepath.Join("prometheus", "prometheus.yaml"), "translation_strategy: UnderscoreEscapingWithSuffixes"},
+	}
+	for _, c := range cases {
+		data, err := os.ReadFile(filepath.Join(dashboardsDir, c.file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), c.want) {
+			t.Errorf("%s: missing %q", c.file, c.want)
+		}
+	}
+}
