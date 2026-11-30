@@ -29,7 +29,7 @@ Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem ses
 
 **Sobre o limiar de "5% de CPU":** decisão do owner (2026-11-29): o limite é lido em **pontos de um núcleo, sobre o uso real**. Medido em 2026-11-29 (`docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`; `docs/overhead.md` §7.1): o maior Δ de CPU é +4,53 pontos (`uso-trace`, r1), abaixo de 5 em todas as rodadas, mas dentro da deriva da própria rodada. O candidato de 10% de p99 é relativo: `uso-trace` o ultrapassa na r2 (+20,9%, dentro da deriva) e na r3 (+32,3%, sem deriva que o explique). A leitura relativa de CPU (B) não foi decidida. O p99 de 10% **não está cumprido** no `uso-trace` (r3, +32,3%, sem deriva que explique): será investigado numa tarefa nova da F5, antes da v1 (decisão do owner, 2026-11-29).
 
-**Custo de análise por megabyte:** medido em 2026-11-29 (`docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`, `docs/overhead.md` §7.3): perfil pprof sintético de 1,28 MB em ~371 ms por análise; traces gravados de 1,39 MB (~124 ms de `tracex.Summarize`) e 1,80 MB (~75 ms). O `.pprof` gravado de 1 MB ou mais continua sem fixture.
+**Custo de análise por megabyte:** medido em 2026-11-29 (`docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`, `docs/overhead.md` §7.3): perfil pprof sintético de 1,28 MB em ~370 ms por análise; traces gravados de 1,39 MB (~125 ms de `tracex.Summarize`) e 1,80 MB (~76 ms). O `.pprof` gravado de 1 MB ou mais continua sem fixture.
 
 ## 3. Limites de segurança (padrões)
 

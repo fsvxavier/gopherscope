@@ -196,12 +196,12 @@ O controle sem sessão (`BenchmarkGoroutineControlSTW`) dá 0,1 pausa por opera�
 
 Nenhuma fixture `.pprof` gravada chega a 1 MB. Foram medidas duas entradas, que não são a mesma coisa:
 
-- **`analysis.Load` sobre um perfil cpu sintético de 1.278.476 bytes** (`analysis/analysis_large_benchmark_test.go`, montado em memória com `github.com/google/pprof/profile`; 60 mil amostras, 12 quadros cada, 2 mil funções). Cinco rodadas de cinco operações: 364 a 380 ms por operação (mediana 371 ms), 3,4 a 3,5 MB/s, 281 MB e 2,71 M alocações por operação. É sintético: mede o parser nessa escala, não a forma de um programa real.
+- **`analysis.Load` sobre um perfil cpu sintético de 1.278.476 bytes** (`analysis/analysis_large_benchmark_test.go`, montado em memória com `github.com/google/pprof/profile`; 60 mil amostras, 12 quadros cada, 2 mil funções). Cinco rodadas de cinco operações: 361 a 380 ms por operação (mediana 370 ms), 3,4 a 3,5 MB/s, 281 MB e 2,71 M alocações por operação. É sintético: mede o parser nessa escala, não a forma de um programa real.
 - **`tracex.Summarize` sobre os dois traces gravados de 1 MB ou mais** de `detector/rt` (`tracex/tracex_benchmark_test.go`, `BenchmarkSummarizeMegabyte`). Cinco rodadas de dez operações:
 
 | Trace | Tamanho | Tempo por operação (ms) | Vazão (MB/s) |
 |---|---:|---:|---:|
-| `serial.trace` (go1.27) | 1,39 MB | 119,8 a 131,4 (mediana 124) | 10,6 a 11,6 |
-| `gcheavy.trace` (go1.27) | 1,80 MB | 72,7 a 79,7 (mediana 75) | 22,6 a 24,8 |
+| `serial.trace` (go1.27) | 1,39 MB | 119,8 a 131,4 (mediana 125) | 10,6 a 11,6 |
+| `gcheavy.trace` (go1.27) | 1,80 MB | 72,7 a 79,7 (mediana 76) | 22,6 a 24,8 |
 
 O `analysis.Load` não parseia trace: guarda os bytes para o `tracex` (`analysis/bundle.go`), então o custo do trace é o do `tracex` acima. Um `.pprof` gravado de 1 MB ou mais continua faltando nas fixtures; o perfil sintético cobre o parser, não uma gravação real.

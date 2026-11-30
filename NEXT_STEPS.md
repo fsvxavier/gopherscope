@@ -40,7 +40,7 @@ The OpenTelemetry module exports `ScopeVersion` as `1.0.0` for this release.
 
 The three items of this section (cost target, large profiles, stop-the-world pause of `goroutine`) were measured in BE-F4-008, before the merge, as the v1.0.0 gate requires (roadmap §4). The numbers and the method are in [docs/overhead.md](docs/overhead.md) §7. The section stays so the links from the documents keep working.
 
-- **p99 do trace acima de 10%, não cumprido (decisão do owner, 2026-11-29).** Na rodada r3 de `docs/overhead.md` §7.1 o `uso-trace` chega a +32,3% de p99 sem deriva que o explique (deriva −5%); também passa de 10% na r2, dentro da deriva. Fica para investigar **antes da v1**, numa tarefa nova da F5 que o orquestrador cria. Dados: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+- **p99 of the trace above 10%, not met (owner decision, 2026-11-29).** In round r3 of `docs/overhead.md` §7.1 `uso-trace` reaches +32.3% p99 with no drift to explain it (drift −5%); it also exceeds 10% in r2, inside the drift. To be investigated **before v1**, in a new F5 task that the orchestrator creates. Data: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
 
 ## 4. Known technical debt
 

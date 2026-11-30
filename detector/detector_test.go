@@ -652,7 +652,7 @@ func TestMergeTiesKeepInputOrder(t *testing.T) {
 //   - merge.go 50:13, 53:13, 56:13 (ra > rb vira ra >= rb) e 59:17, 62:30 (< vira <=): ficam dentro de um if que exige ra != rb ou
 //     a.Code != b.Code, então o >= e o <= nunca são avaliados com operandos iguais.
 //   - detector.go 47:67 e 96:67 (< vira <= na ordenação por Code): os códigos são únicos, porque Register entra em pânico com código
-//     repetido e WithDetectors recusa código repetido (options.go), então o caso de empate não ocorre pela API pública.
+//     repetido e WithDetectors (options.go da raiz) recusa código repetido, então o caso de empate não ocorre pela API pública.
 //   - thresholds.go 99:59 (Name < vira <=): os nomes são chaves de mapa, portanto únicos; o empate não ocorre.
 //   - symbols.go 139:44 (i >= 0 vira i > 0 em pkgOf): só difere quando o nome depois da última barra começa com ponto, o que um símbolo
 //     Go real não tem (o nome do pacote nunca é vazio).
