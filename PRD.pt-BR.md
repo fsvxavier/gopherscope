@@ -1,5 +1,7 @@
 # PRD — Product Requirements Document do GopherScope
 
+[English](PRD.md) · [Português (Brasil)](PRD.pt-BR.md) · [Español](PRD.es-ES.md)
+
 **Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Dono:** owner do projeto
 
 Este PRD reúne num só lugar o que o produto é, para quem, o que precisa fazer e como se mede o
@@ -7,7 +9,7 @@ sucesso. É uma **síntese**: cada seção aponta para o documento de origem do 
 manda. Se este texto e a fonte divergirem, vale a fonte, pela regra
 `ADR > RFC > DER > Projeto > Plano`; registre a divergência como bug do acervo.
 
-Caminhos entre crases (`Arch/...`) são relativos à raiz do repositório. O documento irmão é `Architecture.md`.
+Caminhos entre crases (`Arch/...`) são relativos à raiz do repositório. O documento irmão é `Architecture.pt-BR.md`.
 
 ---
 

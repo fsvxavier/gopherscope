@@ -1,5 +1,7 @@
 # Changelog
 
+[English](CHANGELOG.md) · [Português (Brasil)](CHANGELOG.pt-BR.md) · [Español](CHANGELOG.es-ES.md)
+
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões seguem SemVer.
 
 ## [1.0.0] - não publicada

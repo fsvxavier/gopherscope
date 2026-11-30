@@ -1,12 +1,14 @@
 # Architecture.md — GopherScope
 
+[English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
+
 **Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-11-25 (texto humanizado, mutation testing, documentação do código)
 
 Este documento é o mapa da arquitetura para quem vai construir a biblioteca: o que existe, como as
 partes se ligam e qual ADR ou RFC fixa cada ponto. É uma **síntese** de PRJ-05, dos ADRs e dos
 RFCs. Ele não decide nada novo: se divergir da fonte citada, vale a fonte
 (`ADR > RFC > DER > Projeto > Plano`) e a divergência é bug do acervo. O que o produto precisa
-fazer está em `PRD.md`.
+fazer está em `PRD.pt-BR.md`.
 
 ---
 
