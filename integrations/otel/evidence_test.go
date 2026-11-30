@@ -146,3 +146,15 @@ func TestEvidenceCatalogue(t *testing.T) {
 		}
 	}
 }
+
+// TestEvidenceGaugeForUnknownUnit: a unit outside the four of DER-01 §1 item 3 has no gauge, and a gauge the SDK refused is nil, so its
+// records are dropped without a panic (R14 regra 1; metrics.go).
+func TestEvidenceGaugeForUnknownUnit(t *testing.T) {
+	o := &observer{}
+	if g := o.gaugeFor("hours"); g != nil {
+		t.Errorf("gaugeFor(hours) = %v, want nil", g)
+	}
+	if g := o.gaugeFor("ratio"); g != nil {
+		t.Errorf("gaugeFor(ratio) with the SDK refusal = %v, want nil", g)
+	}
+}
