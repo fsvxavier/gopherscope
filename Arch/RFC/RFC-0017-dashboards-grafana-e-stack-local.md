@@ -1,0 +1,276 @@
+# RFC-0017 — Dashboards do Grafana e stack local de referência para a integração OpenTelemetry
+
+- **Status:** rascunho
+- **Data:** 2026-11-29
+- **Decisões que implementa:** ADR-0026, ADR-0016, ADR-0020, ADR-0022
+- **Origem:** pedido do owner em 2026-11-29 (ADR-0026, Origem)
+- **Referências:** RFC-0014, RFC-0016, RFC-0015, RFC-0003, RFC-0012, PRJ-04 §3, PRJ-05 §3, PRJ-07, PRJ-08 §2
+
+## 1. Problema
+
+Quem liga `otelscope.Observer` (RFC-0014) recebe spans, métricas e logs, mas não tem painel. Montar um painel exige saber três coisas: como cada backend grava os nomes do catálogo de RFC-0014 §3, que consulta separa cada um dos 22 códigos de PRJ-04 §3 e como ir de um achado ao trace. Este RFC desenha os dashboards, a stack local que os mostra funcionando e os dois testes que provam que cada painel cita nomes reais e recebe dado.
+
+Fatos conferidos em 2026-11-29 (fonte entre parênteses):
+
+- **F1.** As versões estáveis mais recentes eram estas (página de releases do GitHub de cada projeto, tag conferida no Docker Hub com HTTP 200):
+  - OpenTelemetry Collector contrib v0.166.0, de 2026-11-24;
+  - Prometheus v3.16.0, de 2026-11-05;
+  - Loki v3.7.11, de 2026-11-27 (a v4.0.0 ainda está em `rc`);
+  - Tempo v3.1.1, de 2026-10-21;
+  - Grafana v13.3.2, de 2026-11-24.
+- **F2.** O Prometheus v3.16.0 tem a opção `--web.enable-otlp-receiver` (`cmd/prometheus/main.go`) e a *feature flag* `--enable-feature=exemplar-storage` (`docs/feature_flags.md`). A seção `otlp:` aceita `translation_strategy`, com padrão `UnderscoreEscapingWithSuffixes`: troca por sublinhado o caractere que não é letra, dígito ou dois-pontos e acrescenta os sufixos de unidade e `_total` (`docs/configuration/configuration.md`).
+- **F3.** A *flag* `created-timestamp-zero-ingestion` do Prometheus v3.16.0 vale só para *scrape* (PrometheusProto e OpenMetrics), não para OTLP. Um contador que nasce com valor 1 por OTLP não tem amostra zero antes, e `increase` sobre a primeira amostra dá 0 (`docs/feature_flags.md`).
+- **F4.** O Loki v3.7.11 recebe OTLP nativo em `http://loki:3100/otlp` pelo exportador `otlphttp` do coletor e guarda os atributos do registro de log como *structured metadata* (`docs/sources/send-data/otel/`).
+- **F5.** O Tempo v3.1.1 tem exemplo oficial em binário único, com `-target=all` e sem Kafka (`example/docker-compose/single-binary/` na tag v3.1.1).
+- **F6.** O conector `spanmetrics` do coletor contrib v0.166.0 gera `traces.span.metrics.calls` e `traces.span.metrics.duration` por `span.name` e pelas dimensões configuradas. A unidade do histograma é configurável, `ms` ou `s` (README do conector na tag v0.166.0).
+- **F7.** No SDK de métricas do OTel para Go v1.47.0, o filtro padrão de exemplares é `exemplar.TraceBasedFilter`, que aceita a medida se `trace.SpanContextFromContext(ctx).IsSampled()`. O exemplar leva o `trace_id` quando há, e o `span_id` só quando o contexto o tem (`sdk/metric/config.go`, `exemplar/filter.go`, `exemplar/storage.go`). `trace.TraceIDFromHex`, `trace.NewSpanContext` e `trace.ContextWithRemoteSpanContext` existem em `go.opentelemetry.io/otel/trace` v1.47.0 (`trace.go`, `context.go`).
+- **F8.** `integrations/otel/metrics.go` mede com `o.base`, o contexto de base do observador. Por isso hoje nenhuma medida sai com exemplar. Os identificadores de `Finding.exemplars` não saem em atributo nenhum (`logs.go`).
+- **F9.** O catálogo de texto tem 22 códigos de problema: as chaves de `report/catalog/en-US.json`, sem as que têm `/` (subtipos) e sem `messages`. São 6 de `cpu`, 5 de `mem`, 6 de `conc`, 3 de `io` e 2 de `rt`.
+
+## 2. Escopo e fora de escopo
+
+- **Escopo:**
+  - os dashboards em `examples/dashboards/dashboards/`, o `compose.yaml` e as configurações dos cinco serviços;
+  - o provisionamento do Grafana e os três README;
+  - o modo OTLP de `examples/otel`;
+  - a mudança de `integrations/otel` que liga achado e trace (R5, R6);
+  - o teste estático (`tools/dashboards`) e o teste ao vivo (`tests/live/dashboards`).
+- **Fora de escopo:**
+  - alertas e regras de gravação do Prometheus; ficam para a aplicação, como o SDK (ADR-0016 item 2);
+  - Mimir, Alloy, Helm e Kubernetes;
+  - autenticação, TLS e retenção da stack, que é só local (§7);
+  - o valor da evidência como métrica (§10);
+  - o sinal de profiles do OTel (ADR-0016 item 10);
+  - qualquer mudança no módulo raiz.
+
+## 3. Modelo
+
+Fluxo de dados, da aplicação ao painel:
+
+```
+aplicação (SDK OTel + otelscope.Observer + otelscope.NewTracerProvider)
+   │ OTLP/HTTP :4318 (ou gRPC :4317)
+   ▼
+otel-collector (contrib) ── traces ──► tempo:4317 (OTLP gRPC)
+   │                    └─ traces ──► connector spanmetrics ──► metrics
+   ├─ metrics ─────────────────────► prometheus:9090/api/v1/otlp (otlphttp)
+   └─ logs ────────────────────────► loki:3100/otlp (otlphttp)
+                                        ▼
+                     grafana:3000 (provisioning: 3 fontes de dados + 6 dashboards)
+```
+
+Dashboards (o `uid` é fixo e o título é em inglês, como os nomes do catálogo):
+
+| Arquivo | `uid` | Conteúdo |
+|---|---|---|
+| `gopherscope-overview.json` | `gopherscope-overview` | sessões por estado, receita e gatilho; recusas por motivo; duração da sessão; achados por severidade, por área e por código; duração das etapas; etapas puladas; achados recentes; links para os cinco dashboards de área |
+| `gopherscope-cpu.json` | `gopherscope-cpu` | uma linha (*row*) por código `cpu.*` |
+| `gopherscope-mem.json` | `gopherscope-mem` | uma linha por código `mem.*` |
+| `gopherscope-conc.json` | `gopherscope-conc` | uma linha por código `conc.*` |
+| `gopherscope-io.json` | `gopherscope-io` | uma linha por código `io.*` |
+| `gopherscope-rt.json` | `gopherscope-rt` | uma linha por código `rt.*` |
+
+Variáveis de *template*, iguais em todo dashboard:
+
+- `DS_PROMETHEUS`, `DS_LOKI` e `DS_TEMPO`, do tipo `datasource`, com `query` igual a `prometheus`, `loki` e `tempo`;
+- `service`, do tipo `query` sobre `${DS_PROMETHEUS}`, com `label_values(gopherscope_sessions_total, job)`, múltipla e com "All" valendo `.*`.
+
+Invariantes:
+
+- **I1.** Nenhum painel nem consulta tem `datasource.uid` diferente de `${DS_PROMETHEUS}`, `${DS_LOKI}` ou `${DS_TEMPO}`.
+- **I2.** Toda consulta cita só nomes da tabela de §4.2.
+- **I3.** Cada código de F9 tem, no dashboard da sua área, os painéis M1, M2 e L1 de §5 R3.
+- **I4.** A área é o prefixo do código antes do primeiro ponto. Nenhuma consulta depende de atributo de área, que não existe no catálogo (ADR-0026, Alternativas).
+
+## 4. Contratos
+
+### 4.1 Ports (assinaturas Go)
+
+Nenhuma assinatura exportada nova. `integrations/otel` muda só o comportamento e o catálogo não exportado (`catalog.go`), por R5 e R6. O teste estático lê as constantes de `catalog.go` com `go/parser` e `go/ast` (biblioteca padrão) e não exige que elas sejam exportadas, de modo que a superfície congelada na BE-F4-008 não muda.
+
+`examples/otel` ganha uma opção de linha de comando, assim:
+
+```
+-otlp <endpoint>   # ex.: 127.0.0.1:4318; liga os exportadores OTLP/HTTP dos três sinais no lugar da saída padrão
+```
+
+Os exportadores são `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp` v1.47.0, `.../otlpmetric/otlpmetrichttp` v1.47.0 e `.../otlplog/otlploghttp` v0.23.0, listados pelo proxy de módulos em 2026-11-29. As assinaturas são conferidas com `go doc` na tarefa `[não verificado: New, WithEndpoint e WithInsecure de cada um na versão fixada; v0.23.0 do otlploghttp depender de otel v1.47.0]`.
+
+### 4.2 Nomes derivados por backend
+
+O catálogo de RFC-0014 §3 é a fonte. Os nomes abaixo são o que cada backend grava na configuração deste RFC: `translation_strategy: UnderscoreEscapingWithSuffixes` escrita explicitamente no `prometheus.yaml` (F2) e a configuração padrão de OTLP do Loki. A coluna "conferido" diz o que o teste ao vivo (T10) tem de provar antes de a documentação mostrar a consulta (ADR-0016 item 15).
+
+| Origem (RFC-0014 §3) | Backend | Nome gravado | Conferido |
+|---|---|---|---|
+| contador `gopherscope.sessions` (`{session}`) | Prometheus | `gopherscope_sessions_total` | `[não verificado: unidade entre chaves descartada]` |
+| histograma `gopherscope.session.duration` (`s`) | Prometheus | `gopherscope_session_duration_seconds_bucket`, `_sum`, `_count` | `[não verificado]` |
+| contador `gopherscope.findings` (`{finding}`) | Prometheus | `gopherscope_findings_total` | `[não verificado]` |
+| contador `gopherscope.denied` (`{request}`) | Prometheus | `gopherscope_denied_total` | `[não verificado]` |
+| atributos de métrica `gopherscope.recipe`, `.session.state`, `.trigger`, `.finding.code`, `.finding.severity`, `.finding.confidence`, `.denied.reason` | Prometheus | o mesmo nome com `.` trocado por `_` (`gopherscope_finding_code` …) | F2 |
+| recurso `service.name` | Prometheus | rótulo `job` | `[não verificado: sem service.namespace]` |
+| conector `spanmetrics`, com `histogram.unit: s` e `dimensions: [gopherscope.profile.kind]` | Prometheus | `traces_span_metrics_duration_seconds_bucket`, `traces_span_metrics_calls_total`; rótulos `span_name`, `status_code`, `gopherscope_profile_kind` | `[não verificado]` |
+| atributos do log `gopherscope.finding` (RFC-0014 §3, mais `gopherscope.finding.exemplar.trace_id` de R6) | Loki | *structured metadata* com `.` trocado por `_` (`gopherscope_finding_code`, `code_function_name`, `code_file_path`, `code_line_number`, `gopherscope_finding_exemplar_trace_id` …); `trace_id` e `span_id` do contexto do registro | `[não verificado: troca de ponto por sublinhado e nome de trace_id e span_id]` |
+| recurso `service.name` | Loki | rótulo de índice `service_name` | `[não verificado]` |
+| spans `gopherscope.session`, `.collect` e `.analyze` com os atributos de RFC-0014 §3 | Tempo (TraceQL) | `name = "gopherscope.collect"`, `span.gopherscope.step.skipped` … sem troca de nome | `[não verificado: operador != nil na versão fixada]` |
+
+Nomes permitidos fora do catálogo, porque são do PromQL ou da stack: `le`, `job`, `instance`, `span_name`, `status_code`, `service_name`, `detected_level`, `trace_id`, `span_id`. A lista é fechada e o teste estático (T3) a usa.
+
+### 4.3 Eventos
+
+Não acrescenta evento ao núcleo. O teste ao vivo produz os eventos de RFC-0014 §3 chamando a função devolvida por `otelscope.Observer` com eventos sintéticos (§9 T9).
+
+### 4.4 Layout de `examples/dashboards` e versões fixadas
+
+```
+examples/dashboards/
+├── README.md                     # en-US, a documentação de uso
+├── README.pt-BR.md
+├── README.es-ES.md               # os três idiomas da documentação de uso (convenção do PR #80)
+├── compose.yaml
+├── collector/config.yaml
+├── prometheus/prometheus.yaml
+├── loki/loki.yaml
+├── tempo/tempo.yaml
+├── grafana/provisioning/datasources/datasources.yaml
+├── grafana/provisioning/dashboards/dashboards.yaml
+└── dashboards/gopherscope-{overview,cpu,mem,conc,io,rt}.json
+```
+
+| Serviço | Imagem | Portas publicadas (só `127.0.0.1`) |
+|---|---|---|
+| coletor | `otel/opentelemetry-collector-contrib:0.166.0` | 4317, 4318 |
+| Prometheus | `prom/prometheus:v3.16.0` | 9090 |
+| Loki | `grafana/loki:3.7.11` | 3100 |
+| Tempo | `grafana/tempo:3.1.1` | 3200 |
+| Grafana | `grafana/grafana:13.3.2` | 3000 |
+
+As tags existem no Docker Hub (F1). O formato de cada arquivo de configuração vem do exemplo oficial da mesma versão e é conferido na tarefa `[não verificado: chaves de loki.yaml e tempo.yaml em modo binário único nas versões fixadas]`. A tag nunca é `latest` nem só a linha principal (`v3`, `13.0`).
+
+## 5. Algoritmos e regras
+
+- **R1 — Fonte de dados por variável.** Todo `datasource` de painel e de alvo é `{"type": "<tipo>", "uid": "${DS_<TIPO>}"}`. O provisionamento da stack cria as fontes com `uid` `prometheus`, `loki` e `tempo`, e a variável escolhe a fonte padrão do tipo. A importação em outro Grafana funciona pela mesma variável, sem `__inputs` `[não verificado: comportamento de variável do tipo datasource no provisionamento do Grafana 13.3.2]`.
+- **R2 — Visão geral.** O dashboard `gopherscope-overview` tem estes painéis, nesta ordem, com estas consultas:
+  - O1, sessões por estado: `sum by (gopherscope_session_state) (gopherscope_sessions_total{job=~"$service"})`, em *stat*, e `increase(...[$__rate_interval])`, em série temporal;
+  - O2, sessões por receita e gatilho: `sum by (gopherscope_recipe, gopherscope_trigger) (gopherscope_sessions_total{job=~"$service"})`;
+  - O3, recusas: `sum by (gopherscope_denied_reason) (gopherscope_denied_total{job=~"$service"})`;
+  - O4, duração da sessão: `histogram_quantile(0.5 | 0.95, sum by (le, gopherscope_recipe) (rate(gopherscope_session_duration_seconds_bucket{job=~"$service"}[$__rate_interval])))`;
+  - O5, achados por severidade: `sum by (gopherscope_finding_severity) (gopherscope_findings_total{job=~"$service"})`;
+  - O6, achados por área: `sum by (area) (label_replace(gopherscope_findings_total{job=~"$service"}, "area", "$1", "gopherscope_finding_code", "([a-z]+)\\..*"))`;
+  - O7, achados por código: tabela de `sum by (gopherscope_finding_code, gopherscope_finding_severity) (gopherscope_findings_total{job=~"$service"})`, com link de cada linha para o dashboard da área;
+  - O8, duração das etapas: `histogram_quantile(0.95, sum by (le, span_name, gopherscope_profile_kind) (rate(traces_span_metrics_duration_seconds_bucket{span_name=~"gopherscope.collect|gopherscope.analyze"}[$__rate_interval])))`;
+  - O9, etapas puladas: TraceQL `{ name = "gopherscope.collect" && span.gopherscope.step.skipped != nil }`, em tabela;
+  - O10, achados recentes: LogQL `{service_name=~"$service"} | gopherscope_finding_code != ""`, em tabela com os links de R4.
+
+  O motivo de pulo não vira dimensão do conector, porque é texto livre (`collector/*.go` monta o motivo com `err.Error()`) e explodiria a cardinalidade.
+- **R3 — Linha por código.** Em cada dashboard de área há uma *row* por código da área, com título igual ao código. Cada uma tem três painéis com `gopherscope_finding_code="<código>"`:
+  - **M1**, série temporal de `sum by (gopherscope_finding_severity) (increase(gopherscope_findings_total{job=~"$service", gopherscope_finding_code="<código>"}[$__rate_interval]))`, com exemplares ligados;
+  - **M2**, *stat* de `sum(gopherscope_findings_total{job=~"$service", gopherscope_finding_code="<código>"})`;
+  - **L1**, tabela de LogQL `{service_name=~"$service"} | gopherscope_finding_code="<código>"`, com colunas de título (corpo), severidade, confiança, função, arquivo, linha e os dois identificadores de trace.
+
+  M2 existe por F3: na primeira sessão de um processo, M1 mostra 0, e M2 já mostra o total. Os cinco dashboards de área são gerados por `go generate ./tools/dashboards/...` a partir do catálogo de F9 e de um modelo único de *row*, nunca escritos à mão. Assim, código novo no catálogo vira *row* nova ao regenerar. A tabela de §5.1 também é gerada por script.
+- **R4 — Links do achado.** Na tabela L1 e no painel O10, a coluna `trace_id` do registro leva ao trace da sessão no Tempo, e a coluna `gopherscope_finding_exemplar_trace_id`, quando existe, leva ao trace da requisição (R6). Os dois links abrem o Explore com `${DS_TEMPO}` e o valor da célula `[não verificado: formato da URL do Explore no Grafana 13.3.2]`. O link do log a partir do trace (`tracesToLogsV2`) e o da métrica ao trace (`exemplarTraceIdDestinations`) são configurados nas fontes de dados do provisionamento. Quem importa os JSON em outro Grafana configura os dois na sua fonte, e o README diz como.
+- **R5 — Métrica com o contexto do trace (revisão de RFC-0014 R6).** Cada `Add` de `gopherscope.findings` usa um contexto escolhido nesta ordem:
+  1. Se o problema tem `Exemplars` e o primeiro tem `Label` igual a `trace_id` e um `Value` que `trace.TraceIDFromHex` aceita, o contexto é `trace.ContextWithRemoteSpanContext` com um `SpanContext` desse `trace_id`, marcado como amostrado e sem `span_id`.
+  2. Senão, se o span da sessão existe e está amostrado, é o contexto desse span.
+  3. Senão, é o contexto de base.
+
+  `gopherscope.sessions` e `gopherscope.session.duration` usam a mesma regra sem o passo 1. Com o filtro padrão do SDK (F7), o exemplar leva o `trace_id` da requisição ou da sessão. Os atributos de métrica não mudam, e a invariante de cardinalidade de RFC-0014 §3 continua valendo. Se a aplicação configurar outro filtro de exemplares, a métrica sai sem exemplar, e isso é decisão dela `[não verificado: Prometheus guardar exemplar sem span_id recebido por OTLP]`.
+- **R6 — Trace da requisição no log (revisão de RFC-0014 R7).** O registro `gopherscope.finding` ganha o atributo `gopherscope.finding.exemplar.trace_id`, com o `Value` do primeiro exemplar, quando o `Label` dele é `trace_id`. Sem exemplar com esse rótulo, o atributo não é emitido. O atributo é só de log, nunca de métrica.
+- **R7 — Stack.** `compose.yaml` declara os cinco serviços de §4.4, com `healthcheck` em cada um e com o Grafana dependendo dos outros quatro por `condition: service_healthy` `[não verificado: comando de healthcheck disponível em cada imagem, porque imagens sem shell exigem outra forma]`. O coletor tem três *pipelines* (`traces`, `metrics` e `logs`) e o conector `spanmetrics` de `traces` para `metrics`. O Prometheus roda com `--web.enable-otlp-receiver` e `--enable-feature=exemplar-storage`. O Grafana monta `grafana/provisioning/` e `dashboards/` só para leitura.
+- **R8 — Modo OTLP de `examples/otel`.** Com `-otlp`, o exemplo troca os três exportadores de saída padrão pelos OTLP/HTTP, sem TLS, para o endpoint dado. Roda uma sessão e encerra os provedores, o que envia o que estiver pendente. Sem `-otlp`, o comportamento de BE-F3-010 não muda, e `-record` continua sem enviar telemetria (RFC-0016 §5 R5).
+
+### 5.1 Mapa painel → sinal por código
+
+Gerado por script a partir de F9. M1, M2 e L1 são os de R3. Na coluna de trace, "sessão" é o `trace_id` do registro de log. "Requisição" é `gopherscope_finding_exemplar_trace_id` (R6), que só existe quando o perfil do achado carrega rótulo (RFC-0014 §5 R11). O teste T4 refaz esta tabela a partir do catálogo e falha se um código não tiver os três painéis.
+
+<!-- gerada por script a partir de report/catalog/en-US.json: 22 códigos -->
+| Código | Dashboard (`uid`) | Métrica (Prometheus) | Log (Loki) | Trace (Tempo, R4) |
+|---|---|---|---|---|
+| `conc.channel_block` | `gopherscope-conc` | M1, M2 com `gopherscope_finding_code="conc.channel_block"` | L1 com `gopherscope_finding_code="conc.channel_block"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `conc.deadlock` | `gopherscope-conc` | M1, M2 com `gopherscope_finding_code="conc.deadlock"` | L1 com `gopherscope_finding_code="conc.deadlock"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `conc.goroutine_leak` | `gopherscope-conc` | M1, M2 com `gopherscope_finding_code="conc.goroutine_leak"` | L1 com `gopherscope_finding_code="conc.goroutine_leak"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `conc.low_parallelism` | `gopherscope-conc` | M1, M2 com `gopherscope_finding_code="conc.low_parallelism"` | L1 com `gopherscope_finding_code="conc.low_parallelism"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `conc.mutex_contention` | `gopherscope-conc` | M1, M2 com `gopherscope_finding_code="conc.mutex_contention"` | L1 com `gopherscope_finding_code="conc.mutex_contention"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `conc.thread_creation` | `gopherscope-conc` | M1, M2 com `gopherscope_finding_code="conc.thread_creation"` | L1 com `gopherscope_finding_code="conc.thread_creation"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `cpu.busy_loop` | `gopherscope-cpu` | M1, M2 com `gopherscope_finding_code="cpu.busy_loop"` | L1 com `gopherscope_finding_code="cpu.busy_loop"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `cpu.gc_pressure` | `gopherscope-cpu` | M1, M2 com `gopherscope_finding_code="cpu.gc_pressure"` | L1 com `gopherscope_finding_code="cpu.gc_pressure"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `cpu.hot_path` | `gopherscope-cpu` | M1, M2 com `gopherscope_finding_code="cpu.hot_path"` | L1 com `gopherscope_finding_code="cpu.hot_path"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `cpu.logging` | `gopherscope-cpu` | M1, M2 com `gopherscope_finding_code="cpu.logging"` | L1 com `gopherscope_finding_code="cpu.logging"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `cpu.regex_compile` | `gopherscope-cpu` | M1, M2 com `gopherscope_finding_code="cpu.regex_compile"` | L1 com `gopherscope_finding_code="cpu.regex_compile"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `cpu.serialization` | `gopherscope-cpu` | M1, M2 com `gopherscope_finding_code="cpu.serialization"` | L1 com `gopherscope_finding_code="cpu.serialization"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `io.conn_pool_starvation` | `gopherscope-io` | M1, M2 com `gopherscope_finding_code="io.conn_pool_starvation"` | L1 com `gopherscope_finding_code="io.conn_pool_starvation"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `io.n_plus_one` | `gopherscope-io` | M1, M2 com `gopherscope_finding_code="io.n_plus_one"` | L1 com `gopherscope_finding_code="io.n_plus_one"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `io.slow_external_call` | `gopherscope-io` | M1, M2 com `gopherscope_finding_code="io.slow_external_call"` | L1 com `gopherscope_finding_code="io.slow_external_call"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `mem.alloc_churn` | `gopherscope-mem` | M1, M2 com `gopherscope_finding_code="mem.alloc_churn"` | L1 com `gopherscope_finding_code="mem.alloc_churn"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `mem.heap_escape` | `gopherscope-mem` | M1, M2 com `gopherscope_finding_code="mem.heap_escape"` | L1 com `gopherscope_finding_code="mem.heap_escape"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `mem.leak` | `gopherscope-mem` | M1, M2 com `gopherscope_finding_code="mem.leak"` | L1 com `gopherscope_finding_code="mem.leak"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `mem.read_all` | `gopherscope-mem` | M1, M2 com `gopherscope_finding_code="mem.read_all"` | L1 com `gopherscope_finding_code="mem.read_all"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `mem.string_concat` | `gopherscope-mem` | M1, M2 com `gopherscope_finding_code="mem.string_concat"` | L1 com `gopherscope_finding_code="mem.string_concat"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `rt.gc_latency` | `gopherscope-rt` | M1, M2 com `gopherscope_finding_code="rt.gc_latency"` | L1 com `gopherscope_finding_code="rt.gc_latency"` | sessão; requisição se R11 de RFC-0014 permitir |
+| `rt.sched_latency` | `gopherscope-rt` | M1, M2 com `gopherscope_finding_code="rt.sched_latency"` | L1 com `gopherscope_finding_code="rt.sched_latency"` | sessão; requisição se R11 de RFC-0014 permitir |
+
+## 6. Estados e erros
+
+Não acrescenta estado. Falha de exportação OTLP é do SDK da aplicação (RFC-0014 §6). No teste ao vivo, a falta de Docker pula com motivo e `LIVE_REQUIRED=1` faz falhar (ADR-0022 item 8). Painel sem dado reprova com o `uid` do dashboard, o título do painel e a consulta.
+
+## 7. Segurança
+
+- A stack é só local:
+  - toda porta é publicada em `127.0.0.1`;
+  - o Grafana tem `GF_AUTH_ANONYMOUS_ENABLED=true` com papel `Viewer`;
+  - nenhum serviço tem TLS nem autenticação.
+
+  O README de cada idioma abre com o aviso de que a configuração não é de produção.
+- **Nenhuma credencial no repositório.** Nenhum arquivo de `examples/dashboards` traz senha, token, chave ou URL de serviço real, e o teste estático (T7) procura `password`, `token`, `secret` e `apikey` com valor. O Grafana não recebe senha de administrador pelo repositório; o teste ao vivo usa só o acesso anônimo `[não verificado: papel Viewer basta para POST /api/ds/query no Grafana 13.3.2; se não bastar, a tarefa registra e usa Editor só no teste]`.
+- A telemetria segue PRJ-07 §3 e RFC-0014 §7. O identificador de trace da requisição já está no relatório (`Finding.exemplars`) e é opaco. Levá-lo ao log não expõe dado novo além do que o backend de traces já tem.
+- Nome de cliente ou de serviço real não aparece em painel, consulta ou dado sintético (`AGENTS.md` §3). O `service.name` do teste é `gopherscope-dashboards-live`.
+
+## 8. Observabilidade
+
+Este RFC é o consumidor da observabilidade de RFC-0014. Não acrescenta métrica nem span; acrescenta um atributo de log (R6) e muda o contexto das medidas (R5).
+
+## 9. Plano de teste
+
+Todo `go test` com `-race -timeout 30s`. Estáticos, em `tools/dashboards` (módulo raiz, só biblioteca padrão):
+
+- **T1.** Todo `dashboards/*.json` é JSON válido, tem `uid` único e igual ao de §3, título e as quatro variáveis de §3.
+- **T2.** Toda fonte de dados de painel e de alvo satisfaz I1 e R1.
+- **T3.** Cada nome `gopherscope_*` ou `traces_span_metrics_*` de cada expressão PromQL e LogQL está na tabela de §4.2, derivada das constantes de `integrations/otel/catalog.go`, lidas por `go/ast`, ou na lista fechada de §4.2. O mesmo vale para cada `span.gopherscope.*` e cada `name = "…"` de TraceQL.
+- **T4.** Cada código de F9, lido de `report/catalog/en-US.json`, tem M1, M2 e L1 no dashboard da sua área (I3). Cada arquivo de área gravado é igual à saída do gerador de R3. Código novo no catálogo sem painel, ou arquivo editado à mão, reprova.
+- **T5.** A visão geral tem os painéis O1 a O10 de R2, e O7 tem link para os cinco dashboards de área.
+- **T6.** `compose.yaml` tem as cinco imagens de §4.4 com a tag da tabela, sem `latest`, e toda porta publicada começa com `127.0.0.1:`.
+- **T7.** Nenhum arquivo de `examples/dashboards` tem `password`, `token`, `secret` ou `apikey` seguido de valor não vazio.
+- **T8.** Prova negativa: um JSON de teste com `uid` de fonte de dados fixo, um com métrica `gopherscope_bogus_total` e um catálogo de teste com um código a mais fazem T2, T3 e T4 falharem.
+
+De integração, em `integrations/otel`, com provedores em memória do SDK:
+
+- **T11.** Um problema com exemplar `trace_id` válido faz `gopherscope.findings` sair com exemplar desse `trace_id`. Um problema sem exemplar sai com o `trace_id` do span da sessão. Com `WithoutTraces` e sem exemplar, sai sem exemplar.
+- **T12.** O registro de log tem `gopherscope.finding.exemplar.trace_id` só quando o primeiro exemplar tem `Label` `trace_id`. O teste de catálogo T7 de RFC-0014 aceita o atributo novo.
+
+Ao vivo, em `tests/live/dashboards`, com a tag `live`:
+
+- **T9.** `TestMain` sobe `examples/dashboards/compose.yaml` com o módulo `compose` do `testcontainers-go` e espera o `healthcheck` dos cinco serviços. O teste emite, pelo `otelscope.Observer` com exportadores OTLP/HTTP:
+  - uma sessão `done` com 22 problemas, um por código de F9;
+  - uma sessão `failed`;
+  - uma etapa pulada;
+  - três recusas, uma por motivo de RFC-0014 §4.1.
+
+  O problema `cpu.hot_path` leva um exemplar com o `trace_id` de um span real `GET /x`.
+- **T10.** Os nomes de §4.2 existem nos backends, conferidos pelas APIs de cada um: `/api/v1/label/__name__/values` do Prometheus, `/loki/api/v1/detected_fields` ou uma consulta do Loki, e a busca do Tempo. Cada `[não verificado]` de §4.2 é resolvido aqui e registrado em §10.1.
+- **T11 (ao vivo).** Para cada dashboard e cada alvo de cada painel, uma chamada `POST /api/ds/query` do Grafana, com `$service` igual a `.*`, devolve pelo menos um *frame* com uma linha. Nos painéis M2, O1, O3 e O5, o valor é maior que zero.
+- **T12 (ao vivo).** `/api/v1/query_exemplars` do Prometheus devolve, para `gopherscope_findings_total{gopherscope_finding_code="cpu.hot_path"}`, o `trace_id` do span `GET /x`. O registro de log desse problema traz o mesmo valor em `gopherscope_finding_exemplar_trace_id`. `/api/traces/<id>` do Tempo responde 200 para esse trace e para o da sessão.
+- **T13.** Os comandos verificáveis do README (`docker compose up -d --wait` e `go run . -otlp 127.0.0.1:4318` em `examples/otel`) são os que o teste roda, ou o teste confere a sua saída (ADR-0020 item 5).
+
+Os nomes T11 e T12 se repetem entre integração e ao vivo. Nas tarefas, a camada vai junto: "T11 (integração)" e "T11 (ao vivo)".
+
+## 10. Abertos
+
+- Valor da evidência (`Evidence.Value`) como métrica ou como atributo de log, para painel do número que disparou a regra: muda o catálogo de RFC-0014 §3 e, como métrica, a cardinalidade. Não foi pedido. Dono: owner.
+- Gerador de demonstração que emita os 22 códigos para quem só quer olhar a stack, além do teste ao vivo; hoje `examples/otel -otlp` gera só `cpu.busy_loop`. Dono: owner.
+- Exemplar sem `span_id` (R5): se o Prometheus ou o Grafana recusarem, a alternativa é gravar também o rótulo `span_id` na leitura de exemplares (RFC-0014 R10), o que muda o núcleo. Dono: construtor, na BE-F5-001 e na BE-F5-006.
+- Os itens `[não verificado]` de §4.1, §4.2, §4.4, R1, R4, R5, R7 e §7: dono construtor, cada um na tarefa que usa o item (BE-F5-001 a BE-F5-006). A resolução é registrada em §10.1, e a documentação de uso só mostra o item depois de conferido, porque `TestNoTODOInPublicDocs` da BE-F4-008 recusa `[não verificado]` em `README.md` e `docs/*.md`.
+- A regra de idioma da documentação de uso (README em `en-US`, `.pt-BR` e `.es-ES`) vem do PR #80 e não está escrita num ADR nem num RFC. Dono: owner.
+
+### 10.1 Revisões registradas
+
+Nenhuma.
