@@ -122,7 +122,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Collected profiles</h3>
 <p><code>mutex</code> </p>
 <h3>Skipped profiles</h3>
-<ul><li>None</li></ul>
+<ul><li><code>mutex</code>: not a snapshot profile</li><li><code>mutex</code>: not a snapshot profile</li></ul>
 
 </section>
 
@@ -149,11 +149,24 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-mutex">
 <h3><code>mutex</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>0 ns</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>451 µs</strong></p>
 
-<p>No table: the profile has no frames.</p>
-<div class="gs-flame" data-kind="mutex"></div>
+<h4>By flat</h4>
+<table class="top">
+<thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
+<tbody><tr><td><code>sync.(*Mutex).Unlock</code></td><td>420 µs</td><td>93%</td><td>stdlib</td></tr><tr><td><code>runtime.unlock</code></td><td>32 µs</td><td>7.1%</td><td>runtime</td></tr></tbody>
+</table>
+<h4>By cumulative</h4>
+<table class="top">
+<thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
+<tbody><tr><td><code>main.scenario.func1</code></td><td>420 µs</td><td>93%</td><td>user</td></tr><tr><td><code>main.update</code></td><td>420 µs</td><td>93%</td><td>user</td></tr><tr><td><code>sync.(*Mutex).Unlock</code></td><td>420 µs</td><td>93%</td><td>stdlib</td></tr><tr><td><code>runtime.findRunnable</code></td><td>32 µs</td><td>7.1%</td><td>runtime</td></tr><tr><td><code>runtime.mcall</code></td><td>32 µs</td><td>7.1%</td><td>runtime</td></tr><tr><td><code>runtime.park_m</code></td><td>32 µs</td><td>7.1%</td><td>runtime</td></tr><tr><td><code>runtime.schedule</code></td><td>32 µs</td><td>7.1%</td><td>runtime</td></tr><tr><td><code>runtime.unlock</code></td><td>32 µs</td><td>7.1%</td><td>runtime</td></tr></tbody>
+</table>
+
+<div class="gs-flame" data-kind="mutex"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 100" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.scenario.func1 (main.go:74) — 420 µs, 93% — user code</title><rect x="0" y="80" width="1115" height="20"/><text x="3" y="94">main.scenario.func1</text></g><g class="gs-f-runtime"><title>runtime.mcall (runtime/asm_amd64.s:463) — 32 µs, 7.1% — Go runtime</title><rect x="1115" y="80" width="85" height="20"/><text x="1118" y="94">runtime.mc…</text></g><g class="gs-f-user"><title>main.update (main.go:47) — 420 µs, 93% — user code</title><rect x="0" y="60" width="1115" height="20"/><text x="3" y="74">main.update</text></g><g class="gs-f-runtime"><title>runtime.park_m (runtime/proc.go:4319) — 32 µs, 7.1% — Go runtime</title><rect x="1115" y="60" width="85" height="20"/><text x="1118" y="74">runtime.pa…</text></g><g class="gs-f-stdlib"><title>sync.(*Mutex).Unlock (sync/mutex.go:65) — 420 µs, 93% — standard library</title><rect x="0" y="40" width="1115" height="20"/><text x="3" y="54">sync.(*Mutex).Unlock</text></g><g class="gs-f-runtime"><title>runtime.schedule (runtime/proc.go:4179) — 32 µs, 7.1% — Go runtime</title><rect x="1115" y="40" width="85" height="20"/><text x="1118" y="54">runtime.sc…</text></g><g class="gs-f-runtime"><title>runtime.findRunnable (runtime/proc.go:3635) — 32 µs, 7.1% — Go runtime</title><rect x="1115" y="20" width="85" height="20"/><text x="1118" y="34">runtime.fi…</text></g><g class="gs-f-runtime"><title>runtime.unlock (runtime/lock_spinbit.go:270) — 32 µs, 7.1% — Go runtime</title><rect x="1115" y="0" width="85" height="20"/><text x="1118" y="14">runtime.un…</text></g></svg>
+</div>
 </section>
+<p class="skipped"><code>mutex</code> Skipped: not a snapshot profile</p>
+<p class="skipped"><code>mutex</code> Skipped: not a snapshot profile</p>
 </section>
 
 <section id="gs-limits">

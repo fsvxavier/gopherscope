@@ -10,16 +10,32 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-mem-string-concat",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "heap",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "heap",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -72,14 +88,14 @@
         }
       ],
       "totals": {
-        "alloc_objects": 4616,
-        "alloc_space": 2136992,
-        "inuse_objects": 520,
-        "inuse_space": 1612640
+        "alloc_objects": 5194,
+        "alloc_space": 1574969,
+        "inuse_objects": 5194,
+        "inuse_space": 1574969
       },
-      "samples": 5,
-      "stacks": 5,
-      "user_attributed_ratio": 0.3485,
+      "samples": 4,
+      "stacks": 4,
+      "user_attributed_ratio": 0,
       "top_flat": [
         {
           "function": "runtime.mallocgc",
@@ -87,9 +103,9 @@
           "origin": "runtime"
         },
         {
-          "function": "main.corrected",
-          "value": 562015,
-          "origin": "user"
+          "function": "flag.NewFlagSet",
+          "value": 524344,
+          "origin": "stdlib"
         }
       ],
       "top_cum": [
@@ -149,15 +165,35 @@
           "origin": "runtime"
         },
         {
-          "function": "main.corrected",
-          "value": 562015,
-          "origin": "user"
+          "function": "flag.NewFlagSet",
+          "value": 524344,
+          "origin": "stdlib"
+        },
+        {
+          "function": "flag.init.0",
+          "value": 524344,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.doInit",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.doInit1",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.main",
+          "value": 524344,
+          "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 1612640,
+        "value": 1574969,
         "children": [
           {
             "function": "runtime.mstart",
@@ -257,11 +293,47 @@
             ]
           },
           {
-            "function": "main.corrected",
-            "file": "main.go",
-            "line": 45,
-            "origin": "user",
-            "value": 562015
+            "function": "runtime.main",
+            "file": "runtime/proc.go",
+            "line": 269,
+            "origin": "runtime",
+            "value": 524344,
+            "children": [
+              {
+                "function": "runtime.doInit",
+                "file": "runtime/proc.go",
+                "line": 8121,
+                "origin": "runtime",
+                "value": 524344,
+                "children": [
+                  {
+                    "function": "runtime.doInit1",
+                    "file": "runtime/proc.go",
+                    "line": 8154,
+                    "origin": "runtime",
+                    "value": 524344,
+                    "children": [
+                      {
+                        "function": "flag.init.0",
+                        "file": "flag/flag.go",
+                        "line": 1206,
+                        "origin": "stdlib",
+                        "value": 524344,
+                        "children": [
+                          {
+                            "function": "flag.NewFlagSet",
+                            "file": "flag/flag.go",
+                            "line": 1224,
+                            "origin": "stdlib",
+                            "value": 524344
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

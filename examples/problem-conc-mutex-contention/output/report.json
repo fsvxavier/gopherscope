@@ -10,16 +10,39 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-conc-mutex-contention",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "mutex",
+        "duration_ns": 0,
+        "bytes": 0,
+        "skipped": "not a snapshot profile"
+      },
+      {
+        "kind": "mutex",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "mutex",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "mutex",
+        "duration_ns": 0,
+        "bytes": 0,
+        "skipped": "not a snapshot profile"
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
-      "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mutex_fraction": 1,
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -44,35 +67,35 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 30043406507,
+          "value": 29963283227,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2004739858,
+          "window_ns": 2006924308,
           "note": "line of Unlock; the critical section ends here"
         },
         {
           "metric": "wait_ratio",
-          "value": 14.9862,
+          "value": 14.93,
           "unit": "ratio",
           "threshold": 0.5,
-          "window_ns": 2004739858
+          "window_ns": 2006924308
         },
         {
           "metric": "contentions",
-          "value": 899,
+          "value": 850,
           "unit": "count",
           "threshold": 0
         },
         {
           "metric": "avg_wait",
-          "value": 33418694.668520577,
+          "value": 35250921.44352941,
           "unit": "nanoseconds",
           "threshold": 0
         }
       ],
       "stack": null,
       "title": "Mutex waiting adds up to 30 s in the window",
-      "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,499% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
+      "why": "This point in the code accumulates waiting for a lock (mutex) equal to 1,493% of the window, 30 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.",
       "fix": "Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags. Location: main.critical (main.go:37).",
       "runbook": "conc-mutex-contention"
     }
@@ -92,224 +115,158 @@
         }
       ],
       "totals": {
-        "contentions": 902,
-        "delay": 30043422271
+        "contentions": 851,
+        "delay": 29963285771
       },
-      "samples": 4,
-      "stacks": 4,
+      "samples": 2,
+      "stacks": 2,
       "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30043406507,
+          "value": 29963283227,
           "origin": "stdlib"
         },
         {
           "function": "runtime.unlock",
-          "value": 10000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime._LostContendedRuntimeLock",
-          "value": 5764,
+          "value": 2544,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.critical",
-          "value": 30043406507,
+          "value": 29963283227,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 30043406507,
+          "value": 29963283227,
           "origin": "user"
         },
         {
           "function": "sync.(*Mutex).Unlock",
-          "value": 30043406507,
+          "value": 29963283227,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.unlock",
-          "value": 10000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*scavengerState).wake",
-          "value": 8301,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart",
-          "value": 8301,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart0",
-          "value": 8301,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mstart1",
-          "value": 8301,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.sysmon",
-          "value": 8301,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime._LostContendedRuntimeLock",
-          "value": 5764,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 1699,
-          "origin": "runtime"
-        },
-        {
           "function": "runtime.mcall",
-          "value": 1699,
+          "value": 2544,
           "origin": "runtime"
         },
         {
           "function": "runtime.park_m",
-          "value": 1699,
+          "value": 2544,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 2544,
           "origin": "runtime"
         },
         {
           "function": "runtime.schedule",
-          "value": 1699,
+          "value": 2544,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 2544,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.unlock",
+          "value": 2544,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 2544,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 30043422271,
+        "value": 29963285771,
         "children": [
           {
             "function": "main.scenario.func1",
             "file": "main.go",
             "line": 76,
             "origin": "user",
-            "value": 30043406507,
+            "value": 29963283227,
             "children": [
               {
                 "function": "main.critical",
                 "file": "main.go",
                 "line": 37,
                 "origin": "user",
-                "value": 30043406507,
+                "value": 29963283227,
                 "children": [
                   {
                     "function": "sync.(*Mutex).Unlock",
                     "file": "sync/mutex.go",
                     "line": 65,
                     "origin": "stdlib",
-                    "value": 30043406507
+                    "value": 29963283227
                   }
                 ]
               }
             ]
-          },
-          {
-            "function": "runtime.mstart",
-            "file": "runtime/asm_amd64.s",
-            "line": 393,
-            "origin": "runtime",
-            "value": 8301,
-            "children": [
-              {
-                "function": "runtime.mstart0",
-                "file": "runtime/proc.go",
-                "line": 1901,
-                "origin": "runtime",
-                "value": 8301,
-                "children": [
-                  {
-                    "function": "runtime.mstart1",
-                    "file": "runtime/proc.go",
-                    "line": 1948,
-                    "origin": "runtime",
-                    "value": 8301,
-                    "children": [
-                      {
-                        "function": "runtime.sysmon",
-                        "file": "runtime/proc.go",
-                        "line": 6644,
-                        "origin": "runtime",
-                        "value": 8301,
-                        "children": [
-                          {
-                            "function": "runtime.(*scavengerState).wake",
-                            "file": "runtime/mgcscavenge.go",
-                            "line": 455,
-                            "origin": "runtime",
-                            "value": 8301,
-                            "children": [
-                              {
-                                "function": "runtime.unlock",
-                                "file": "runtime/lock_spinbit.go",
-                                "line": 270,
-                                "origin": "runtime",
-                                "value": 8301
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "function": "runtime._LostContendedRuntimeLock",
-            "file": "runtime/proc.go",
-            "line": 5792,
-            "origin": "runtime",
-            "value": 5764
           },
           {
             "function": "runtime.mcall",
             "file": "runtime/asm_amd64.s",
             "line": 463,
             "origin": "runtime",
-            "value": 1699,
+            "value": 2544,
             "children": [
               {
                 "function": "runtime.park_m",
                 "file": "runtime/proc.go",
                 "line": 4319,
                 "origin": "runtime",
-                "value": 1699,
+                "value": 2544,
                 "children": [
                   {
                     "function": "runtime.schedule",
                     "file": "runtime/proc.go",
-                    "line": 4179,
+                    "line": 4214,
                     "origin": "runtime",
-                    "value": 1699,
+                    "value": 2544,
                     "children": [
                       {
-                        "function": "runtime.findRunnable",
+                        "function": "runtime.resetspinning",
                         "file": "runtime/proc.go",
-                        "line": 3635,
+                        "line": 4049,
                         "origin": "runtime",
-                        "value": 1699,
+                        "value": 2544,
                         "children": [
                           {
-                            "function": "runtime.unlock",
-                            "file": "runtime/lock_spinbit.go",
-                            "line": 270,
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
                             "origin": "runtime",
-                            "value": 1699
+                            "value": 2544,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3122,
+                                "origin": "runtime",
+                                "value": 2544,
+                                "children": [
+                                  {
+                                    "function": "runtime.unlock",
+                                    "file": "runtime/lock_spinbit.go",
+                                    "line": 270,
+                                    "origin": "runtime",
+                                    "value": 2544
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         ]
                       }

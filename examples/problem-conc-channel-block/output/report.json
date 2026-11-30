@@ -10,16 +10,39 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-conc-channel-block",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0,
+        "skipped": "not a snapshot profile"
+      },
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0,
+        "skipped": "not a snapshot profile"
+      }
+    ],
     "rates": {
-      "block_rate_ns": 0,
-      "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "block_rate_ns": 1000000,
+      "mutex_fraction": 100,
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -45,17 +68,17 @@
       "evidence": [
         {
           "metric": "delay",
-          "value": 7928068749,
+          "value": 7929183542,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2004857506
+          "window_ns": 2006489700
         },
         {
           "metric": "wait_ratio",
-          "value": 3.9544,
+          "value": 3.9518,
           "unit": "ratio",
           "threshold": 1,
-          "window_ns": 2004857506
+          "window_ns": 2006489700
         }
       ],
       "stack": null,
@@ -80,8 +103,8 @@
         }
       ],
       "totals": {
-        "contentions": 382,
-        "delay": 7928068749
+        "contentions": 373,
+        "delay": 7929183542
       },
       "samples": 1,
       "stacks": 1,
@@ -89,52 +112,52 @@
       "top_flat": [
         {
           "function": "runtime.chansend1",
-          "value": 7928068749,
+          "value": 7929183542,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.produce",
-          "value": 7928068749,
+          "value": 7929183542,
           "origin": "user"
         },
         {
           "function": "main.scenario.func1",
-          "value": 7928068749,
+          "value": 7929183542,
           "origin": "user"
         },
         {
           "function": "runtime.chansend1",
-          "value": 7928068749,
+          "value": 7929183542,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 7928068749,
+        "value": 7929183542,
         "children": [
           {
             "function": "main.scenario.func1",
             "file": "main.go",
             "line": 83,
             "origin": "user",
-            "value": 7928068749,
+            "value": 7929183542,
             "children": [
               {
                 "function": "main.produce",
                 "file": "main.go",
                 "line": 35,
                 "origin": "user",
-                "value": 7928068749,
+                "value": 7929183542,
                 "children": [
                   {
                     "function": "runtime.chansend1",
                     "file": "runtime/chan.go",
                     "line": 161,
                     "origin": "runtime",
-                    "value": 7928068749
+                    "value": 7929183542
                   }
                 ]
               }

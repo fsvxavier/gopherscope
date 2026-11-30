@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>1</dd><dt>Medium</dt><dd>0</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Function uses 100% of the CPU</a> <code>cpu.hot_path</code></li></ol>
+<ol><li><a href="#gs-f0">Function uses 98% of the CPU</a> <code>cpu.hot_path</code></li></ol>
 <h3>Collected profiles</h3>
 <p><code>cpu</code> </p>
 <h3>Skipped profiles</h3>
@@ -143,16 +143,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="high" data-rank="4" data-index="0">
 <header class="card-head">
-<h3>Function uses 100% of the CPU</h3>
+<h3>Function uses 98% of the CPU</h3>
 <span class="sev sev-high"><span aria-hidden="true">▲</span> High</span>
 <span class="conf">high confidence</span>
 
 <code class="code">cpu.hot_path</code>
 </header>
-<p class="evidence"><span class="label">flat_share</span>: <span class="label">measured</span> <strong>100%</strong>; <span class="label">threshold</span> 15%</p>
+<p class="evidence"><span class="label">flat_share</span>: <span class="label">measured</span> <strong>98%</strong>; <span class="label">threshold</span> 15%</p>
 
 <p class="where"><span class="label">Function</span> <code>main.Hot</code><br><span class="label">File:line</span> <code>main.go:30</code></p>
-<p class="why"><span class="label">Why it matters</span> This point in the code uses 100% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.</p>
+<p class="why"><span class="label">Why it matters</span> This point in the code uses 98% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.</p>
 <p class="fix"><span class="label">How to fix</span> Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark. Location: main.Hot (main.go:30).</p>
 <p class="guide"><span class="label">Guide</span> <code>cpu-hot-path</code></p>
 
@@ -165,20 +165,20 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h2>Profiles</h2>
 <section class="gs-profile" id="gs-p-cpu">
 <h3><code>cpu</code></h3>
-<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>2.1 s</strong></p>
+<p><span class="label">Unit</span> nanoseconds; <span class="label">Total</span> <strong>2.2 s</strong></p>
 
 <h4>By flat</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Flat</th><th scope="col">Flat %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr></tbody>
+<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>98%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>30 ms</td><td>1.4%</td><td>runtime</td></tr><tr><td><code>runtime.(*limiterEvent).stop</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
 </table>
 <h4>By cumulative</h4>
 <table class="top">
 <thead><tr><th scope="col">Function</th><th scope="col">Cumulative</th><th scope="col">Cumulative %</th><th scope="col">Origin</th></tr></thead>
-<tbody><tr><td><code>main.Hot</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.deep</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.defect</code></td><td>2.1 s</td><td>100%</td><td>user</td></tr></tbody>
+<tbody><tr><td><code>main.Hot</code></td><td>2.2 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.deep</code></td><td>2.2 s</td><td>100%</td><td>user</td></tr><tr><td><code>main.defect</code></td><td>2.2 s</td><td>100%</td><td>user</td></tr><tr><td><code>runtime.asyncPreempt</code></td><td>30 ms</td><td>1.4%</td><td>runtime</td></tr><tr><td><code>runtime.(*limiterEvent).stop</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.asyncPreempt2.func1</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.gopreempt_m</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.goschedImpl</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.mcall</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.pidleget</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.pidlegetSpinning</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr><tr><td><code>runtime.wakep</code></td><td>10 ms</td><td>0.5%</td><td>runtime</td></tr></tbody>
 </table>
 
-<div class="gs-flame" data-kind="cpu"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 180" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.defect (main.go:52) — 2.1 s, 100% — user code</title><rect x="0" y="160" width="1200" height="20"/><text x="3" y="174">main.defect</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.1 s, 100% — user code</title><rect x="0" y="140" width="1200" height="20"/><text x="3" y="154">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.1 s, 100% — user code</title><rect x="0" y="120" width="1200" height="20"/><text x="3" y="134">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.1 s, 100% — user code</title><rect x="0" y="100" width="1200" height="20"/><text x="3" y="114">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.1 s, 100% — user code</title><rect x="0" y="80" width="1200" height="20"/><text x="3" y="94">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.1 s, 100% — user code</title><rect x="0" y="60" width="1200" height="20"/><text x="3" y="74">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.1 s, 100% — user code</title><rect x="0" y="40" width="1200" height="20"/><text x="3" y="54">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:45) — 2.1 s, 100% — user code</title><rect x="0" y="20" width="1200" height="20"/><text x="3" y="34">main.deep</text></g><g class="gs-f-user"><title>main.Hot (main.go:30) — 1.6 s, 75% — user code</title><rect x="0" y="0" width="894" height="20"/><text x="3" y="14">main.Hot</text></g><g class="gs-f-user"><title>main.Hot (main.go:29) — 540 ms, 25% — user code</title><rect x="894" y="0" width="306" height="20"/><text x="897" y="14">main.Hot</text></g></svg>
+<div class="gs-flame" data-kind="cpu"><h4>Flame graph of the stacks, by function</h4><svg viewBox="0 0 1200 200" width="100%" role="img" aria-label="Flame graph of the stacks, by function" class="gs-flame-svg"><g class="gs-f-user"><title>main.defect (main.go:52) — 2.2 s, 100% — user code</title><rect x="0" y="180" width="1194" height="20"/><text x="3" y="194">main.defect</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.2 s, 100% — user code</title><rect x="0" y="160" width="1194" height="20"/><text x="3" y="174">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.2 s, 100% — user code</title><rect x="0" y="140" width="1194" height="20"/><text x="3" y="154">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.2 s, 100% — user code</title><rect x="0" y="120" width="1194" height="20"/><text x="3" y="134">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.2 s, 100% — user code</title><rect x="0" y="100" width="1194" height="20"/><text x="3" y="114">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.2 s, 100% — user code</title><rect x="0" y="80" width="1194" height="20"/><text x="3" y="94">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:47) — 2.2 s, 100% — user code</title><rect x="0" y="60" width="1194" height="20"/><text x="3" y="74">main.deep</text></g><g class="gs-f-user"><title>main.deep (main.go:45) — 2.2 s, 100% — user code</title><rect x="0" y="40" width="1194" height="20"/><text x="3" y="54">main.deep</text></g><g class="gs-f-user"><title>main.Hot (main.go:30) — 1.6 s, 73% — user code</title><rect x="0" y="20" width="875" height="20"/><text x="3" y="34">main.Hot</text></g><g class="gs-f-user"><title>main.Hot (main.go:29) — 570 ms, 26% — user code</title><rect x="875" y="20" width="314" height="20"/><text x="878" y="34">main.Hot</text></g><g class="gs-f-runtime"><title>runtime.asyncPreempt (runtime/preempt_amd64.s:9) — 30 ms, 1.4% — Go runtime</title><rect x="0" y="0" width="17" height="20"/></g></svg>
 </div>
 </section>
 </section>

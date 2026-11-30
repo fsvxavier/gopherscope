@@ -27,8 +27,8 @@ $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"subtype"'
       "subtype": "warmup",
 
 $ timeout 2 ./grpc -addr 127.0.0.1:0 -grpc-addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:37535
-grpc on 127.0.0.1:42381
+listening on 127.0.0.1:41641
+grpc on 127.0.0.1:39269
 
 $ log=$(mktemp); ./grpc -addr 127.0.0.1:0 -grpc-addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -41,6 +41,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session 84ecb1d8edf9c36e5c79147d875ef3c9 done
+session cfd5a69c5d0fe70d3638f9a84a213a0a done
 report page: 200
 

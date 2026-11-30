@@ -10,16 +10,39 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-conc-channel-block",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0,
+        "skipped": "not a snapshot profile"
+      },
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "block",
+        "duration_ns": 0,
+        "bytes": 0,
+        "skipped": "not a snapshot profile"
+      }
+    ],
     "rates": {
-      "block_rate_ns": 0,
-      "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "block_rate_ns": 1000000,
+      "mutex_fraction": 100,
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -41,8 +64,8 @@
         }
       ],
       "totals": {
-        "contentions": 187,
-        "delay": 1151134969
+        "contentions": 235,
+        "delay": 1149879008
       },
       "samples": 1,
       "stacks": 1,
@@ -50,52 +73,52 @@
       "top_flat": [
         {
           "function": "runtime.chanrecv2",
-          "value": 1151134969,
+          "value": 1149879008,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.consumeFast",
-          "value": 1151134969,
+          "value": 1149879008,
           "origin": "user"
         },
         {
           "function": "main.scenario.func3",
-          "value": 1151134969,
+          "value": 1149879008,
           "origin": "user"
         },
         {
           "function": "runtime.chanrecv2",
-          "value": 1151134969,
+          "value": 1149879008,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 1151134969,
+        "value": 1149879008,
         "children": [
           {
             "function": "main.scenario.func3",
             "file": "main.go",
             "line": 95,
             "origin": "user",
-            "value": 1151134969,
+            "value": 1149879008,
             "children": [
               {
                 "function": "main.consumeFast",
                 "file": "main.go",
                 "line": 56,
                 "origin": "user",
-                "value": 1151134969,
+                "value": 1149879008,
                 "children": [
                   {
                     "function": "runtime.chanrecv2",
                     "file": "runtime/chan.go",
                     "line": 514,
                     "origin": "runtime",
-                    "value": 1151134969
+                    "value": 1149879008
                   }
                 ]
               }

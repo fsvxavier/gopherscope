@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/fsvxavier/gopherscope/report"
 )
 
 // TestOutputNamesNoMachine fails when a file of an output folder contains the host name of the machine that recorded it (ADR-0011,
@@ -39,6 +41,39 @@ func TestOutputNamesNoMachine(t *testing.T) {
 					t.Errorf("%s names the host of the machine that recorded it", filepath.Join(dir, e.Name()))
 				}
 			}
+		}
+	}
+}
+
+// TestRecordedRunSessionFilled fails when a recorded report of a live session (a Run, so with a recipe) has no main module or no steps:
+// the sessions of the examples were recorded before Run filled them, and this keeps that drift from coming back silently (RFC-0016 §5 R5,
+// DER-02 §2). An offline analysis has no recipe and is not checked.
+func TestRecordedRunSessionFilled(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "..", "examples", "*", "output*", "report.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) == 0 {
+		t.Fatal("no recorded report.json under examples/")
+	}
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := report.Decode(raw)
+		if err != nil {
+			t.Errorf("%s: %v", f, err)
+			continue
+		}
+		if r.Session.Recipe == "" {
+			continue
+		}
+		if r.Session.MainModule == "" {
+			t.Errorf("%s: the recorded session of a Run has no main_module", f)
+		}
+		if len(r.Session.Steps) == 0 {
+			t.Errorf("%s: the recorded session of a Run has no steps", f)
 		}
 	}
 }

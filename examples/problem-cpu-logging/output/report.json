@@ -10,16 +10,22 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-cpu-logging",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -44,15 +50,15 @@
       "evidence": [
         {
           "metric": "share",
-          "value": 0.9539,
+          "value": 0.9318,
           "unit": "ratio",
           "threshold": 0.1,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Logging on a critical path uses 95% of the CPU",
-      "why": "Probably this point in the code spends 95% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.",
+      "title": "Logging on a critical path uses 93% of the CPU",
+      "why": "Probably this point in the code spends 93% of CPU time formatting and writing logs (fmt, log, log/slog). It may be audit logging the business requires and that should stay. The service spends CPU and memory producing text almost nobody reads; at peak, logging becomes the bottleneck.",
       "fix": "Take logging out of loops, use structured fields instead of fmt.Sprintf and guard expensive messages with a level check. Location: main.defect (main.go:35).",
       "runbook": "cpu-logging"
     }
@@ -72,66 +78,71 @@
         }
       ],
       "totals": {
-        "cpu": 2170000000,
-        "samples": 217
+        "cpu": 2200000000,
+        "samples": 220
       },
-      "samples": 181,
-      "stacks": 94,
-      "user_attributed_ratio": 0.9908,
+      "samples": 187,
+      "stacks": 89,
+      "user_attributed_ratio": 0.9727,
       "top_flat": [
         {
-          "function": "runtime.pcvalue",
-          "value": 130000000,
+          "function": "log/slog.needsQuoting",
+          "value": 120000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.tracebackPCs",
+          "value": 110000000,
           "origin": "runtime"
         },
         {
-          "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-          "value": 120000000,
+          "function": "time.appendInt",
+          "value": 110000000,
           "origin": "stdlib"
         },
         {
           "function": "time.runtimeNow",
-          "value": 120000000,
+          "value": 110000000,
           "origin": "stdlib"
         },
         {
-          "function": "time.appendInt",
+          "function": "log/slog/internal/buffer.(*Buffer).WriteString",
           "value": 100000000,
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*commonHandler).handle",
-          "value": 90000000,
+          "function": "runtime.pcvalue",
+          "value": 80000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "log/slog.argsToAttr",
+          "value": 70000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.(*unwinder).resolveInternal",
-          "value": 90000000,
-          "origin": "runtime"
+          "function": "log/slog.(*commonHandler).handle",
+          "value": 60000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "log/slog.(*handleState).appendKey",
+          "value": 60000000,
+          "origin": "stdlib"
         },
         {
           "function": "runtime.memmove",
-          "value": 90000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findfunc",
-          "value": 70000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.tracebackPCs",
-          "value": 70000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "log/slog.(*handleState).appendNonBuiltIns",
           "value": 60000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         },
         {
-          "function": "log/slog.needsQuoting",
+          "function": "runtime.systemstack",
           "value": 60000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "internal/sync.(*Mutex).Unlock",
+          "value": 50000000,
           "origin": "stdlib"
         },
         {
@@ -140,223 +151,225 @@
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*handleState).appendString",
+          "function": "runtime.mallocgcTinySC2",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "time.Time.appendFormatRFC3339",
           "value": 50000000,
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.argsToAttr",
+          "function": "log/slog.(*commonHandler).newHandleState",
           "value": 40000000,
           "origin": "stdlib"
         },
         {
-          "function": "main.defect",
+          "function": "log/slog.(*handleState).appendString",
           "value": 40000000,
-          "origin": "user"
+          "origin": "stdlib"
         },
         {
-          "function": "runtime.procPin",
+          "function": "runtime.callers.func1",
           "value": 40000000,
           "origin": "runtime"
         },
         {
-          "function": "sync.(*Pool).Get",
+          "function": "runtime.findfunc",
           "value": 40000000,
-          "origin": "stdlib"
+          "origin": "runtime"
         },
         {
-          "function": "log/slog.(*commonHandler).newHandleState",
-          "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.(*handleState).appendKey",
-          "value": 30000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.Value.Kind",
-          "value": 30000000,
+          "function": "time.Time.Add",
+          "value": 40000000,
           "origin": "stdlib"
         }
       ],
       "top_cum": [
         {
           "function": "main.defect",
-          "value": 2150000000,
+          "value": 2140000000,
           "origin": "user"
         },
         {
           "function": "log/slog.(*Logger).Info",
-          "value": 2070000000,
+          "value": 2050000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*Logger).log",
-          "value": 2070000000,
+          "value": 2040000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*TextHandler).Handle",
-          "value": 1260000000,
+          "value": 1280000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*commonHandler).handle",
-          "value": 1240000000,
+          "value": 1270000000,
           "origin": "stdlib"
         },
         {
           "function": "runtime.systemstack",
-          "value": 580000000,
+          "value": 490000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.Callers",
-          "value": 560000000,
+          "value": 480000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.callers",
-          "value": 560000000,
+          "value": 480000000,
           "origin": "runtime"
         },
         {
           "function": "runtime.callers.func1",
-          "value": 550000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.tracebackPCs",
-          "value": 390000000,
+          "value": 430000000,
           "origin": "runtime"
         },
         {
           "function": "log/slog.(*handleState).appendTime",
-          "value": 320000000,
+          "value": 400000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.appendRFC3339Millis",
-          "value": 310000000,
+          "value": 370000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*handleState).appendKey",
-          "value": 290000000,
+          "value": 330000000,
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*handleState).appendNonBuiltIns",
+          "function": "runtime.tracebackPCs",
+          "value": 290000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "time.Time.AppendFormat",
           "value": 260000000,
           "origin": "stdlib"
         },
         {
-          "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-          "value": 200000000,
+          "function": "log/slog.(*handleState).appendNonBuiltIns",
+          "value": 250000000,
           "origin": "stdlib"
         },
         {
-          "function": "log/slog.(*handleState).appendString",
-          "value": 190000000,
-          "origin": "stdlib"
-        },
-        {
-          "function": "log/slog.(*handleState).appendAttr",
-          "value": 180000000,
+          "function": "time.Time.appendFormatRFC3339",
+          "value": 250000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.(*handleState).appendNonBuiltIns.func1",
-          "value": 180000000,
+          "value": 240000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "log/slog.(*handleState).appendString",
+          "value": 240000000,
           "origin": "stdlib"
         },
         {
           "function": "log/slog.Record.Attrs",
-          "value": 180000000,
+          "value": 240000000,
           "origin": "stdlib"
         },
         {
-          "function": "runtime.(*unwinder).next",
-          "value": 180000000,
-          "origin": "runtime"
+          "function": "log/slog.(*handleState).appendAttr",
+          "value": 230000000,
+          "origin": "stdlib"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2170000000,
+        "value": 2200000000,
         "children": [
           {
             "function": "main.defect",
             "file": "main.go",
             "line": 35,
             "origin": "user",
-            "value": 2150000000,
+            "value": 2120000000,
             "children": [
               {
                 "function": "log/slog.(*Logger).Info",
                 "file": "log/slog/logger.go",
                 "line": 213,
                 "origin": "stdlib",
-                "value": 2070000000,
+                "value": 2050000000,
                 "children": [
                   {
                     "function": "log/slog.(*Logger).log",
                     "file": "log/slog/logger.go",
                     "line": 264,
                     "origin": "stdlib",
-                    "value": 1270000000,
+                    "value": 1280000000,
                     "children": [
                       {
                         "function": "log/slog.(*TextHandler).Handle",
                         "file": "log/slog/text_handler.go",
                         "line": 93,
                         "origin": "stdlib",
-                        "value": 1260000000,
+                        "value": 1280000000,
                         "children": [
                           {
                             "function": "log/slog.(*commonHandler).handle",
                             "file": "log/slog/handler.go",
                             "line": 285,
                             "origin": "stdlib",
-                            "value": 320000000,
+                            "value": 400000000,
                             "children": [
                               {
                                 "function": "log/slog.(*handleState).appendTime",
                                 "file": "log/slog/handler.go",
                                 "line": 617,
                                 "origin": "stdlib",
-                                "value": 320000000,
+                                "value": 390000000,
                                 "children": [
                                   {
                                     "function": "log/slog.appendRFC3339Millis",
                                     "file": "log/slog/handler.go",
                                     "line": 629,
                                     "origin": "stdlib",
-                                    "value": 190000000,
+                                    "value": 260000000,
                                     "children": [
                                       {
                                         "function": "time.Time.AppendFormat",
                                         "file": "time/format.go",
                                         "line": 661,
                                         "origin": "stdlib",
-                                        "value": 180000000,
+                                        "value": 250000000,
                                         "children": [
                                           {
                                             "function": "time.Time.appendFormatRFC3339",
                                             "file": "time/format_rfc3339.go",
                                             "line": 41,
                                             "origin": "stdlib",
-                                            "value": 70000000,
+                                            "value": 130000000,
                                             "children": [
                                               {
                                                 "function": "time.appendNano",
                                                 "file": "time/format.go",
                                                 "line": 520,
                                                 "origin": "stdlib",
-                                                "value": 70000000,
+                                                "value": 100000000,
                                                 "children": [
+                                                  {
+                                                    "function": "time.appendInt",
+                                                    "file": "time/format.go",
+                                                    "line": 439,
+                                                    "origin": "stdlib",
+                                                    "value": 40000000
+                                                  },
                                                   {
                                                     "function": "time.appendInt",
                                                     "file": "time/format.go",
@@ -367,14 +380,7 @@
                                                   {
                                                     "function": "time.appendInt",
                                                     "file": "time/format.go",
-                                                    "line": 439,
-                                                    "origin": "stdlib",
-                                                    "value": 10000000
-                                                  },
-                                                  {
-                                                    "function": "time.appendInt",
-                                                    "file": "time/format.go",
-                                                    "line": 456,
+                                                    "line": 426,
                                                     "origin": "stdlib",
                                                     "value": 10000000
                                                   },
@@ -388,14 +394,14 @@
                                                   {
                                                     "function": "time.appendInt",
                                                     "file": "time/format.go",
-                                                    "line": 459,
+                                                    "line": 458,
                                                     "origin": "stdlib",
                                                     "value": 10000000
                                                   },
                                                   {
                                                     "function": "time.appendInt",
                                                     "file": "time/format.go",
-                                                    "line": 461,
+                                                    "line": 459,
                                                     "origin": "stdlib",
                                                     "value": 10000000
                                                   },
@@ -407,6 +413,27 @@
                                                     "value": 10000000
                                                   }
                                                 ]
+                                              },
+                                              {
+                                                "function": "time.appendNano",
+                                                "file": "time/format.go",
+                                                "line": 512,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "time.appendNano",
+                                                "file": "time/format.go",
+                                                "line": 525,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "time.appendNano",
+                                                "file": "time/format.go",
+                                                "line": 528,
+                                                "origin": "stdlib",
+                                                "value": 10000000
                                               }
                                             ]
                                           },
@@ -420,9 +447,9 @@
                                               {
                                                 "function": "time.Time.locabs",
                                                 "file": "time/time.go",
-                                                "line": 789,
+                                                "line": 797,
                                                 "origin": "stdlib",
-                                                "value": 10000000
+                                                "value": 20000000
                                               },
                                               {
                                                 "function": "time.Time.locabs",
@@ -434,16 +461,43 @@
                                                   {
                                                     "function": "time.(*Location).get",
                                                     "file": "time/zoneinfo.go",
-                                                    "line": 98,
+                                                    "line": 96,
                                                     "origin": "stdlib",
-                                                    "value": 10000000
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "sync.(*Once).Do",
+                                                        "file": "sync/once.go",
+                                                        "line": 67,
+                                                        "origin": "stdlib",
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "sync/atomic.(*Bool).Load",
+                                                            "file": "sync/atomic/type.go",
+                                                            "line": 19,
+                                                            "origin": "stdlib",
+                                                            "value": 10000000
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
                                                   }
                                                 ]
-                                              },
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "time.Time.appendFormatRFC3339",
+                                            "file": "time/format_rfc3339.go",
+                                            "line": 23,
+                                            "origin": "stdlib",
+                                            "value": 30000000,
+                                            "children": [
                                               {
-                                                "function": "time.Time.locabs",
-                                                "file": "time/time.go",
-                                                "line": 808,
+                                                "function": "time.appendInt",
+                                                "file": "time/format.go",
+                                                "line": 431,
                                                 "origin": "stdlib",
                                                 "value": 10000000
                                               }
@@ -459,21 +513,21 @@
                                               {
                                                 "function": "time.absDays.date",
                                                 "file": "time/time.go",
-                                                "line": 749,
+                                                "line": 748,
                                                 "origin": "stdlib",
                                                 "value": 20000000,
                                                 "children": [
                                                   {
-                                                    "function": "time.absYday.split",
+                                                    "function": "time.absDays.split",
                                                     "file": "time/time.go",
-                                                    "line": 696,
+                                                    "line": 656,
                                                     "origin": "stdlib",
                                                     "value": 10000000
                                                   },
                                                   {
-                                                    "function": "time.absYday.split",
+                                                    "function": "time.absDays.split",
                                                     "file": "time/time.go",
-                                                    "line": 697,
+                                                    "line": 676,
                                                     "origin": "stdlib",
                                                     "value": 10000000
                                                   }
@@ -484,25 +538,9 @@
                                           {
                                             "function": "time.Time.appendFormatRFC3339",
                                             "file": "time/format_rfc3339.go",
-                                            "line": 23,
+                                            "line": 24,
                                             "origin": "stdlib",
-                                            "value": 20000000,
-                                            "children": [
-                                              {
-                                                "function": "time.appendInt",
-                                                "file": "time/format.go",
-                                                "line": 418,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              },
-                                              {
-                                                "function": "time.appendInt",
-                                                "file": "time/format.go",
-                                                "line": 431,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              }
-                                            ]
+                                            "value": 10000000
                                           },
                                           {
                                             "function": "time.Time.appendFormatRFC3339",
@@ -523,52 +561,25 @@
                                           {
                                             "function": "time.Time.appendFormatRFC3339",
                                             "file": "time/format_rfc3339.go",
-                                            "line": 33,
+                                            "line": 44,
                                             "origin": "stdlib",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "time.appendInt",
-                                                "file": "time/format.go",
-                                                "line": 429,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              }
-                                            ]
+                                            "value": 10000000
                                           },
                                           {
                                             "function": "time.Time.appendFormatRFC3339",
                                             "file": "time/format_rfc3339.go",
-                                            "line": 35,
-                                            "origin": "stdlib",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "time.appendInt",
-                                                "file": "time/format.go",
-                                                "line": 429,
-                                                "origin": "stdlib",
-                                                "value": 10000000,
-                                                "children": [
-                                                  {
-                                                    "function": "time.appendInt.func1",
-                                                    "file": "time/format.go",
-                                                    "line": 426,
-                                                    "origin": "stdlib",
-                                                    "value": 10000000
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          },
-                                          {
-                                            "function": "time.Time.appendFormatRFC3339",
-                                            "file": "time/format_rfc3339.go",
-                                            "line": 49,
+                                            "line": 56,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           }
                                         ]
+                                      },
+                                      {
+                                        "function": "time.Time.AppendFormat",
+                                        "file": "time/format.go",
+                                        "line": 655,
+                                        "origin": "stdlib",
+                                        "value": 10000000
                                       }
                                     ]
                                   },
@@ -582,39 +593,21 @@
                                       {
                                         "function": "time.Time.Truncate",
                                         "file": "time/time.go",
-                                        "line": 1788,
+                                        "line": 1787,
                                         "origin": "stdlib",
                                         "value": 40000000,
                                         "children": [
                                           {
-                                            "function": "time.Time.Add",
+                                            "function": "time.div",
                                             "file": "time/time.go",
-                                            "line": 1172,
+                                            "line": 1832,
                                             "origin": "stdlib",
-                                            "value": 40000000,
-                                            "children": [
-                                              {
-                                                "function": "time.(*Time).nsec",
-                                                "file": "time/time.go",
-                                                "line": 177,
-                                                "origin": "stdlib",
-                                                "value": 30000000
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "function": "time.Time.Add",
-                                        "file": "time/time.go",
-                                        "line": 1181,
-                                        "origin": "stdlib",
-                                        "value": 20000000,
-                                        "children": [
+                                            "value": 30000000
+                                          },
                                           {
-                                            "function": "time.(*Time).addSec",
+                                            "function": "time.div",
                                             "file": "time/time.go",
-                                            "line": 207,
+                                            "line": 1831,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           }
@@ -623,23 +616,37 @@
                                       {
                                         "function": "time.Time.Truncate",
                                         "file": "time/time.go",
-                                        "line": 1787,
+                                        "line": 1788,
                                         "origin": "stdlib",
                                         "value": 20000000,
                                         "children": [
                                           {
-                                            "function": "time.div",
+                                            "function": "time.Time.Add",
                                             "file": "time/time.go",
-                                            "line": 1831,
+                                            "line": 1173,
                                             "origin": "stdlib",
-                                            "value": 20000000
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "time.Time.Add",
+                                            "file": "time/time.go",
+                                            "line": 1191,
+                                            "origin": "stdlib",
+                                            "value": 10000000
                                           }
                                         ]
                                       },
                                       {
-                                        "function": "time.Time.Truncate",
+                                        "function": "time.Time.Add",
                                         "file": "time/time.go",
-                                        "line": 1782,
+                                        "line": 1173,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "time.Time.Add",
+                                        "file": "time/time.go",
+                                        "line": 1181,
                                         "origin": "stdlib",
                                         "value": 10000000
                                       }
@@ -650,25 +657,16 @@
                                     "file": "log/slog/handler.go",
                                     "line": 630,
                                     "origin": "stdlib",
-                                    "value": 20000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.memmove",
-                                        "file": "runtime/memmove_amd64.s",
-                                        "line": 186,
-                                        "origin": "runtime",
-                                        "value": 10000000
-                                      }
-                                    ]
-                                  },
-                                  {
-                                    "function": "log/slog.appendRFC3339Millis",
-                                    "file": "log/slog/handler.go",
-                                    "line": 621,
-                                    "origin": "stdlib",
-                                    "value": 10000000
+                                    "value": 20000000
                                   }
                                 ]
+                              },
+                              {
+                                "function": "log/slog.(*handleState).appendTime",
+                                "file": "log/slog/handler.go",
+                                "line": 614,
+                                "origin": "stdlib",
+                                "value": 10000000
                               }
                             ]
                           },
@@ -677,7 +675,7 @@
                             "file": "log/slog/handler.go",
                             "line": 316,
                             "origin": "stdlib",
-                            "value": 280000000,
+                            "value": 260000000,
                             "children": [
                               {
                                 "function": "log/slog.(*handleState).appendNonBuiltIns",
@@ -691,99 +689,243 @@
                                     "file": "log/slog/record.go",
                                     "line": 84,
                                     "origin": "stdlib",
-                                    "value": 180000000,
+                                    "value": 240000000,
                                     "children": [
                                       {
                                         "function": "log/slog.(*handleState).appendNonBuiltIns.func1",
                                         "file": "log/slog/handler.go",
                                         "line": 350,
                                         "origin": "stdlib",
-                                        "value": 180000000,
+                                        "value": 240000000,
                                         "children": [
                                           {
                                             "function": "log/slog.(*handleState).appendAttr",
                                             "file": "log/slog/handler.go",
-                                            "line": 526,
+                                            "line": 527,
                                             "origin": "stdlib",
-                                            "value": 90000000,
+                                            "value": 120000000,
                                             "children": [
                                               {
-                                                "function": "log/slog.(*handleState).appendKey",
+                                                "function": "log/slog.(*handleState).appendValue",
                                                 "file": "log/slog/handler.go",
-                                                "line": 541,
+                                                "line": 606,
                                                 "origin": "stdlib",
-                                                "value": 50000000,
+                                                "value": 100000000,
                                                 "children": [
                                                   {
-                                                    "function": "log/slog.(*handleState).appendString",
-                                                    "file": "log/slog/handler.go",
-                                                    "line": 579,
+                                                    "function": "log/slog.appendTextValue",
+                                                    "file": "log/slog/text_handler.go",
+                                                    "line": 128,
                                                     "origin": "stdlib",
-                                                    "value": 30000000,
+                                                    "value": 90000000,
                                                     "children": [
                                                       {
-                                                        "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-                                                        "file": "log/slog/internal/buffer/buffer.go",
-                                                        "line": 47,
+                                                        "function": "log/slog.Value.append",
+                                                        "file": "log/slog/value.go",
+                                                        "line": 463,
                                                         "origin": "stdlib",
-                                                        "value": 30000000,
+                                                        "value": 80000000,
                                                         "children": [
                                                           {
-                                                            "function": "runtime.memmove",
-                                                            "file": "runtime/memmove_amd64.s",
-                                                            "line": 40,
-                                                            "origin": "runtime",
-                                                            "value": 10000000
+                                                            "function": "strconv.AppendInt",
+                                                            "file": "strconv/number.go",
+                                                            "line": 221,
+                                                            "origin": "stdlib",
+                                                            "value": 70000000,
+                                                            "children": [
+                                                              {
+                                                                "function": "internal/strconv.AppendInt",
+                                                                "file": "internal/strconv/itoa.go",
+                                                                "line": 64,
+                                                                "origin": "stdlib",
+                                                                "value": 60000000,
+                                                                "children": [
+                                                                  {
+                                                                    "function": "internal/strconv.AppendUint",
+                                                                    "file": "internal/strconv/itoa.go",
+                                                                    "line": 77,
+                                                                    "origin": "stdlib",
+                                                                    "value": 30000000,
+                                                                    "children": [
+                                                                      {
+                                                                        "function": "runtime.memmove",
+                                                                        "file": "runtime/memmove_amd64.s",
+                                                                        "line": 177,
+                                                                        "origin": "runtime",
+                                                                        "value": 10000000
+                                                                      },
+                                                                      {
+                                                                        "function": "runtime.memmove",
+                                                                        "file": "runtime/memmove_amd64.s",
+                                                                        "line": 179,
+                                                                        "origin": "runtime",
+                                                                        "value": 10000000
+                                                                      }
+                                                                    ]
+                                                                  },
+                                                                  {
+                                                                    "function": "internal/strconv.AppendUint",
+                                                                    "file": "internal/strconv/itoa.go",
+                                                                    "line": 70,
+                                                                    "origin": "stdlib",
+                                                                    "value": 10000000
+                                                                  },
+                                                                  {
+                                                                    "function": "internal/strconv.AppendUint",
+                                                                    "file": "internal/strconv/itoa.go",
+                                                                    "line": 74,
+                                                                    "origin": "stdlib",
+                                                                    "value": 10000000
+                                                                  },
+                                                                  {
+                                                                    "function": "internal/strconv.AppendUint",
+                                                                    "file": "internal/strconv/itoa.go",
+                                                                    "line": 76,
+                                                                    "origin": "stdlib",
+                                                                    "value": 10000000,
+                                                                    "children": [
+                                                                      {
+                                                                        "function": "internal/strconv.formatBase10",
+                                                                        "file": "internal/strconv/itoa.go",
+                                                                        "line": 224,
+                                                                        "origin": "stdlib",
+                                                                        "value": 10000000
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
                                                           }
                                                         ]
                                                       }
                                                     ]
                                                   },
                                                   {
-                                                    "function": "log/slog.(*handleState).appendString",
-                                                    "file": "log/slog/handler.go",
-                                                    "line": 576,
+                                                    "function": "log/slog.appendTextValue",
+                                                    "file": "log/slog/text_handler.go",
+                                                    "line": 96,
                                                     "origin": "stdlib",
-                                                    "value": 20000000,
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "log/slog.(*handleState).appendValue",
+                                                "file": "log/slog/handler.go",
+                                                "line": 585,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "log/slog.(*handleState).appendValue",
+                                                "file": "log/slog/handler.go",
+                                                "line": 611,
+                                                "origin": "stdlib",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "log/slog.(*handleState).appendValue.func1",
+                                                    "file": "log/slog/handler.go",
+                                                    "line": 586,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000,
                                                     "children": [
                                                       {
-                                                        "function": "log/slog.needsQuoting",
-                                                        "file": "log/slog/text_handler.go",
-                                                        "line": 148,
-                                                        "origin": "stdlib",
-                                                        "value": 10000000
-                                                      },
-                                                      {
-                                                        "function": "log/slog.needsQuoting",
-                                                        "file": "log/slog/text_handler.go",
-                                                        "line": 149,
-                                                        "origin": "stdlib",
+                                                        "function": "runtime.gorecover",
+                                                        "file": "runtime/panic.go",
+                                                        "line": 1089,
+                                                        "origin": "runtime",
                                                         "value": 10000000
                                                       }
                                                     ]
                                                   }
                                                 ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "log/slog.(*handleState).appendAttr",
+                                            "file": "log/slog/handler.go",
+                                            "line": 476,
+                                            "origin": "stdlib",
+                                            "value": 50000000,
+                                            "children": [
+                                              {
+                                                "function": "log/slog.Value.Resolve",
+                                                "file": "log/slog/value.go",
+                                                "line": 510,
+                                                "origin": "stdlib",
+                                                "value": 20000000,
+                                                "children": [
+                                                  {
+                                                    "function": "log/slog.Value.Resolve.func1",
+                                                    "file": "log/slog/value.go",
+                                                    "line": 506,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "log/slog.Value.Resolve",
+                                                "file": "log/slog/value.go",
+                                                "line": 500,
+                                                "origin": "stdlib",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "log/slog.Value.Resolve",
+                                                "file": "log/slog/value.go",
+                                                "line": 509,
+                                                "origin": "stdlib",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "log/slog.Value.Kind",
+                                                    "file": "log/slog/value.go",
+                                                    "line": 89,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "log/slog.(*handleState).appendAttr",
+                                            "file": "log/slog/handler.go",
+                                            "line": 526,
+                                            "origin": "stdlib",
+                                            "value": 40000000,
+                                            "children": [
+                                              {
+                                                "function": "log/slog.(*handleState).appendKey",
+                                                "file": "log/slog/handler.go",
+                                                "line": 548,
+                                                "origin": "stdlib",
+                                                "value": 20000000
                                               },
                                               {
                                                 "function": "log/slog.(*handleState).appendKey",
                                                 "file": "log/slog/handler.go",
-                                                "line": 537,
+                                                "line": 541,
                                                 "origin": "stdlib",
-                                                "value": 30000000,
+                                                "value": 10000000,
                                                 "children": [
                                                   {
-                                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-                                                    "file": "log/slog/internal/buffer/buffer.go",
-                                                    "line": 47,
+                                                    "function": "log/slog.(*handleState).appendString",
+                                                    "file": "log/slog/handler.go",
+                                                    "line": 579,
                                                     "origin": "stdlib",
-                                                    "value": 30000000,
+                                                    "value": 10000000,
                                                     "children": [
                                                       {
-                                                        "function": "runtime.memmove",
-                                                        "file": "runtime/memmove_amd64.s",
-                                                        "line": 168,
-                                                        "origin": "runtime",
-                                                        "value": 30000000
+                                                        "function": "log/slog/internal/buffer.(*Buffer).WriteString",
+                                                        "file": "log/slog/internal/buffer/buffer.go",
+                                                        "line": 47,
+                                                        "origin": "stdlib",
+                                                        "value": 10000000
                                                       }
                                                     ]
                                                   }
@@ -810,148 +952,7 @@
                                           {
                                             "function": "log/slog.(*handleState).appendAttr",
                                             "file": "log/slog/handler.go",
-                                            "line": 527,
-                                            "origin": "stdlib",
-                                            "value": 40000000,
-                                            "children": [
-                                              {
-                                                "function": "log/slog.(*handleState).appendValue",
-                                                "file": "log/slog/handler.go",
-                                                "line": 606,
-                                                "origin": "stdlib",
-                                                "value": 20000000,
-                                                "children": [
-                                                  {
-                                                    "function": "log/slog.appendTextValue",
-                                                    "file": "log/slog/text_handler.go",
-                                                    "line": 128,
-                                                    "origin": "stdlib",
-                                                    "value": 20000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "log/slog.Value.append",
-                                                        "file": "log/slog/value.go",
-                                                        "line": 458,
-                                                        "origin": "stdlib",
-                                                        "value": 10000000
-                                                      },
-                                                      {
-                                                        "function": "log/slog.Value.append",
-                                                        "file": "log/slog/value.go",
-                                                        "line": 463,
-                                                        "origin": "stdlib",
-                                                        "value": 10000000,
-                                                        "children": [
-                                                          {
-                                                            "function": "strconv.AppendInt",
-                                                            "file": "strconv/number.go",
-                                                            "line": 221,
-                                                            "origin": "stdlib",
-                                                            "value": 10000000,
-                                                            "children": [
-                                                              {
-                                                                "function": "internal/strconv.AppendInt",
-                                                                "file": "internal/strconv/itoa.go",
-                                                                "line": 64,
-                                                                "origin": "stdlib",
-                                                                "value": 10000000,
-                                                                "children": [
-                                                                  {
-                                                                    "function": "internal/strconv.AppendUint",
-                                                                    "file": "internal/strconv/itoa.go",
-                                                                    "line": 76,
-                                                                    "origin": "stdlib",
-                                                                    "value": 10000000,
-                                                                    "children": [
-                                                                      {
-                                                                        "function": "internal/strconv.formatBase10",
-                                                                        "file": "internal/strconv/itoa.go",
-                                                                        "line": 227,
-                                                                        "origin": "stdlib",
-                                                                        "value": 10000000
-                                                                      }
-                                                                    ]
-                                                                  }
-                                                                ]
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "function": "log/slog.(*handleState).appendValue",
-                                                "file": "log/slog/handler.go",
-                                                "line": 611,
-                                                "origin": "stdlib",
-                                                "value": 20000000,
-                                                "children": [
-                                                  {
-                                                    "function": "log/slog.(*handleState).appendValue.func1",
-                                                    "file": "log/slog/handler.go",
-                                                    "line": 585,
-                                                    "origin": "stdlib",
-                                                    "value": 10000000
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          },
-                                          {
-                                            "function": "log/slog.(*handleState).appendAttr",
-                                            "file": "log/slog/handler.go",
-                                            "line": 476,
-                                            "origin": "stdlib",
-                                            "value": 20000000,
-                                            "children": [
-                                              {
-                                                "function": "log/slog.Value.Resolve",
-                                                "file": "log/slog/value.go",
-                                                "line": 509,
-                                                "origin": "stdlib",
-                                                "value": 10000000,
-                                                "children": [
-                                                  {
-                                                    "function": "log/slog.Value.Kind",
-                                                    "file": "log/slog/value.go",
-                                                    "line": 89,
-                                                    "origin": "stdlib",
-                                                    "value": 10000000
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          },
-                                          {
-                                            "function": "log/slog.(*handleState).appendAttr",
-                                            "file": "log/slog/handler.go",
-                                            "line": 477,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "log/slog.(*handleState).appendAttr",
-                                            "file": "log/slog/handler.go",
                                             "line": 492,
-                                            "origin": "stdlib",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "log/slog.Value.Kind",
-                                                "file": "log/slog/value.go",
-                                                "line": 88,
-                                                "origin": "stdlib",
-                                                "value": 10000000
-                                              }
-                                            ]
-                                          },
-                                          {
-                                            "function": "log/slog.(*handleState).appendAttr",
-                                            "file": "log/slog/handler.go",
-                                            "line": 504,
                                             "origin": "stdlib",
                                             "value": 10000000,
                                             "children": [
@@ -963,6 +964,13 @@
                                                 "value": 10000000
                                               }
                                             ]
+                                          },
+                                          {
+                                            "function": "log/slog.(*handleState).appendAttr",
+                                            "file": "log/slog/handler.go",
+                                            "line": 529,
+                                            "origin": "stdlib",
+                                            "value": 10000000
                                           }
                                         ]
                                       }
@@ -973,193 +981,9 @@
                               {
                                 "function": "log/slog.(*handleState).appendNonBuiltIns",
                                 "file": "log/slog/handler.go",
-                                "line": 340,
+                                "line": 360,
                                 "origin": "stdlib",
-                                "value": 20000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-                                    "file": "log/slog/internal/buffer/buffer.go",
-                                    "line": 47,
-                                    "origin": "stdlib",
-                                    "value": 20000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.memmove",
-                                        "file": "runtime/memmove_amd64.s",
-                                        "line": 54,
-                                        "origin": "runtime",
-                                        "value": 10000000
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "function": "log/slog.(*commonHandler).handle",
-                            "file": "log/slog/handler.go",
-                            "line": 270,
-                            "origin": "stdlib",
-                            "value": 200000000,
-                            "children": [
-                              {
-                                "function": "log/slog.(*commonHandler).newHandleState",
-                                "file": "log/slog/handler.go",
-                                "line": 401,
-                                "origin": "stdlib",
-                                "value": 90000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog/internal/buffer.New",
-                                    "file": "log/slog/internal/buffer/buffer.go",
-                                    "line": 25,
-                                    "origin": "stdlib",
-                                    "value": 90000000,
-                                    "children": [
-                                      {
-                                        "function": "sync.(*Pool).Get",
-                                        "file": "sync/pool.go",
-                                        "line": 136,
-                                        "origin": "stdlib",
-                                        "value": 40000000,
-                                        "children": [
-                                          {
-                                            "function": "sync.(*Pool).pin",
-                                            "file": "sync/pool.go",
-                                            "line": 211,
-                                            "origin": "stdlib",
-                                            "value": 30000000,
-                                            "children": [
-                                              {
-                                                "function": "sync.runtime_procPin",
-                                                "file": "runtime/proc.go",
-                                                "line": 7964,
-                                                "origin": "stdlib",
-                                                "value": 30000000,
-                                                "children": [
-                                                  {
-                                                    "function": "runtime.procPin",
-                                                    "file": "runtime/proc.go",
-                                                    "line": 7941,
-                                                    "origin": "runtime",
-                                                    "value": 30000000
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "function": "sync.(*Pool).Get",
-                                        "file": "sync/pool.go",
-                                        "line": 137,
-                                        "origin": "stdlib",
-                                        "value": 20000000
-                                      },
-                                      {
-                                        "function": "sync.(*Pool).Get",
-                                        "file": "sync/pool.go",
-                                        "line": 143,
-                                        "origin": "stdlib",
-                                        "value": 20000000,
-                                        "children": [
-                                          {
-                                            "function": "sync.(*poolChain).popHead",
-                                            "file": "sync/poolqueue.go",
-                                            "line": 254,
-                                            "origin": "stdlib",
-                                            "value": 20000000,
-                                            "children": [
-                                              {
-                                                "function": "sync.(*poolDequeue).popHead",
-                                                "file": "sync/poolqueue.go",
-                                                "line": 127,
-                                                "origin": "stdlib",
-                                                "value": 20000000,
-                                                "children": [
-                                                  {
-                                                    "function": "sync/atomic.(*Uint64).CompareAndSwap",
-                                                    "file": "sync/atomic/type.go",
-                                                    "line": 191,
-                                                    "origin": "stdlib",
-                                                    "value": 20000000
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "log/slog/internal/buffer.New",
-                                "file": "log/slog/internal/buffer/buffer.go",
-                                "line": 25,
-                                "origin": "stdlib",
-                                "value": 60000000,
-                                "children": [
-                                  {
-                                    "function": "sync.(*Pool).Get",
-                                    "file": "sync/pool.go",
-                                    "line": 136,
-                                    "origin": "stdlib",
-                                    "value": 30000000,
-                                    "children": [
-                                      {
-                                        "function": "sync.(*Pool).pin",
-                                        "file": "sync/pool.go",
-                                        "line": 211,
-                                        "origin": "stdlib",
-                                        "value": 20000000,
-                                        "children": [
-                                          {
-                                            "function": "sync.runtime_procPin",
-                                            "file": "runtime/proc.go",
-                                            "line": 7964,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      },
-                                      {
-                                        "function": "sync.(*Pool).pin",
-                                        "file": "sync/pool.go",
-                                        "line": 219,
-                                        "origin": "stdlib",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "sync.indexLocal",
-                                            "file": "sync/pool.go",
-                                            "line": 302,
-                                            "origin": "stdlib",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  },
-                                  {
-                                    "function": "sync.(*Pool).Get",
-                                    "file": "sync/pool.go",
-                                    "line": 138,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "log/slog.(*commonHandler).newHandleState",
-                                "file": "log/slog/handler.go",
-                                "line": 407,
-                                "origin": "stdlib",
-                                "value": 30000000
+                                "value": 10000000
                               }
                             ]
                           },
@@ -1168,49 +992,56 @@
                             "file": "log/slog/handler.go",
                             "line": 322,
                             "origin": "stdlib",
-                            "value": 120000000,
+                            "value": 130000000,
                             "children": [
                               {
                                 "function": "log/slog.(*handleState).free",
                                 "file": "log/slog/handler.go",
                                 "line": 418,
                                 "origin": "stdlib",
-                                "value": 80000000,
+                                "value": 70000000,
                                 "children": [
                                   {
                                     "function": "log/slog/internal/buffer.(*Buffer).Free",
                                     "file": "log/slog/internal/buffer/buffer.go",
                                     "line": 33,
                                     "origin": "stdlib",
-                                    "value": 80000000,
+                                    "value": 70000000,
                                     "children": [
                                       {
                                         "function": "sync.(*Pool).Put",
                                         "file": "sync/pool.go",
                                         "line": 116,
                                         "origin": "stdlib",
-                                        "value": 60000000,
+                                        "value": 50000000,
                                         "children": [
                                           {
                                             "function": "sync.(*poolChain).pushHead",
                                             "file": "sync/poolqueue.go",
                                             "line": 231,
                                             "origin": "stdlib",
-                                            "value": 50000000,
+                                            "value": 40000000,
                                             "children": [
                                               {
                                                 "function": "sync.(*poolDequeue).pushHead",
                                                 "file": "sync/poolqueue.go",
                                                 "line": 106,
                                                 "origin": "stdlib",
-                                                "value": 30000000
+                                                "value": 20000000
+                                              },
+                                              {
+                                                "function": "sync.(*poolDequeue).pushHead",
+                                                "file": "sync/poolqueue.go",
+                                                "line": 83,
+                                                "origin": "stdlib",
+                                                "value": 10000000
                                               }
                                             ]
                                           },
                                           {
                                             "function": "sync.(*poolChain).pushHead",
                                             "file": "sync/poolqueue.go",
-                                            "line": 232,
+                                            "line": 220,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           }
@@ -1219,18 +1050,25 @@
                                       {
                                         "function": "sync.(*Pool).Put",
                                         "file": "sync/pool.go",
-                                        "line": 112,
+                                        "line": 118,
                                         "origin": "stdlib",
                                         "value": 10000000,
                                         "children": [
                                           {
-                                            "function": "sync.(*Pool).pin",
-                                            "file": "sync/pool.go",
-                                            "line": 203,
+                                            "function": "sync.runtime_procUnpin",
+                                            "file": "runtime/proc.go",
+                                            "line": 7971,
                                             "origin": "stdlib",
                                             "value": 10000000
                                           }
                                         ]
+                                      },
+                                      {
+                                        "function": "sync.(*Pool).Put",
+                                        "file": "sync/pool.go",
+                                        "line": 122,
+                                        "origin": "stdlib",
+                                        "value": 10000000
                                       }
                                     ]
                                   }
@@ -1241,14 +1079,14 @@
                                 "file": "sync/mutex.go",
                                 "line": 65,
                                 "origin": "stdlib",
-                                "value": 20000000,
+                                "value": 50000000,
                                 "children": [
                                   {
                                     "function": "internal/sync.(*Mutex).Unlock",
                                     "file": "internal/sync/mutex.go",
                                     "line": 194,
                                     "origin": "stdlib",
-                                    "value": 20000000
+                                    "value": 50000000
                                   }
                                 ]
                               },
@@ -1269,29 +1107,173 @@
                                       {
                                         "function": "sync.(*Pool).Put",
                                         "file": "sync/pool.go",
-                                        "line": 112,
+                                        "line": 101,
                                         "origin": "stdlib",
-                                        "value": 10000000,
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.(*commonHandler).handle",
+                            "file": "log/slog/handler.go",
+                            "line": 284,
+                            "origin": "stdlib",
+                            "value": 110000000,
+                            "children": [
+                              {
+                                "function": "log/slog.(*handleState).appendKey",
+                                "file": "log/slog/handler.go",
+                                "line": 541,
+                                "origin": "stdlib",
+                                "value": 70000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog.(*handleState).appendString",
+                                    "file": "log/slog/handler.go",
+                                    "line": 576,
+                                    "origin": "stdlib",
+                                    "value": 60000000,
+                                    "children": [
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 154,
+                                        "origin": "stdlib",
+                                        "value": 20000000
+                                      },
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 152,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 153,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 157,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 169,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "log/slog.(*handleState).appendString",
+                                    "file": "log/slog/handler.go",
+                                    "line": 579,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "log/slog.(*handleState).appendKey",
+                                "file": "log/slog/handler.go",
+                                "line": 537,
+                                "origin": "stdlib",
+                                "value": 40000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
+                                    "file": "log/slog/internal/buffer/buffer.go",
+                                    "line": 47,
+                                    "origin": "stdlib",
+                                    "value": 40000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.memmove",
+                                        "file": "runtime/memmove_amd64.s",
+                                        "line": 170,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.(*commonHandler).handle",
+                            "file": "log/slog/handler.go",
+                            "line": 270,
+                            "origin": "stdlib",
+                            "value": 100000000,
+                            "children": [
+                              {
+                                "function": "log/slog.(*commonHandler).newHandleState",
+                                "file": "log/slog/handler.go",
+                                "line": 401,
+                                "origin": "stdlib",
+                                "value": 30000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog/internal/buffer.New",
+                                    "file": "log/slog/internal/buffer/buffer.go",
+                                    "line": 25,
+                                    "origin": "stdlib",
+                                    "value": 30000000,
+                                    "children": [
+                                      {
+                                        "function": "sync.(*Pool).Get",
+                                        "file": "sync/pool.go",
+                                        "line": 143,
+                                        "origin": "stdlib",
+                                        "value": 20000000,
                                         "children": [
                                           {
-                                            "function": "sync.(*Pool).pin",
-                                            "file": "sync/pool.go",
-                                            "line": 211,
+                                            "function": "sync.(*poolChain).popHead",
+                                            "file": "sync/poolqueue.go",
+                                            "line": 254,
                                             "origin": "stdlib",
-                                            "value": 10000000,
+                                            "value": 20000000,
                                             "children": [
                                               {
-                                                "function": "sync.runtime_procPin",
-                                                "file": "runtime/proc.go",
-                                                "line": 7964,
+                                                "function": "sync.(*poolDequeue).popHead",
+                                                "file": "sync/poolqueue.go",
+                                                "line": 116,
                                                 "origin": "stdlib",
                                                 "value": 10000000,
                                                 "children": [
                                                   {
-                                                    "function": "runtime.procPin",
-                                                    "file": "runtime/proc.go",
-                                                    "line": 7941,
-                                                    "origin": "runtime",
+                                                    "function": "sync.(*poolDequeue).unpack",
+                                                    "file": "sync/poolqueue.go",
+                                                    "line": 67,
+                                                    "origin": "stdlib",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "sync.(*poolDequeue).popHead",
+                                                "file": "sync/poolqueue.go",
+                                                "line": 127,
+                                                "origin": "stdlib",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "sync/atomic.(*Uint64).CompareAndSwap",
+                                                    "file": "sync/atomic/type.go",
+                                                    "line": 191,
+                                                    "origin": "stdlib",
                                                     "value": 10000000
                                                   }
                                                 ]
@@ -1299,10 +1281,150 @@
                                             ]
                                           }
                                         ]
+                                      },
+                                      {
+                                        "function": "sync.(*Pool).Get",
+                                        "file": "sync/pool.go",
+                                        "line": 132,
+                                        "origin": "stdlib",
+                                        "value": 10000000
                                       }
                                     ]
                                   }
                                 ]
+                              },
+                              {
+                                "function": "log/slog.(*commonHandler).newHandleState",
+                                "file": "log/slog/handler.go",
+                                "line": 407,
+                                "origin": "stdlib",
+                                "value": 20000000
+                              },
+                              {
+                                "function": "log/slog.(*commonHandler).newHandleState",
+                                "file": "log/slog/handler.go",
+                                "line": 399,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "log/slog.(*commonHandler).newHandleState",
+                                "file": "log/slog/handler.go",
+                                "line": 400,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "log/slog/internal/buffer.New",
+                                "file": "log/slog/internal/buffer/buffer.go",
+                                "line": 25,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "sync.(*Pool).Get",
+                                    "file": "sync/pool.go",
+                                    "line": 136,
+                                    "origin": "stdlib",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "sync.(*Pool).pin",
+                                        "file": "sync/pool.go",
+                                        "line": 218,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.(*commonHandler).handle",
+                            "file": "log/slog/handler.go",
+                            "line": 294,
+                            "origin": "stdlib",
+                            "value": 90000000,
+                            "children": [
+                              {
+                                "function": "log/slog.(*handleState).appendKey",
+                                "file": "log/slog/handler.go",
+                                "line": 541,
+                                "origin": "stdlib",
+                                "value": 70000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog.(*handleState).appendString",
+                                    "file": "log/slog/handler.go",
+                                    "line": 576,
+                                    "origin": "stdlib",
+                                    "value": 40000000,
+                                    "children": [
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 157,
+                                        "origin": "stdlib",
+                                        "value": 30000000
+                                      },
+                                      {
+                                        "function": "log/slog.needsQuoting",
+                                        "file": "log/slog/text_handler.go",
+                                        "line": 154,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "log/slog.(*handleState).appendString",
+                                    "file": "log/slog/handler.go",
+                                    "line": 579,
+                                    "origin": "stdlib",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "log/slog/internal/buffer.(*Buffer).WriteString",
+                                        "file": "log/slog/internal/buffer/buffer.go",
+                                        "line": 47,
+                                        "origin": "stdlib",
+                                        "value": 20000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "log/slog.(*handleState).appendString",
+                                    "file": "log/slog/handler.go",
+                                    "line": 570,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "log/slog.(*handleState).appendKey",
+                                "file": "log/slog/handler.go",
+                                "line": 537,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
+                                    "file": "log/slog/internal/buffer/buffer.go",
+                                    "line": 47,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "log/slog.(*handleState).appendKey",
+                                "file": "log/slog/handler.go",
+                                "line": 543,
+                                "origin": "stdlib",
+                                "value": 10000000
                               }
                             ]
                           },
@@ -1316,44 +1438,42 @@
                               {
                                 "function": "log/slog.(*handleState).appendKey",
                                 "file": "log/slog/handler.go",
-                                "line": 537,
-                                "origin": "stdlib",
-                                "value": 40000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-                                    "file": "log/slog/internal/buffer/buffer.go",
-                                    "line": 47,
-                                    "origin": "stdlib",
-                                    "value": 40000000
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
                                 "line": 541,
                                 "origin": "stdlib",
-                                "value": 40000000,
+                                "value": 50000000,
                                 "children": [
                                   {
                                     "function": "log/slog.(*handleState).appendString",
                                     "file": "log/slog/handler.go",
                                     "line": 579,
                                     "origin": "stdlib",
-                                    "value": 20000000,
+                                    "value": 30000000,
                                     "children": [
                                       {
                                         "function": "log/slog/internal/buffer.(*Buffer).WriteString",
                                         "file": "log/slog/internal/buffer/buffer.go",
                                         "line": 47,
                                         "origin": "stdlib",
-                                        "value": 20000000,
+                                        "value": 30000000,
                                         "children": [
                                           {
                                             "function": "runtime.memmove",
                                             "file": "runtime/memmove_amd64.s",
-                                            "line": 41,
+                                            "line": 176,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "runtime.memmove",
+                                            "file": "runtime/memmove_amd64.s",
+                                            "line": 179,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "runtime.memmove",
+                                            "file": "runtime/memmove_amd64.s",
+                                            "line": 180,
                                             "origin": "runtime",
                                             "value": 10000000
                                           }
@@ -1364,7 +1484,7 @@
                                   {
                                     "function": "log/slog.(*handleState).appendString",
                                     "file": "log/slog/handler.go",
-                                    "line": 570,
+                                    "line": 569,
                                     "origin": "stdlib",
                                     "value": 10000000
                                   },
@@ -1373,39 +1493,7 @@
                                     "file": "log/slog/handler.go",
                                     "line": 576,
                                     "origin": "stdlib",
-                                    "value": 10000000
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
-                                "line": 548,
-                                "origin": "stdlib",
-                                "value": 10000000
-                              }
-                            ]
-                          },
-                          {
-                            "function": "log/slog.(*commonHandler).handle",
-                            "file": "log/slog/handler.go",
-                            "line": 294,
-                            "origin": "stdlib",
-                            "value": 70000000,
-                            "children": [
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
-                                "line": 541,
-                                "origin": "stdlib",
-                                "value": 30000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog.(*handleState).appendString",
-                                    "file": "log/slog/handler.go",
-                                    "line": 576,
-                                    "origin": "stdlib",
-                                    "value": 20000000,
+                                    "value": 10000000,
                                     "children": [
                                       {
                                         "function": "log/slog.needsQuoting",
@@ -1415,15 +1503,15 @@
                                         "value": 10000000
                                       }
                                     ]
-                                  },
-                                  {
-                                    "function": "log/slog.(*handleState).appendString",
-                                    "file": "log/slog/handler.go",
-                                    "line": 570,
-                                    "origin": "stdlib",
-                                    "value": 10000000
                                   }
                                 ]
+                              },
+                              {
+                                "function": "log/slog.(*handleState).appendKey",
+                                "file": "log/slog/handler.go",
+                                "line": 536,
+                                "origin": "stdlib",
+                                "value": 20000000
                               },
                               {
                                 "function": "log/slog.(*handleState).appendKey",
@@ -1440,13 +1528,6 @@
                                     "value": 10000000
                                   }
                                 ]
-                              },
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
-                                "line": 538,
-                                "origin": "stdlib",
-                                "value": 10000000
                               },
                               {
                                 "function": "log/slog.(*handleState).appendKey",
@@ -1454,88 +1535,6 @@
                                 "line": 543,
                                 "origin": "stdlib",
                                 "value": 10000000
-                              },
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
-                                "line": 546,
-                                "origin": "stdlib",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog/internal/buffer.(*Buffer).WriteByte",
-                                    "file": "log/slog/internal/buffer/buffer.go",
-                                    "line": 52,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "function": "log/slog.(*commonHandler).handle",
-                            "file": "log/slog/handler.go",
-                            "line": 284,
-                            "origin": "stdlib",
-                            "value": 40000000,
-                            "children": [
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
-                                "line": 537,
-                                "origin": "stdlib",
-                                "value": 20000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-                                    "file": "log/slog/internal/buffer/buffer.go",
-                                    "line": 47,
-                                    "origin": "stdlib",
-                                    "value": 20000000
-                                  }
-                                ]
-                              },
-                              {
-                                "function": "log/slog.(*handleState).appendKey",
-                                "file": "log/slog/handler.go",
-                                "line": 541,
-                                "origin": "stdlib",
-                                "value": 20000000,
-                                "children": [
-                                  {
-                                    "function": "log/slog.(*handleState).appendString",
-                                    "file": "log/slog/handler.go",
-                                    "line": 579,
-                                    "origin": "stdlib",
-                                    "value": 20000000,
-                                    "children": [
-                                      {
-                                        "function": "log/slog/internal/buffer.(*Buffer).WriteString",
-                                        "file": "log/slog/internal/buffer/buffer.go",
-                                        "line": 47,
-                                        "origin": "stdlib",
-                                        "value": 20000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.memmove",
-                                            "file": "runtime/memmove_amd64.s",
-                                            "line": 40,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "runtime.memmove",
-                                            "file": "runtime/memmove_amd64.s",
-                                            "line": 174,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
                               }
                             ]
                           },
@@ -1561,61 +1560,22 @@
                                     "value": 10000000
                                   }
                                 ]
-                              }
-                            ]
-                          },
-                          {
-                            "function": "log/slog.(*commonHandler).handle",
-                            "file": "log/slog/handler.go",
-                            "line": 311,
-                            "origin": "stdlib",
-                            "value": 30000000,
-                            "children": [
+                              },
                               {
                                 "function": "log/slog.(*handleState).appendString",
                                 "file": "log/slog/handler.go",
                                 "line": 576,
                                 "origin": "stdlib",
-                                "value": 30000000,
+                                "value": 10000000,
                                 "children": [
                                   {
                                     "function": "log/slog.needsQuoting",
                                     "file": "log/slog/text_handler.go",
-                                    "line": 152,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  },
-                                  {
-                                    "function": "log/slog.needsQuoting",
-                                    "file": "log/slog/text_handler.go",
-                                    "line": 157,
-                                    "origin": "stdlib",
-                                    "value": 10000000
-                                  },
-                                  {
-                                    "function": "log/slog.needsQuoting",
-                                    "file": "log/slog/text_handler.go",
-                                    "line": 169,
+                                    "line": 148,
                                     "origin": "stdlib",
                                     "value": 10000000
                                   }
                                 ]
-                              }
-                            ]
-                          },
-                          {
-                            "function": "log/slog.(*commonHandler).handle",
-                            "file": "log/slog/handler.go",
-                            "line": 319,
-                            "origin": "stdlib",
-                            "value": 30000000,
-                            "children": [
-                              {
-                                "function": "sync.(*Mutex).Lock",
-                                "file": "sync/mutex.go",
-                                "line": 46,
-                                "origin": "stdlib",
-                                "value": 30000000
                               }
                             ]
                           },
@@ -1629,7 +1589,64 @@
                           {
                             "function": "log/slog.(*commonHandler).handle",
                             "file": "log/slog/handler.go",
-                            "line": 308,
+                            "line": 282,
+                            "origin": "stdlib",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "time.Time.Round",
+                                "file": "time/time.go",
+                                "line": 1799,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.(*commonHandler).handle",
+                            "file": "log/slog/handler.go",
+                            "line": 311,
+                            "origin": "stdlib",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "log/slog.(*handleState).appendString",
+                                "file": "log/slog/handler.go",
+                                "line": 579,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog/internal/buffer.(*Buffer).WriteString",
+                                    "file": "log/slog/internal/buffer/buffer.go",
+                                    "line": 47,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.(*commonHandler).handle",
+                            "file": "log/slog/handler.go",
+                            "line": 319,
+                            "origin": "stdlib",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "sync.(*Mutex).Lock",
+                                "file": "sync/mutex.go",
+                                "line": 46,
+                                "origin": "stdlib",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.(*commonHandler).handle",
+                            "file": "log/slog/handler.go",
+                            "line": 320,
                             "origin": "stdlib",
                             "value": 10000000
                           },
@@ -1649,201 +1666,42 @@
                     "file": "log/slog/logger.go",
                     "line": 259,
                     "origin": "stdlib",
-                    "value": 560000000,
+                    "value": 480000000,
                     "children": [
                       {
                         "function": "runtime.Callers",
                         "file": "runtime/extern.go",
                         "line": 341,
                         "origin": "runtime",
-                        "value": 560000000,
+                        "value": 480000000,
                         "children": [
                           {
                             "function": "runtime.callers",
                             "file": "runtime/traceback.go",
                             "line": 1157,
                             "origin": "runtime",
-                            "value": 560000000,
+                            "value": 460000000,
                             "children": [
                               {
                                 "function": "runtime.systemstack",
                                 "file": "runtime/asm_amd64.s",
                                 "line": 531,
                                 "origin": "runtime",
-                                "value": 550000000,
+                                "value": 430000000,
                                 "children": [
                                   {
                                     "function": "runtime.callers.func1",
                                     "file": "runtime/traceback.go",
                                     "line": 1160,
                                     "origin": "runtime",
-                                    "value": 390000000,
+                                    "value": 290000000,
                                     "children": [
-                                      {
-                                        "function": "runtime.tracebackPCs",
-                                        "file": "runtime/traceback.go",
-                                        "line": 629,
-                                        "origin": "runtime",
-                                        "value": 220000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.(*unwinder).next",
-                                            "file": "runtime/traceback.go",
-                                            "line": 519,
-                                            "origin": "runtime",
-                                            "value": 130000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.(*unwinder).resolveInternal",
-                                                "file": "runtime/traceback.go",
-                                                "line": 327,
-                                                "origin": "runtime",
-                                                "value": 50000000,
-                                                "children": [
-                                                  {
-                                                    "function": "runtime.funcspdelta",
-                                                    "file": "runtime/symtab.go",
-                                                    "line": 1210,
-                                                    "origin": "runtime",
-                                                    "value": 50000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "runtime.pcvalue",
-                                                        "file": "runtime/symtab.go",
-                                                        "line": 1031,
-                                                        "origin": "runtime",
-                                                        "value": 20000000,
-                                                        "children": [
-                                                          {
-                                                            "function": "runtime.acquirem",
-                                                            "file": "runtime/runtime1.go",
-                                                            "line": 614,
-                                                            "origin": "runtime",
-                                                            "value": 10000000
-                                                          },
-                                                          {
-                                                            "function": "runtime.acquirem",
-                                                            "file": "runtime/runtime1.go",
-                                                            "line": 615,
-                                                            "origin": "runtime",
-                                                            "value": 10000000
-                                                          }
-                                                        ]
-                                                      },
-                                                      {
-                                                        "function": "runtime.pcvalue",
-                                                        "file": "runtime/symtab.go",
-                                                        "line": 1038,
-                                                        "origin": "runtime",
-                                                        "value": 10000000
-                                                      },
-                                                      {
-                                                        "function": "runtime.pcvalue",
-                                                        "file": "runtime/symtab.go",
-                                                        "line": 1045,
-                                                        "origin": "runtime",
-                                                        "value": 10000000
-                                                      },
-                                                      {
-                                                        "function": "runtime.pcvalue",
-                                                        "file": "runtime/symtab.go",
-                                                        "line": 1046,
-                                                        "origin": "runtime",
-                                                        "value": 10000000
-                                                      }
-                                                    ]
-                                                  }
-                                                ]
-                                              },
-                                              {
-                                                "function": "runtime.(*unwinder).resolveInternal",
-                                                "file": "runtime/traceback.go",
-                                                "line": 379,
-                                                "origin": "runtime",
-                                                "value": 30000000
-                                              },
-                                              {
-                                                "function": "runtime.(*unwinder).resolveInternal",
-                                                "file": "runtime/traceback.go",
-                                                "line": 258,
-                                                "origin": "runtime",
-                                                "value": 20000000
-                                              },
-                                              {
-                                                "function": "runtime.(*unwinder).resolveInternal",
-                                                "file": "runtime/traceback.go",
-                                                "line": 330,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              },
-                                              {
-                                                "function": "runtime.(*unwinder).resolveInternal",
-                                                "file": "runtime/traceback.go",
-                                                "line": 378,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              },
-                                              {
-                                                "function": "runtime.(*unwinder).resolveInternal",
-                                                "file": "runtime/traceback.go",
-                                                "line": 439,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              }
-                                            ]
-                                          },
-                                          {
-                                            "function": "runtime.(*unwinder).next",
-                                            "file": "runtime/traceback.go",
-                                            "line": 445,
-                                            "origin": "runtime",
-                                            "value": 20000000
-                                          },
-                                          {
-                                            "function": "runtime.(*unwinder).next",
-                                            "file": "runtime/traceback.go",
-                                            "line": 455,
-                                            "origin": "runtime",
-                                            "value": 20000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.findfunc",
-                                                "file": "runtime/symtab.go",
-                                                "line": 947,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              },
-                                              {
-                                                "function": "runtime.findfunc",
-                                                "file": "runtime/symtab.go",
-                                                "line": 951,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              }
-                                            ]
-                                          },
-                                          {
-                                            "function": "runtime.(*unwinder).next",
-                                            "file": "runtime/traceback.go",
-                                            "line": 482,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "runtime.(*unwinder).valid",
-                                            "file": "runtime/traceback.go",
-                                            "line": 229,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      },
                                       {
                                         "function": "runtime.tracebackPCs",
                                         "file": "runtime/traceback.go",
                                         "line": 634,
                                         "origin": "runtime",
-                                        "value": 130000000,
+                                        "value": 160000000,
                                         "children": [
                                           {
                                             "function": "runtime.newInlineUnwinder",
@@ -1869,25 +1727,41 @@
                                                       {
                                                         "function": "runtime.pcvalue",
                                                         "file": "runtime/symtab.go",
-                                                        "line": 1039,
+                                                        "line": 1046,
                                                         "origin": "runtime",
                                                         "value": 20000000
                                                       },
                                                       {
-                                                        "function": "runtime.pcdatastart",
+                                                        "function": "runtime.pcvalue",
                                                         "file": "runtime/symtab.go",
-                                                        "line": 1236,
+                                                        "line": 1037,
                                                         "origin": "runtime",
                                                         "value": 10000000
                                                       },
                                                       {
                                                         "function": "runtime.pcvalue",
                                                         "file": "runtime/symtab.go",
-                                                        "line": 1046,
+                                                        "line": 1053,
                                                         "origin": "runtime",
-                                                        "value": 10000000
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.releasem",
+                                                            "file": "runtime/runtime1.go",
+                                                            "line": 621,
+                                                            "origin": "runtime",
+                                                            "value": 10000000
+                                                          }
+                                                        ]
                                                       }
                                                     ]
+                                                  },
+                                                  {
+                                                    "function": "runtime.pcdatavalue1",
+                                                    "file": "runtime/symtab.go",
+                                                    "line": 1252,
+                                                    "origin": "runtime",
+                                                    "value": 10000000
                                                   }
                                                 ]
                                               }
@@ -1917,6 +1791,13 @@
                                                       {
                                                         "function": "runtime.pcvalue",
                                                         "file": "runtime/symtab.go",
+                                                        "line": 1012,
+                                                        "origin": "runtime",
+                                                        "value": 10000000
+                                                      },
+                                                      {
+                                                        "function": "runtime.pcvalue",
+                                                        "file": "runtime/symtab.go",
                                                         "line": 1045,
                                                         "origin": "runtime",
                                                         "value": 10000000
@@ -1925,13 +1806,6 @@
                                                         "function": "runtime.pcvalue",
                                                         "file": "runtime/symtab.go",
                                                         "line": 1046,
-                                                        "origin": "runtime",
-                                                        "value": 10000000
-                                                      },
-                                                      {
-                                                        "function": "runtime.pcvalue",
-                                                        "file": "runtime/symtab.go",
-                                                        "line": 1052,
                                                         "origin": "runtime",
                                                         "value": 10000000
                                                       }
@@ -1951,21 +1825,92 @@
                                           {
                                             "function": "runtime.(*unwinder).symPC",
                                             "file": "runtime/traceback.go",
-                                            "line": 586,
+                                            "line": 587,
                                             "origin": "runtime",
                                             "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.tracebackPCs",
+                                        "file": "runtime/traceback.go",
+                                        "line": 629,
+                                        "origin": "runtime",
+                                        "value": 70000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.(*unwinder).next",
+                                            "file": "runtime/traceback.go",
+                                            "line": 455,
+                                            "origin": "runtime",
+                                            "value": 30000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.findfunc",
+                                                "file": "runtime/symtab.go",
+                                                "line": 944,
+                                                "origin": "runtime",
+                                                "value": 20000000
+                                              },
+                                              {
+                                                "function": "runtime.findfunc",
+                                                "file": "runtime/symtab.go",
+                                                "line": 923,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.findmoduledatap",
+                                                    "file": "runtime/symtab.go",
+                                                    "line": 866,
+                                                    "origin": "runtime",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
                                           },
                                           {
-                                            "function": "runtime.newInlineUnwinder",
-                                            "file": "runtime/symtabinl.go",
-                                            "line": 68,
+                                            "function": "runtime.(*unwinder).next",
+                                            "file": "runtime/traceback.go",
+                                            "line": 519,
+                                            "origin": "runtime",
+                                            "value": 30000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.(*unwinder).resolveInternal",
+                                                "file": "runtime/traceback.go",
+                                                "line": 258,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "runtime.(*unwinder).resolveInternal",
+                                                "file": "runtime/traceback.go",
+                                                "line": 327,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "runtime.(*unwinder).resolveInternal",
+                                                "file": "runtime/traceback.go",
+                                                "line": 377,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "runtime.(*unwinder).next",
+                                            "file": "runtime/traceback.go",
+                                            "line": 489,
                                             "origin": "runtime",
                                             "value": 10000000,
                                             "children": [
                                               {
-                                                "function": "runtime.funcdata",
-                                                "file": "runtime/symtab.go",
-                                                "line": 1275,
+                                                "function": "runtime.isInjectedCall",
+                                                "file": "runtime/traceback.go",
+                                                "line": 442,
                                                 "origin": "runtime",
                                                 "value": 10000000
                                               }
@@ -1976,7 +1921,14 @@
                                       {
                                         "function": "runtime.tracebackPCs",
                                         "file": "runtime/traceback.go",
-                                        "line": 630,
+                                        "line": 626,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "runtime.tracebackPCs",
+                                        "file": "runtime/traceback.go",
+                                        "line": 627,
                                         "origin": "runtime",
                                         "value": 10000000
                                       },
@@ -1985,25 +1937,7 @@
                                         "file": "runtime/traceback.go",
                                         "line": 631,
                                         "origin": "runtime",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.(*unwinder).cgoCallers",
-                                            "file": "runtime/traceback.go",
-                                            "line": 600,
-                                            "origin": "runtime",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.cgoTracebackAvailable",
-                                                "file": "runtime/traceback.go",
-                                                "line": 1720,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              }
-                                            ]
-                                          }
-                                        ]
+                                        "value": 10000000
                                       },
                                       {
                                         "function": "runtime.tracebackPCs",
@@ -2017,23 +1951,21 @@
                                             "file": "runtime/symtabinl.go",
                                             "line": 118,
                                             "origin": "runtime",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.funcInfo.srcFunc",
-                                                "file": "runtime/symtab.go",
-                                                "line": 969,
-                                                "origin": "runtime",
-                                                "value": 10000000
-                                              }
-                                            ]
+                                            "value": 10000000
                                           }
                                         ]
                                       },
                                       {
                                         "function": "runtime.tracebackPCs",
                                         "file": "runtime/traceback.go",
-                                        "line": 655,
+                                        "line": 638,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "runtime.tracebackPCs",
+                                        "file": "runtime/traceback.go",
+                                        "line": 647,
                                         "origin": "runtime",
                                         "value": 10000000
                                       }
@@ -2044,51 +1976,14 @@
                                     "file": "runtime/traceback.go",
                                     "line": 1159,
                                     "origin": "runtime",
-                                    "value": 130000000,
+                                    "value": 120000000,
                                     "children": [
-                                      {
-                                        "function": "runtime.(*unwinder).initAt",
-                                        "file": "runtime/traceback.go",
-                                        "line": 201,
-                                        "origin": "runtime",
-                                        "value": 50000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.findfunc",
-                                            "file": "runtime/symtab.go",
-                                            "line": 947,
-                                            "origin": "runtime",
-                                            "value": 20000000
-                                          },
-                                          {
-                                            "function": "runtime.findfunc",
-                                            "file": "runtime/symtab.go",
-                                            "line": 922,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "runtime.findfunc",
-                                            "file": "runtime/symtab.go",
-                                            "line": 941,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          },
-                                          {
-                                            "function": "runtime.findfunc",
-                                            "file": "runtime/symtab.go",
-                                            "line": 944,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      },
                                       {
                                         "function": "runtime.(*unwinder).initAt",
                                         "file": "runtime/traceback.go",
                                         "line": 225,
                                         "origin": "runtime",
-                                        "value": 50000000,
+                                        "value": 40000000,
                                         "children": [
                                           {
                                             "function": "runtime.(*unwinder).resolveInternal",
@@ -2107,39 +2002,66 @@
                                                   {
                                                     "function": "runtime.pcvalue",
                                                     "file": "runtime/symtab.go",
-                                                    "line": 1012,
-                                                    "origin": "runtime",
-                                                    "value": 10000000
-                                                  },
-                                                  {
-                                                    "function": "runtime.pcvalue",
-                                                    "file": "runtime/symtab.go",
-                                                    "line": 1038,
-                                                    "origin": "runtime",
-                                                    "value": 10000000
-                                                  },
-                                                  {
-                                                    "function": "runtime.pcvalue",
-                                                    "file": "runtime/symtab.go",
                                                     "line": 1045,
                                                     "origin": "runtime",
-                                                    "value": 10000000
+                                                    "value": 20000000
                                                   },
                                                   {
                                                     "function": "runtime.pcvalue",
                                                     "file": "runtime/symtab.go",
-                                                    "line": 1047,
+                                                    "line": 1053,
                                                     "origin": "runtime",
-                                                    "value": 10000000
+                                                    "value": 20000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.releasem",
+                                                        "file": "runtime/runtime1.go",
+                                                        "line": 622,
+                                                        "origin": "runtime",
+                                                        "value": 20000000
+                                                      }
+                                                    ]
                                                   }
                                                 ]
                                               }
                                             ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.(*unwinder).initAt",
+                                        "file": "runtime/traceback.go",
+                                        "line": 201,
+                                        "origin": "runtime",
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.findfunc",
+                                            "file": "runtime/symtab.go",
+                                            "line": 922,
+                                            "origin": "runtime",
+                                            "value": 10000000
                                           },
                                           {
-                                            "function": "runtime.(*unwinder).resolveInternal",
-                                            "file": "runtime/traceback.go",
-                                            "line": 267,
+                                            "function": "runtime.findfunc",
+                                            "file": "runtime/symtab.go",
+                                            "line": 923,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.findmoduledatap",
+                                                "file": "runtime/symtab.go",
+                                                "line": 865,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "runtime.findfunc",
+                                            "file": "runtime/symtab.go",
+                                            "line": 951,
                                             "origin": "runtime",
                                             "value": 10000000
                                           }
@@ -2148,16 +2070,9 @@
                                       {
                                         "function": "runtime.(*unwinder).initAt",
                                         "file": "runtime/traceback.go",
-                                        "line": 168,
-                                        "origin": "runtime",
-                                        "value": 10000000
-                                      },
-                                      {
-                                        "function": "runtime.(*unwinder).initAt",
-                                        "file": "runtime/traceback.go",
                                         "line": 216,
                                         "origin": "runtime",
-                                        "value": 10000000
+                                        "value": 20000000
                                       },
                                       {
                                         "function": "runtime.(*unwinder).initAt",
@@ -2173,18 +2088,46 @@
                                     "file": "runtime/traceback.go",
                                     "line": 1157,
                                     "origin": "runtime",
-                                    "value": 30000000
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.callers.func1",
+                                    "file": "runtime/traceback.go",
+                                    "line": 1158,
+                                    "origin": "runtime",
+                                    "value": 10000000
                                   }
                                 ]
                               },
                               {
                                 "function": "runtime.systemstack",
                                 "file": "runtime/asm_amd64.s",
-                                "line": 529,
+                                "line": 530,
+                                "origin": "runtime",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "runtime.systemstack",
+                                "file": "runtime/asm_amd64.s",
+                                "line": 535,
                                 "origin": "runtime",
                                 "value": 10000000
                               }
                             ]
+                          },
+                          {
+                            "function": "runtime.callers",
+                            "file": "runtime/traceback.go",
+                            "line": 1152,
+                            "origin": "runtime",
+                            "value": 10000000
+                          },
+                          {
+                            "function": "runtime.callers",
+                            "file": "runtime/traceback.go",
+                            "line": 1162,
+                            "origin": "runtime",
+                            "value": 10000000
                           }
                         ]
                       }
@@ -2195,37 +2138,30 @@
                     "file": "log/slog/logger.go",
                     "line": 262,
                     "origin": "stdlib",
-                    "value": 180000000,
+                    "value": 150000000,
                     "children": [
                       {
                         "function": "time.Now",
                         "file": "time/time.go",
                         "line": 1348,
                         "origin": "stdlib",
-                        "value": 120000000,
+                        "value": 110000000,
                         "children": [
                           {
                             "function": "time.runtimeNow",
                             "file": "runtime/time.go",
                             "line": 29,
                             "origin": "stdlib",
-                            "value": 120000000
+                            "value": 100000000
+                          },
+                          {
+                            "function": "time.runtimeNow",
+                            "file": "runtime/time.go",
+                            "line": 17,
+                            "origin": "stdlib",
+                            "value": 10000000
                           }
                         ]
-                      },
-                      {
-                        "function": "log/slog.NewRecord",
-                        "file": "log/slog/record.go",
-                        "line": 61,
-                        "origin": "stdlib",
-                        "value": 10000000
-                      },
-                      {
-                        "function": "time.Now",
-                        "file": "time/time.go",
-                        "line": 1360,
-                        "origin": "stdlib",
-                        "value": 10000000
                       }
                     ]
                   },
@@ -2234,46 +2170,87 @@
                     "file": "log/slog/logger.go",
                     "line": 263,
                     "origin": "stdlib",
-                    "value": 60000000,
+                    "value": 100000000,
                     "children": [
                       {
                         "function": "log/slog.(*Record).Add",
                         "file": "log/slog/record.go",
                         "line": 132,
                         "origin": "stdlib",
-                        "value": 40000000,
+                        "value": 90000000,
                         "children": [
-                          {
-                            "function": "log/slog.argsToAttr",
-                            "file": "log/slog/record.go",
-                            "line": 168,
-                            "origin": "stdlib",
-                            "value": 20000000
-                          },
                           {
                             "function": "log/slog.argsToAttr",
                             "file": "log/slog/record.go",
                             "line": 174,
                             "origin": "stdlib",
-                            "value": 20000000
+                            "value": 70000000,
+                            "children": [
+                              {
+                                "function": "log/slog.Any",
+                                "file": "log/slog/attr.go",
+                                "line": 94,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "log/slog.AnyValue",
+                                    "file": "log/slog/value.go",
+                                    "line": 226,
+                                    "origin": "stdlib",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "log/slog.argsToAttr",
+                            "file": "log/slog/record.go",
+                            "line": 168,
+                            "origin": "stdlib",
+                            "value": 10000000
                           }
                         ]
                       },
                       {
                         "function": "log/slog.(*Record).Add",
                         "file": "log/slog/record.go",
-                        "line": 131,
-                        "origin": "stdlib",
-                        "value": 10000000
-                      },
-                      {
-                        "function": "log/slog.(*Record).Add",
-                        "file": "log/slog/record.go",
-                        "line": 137,
+                        "line": 130,
                         "origin": "stdlib",
                         "value": 10000000
                       }
                     ]
+                  },
+                  {
+                    "function": "log/slog.(*Logger).log",
+                    "file": "log/slog/logger.go",
+                    "line": 252,
+                    "origin": "stdlib",
+                    "value": 20000000,
+                    "children": [
+                      {
+                        "function": "log/slog.(*Logger).Enabled",
+                        "file": "log/slog/logger.go",
+                        "line": 165,
+                        "origin": "stdlib",
+                        "value": 10000000
+                      },
+                      {
+                        "function": "log/slog.(*Logger).Enabled",
+                        "file": "log/slog/logger.go",
+                        "line": 168,
+                        "origin": "stdlib",
+                        "value": 10000000
+                      }
+                    ]
+                  },
+                  {
+                    "function": "log/slog.(*Logger).log",
+                    "file": "log/slog/logger.go",
+                    "line": 265,
+                    "origin": "stdlib",
+                    "value": 10000000
                   }
                 ]
               },
@@ -2282,93 +2259,85 @@
                 "file": "runtime/iface.go",
                 "line": 422,
                 "origin": "runtime",
-                "value": 40000000,
+                "value": 60000000,
                 "children": [
                   {
                     "function": "runtime.mallocgc",
                     "file": "runtime/malloc.go",
                     "line": 1084,
                     "origin": "runtime",
-                    "value": 40000000,
+                    "value": 60000000,
                     "children": [
                       {
                         "function": "runtime.mallocgcTinySC2",
                         "file": "runtime/malloc_generated.go",
-                        "line": 1116,
+                        "line": 1084,
                         "origin": "runtime",
                         "value": 10000000
                       },
                       {
                         "function": "runtime.mallocgcTinySC2",
                         "file": "runtime/malloc_generated.go",
-                        "line": 1117,
-                        "origin": "runtime",
-                        "value": 10000000
-                      },
-                      {
-                        "function": "runtime.mallocgcTinySC2",
-                        "file": "runtime/malloc_generated.go",
-                        "line": 1165,
-                        "origin": "runtime",
-                        "value": 10000000
-                      },
-                      {
-                        "function": "runtime.mallocgcTinySC2",
-                        "file": "runtime/malloc_generated.go",
-                        "line": 1184,
+                        "line": 1093,
                         "origin": "runtime",
                         "value": 10000000,
                         "children": [
                           {
-                            "function": "runtime.gcStart",
-                            "file": "runtime/mgc.go",
-                            "line": 851,
+                            "function": "runtime.acquirem",
+                            "file": "runtime/runtime1.go",
+                            "line": 615,
                             "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.systemstack",
-                                "file": "runtime/asm_amd64.s",
-                                "line": 531,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.gcStart.func3",
-                                    "file": "runtime/mgc.go",
-                                    "line": 852,
-                                    "origin": "runtime",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.finishsweep_m",
-                                        "file": "runtime/mgcsweep.go",
-                                        "line": 258,
-                                        "origin": "runtime",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.(*spanSet).reset",
-                                            "file": "runtime/mspanset.go",
-                                            "line": 267,
-                                            "origin": "runtime",
-                                            "value": 10000000
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
+                            "value": 10000000
                           }
                         ]
+                      },
+                      {
+                        "function": "runtime.mallocgcTinySC2",
+                        "file": "runtime/malloc_generated.go",
+                        "line": 1095,
+                        "origin": "runtime",
+                        "value": 10000000
+                      },
+                      {
+                        "function": "runtime.mallocgcTinySC2",
+                        "file": "runtime/malloc_generated.go",
+                        "line": 1126,
+                        "origin": "runtime",
+                        "value": 10000000
+                      },
+                      {
+                        "function": "runtime.mallocgcTinySC2",
+                        "file": "runtime/malloc_generated.go",
+                        "line": 1144,
+                        "origin": "runtime",
+                        "value": 10000000
+                      },
+                      {
+                        "function": "runtime.mallocgcTinySC2",
+                        "file": "runtime/malloc_generated.go",
+                        "line": 1188,
+                        "origin": "runtime",
+                        "value": 10000000
                       }
                     ]
                   }
                 ]
               }
             ]
+          },
+          {
+            "function": "main.defect",
+            "file": "main.go",
+            "line": 34,
+            "origin": "user",
+            "value": 20000000
+          },
+          {
+            "function": "runtime.systemstack",
+            "file": "runtime/asm_amd64.s",
+            "line": 504,
+            "origin": "runtime",
+            "value": 20000000
           },
           {
             "function": "runtime.morestack",
@@ -2452,8 +2421,22 @@
           {
             "function": "runtime.systemstack",
             "file": "runtime/asm_amd64.s",
-            "line": 510,
+            "line": 509,
             "origin": "runtime",
+            "value": 10000000
+          },
+          {
+            "function": "runtime.systemstack",
+            "file": "runtime/asm_amd64.s",
+            "line": 540,
+            "origin": "runtime",
+            "value": 10000000
+          },
+          {
+            "function": "time.now",
+            "file": "runtime/time_linux_amd64.s",
+            "line": 27,
+            "origin": "stdlib",
             "value": 10000000
           }
         ]
