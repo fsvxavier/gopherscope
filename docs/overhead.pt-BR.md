@@ -150,20 +150,33 @@ Notas:
 - **Conjunto de nove perfis de um só cobaia.** `BenchmarkAnalyzeFull` usa só o `cpu` e o `allocs` de `gcpressure`, o maior conjunto gravado de um mesmo cobaia nas fixtures. O conjunto completo de nove perfis só existe na coleta ao vivo de `tools/overhead`, e não nos benchmarks.
 - **Pausa do mundo do `goroutine`.** Medida na seção 7.
 
+- **Decisão do owner (2026-11-29): o limite de 5% do PRJ-09 §2 é lido em pontos de um núcleo, sobre o uso real.** O candidato de 10% de p99 continua relativo. O veredito por fase e por rodada, com a deriva de cada uma, está na seção 7.1; a leitura relativa (B) aparece lá só para referência e não está decidida.
+
 ## 7. Medições fechadas no BE-F4-008 (gate da v1.0.0)
 
 São os três itens que estavam abertos na seção 6 e em [NEXT_STEPS.pt-BR.md](../NEXT_STEPS.pt-BR.md) §3. Dados brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Mesma máquina da seção 1; o processo rodou sozinho, sem outra suíte.
 
 ### 7.1 Custo de uso real (fases `uso-cpu` e `uso-trace` de `tools/overhead`)
 
-As fases usam a janela padrão de cada perfil e iniciam uma sessão a cada `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), e não em sequência. Cada fase tem 120 s, com 2 sessões. Foi medida **uma rodada** (o orçamento de 45 minutos não cabia as três rodadas da seção 2.3); a variação aparece no baseline do fim do lote.
+As fases usam a janela padrão de cada perfil e iniciam uma sessão a cada `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), e não em sequência. Cada fase dura 120 s, com 2 sessões. Foram medidas três rodadas, uma após a outra, em máquina ociosa (`uso-r1`, `uso-r2`, `uso-r3`, 2026-11-29). Cada rodada é um lote: baseline, as duas fases e o baseline final. A **deriva** de uma rodada é o baseline final menos o inicial, em pontos de CPU e em p99.
 
-| Fase | CPU sem sessão (%) | CPU com sessão (%) | Δ CPU (pontos) | p99 sem (ms) | p99 com (ms) | Δ p99 | Sessões | CPU / p99 do baseline final (%, ms) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `uso-cpu` (janela 30 s) | 16,0 | 16,5 | +0,5 | 1,60 | 1,67 | +3,9% | 2 | 20,7 / 2,29 |
-| `uso-trace` (janela 5 s) | 16,0 | 20,5 | +4,5 | 1,60 | 1,76 | +9,8% | 2 | 20,7 / 2,29 |
+| Rodada | Fase | CPU sem sessão (%) | CPU com sessão (%) | Δ CPU (pontos) | p99 sem (ms) | p99 com (ms) | Δ p99 | Deriva da rodada (pontos de CPU / p99) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| r1 | `uso-cpu` (janela 30 s) | 15,99 | 16,47 | +0,47 | 1,603 | 1,666 | +3,9% | +4,7 / +43% |
+| r1 | `uso-trace` (janela 5 s) | 15,99 | 20,52 | +4,53 | 1,603 | 1,760 | +9,7% | +4,7 / +43% |
+| r2 | `uso-cpu` | 19,02 | 21,67 | +2,65 | 1,636 | 2,580 | +57,7% | +6,0 / +67% |
+| r2 | `uso-trace` | 19,02 | 19,45 | +0,44 | 1,636 | 1,978 | +20,9% | +6,0 / +67% |
+| r3 | `uso-cpu` | 18,11 | 18,22 | +0,11 | 1,688 | 1,626 | −3,7% | +1,0 / −5% |
+| r3 | `uso-trace` | 18,11 | 18,56 | +0,45 | 1,688 | 2,233 | +32,3% | +1,0 / −5% |
 
-**Conferência do método.** Entre o início e o fim do lote, o baseline derivou +4,7 pontos de CPU e +0,69 ms de p99 (+43%). Os dois Δ ficam dentro dessa deriva: a tabela **não mostra custo acima do ruído deste método**, e também não mostra cumprimento. Contra as candidatas da seção 6, leitura A (pontos de um núcleo): `uso-trace` dá +4,5, abaixo de 5, mas dentro da deriva; leitura B (relativa): +28% do baseline em `uso-trace` e +3% em `uso-cpu`; p99: +9,8% em `uso-trace`, abaixo de 10%, mas dentro da deriva. Qual leitura vale, e o limiar, é decisão do owner.
+Faixa nas três rodadas: Δ de CPU de `uso-cpu` de +0,11 a +2,65 (mediana +0,47); de `uso-trace` de +0,44 a +4,53 (mediana +0,45). Δ de p99 de `uso-cpu` de −3,7% a +57,7%; de `uso-trace` de +9,7% a +32,3%. Brutos por rodada: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+
+**Veredito por fase, pela leitura decidida pelo owner (2026-11-29): o limite de 5% é lido em pontos de um núcleo, sobre o uso real (seção 6).**
+
+- **CPU, 5 pontos: cumprido nas três rodadas, nas duas fases.** O maior Δ é +4,53 (`uso-trace`, r1). Cada Δ está dentro da deriva da própria rodada, então o resultado é "abaixo de 5 pontos" e não se separa do ruído deste método.
+- **p99, limite candidato de 10% (seção 6): não cumprido por `uso-trace` na r3** (+32,3%) e ultrapassado por ele na r2 (+20,9%) e por `uso-cpu` na r2 (+57,7%). Os casos da r2 estão dentro da deriva daquela rodada (+67%). O caso da r3 **não** é explicado pela deriva (−5%). O limite de p99 é relativo, porque p99 não tem pontos de um núcleo; a decisão sobre ele é do owner.
+
+Só para referência, o aumento relativo de CPU (leitura B, não decidida) é +28% (`uso-trace` r1), +2,3% (`uso-trace` r2), +2,5% (`uso-trace` r3), +2,9% (`uso-cpu` r1), +13,9% (`uso-cpu` r2) e +0,6% (`uso-cpu` r3).
 
 ### 7.2 Pausa do mundo de uma sessão de `goroutine`
 
@@ -176,6 +189,8 @@ As fases usam a janela padrão de cada perfil e iniciam uma sessão a cada `Defa
 | 100 000 | 1 584 a 1 839 | 9,1 | 1 075 a 1 271 | 1 310 a 1 524 |
 
 O controle sem sessão (`BenchmarkGoroutineControlSTW`) dá 0,1 pausa por operação, ou seja, 2 pausas por rodada de 20 operações, e menos de 0,04 ms por operação: o harness contribui quase nada. **Com 100 mil goroutines, uma sessão para o mundo por cerca de 1,1 a 1,5 s, a maior parte dos 1,6 a 1,8 s de duração.** Isso passa do limiar do aviso da página (PRJ-09 §2). O número de pausas por sessão (3, 5, 9) foi observado, não decomposto por parada; o perfil segue o caminho concorrente e o dump `debug=2`, que param o mundo (`runtime/mprof.go`).
+
+- **Pausa do perfil `goroutine` com 100 mil goroutines (aviso, registrado em 2026-11-29).** Uma sessão de goroutine para o mundo por cerca de 1,1 a 1,5 s, a maior parte dos seus 1,6 a 1,8 s (seção 7.2). Coletar `goroutine` com esse número de goroutines vivas custa caro para o serviço; a página já avisa acima de 100 mil (PRJ-09 §2).
 
 ### 7.3 Análise de perfis de 1 MB ou mais
 

@@ -108,6 +108,7 @@ no meio do projeto. Documentos do acervo, mensagens e interação seguem em pt-B
 ## Resumo do produto
 
 - **O que analisa:** CPU, heap nas quatro visões, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` e execution trace (PRJ-04 §1).
+- **Custo de coleta:** ver [docs/overhead.pt-BR.md](docs/overhead.pt-BR.md). Com 100 mil goroutines vivas, uma sessão de `goroutine` para o mundo por cerca de 1,1 a 1,5 s (medido em 2026-11-29, seção 7.2). A página avisa acima de 100 mil.
 - **O que encontra:** 22 problemas em cinco áreas (PRJ-04 §3): CPU (função quente, serialização, regex por requisição, pressão de GC, log, laço sem bloqueio), memória (vazamento, alocação excessiva, leitura inteira em memória, escape para o heap, concatenação em laço), concorrência (goroutine leak, travamento, contenção de mutex, bloqueio em channel, falta de paralelismo, excesso de threads), I/O (chamada externa lenta, pool de conexões, N+1) e runtime (latência de GC e de escalonador).
 - **Como aponta:** todo problema traz função, arquivo e linha do código do usuário, não do runtime (ADR-0005), com severidade, confiança e a evidência numérica.
 - **Como explica:** traduz os números do pprof em texto humanizado, em pt-BR, en-US ou es-ES: o que acontece, onde, quanto custa, por que importa e o que fazer (RFC-0015).

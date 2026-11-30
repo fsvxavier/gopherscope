@@ -150,20 +150,33 @@ Notes:
 - **Set of nine profiles from a single test program.** `BenchmarkAnalyzeFull` uses only the `cpu` and `allocs` profiles of `gcpressure`, the largest recorded set of one test program among the fixtures. The full set of nine profiles exists only in the live collection of `tools/overhead`, not in the benchmarks.
 - **Stop-the-world pause of `goroutine`.** Measured in section 7.
 
+- **Owner decision (2026-11-29): the 5% limit of PRJ-09 §2 is read in points of one core, over real use.** The 10% p99 candidate stays relative. The verdict by phase and round, with the drift of each round, is in section 7.1; the relative reading (B) is listed there for reference and is not decided.
+
 ## 7. Measurements closed in BE-F4-008 (v1.0.0 gate)
 
 These are the three items that were open in section 6 and in [NEXT_STEPS.md](../NEXT_STEPS.md) §3. Raw data: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Same machine as section 1; the process ran alone, with no other test suite running.
 
 ### 7.1 Real-use cost (phases `uso-cpu` and `uso-trace` of `tools/overhead`)
 
-The phases use the default window of each profile and start a session once per `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), not back to back. Each phase is 120 s, with 2 sessions. Only **one round** was measured (the 45-minute budget did not allow the three rounds of section 2.3); the variation is shown by the baseline at the end of the batch.
+The phases use the default window of each profile and start a session once per `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), not back to back. Each phase is 120 s, with 2 sessions. Three rounds were run one after another on an idle machine (`uso-r1`, `uso-r2`, `uso-r3`, 2026-11-29). Each round is a batch: baseline, the two phases, and the final baseline. The **drift** of a round is the final baseline minus the initial one, in CPU points and in p99.
 
-| Phase | CPU without (%) | CPU with (%) | Δ CPU (points) | p99 without (ms) | p99 with (ms) | Δ p99 | Sessions | Baseline end CPU (%) / p99 (ms) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `uso-cpu` (window 30 s) | 16.0 | 16.5 | +0.5 | 1.60 | 1.67 | +3.9% | 2 | 20.7 / 2.29 |
-| `uso-trace` (window 5 s) | 16.0 | 20.5 | +4.5 | 1.60 | 1.76 | +9.8% | 2 | 20.7 / 2.29 |
+| Round | Phase | CPU without (%) | CPU with (%) | Δ CPU (points) | p99 without (ms) | p99 with (ms) | Δ p99 | Drift of the round (CPU points / p99) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| r1 | `uso-cpu` (window 30 s) | 15.99 | 16.47 | +0.47 | 1.603 | 1.666 | +3.9% | +4.7 / +43% |
+| r1 | `uso-trace` (window 5 s) | 15.99 | 20.52 | +4.53 | 1.603 | 1.760 | +9.7% | +4.7 / +43% |
+| r2 | `uso-cpu` | 19.02 | 21.67 | +2.65 | 1.636 | 2.580 | +57.7% | +6.0 / +67% |
+| r2 | `uso-trace` | 19.02 | 19.45 | +0.44 | 1.636 | 1.978 | +20.9% | +6.0 / +67% |
+| r3 | `uso-cpu` | 18.11 | 18.22 | +0.11 | 1.688 | 1.626 | −3.7% | +1.0 / −5% |
+| r3 | `uso-trace` | 18.11 | 18.56 | +0.45 | 1.688 | 2.233 | +32.3% | +1.0 / −5% |
 
-**Method check.** Between the start and the end of the batch the baseline drifted +4.7 CPU points and +0.69 ms of p99 (+43%). Both Δ values are inside that drift, so the table shows **no cost above the noise of this method**, and it does not show compliance either. Against the candidates of section 6, reading A (points of one core): `uso-trace` is +4.5, under 5 but inside the drift; reading B (relative): +28% of the baseline for `uso-trace` and +3% for `uso-cpu`; p99: +9.8% for `uso-trace`, under 10% but inside the drift. The decision of which reading applies, and the threshold, belongs to the owner.
+Range over the three rounds: CPU Δ of `uso-cpu` from +0.11 to +2.65 (median +0.47); of `uso-trace` from +0.44 to +4.53 (median +0.45). p99 Δ of `uso-cpu` from −3.7% to +57.7%; of `uso-trace` from +9.7% to +32.3%. Per-round raw files: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+
+**Verdict by phase, under the reading decided by the owner (2026-11-29): the 5% limit is read in points of one core, over real use (section 6).**
+
+- **CPU, 5 points: met in the three rounds, for both phases.** The highest Δ is +4.53 (`uso-trace`, r1). Each Δ is inside the drift of its own round, so the result is "below 5 points" and it cannot be separated from the noise of this method.
+- **p99, candidate limit of 10% (section 6): not met by `uso-trace` in r3** (+32.3%) and exceeded by it in r2 (+20.9%) and by `uso-cpu` in r2 (+57.7%). The r2 cases are inside that round's drift (+67%). The r3 case is **not** explained by drift (−5%). The p99 limit is relative, because p99 has no points of one core; the owner decides what to do with this.
+
+For reference only, the relative CPU increase (reading B, not decided) is +28% (`uso-trace` r1), +2.3% (`uso-trace` r2), +2.5% (`uso-trace` r3), +2.9% (`uso-cpu` r1), +13.9% (`uso-cpu` r2) and +0.6% (`uso-cpu` r3).
 
 ### 7.2 Stop-the-world pause of a `goroutine` session
 
@@ -176,6 +189,8 @@ The phases use the default window of each profile and start a session once per `
 | 100 000 | 1 584 to 1 839 | 9.1 | 1 075 to 1 271 | 1 310 to 1 524 |
 
 The control with no session (`BenchmarkGoroutineControlSTW`) gives 0.1 pauses per operation, that is 2 pauses per run of 20 operations, and under 0.04 ms per operation: the harness contributes almost nothing. **At 100 000 goroutines a session stops the world for about 1.1 to 1.5 s, which is most of its 1.6 to 1.8 s duration.** That is above the warning threshold of the page (PRJ-09 §2). The number of pauses per session (3, 5, 9) was observed, not broken down by stop; the profile takes the concurrent path and the `debug=2` dump, both of which stop the world (`runtime/mprof.go`).
+
+- **Pause of the `goroutine` profile with 100,000 goroutines (warning, registered 2026-11-29).** One goroutine session stops the world for about 1.1 to 1.5 s, most of its 1.6 to 1.8 s duration (section 7.2). Collecting `goroutine` with that many goroutines alive is costly for the service; the page already warns above 100,000 (PRJ-09 §2).
 
 ### 7.3 Analysis of profiles of 1 MB or more
 

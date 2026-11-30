@@ -150,20 +150,33 @@ Notas:
 - **Conjunto de nueve perfiles de un solo programa de prueba.** `BenchmarkAnalyzeFull` usa solo el `cpu` y el `allocs` de `gcpressure`, el mayor conjunto grabado de un mismo programa de prueba en las fixtures. El conjunto completo de nueve perfiles solo existe en la recolección en vivo de `tools/overhead`, y no en los benchmarks.
 - **Pausa del mundo de `goroutine`.** Medida en la sección 7.
 
+- **Decisión del owner (2026-11-29): el límite de 5% de PRJ-09 §2 se lee en puntos de un núcleo, sobre el uso real.** El candidato de 10% de p99 sigue relativo. El veredicto por fase y por ronda, con la deriva de cada una, está en la sección 7.1; la lectura relativa (B) aparece allí solo como referencia y no está decidida.
+
 ## 7. Mediciones cerradas en BE-F4-008 (puerta de la v1.0.0)
 
 Son los tres puntos que estaban abiertos en la sección 6 y en [NEXT_STEPS.es-ES.md](../NEXT_STEPS.es-ES.md) §3. Datos brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Misma máquina de la sección 1; el proceso corrió solo, sin otra suite.
 
 ### 7.1 Costo de uso real (fases `uso-cpu` y `uso-trace` de `tools/overhead`)
 
-Las fases usan la ventana por defecto de cada perfil e inician una sesión cada `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), no en secuencia. Cada fase dura 120 s, con 2 sesiones. Se midió **una ronda** (el presupuesto de 45 minutos no alcanzaba las tres rondas de la sección 2.3); la variación aparece en el baseline del final del lote.
+Las fases usan la ventana por defecto de cada perfil e inician una sesión cada `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), no en secuencia. Cada fase dura 120 s, con 2 sesiones. Se midieron tres rondas, una tras otra, en máquina ociosa (`uso-r1`, `uso-r2`, `uso-r3`, 2026-11-29). Cada ronda es un lote: baseline, las dos fases y el baseline final. La **deriva** de una ronda es el baseline final menos el inicial, en puntos de CPU y en p99.
 
-| Fase | CPU sin sesión (%) | CPU con sesión (%) | Δ CPU (puntos) | p99 sin (ms) | p99 con (ms) | Δ p99 | Sesiones | CPU / p99 del baseline final (%, ms) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `uso-cpu` (ventana 30 s) | 16,0 | 16,5 | +0,5 | 1,60 | 1,67 | +3,9% | 2 | 20,7 / 2,29 |
-| `uso-trace` (ventana 5 s) | 16,0 | 20,5 | +4,5 | 1,60 | 1,76 | +9,8% | 2 | 20,7 / 2,29 |
+| Ronda | Fase | CPU sin sesión (%) | CPU con sesión (%) | Δ CPU (puntos) | p99 sin (ms) | p99 con (ms) | Δ p99 | Deriva de la ronda (puntos de CPU / p99) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| r1 | `uso-cpu` (ventana 30 s) | 15,99 | 16,47 | +0,47 | 1,603 | 1,666 | +3,9% | +4,7 / +43% |
+| r1 | `uso-trace` (ventana 5 s) | 15,99 | 20,52 | +4,53 | 1,603 | 1,760 | +9,7% | +4,7 / +43% |
+| r2 | `uso-cpu` | 19,02 | 21,67 | +2,65 | 1,636 | 2,580 | +57,7% | +6,0 / +67% |
+| r2 | `uso-trace` | 19,02 | 19,45 | +0,44 | 1,636 | 1,978 | +20,9% | +6,0 / +67% |
+| r3 | `uso-cpu` | 18,11 | 18,22 | +0,11 | 1,688 | 1,626 | −3,7% | +1,0 / −5% |
+| r3 | `uso-trace` | 18,11 | 18,56 | +0,45 | 1,688 | 2,233 | +32,3% | +1,0 / −5% |
 
-**Verificación del método.** Entre el inicio y el final del lote, el baseline derivó +4,7 puntos de CPU y +0,69 ms de p99 (+43%). Los dos Δ quedan dentro de esa deriva: la tabla **no muestra costo por encima del ruido de este método**, y tampoco muestra cumplimiento. Frente a las candidatas de la sección 6, lectura A (puntos de un núcleo): `uso-trace` da +4,5, bajo 5, pero dentro de la deriva; lectura B (relativa): +28% del baseline en `uso-trace` y +3% en `uso-cpu`; p99: +9,8% en `uso-trace`, bajo 10%, pero dentro de la deriva. Cuál lectura aplica, y el umbral, es decisión del owner.
+Rango en las tres rondas: Δ de CPU de `uso-cpu` de +0,11 a +2,65 (mediana +0,47); de `uso-trace` de +0,44 a +4,53 (mediana +0,45). Δ de p99 de `uso-cpu` de −3,7% a +57,7%; de `uso-trace` de +9,7% a +32,3%. Brutos por ronda: `docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`.
+
+**Veredicto por fase, según la lectura decidida por el owner (2026-11-29): el límite de 5% se lee en puntos de un núcleo, sobre el uso real (sección 6).**
+
+- **CPU, 5 puntos: cumplido en las tres rondas, en las dos fases.** El mayor Δ es +4,53 (`uso-trace`, r1). Cada Δ está dentro de la deriva de su propia ronda, así que el resultado es "bajo 5 puntos" y no se separa del ruido de este método.
+- **p99, límite candidato de 10% (sección 6): no cumplido por `uso-trace` en r3** (+32,3%) y superado por él en r2 (+20,9%) y por `uso-cpu` en r2 (+57,7%). Los casos de r2 están dentro de la deriva de esa ronda (+67%). El caso de r3 **no** lo explica la deriva (−5%). El límite de p99 es relativo, porque p99 no tiene puntos de un núcleo; la decisión sobre él es del owner.
+
+Solo como referencia, el aumento relativo de CPU (lectura B, no decidida) es +28% (`uso-trace` r1), +2,3% (`uso-trace` r2), +2,5% (`uso-trace` r3), +2,9% (`uso-cpu` r1), +13,9% (`uso-cpu` r2) y +0,6% (`uso-cpu` r3).
 
 ### 7.2 Pausa del mundo de una sesión de `goroutine`
 
@@ -176,6 +189,8 @@ Las fases usan la ventana por defecto de cada perfil e inician una sesión cada 
 | 100 000 | 1 584 a 1 839 | 9,1 | 1 075 a 1 271 | 1 310 a 1 524 |
 
 El control sin sesión (`BenchmarkGoroutineControlSTW`) da 0,1 pausa por operación, es decir, 2 pausas por ronda de 20 operaciones, y menos de 0,04 ms por operación: el harness aporta casi nada. **Con 100 mil goroutines, una sesión detiene el mundo entre 1,1 y 1,5 s, la mayor parte de sus 1,6 a 1,8 s de duración.** Eso supera el umbral del aviso de la página (PRJ-09 §2). El número de pausas por sesión (3, 5, 9) se observó, no se desglosó por parada; el perfil sigue la ruta concurrente y el volcado `debug=2`, que detienen el mundo (`runtime/mprof.go`).
+
+- **Pausa del perfil `goroutine` con 100 mil goroutines (aviso, registrado el 2026-11-29).** Una sesión de goroutine detiene el mundo unos 1,1 a 1,5 s, la mayor parte de sus 1,6 a 1,8 s (sección 7.2). Recolectar `goroutine` con ese número de goroutines vivas es costoso para el servicio; la página ya avisa por encima de 100 mil (PRJ-09 §2).
 
 ### 7.3 Análisis de perfiles de 1 MB o más
 

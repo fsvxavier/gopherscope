@@ -96,6 +96,7 @@ The godoc comments, the headers of the `.go` files, and the package `README.md` 
 ## Product summary
 
 - **What it analyzes:** CPU, heap in the four views, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate`, and the execution trace (PRJ-04 §1).
+- **Collection cost:** see [docs/overhead.md](docs/overhead.md). With 100,000 goroutines alive, one `goroutine` session stops the world for about 1.1 to 1.5 s (measured 2026-11-29, section 7.2). The page warns above 100,000.
 - **What it finds:** 22 problems in five areas (PRJ-04 §3): CPU (hot function, serialization, regex per request, GC pressure, logging, loop without blocking), memory (leak, excessive allocation, reading a whole file into memory, escape to the heap, string concatenation in a loop), concurrency (goroutine leak, hang, mutex contention, channel blocking, lack of parallelism, excess threads), I/O (slow external call, connection pool, N+1), and runtime (GC and scheduler latency).
 - **How it points:** every problem carries the function, file, and line of the user's code, not of the runtime (ADR-0005), with severity, confidence, and the numeric evidence.
 - **How it explains:** it turns the pprof numbers into human-readable text, in pt-BR, en-US, or es-ES: what happens, where, how much it costs, why it matters, and what to do (RFC-0015).

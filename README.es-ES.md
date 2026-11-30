@@ -96,6 +96,7 @@ Los comentarios godoc, los encabezados de archivo `.go` y los `README.md` de paq
 ## Resumen del producto
 
 - **Qué analiza:** CPU, heap en las cuatro vistas, `allocs`, `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` y el trace de ejecución (PRJ-04 §1).
+- **Costo de recolección:** ver [docs/overhead.es-ES.md](docs/overhead.es-ES.md). Con 100 mil goroutines vivas, una sesión de `goroutine` detiene el mundo unos 1,1 a 1,5 s (medido el 2026-11-29, sección 7.2). La página avisa por encima de 100 mil.
 - **Qué encuentra:** 22 problemas en cinco áreas (PRJ-04 §3): CPU (función caliente, serialización, regex por solicitud, presión de GC, log, bucle sin bloqueo), memoria (fuga, asignación excesiva, lectura completa del archivo en memoria, escape al heap, concatenación en bucle), concurrencia (fuga de goroutines, bloqueo, contención de mutex, bloqueo en channel, falta de paralelismo, exceso de hilos), I/O (llamada externa lenta, pool de conexiones, N+1) y runtime (latencia de GC y del planificador).
 - **Cómo señala:** cada problema trae la función, el archivo y la línea del código del usuario, no del runtime (ADR-0005), con severidad, confianza y la evidencia numérica.
 - **Cómo lo explica:** traduce los números de pprof a texto legible, en pt-BR, en-US o es-ES: qué pasa, dónde, cuánto cuesta, por qué importa y qué hacer (RFC-0015).

@@ -18,7 +18,7 @@ Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem ses
 |---|---|---|---|---|---|---|---|
 | `cpu` | amostragem a 100 Hz durante a janela | janela padrão 30 s, máxima 120 s | não | +0,4 | 21 | +0,4% | 8,4 |
 | `heap`, `allocs` | leitura de dado que o runtime já mantém | o retrato reflete o último GC concluído; a receita de vazamento pode forçar um GC antes de cada retrato | não | heap +196; allocs +190 | heap 69; allocs 96 | heap +69%; allocs +20% | heap 14,3; allocs 17,1 |
-| `goroutine` | percorre todas as goroutines; para o mundo na sessão (medido em `docs/overhead.md` §7.2: 100 mil goroutines, 1,1 a 1,5 s por sessão) | com centenas de milhares de goroutines o retrato fica caro | acima de 100 mil goroutines | +223 | 8 | +22% | 10,3 |
+| `goroutine` | percorre todas as goroutines; para o mundo na sessão (medido em 2026-11-29, `docs/overhead/stw-goroutine.txt` e `docs/overhead.md` §7.2: 100 mil goroutines, 1,1 a 1,5 s por sessão; aviso da página acima de 100 mil mantido) | com centenas de milhares de goroutines o retrato fica caro | acima de 100 mil goroutines | +223 | 8 | +22% | 10,3 |
 | `goroutineleak` | roda um ciclo de GC especial; no pior caso pode custar O(n²) passos em n goroutines | não coletar em sequência; a fonte sugere coleta periódica espaçada (PRJ-12 §2 V4) | sim | +268 | 9,5 | +16% | 6,4 |
 | `threadcreate` | leitura de dado já mantido | nenhum | não | +269 | 5,5 | +36% | 9,6 |
 | `block` | registra eventos de bloqueio enquanto a taxa está ligada | ligado só na janela; taxa padrão amostrada, não `1` | sim | +1,4 | 70 | +1% | 6,4 |
@@ -27,9 +27,9 @@ Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem ses
 
 **Estimativa de uso real (CPU por sessão × sessões por minuto ÷ 60 000, em pontos de um núcleo, uma sessão por minuto):** `heap` 0,12; `allocs` 0,16; `goroutine` 0,01; `goroutineleak` 0,02; `threadcreate` 0,01; `cpu` 0,04 (janela de 5 s; com 30 s o custo muda e não foi medido); `block` 0,12; `mutex` 0,09; `trace` 0,28. A conta supõe que o custo por sessão se mantém fora do ambiente de medição (carga em loopback, sessões seguidas, mesmo processo), o que não foi verificado; o custo por sessão sob sessão contínua pode estar inflado por disputa com a carga.
 
-**Sobre o limiar de "5% de CPU":** a palavra tem duas leituras (pontos de um núcleo ou aumento relativo à linha de base) e o acervo não escolhe; ver `docs/overhead.md` §6. A decisão é do owner.
+**Sobre o limiar de "5% de CPU":** decisão do owner (2026-11-29): o limite é lido em **pontos de um núcleo, sobre o uso real**. Medido em 2026-11-29 (`docs/overhead/uso-r1.json`, `uso-r2.json`, `uso-r3.json`; `docs/overhead.md` §7.1): o maior Δ de CPU é +4,53 pontos (`uso-trace`, r1), abaixo de 5 em todas as rodadas, mas dentro da deriva da própria rodada. O candidato de 10% de p99 é relativo: `uso-trace` o ultrapassa na r2 (+20,9%, dentro da deriva) e na r3 (+32,3%, sem deriva que o explique). A leitura relativa de CPU (B) não foi decidida.
 
-**Custo de análise por megabyte:** medido no BE-F4-008 (`docs/overhead.md` §7.3): perfil pprof sintético de 1,28 MB em ~371 ms por análise; traces gravados de 1,39 MB (~124 ms de `tracex.Summarize`) e 1,80 MB (~75 ms). O `.pprof` gravado de 1 MB ou mais continua sem fixture.
+**Custo de análise por megabyte:** medido em 2026-11-29 (`docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`, `docs/overhead.md` §7.3): perfil pprof sintético de 1,28 MB em ~371 ms por análise; traces gravados de 1,39 MB (~124 ms de `tracex.Summarize`) e 1,80 MB (~75 ms). O `.pprof` gravado de 1 MB ou mais continua sem fixture.
 
 ## 3. Limites de segurança (padrões)
 
