@@ -18,7 +18,7 @@ Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem ses
 |---|---|---|---|---|---|---|---|
 | `cpu` | amostragem a 100 Hz durante a janela | janela padrão 30 s, máxima 120 s | não | +0,4 | 21 | +0,4% | 8,4 |
 | `heap`, `allocs` | leitura de dado que o runtime já mantém | o retrato reflete o último GC concluído; a receita de vazamento pode forçar um GC antes de cada retrato | não | heap +196; allocs +190 | heap 69; allocs 96 | heap +69%; allocs +20% | heap 14,3; allocs 17,1 |
-| `goroutine` | percorre todas as goroutines; para o mundo brevemente `[não verificado]` (a parada não foi medida separadamente) | com centenas de milhares de goroutines o retrato fica caro | acima de 100 mil goroutines | +223 | 8 | +22% | 10,3 |
+| `goroutine` | percorre todas as goroutines; para o mundo na sessão (medido em `docs/overhead.md` §7.2: 100 mil goroutines, 1,1 a 1,5 s por sessão) | com centenas de milhares de goroutines o retrato fica caro | acima de 100 mil goroutines | +223 | 8 | +22% | 10,3 |
 | `goroutineleak` | roda um ciclo de GC especial; no pior caso pode custar O(n²) passos em n goroutines | não coletar em sequência; a fonte sugere coleta periódica espaçada (PRJ-12 §2 V4) | sim | +268 | 9,5 | +16% | 6,4 |
 | `threadcreate` | leitura de dado já mantido | nenhum | não | +269 | 5,5 | +36% | 9,6 |
 | `block` | registra eventos de bloqueio enquanto a taxa está ligada | ligado só na janela; taxa padrão amostrada, não `1` | sim | +1,4 | 70 | +1% | 6,4 |
@@ -29,7 +29,7 @@ Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem ses
 
 **Sobre o limiar de "5% de CPU":** a palavra tem duas leituras (pontos de um núcleo ou aumento relativo à linha de base) e o acervo não escolhe; ver `docs/overhead.md` §6. A decisão é do owner.
 
-**Custo de análise por megabyte:** não medido para perfis de 1 MB ou mais nesta tarefa. Os perfis de `testdata` têm 0,9 KB a 12,7 KB, e o custo deles é dominado pelo custo fixo de cada carga (`BenchmarkLoadCPU` 85 µs, `BenchmarkLoadHeap` 70 µs, `BenchmarkLoadGoroutine` 118 µs; `BenchmarkSummarize` 14,2 MB/s sobre 68 KB de trace). Ver `docs/overhead.md` §4 e §6.
+**Custo de análise por megabyte:** medido no BE-F4-008 (`docs/overhead.md` §7.3): perfil pprof sintético de 1,28 MB em ~371 ms por análise; traces gravados de 1,39 MB (~124 ms de `tracex.Summarize`) e 1,80 MB (~75 ms). O `.pprof` gravado de 1 MB ou mais continua sem fixture.
 
 ## 3. Limites de segurança (padrões)
 

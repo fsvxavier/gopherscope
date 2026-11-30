@@ -140,12 +140,53 @@ Notas:
 - **Solo Linux y macOS.** `syscall.Getrusage` no existe en Windows, así que `tools/overhead` no compila allí. La CI corre solo en `ubuntu-latest`.
 - **Loopback.** La carga no pasa por la red, así que el costo de E/S real no aparece.
 - **Fases instantáneas con sesión continua.** Véase la sección 2.2, punto 1. Las filas con miles de sesiones no son el costo de una sesión.
-- **Sin meta de costo en el acervo.** No medido en la v1.0.0: PRJ-09 no fija valor ni límite de costo; ver [NEXT_STEPS.es-ES.md](../NEXT_STEPS.es-ES.md) §3. Los umbrales de abajo son los que el owner pidió destacar (sección 6), y la decisión sobre ellos es del owner.
+- **Sin meta de costo en el acervo.** PRJ-09 no fija límite, y el owner no eligió umbrales; las mediciones y la comparación con las candidatas están en la sección 7.
 
 ## 6. Pendientes para el owner y lagunas
 
 - **Umbral de destaque.** La entrega pidió destacar las filas por encima de 5% de CPU o 10% de latencia en el p99. La palabra "CPU" tiene dos lecturas, y la decisión sobre cuál vale es del owner. **Lectura A, puntos de un núcleo** (el "%CPU" de `top`; `CPU con sesión` menos `CPU sin sesión`): no depende de la carga de referencia y se compara con el costo por sesión × frecuencia. **Lectura B, aumento relativo** (Δ ÷ CPU sin sesión): depende de la carga de referencia (la línea base de 13,5% es fruto de 300 req/s de este servicio), así que el mismo costo absoluto pasaría o no de 5% según la carga. Propuesta de lectura, sin decidir por el owner: usar la A, sobre el uso real estimado (costo por sesión × sesiones por minuto), y no sobre la sesión continua; con ese criterio ninguna fila pasa de 1 punto con una sesión por minuto, y `full` (484 ms) llega a 0,8 punto. Con la lectura B, `full` a una sesión por minuto sería 0,8 ÷ 13,5 ≈ 6%, por encima de 5%. Las listas de abajo son de la sesión continua (peor caso), no del uso real. En puntos de un núcleo, pasan de 5 puntos: `goroutine`, `goroutineleak`, `threadcreate`, `heap`, `allocs` y `stuck`, todos con sesión continua. En aumento relativo a la línea base, pasan de 5%: `full` (+35%), `memory-growth` (+30%), `trace` (+24%), `gc-latency` (+23%), `latency-low-cpu` (+15%), `goroutine-growth` (+15%), `block` (+10%) y `mutex` (+8%), además de las seis de sesión continua. Por debajo de 5%, solo `cpu-high` (+3,6%) y `cpu` (+2,9%). En p99, pasan de 10%: `heap` (+69%), `threadcreate` (+36%), `stuck` (+29%), `goroutine` (+22%), `allocs` (+20%) y `goroutineleak` (+16%). `trace` (+9,7%) queda en el límite, con un rango entre rondas de 0% a +67%.
 - **Optimización.** Está fuera del alcance de esta tarea y se convierte en una tarea nueva si el owner decide que el costo es alto.
-- **Análisis por megabyte de perfil grande.** No medido en la v1.0.0; ver [NEXT_STEPS.es-ES.md](../NEXT_STEPS.es-ES.md) §3.
+- **Análisis por megabyte de perfil grande.** Medido en la sección 7 (perfil pprof sintético de 1,28 MB y las dos trazas grabadas de 1,39 MB y 1,80 MB).
 - **Conjunto de nueve perfiles de un solo programa de prueba.** `BenchmarkAnalyzeFull` usa solo el `cpu` y el `allocs` de `gcpressure`, el mayor conjunto grabado de un mismo programa de prueba en las fixtures. El conjunto completo de nueve perfiles solo existe en la recolección en vivo de `tools/overhead`, y no en los benchmarks.
-- **Pausa del mundo de `goroutine`.** No medida por separado en la v1.0.0; ver [NEXT_STEPS.es-ES.md](../NEXT_STEPS.es-ES.md) §3. Lo que se mide aquí es la CPU y el p99 con la sesión activa.
+- **Pausa del mundo de `goroutine`.** Medida en la sección 7.
+
+## 7. Mediciones cerradas en BE-F4-008 (puerta de la v1.0.0)
+
+Son los tres puntos que estaban abiertos en la sección 6 y en [NEXT_STEPS.es-ES.md](../NEXT_STEPS.es-ES.md) §3. Datos brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Misma máquina de la sección 1; el proceso corrió solo, sin otra suite.
+
+### 7.1 Costo de uso real (fases `uso-cpu` y `uso-trace` de `tools/overhead`)
+
+Las fases usan la ventana por defecto de cada perfil e inician una sesión cada `DefaultLimits().MinInterval` (60 s, PRJ-09 §3), no en secuencia. Cada fase dura 120 s, con 2 sesiones. Se midió **una ronda** (el presupuesto de 45 minutos no alcanzaba las tres rondas de la sección 2.3); la variación aparece en el baseline del final del lote.
+
+| Fase | CPU sin sesión (%) | CPU con sesión (%) | Δ CPU (puntos) | p99 sin (ms) | p99 con (ms) | Δ p99 | Sesiones | CPU / p99 del baseline final (%, ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `uso-cpu` (ventana 30 s) | 16,0 | 16,5 | +0,5 | 1,60 | 1,67 | +3,9% | 2 | 20,7 / 2,29 |
+| `uso-trace` (ventana 5 s) | 16,0 | 20,5 | +4,5 | 1,60 | 1,76 | +9,8% | 2 | 20,7 / 2,29 |
+
+**Verificación del método.** Entre el inicio y el final del lote, el baseline derivó +4,7 puntos de CPU y +0,69 ms de p99 (+43%). Los dos Δ quedan dentro de esa deriva: la tabla **no muestra costo por encima del ruido de este método**, y tampoco muestra cumplimiento. Frente a las candidatas de la sección 6, lectura A (puntos de un núcleo): `uso-trace` da +4,5, bajo 5, pero dentro de la deriva; lectura B (relativa): +28% del baseline en `uso-trace` y +3% en `uso-cpu`; p99: +9,8% en `uso-trace`, bajo 10%, pero dentro de la deriva. Cuál lectura aplica, y el umbral, es decisión del owner.
+
+### 7.2 Pausa del mundo de una sesión de `goroutine`
+
+`BenchmarkGoroutineSessionSTW` (`tools/overhead/stw_test.go`) corre una sesión del tipo `goroutine` por la API pública `Scope.Run`, con 1 mil, 10 mil y 100 mil goroutines vivas, leyendo `/sched/pauses/total/other:seconds` antes y después de 20 operaciones. El histograma solo da buckets: cada fila muestra el límite inferior y el superior del tiempo total de pausa por operación. Comando: `go test -run '^$' -bench 'GoroutineSessionSTW|GoroutineControlSTW' -benchtime 20x -count 3 ./tools/overhead`. Tres rondas; los rangos son el mínimo y el máximo de las tres.
+
+| Goroutines vivas | Tiempo por sesión (ms) | Pausas por sesión | Total de pausa, límite inferior (ms) | Total de pausa, límite superior (ms) |
+|---:|---:|---:|---:|---:|
+| 1 000 | 10,9 a 11,6 | 3,1 | 2,23 a 2,39 | 2,66 a 2,89 |
+| 10 000 | 130 a 135 | 5,1 | 67,1 a 72,1 | 80,5 a 86,0 |
+| 100 000 | 1 584 a 1 839 | 9,1 | 1 075 a 1 271 | 1 310 a 1 524 |
+
+El control sin sesión (`BenchmarkGoroutineControlSTW`) da 0,1 pausa por operación, es decir, 2 pausas por ronda de 20 operaciones, y menos de 0,04 ms por operación: el harness aporta casi nada. **Con 100 mil goroutines, una sesión detiene el mundo entre 1,1 y 1,5 s, la mayor parte de sus 1,6 a 1,8 s de duración.** Eso supera el umbral del aviso de la página (PRJ-09 §2). El número de pausas por sesión (3, 5, 9) se observó, no se desglosó por parada; el perfil sigue la ruta concurrente y el volcado `debug=2`, que detienen el mundo (`runtime/mprof.go`).
+
+### 7.3 Análisis de perfiles de 1 MB o más
+
+Ninguna fixture `.pprof` grabada llega a 1 MB. Se midieron dos entradas, que no son lo mismo:
+
+- **`analysis.Load` sobre un perfil cpu sintético de 1.278.476 bytes** (`analysis/analysis_large_benchmark_test.go`, armado en memoria con `github.com/google/pprof/profile`; 60 mil muestras, 12 marcos cada una, 2 mil funciones). Cinco rondas de cinco operaciones: 364 a 380 ms por operación (mediana 371 ms), 3,4 a 3,5 MB/s, 281 MB y 2,71 M asignaciones por operación. Es sintético: mide el parser a esa escala, no la forma de un programa real.
+- **`tracex.Summarize` sobre los dos trazas grabadas de 1 MB o más** de `detector/rt` (`tracex/tracex_benchmark_test.go`, `BenchmarkSummarizeMegabyte`). Cinco rondas de diez operaciones:
+
+| Traza | Tamaño | Tiempo por operación (ms) | Rendimiento (MB/s) |
+|---|---:|---:|---:|
+| `serial.trace` (go1.27) | 1,39 MB | 119,8 a 131,4 (mediana 124) | 10,6 a 11,6 |
+| `gcheavy.trace` (go1.27) | 1,80 MB | 72,7 a 79,7 (mediana 75) | 22,6 a 24,8 |
+
+`analysis.Load` no parsea trazas: guarda los bytes para `tracex` (`analysis/bundle.go`), así que el costo de la traza es el de `tracex` arriba. Un `.pprof` grabado de 1 MB o más sigue faltando en las fixtures; el perfil sintético cubre el parser, no una grabación real.

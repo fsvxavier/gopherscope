@@ -36,18 +36,9 @@ of v1.0.0. The `report.Text` fields are also in the promise.
 
 The OpenTelemetry module exports `ScopeVersion` as `1.0.0` for this release.
 
-## 3. Measurements not made (PRJ-09 §2)
+## 3. Measurements closed in BE-F4-008
 
-These were open in `docs/overhead.md` and were moved here in v1.0.0. Each one is measured in a later version, with the command that
-produced the number recorded next to it, as `go-performance-evidence` requires.
-
-- **Cost target.** PRJ-09 leaves the cost values to be measured and sets no limit. The owner has not decided the thresholds; the
-  candidates are in `docs/overhead.md` §6. Risk: `Arch/Projeto/PRJ-11_RISCOS.md`.
-- **Large profiles.** The cost of analysing a profile of 1 MB or more has not been measured. The candidate is
-  `detector/rt/testdata/recorded/go1.27/serial.trace` (1.1 MB) for `analysis.Load`, and a recorded `cpu` profile of a larger test
-  program.
-- **Stop-the-world pause of `goroutine`.** The cost of stopping the world, marked as not verified in PRJ-09 §2, has not been measured
-  separately. What is measured in `docs/overhead.md` is the CPU and the p99 with the session active.
+The three items of this section (cost target, large profiles, stop-the-world pause of `goroutine`) were measured in BE-F4-008, before the merge, as the v1.0.0 gate requires (roadmap §4). The numbers and the method are in [docs/overhead.md](docs/overhead.md) §7. The section stays so the links from the documents keep working.
 
 ## 4. Known technical debt
 

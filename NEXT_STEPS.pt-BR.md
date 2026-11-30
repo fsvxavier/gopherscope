@@ -36,18 +36,9 @@ compatibilidade da v1.0.0. Os campos de `report.Text` também estão na promessa
 
 O módulo de OpenTelemetry exporta `ScopeVersion` como `1.0.0` nesta release.
 
-## 3. Medições não feitas (PRJ-09 §2)
+## 3. Medições fechadas no BE-F4-008
 
-Estes itens estavam abertos em `docs/overhead.pt-BR.md` e foram movidos para cá na v1.0.0. Cada um será medido em versão posterior,
-com o comando que gerou o número registrado ao lado, como exige `go-performance-evidence`.
-
-- **Meta de custo.** O PRJ-09 deixa os valores de custo para medir e não fixa limite. O owner ainda não decidiu os limiares; as
-  candidatas estão em `docs/overhead.pt-BR.md` §6. Risco: `Arch/Projeto/PRJ-11_RISCOS.md`.
-- **Perfis grandes.** O custo de analisar um perfil de 1 MB ou mais não foi medido. O candidato é
-  `detector/rt/testdata/recorded/go1.27/serial.trace` (1,1 MB) para `analysis.Load`, e um perfil `cpu` gravado de um programa de
-  teste maior.
-- **Pausa do mundo do `goroutine`.** O custo de parar o mundo, marcado como não verificado no PRJ-09 §2, não foi medido separadamente.
-  O que se mede em `docs/overhead.pt-BR.md` é a CPU e o p99 com a sessão ativa.
+Os três itens desta seção (meta de custo, perfis grandes, pausa do mundo do `goroutine`) foram medidos no BE-F4-008, antes do merge, como exige o gate da v1.0.0 (roadmap §4). Os números e o método estão em [docs/overhead.pt-BR.md](docs/overhead.pt-BR.md) §7. A seção fica para que os links dos documentos continuem válidos.
 
 ## 4. Dívida técnica conhecida
 
