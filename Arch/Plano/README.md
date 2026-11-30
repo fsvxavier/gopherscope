@@ -27,7 +27,7 @@ Links: [roadmap](Backend/roadmap.md) · [fila](Backend/next_steps.md) · [extras
 ## 2. Trilha, fases e marcos
 
 - **Uma trilha**, `Backend` (`BE-Fx-NNN`): a biblioteca Go inteira, inclusive a página HTML, que é gerada no servidor (ADR-0009, ADR-0014). O nome da pasta e o prefixo seguem o modelo de origem para os validadores funcionarem sem mudança.
-- **Seis fases:** F0 Fundação · F1 Coleta e detectores · F2 HTTP e relatório · F3 Exportação, trace, CLI e OpenTelemetry · F4 Maturidade e v1.0 · F5 Dashboards e v1.0.
+- **Seis fases:** F0 Fundação · F1 Coleta e detectores · F2 HTTP e relatório · F3 Exportação, trace, CLI e OpenTelemetry · F4 Maturidade · F5 Dashboards e v1.0.
 - **Marcos `MS-NN`** são versões publicadas, declaradas **somente** na tabela de `Backend/roadmap.md` §5.
 - **Fora da trilha:** `extras.md`. Nenhuma tarefa depende deles.
 

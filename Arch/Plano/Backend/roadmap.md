@@ -25,10 +25,10 @@ declarados na tabela de §5.
 | F1 Coleta e detectores | coletor in-process, receitas, 19 detectores de CPU, memória, concorrência e I/O, API de topo, mutation testing, exemplos de biblioteca, de sucesso e um por problema, testes ao vivo com Docker | BE-F1-001 … BE-F1-019 | 37 | **v0.1.0** |
 | F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em três idiomas, adaptadores de gin, echo, fiber e fasthttp, exemplos de servidor | BE-F2-001 … BE-F2-013 | 24 | **v0.2.0** |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise, integração com OpenTelemetry | BE-F3-001 … BE-F3-011 | 21,5 | **v0.3.0** |
-| F4 Maturidade e v1.0 | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões, API e esquema congelados | BE-F4-001 … BE-F4-008 | 13 | API congelada, sem tag |
-| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana com teste estático e ao vivo, publicação | BE-F5-001 … BE-F5-010 | 15 | **v1.0.0** |
+| F4 Maturidade | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões, API e esquema congelados | BE-F4-001 … BE-F4-008 | 13 | API congelada, sem tag |
+| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana com teste estático e ao vivo, investigação do p99 do trace, publicação | BE-F5-001 … BE-F5-011 | 17 | **v1.0.0** |
 
-Total: 70 tarefas, 125 pessoas-dia. As estimativas não têm histórico de execução por trás.
+Total: 71 tarefas, 127 pessoas-dia. As estimativas não têm histórico de execução por trás.
 
 ## 3. Épicos por fase
 
@@ -58,7 +58,7 @@ Total: 70 tarefas, 125 pessoas-dia. As estimativas não têm histórico de execu
 | E5.1 Achado ligado ao trace e evidência como métrica | F5 | BE-F5-001, BE-F5-002 | RFC-0014, RFC-0017 |
 | E5.2 Stack local, exemplo OTLP e demonstração | F5 | BE-F5-003 … BE-F5-005 | RFC-0017, RFC-0016 |
 | E5.3 Dashboards e testes | F5 | BE-F5-006 … BE-F5-008 | RFC-0017 |
-| E5.4 Documentação e publicação | F5 | BE-F5-009, BE-F5-010 | RFC-0017, PRJ-08 |
+| E5.4 Documentação, p99 do trace e publicação | F5 | BE-F5-009 … BE-F5-011 | RFC-0017, PRJ-09, RFC-0008, PRJ-08 |
 
 ## 4. Gates de saída
 
@@ -69,18 +69,18 @@ Total: 70 tarefas, 125 pessoas-dia. As estimativas não têm histórico de execu
 | F2 | teste ponta a ponta verde nos sete frameworks; sem autorizador, toda rota devolve 403; página sem URL externa |
 | F3 | os quatro formatos baixados por HTTP e validados; DOCX aberto nos três leitores (registro manual); módulo raiz sem dependência de PDF nem de OpenTelemetry; telemetria conferida contra o catálogo de RFC-0014 §3 |
 | F4 | nenhum "a medir" em PRJ-09 §2; serviço de referência sem problema `high`; suíte verde em todas as versões suportadas do Go; `make apicheck` verde |
-| F5 | teste estático dos dashboards verde com os 22 códigos cobertos, M3 incluído; `examples/otel -demo` dispara os 22 códigos; `make live` verde com todo painel recebendo dado, sintético e real (T14), e o exemplar do achado apontando para o trace; *gauges* de evidência só com atributos da lista fechada (RFC-0014 T14); nenhum `[não verificado]` de RFC-0017 sem resolução em §10.1 |
+| F5 | teste estático dos dashboards verde com os 22 códigos cobertos, M3 incluído; `examples/otel -demo` dispara os 22 códigos; `make live` verde com todo painel recebendo dado, sintético e real (T14), e o exemplar do achado apontando para o trace; *gauges* de evidência só com atributos da lista fechada (RFC-0014 T14); Δ p99 de `uso-trace` ≤ 10% em cinco rodadas com deriva controlada, ou decisão do owner registrada em PRJ-09 §2 (BE-F5-010); nenhum `[não verificado]` de RFC-0017 sem resolução em §10.1 |
 
 ## 5. Marcos
 
-Um marco é uma versão publicada. A tarefa da coluna "Fechado por" é a única com `Marco:` preenchido. O MS-04 passou da BE-F4-008 para a BE-F5-010 em 2026-11-29 (ADR-0026 item 10): continua sendo a v1.0.0, e assim ADR-0019 item 4 e PRJ-08 não mudam.
+Um marco é uma versão publicada. A tarefa da coluna "Fechado por" é a única com `Marco:` preenchido. O MS-04 passou da BE-F4-008 para a BE-F5-011 em 2026-11-29 (ADR-0026 item 10): continua sendo a v1.0.0, e assim ADR-0019 item 4 e PRJ-08 não mudam.
 
 | Marco | Versão | Fechado por | O que libera |
 |---|---|---|---|
 | MS-01 | v0.1.0 | BE-F1-015 | diagnóstico pela API Go (`Run`, `Analyze`) com saída JSON; 19 detectores |
 | MS-02 | v0.2.0 | BE-F2-010 | página HTML e API HTTP em `net/http`, chi, gin, echo, fiber v3, fiber v2 e fasthttp |
 | MS-03 | v0.3.0 | BE-F3-011 | exportação em CSV, DOCX e PDF; flame graph; trace; CLI de análise; integração com OpenTelemetry |
-| MS-04 | v1.0.0 | BE-F5-010 | API e esquema do relatório estáveis (congelados na BE-F4-008); dashboards do Grafana e stack local de referência (ADR-0026) |
+| MS-04 | v1.0.0 | BE-F5-011 | API e esquema do relatório estáveis (congelados na BE-F4-008); dashboards do Grafana e stack local de referência (ADR-0026) |
 
 ## 6. Caminho crítico
 
@@ -95,4 +95,5 @@ BE-F0-004 → BE-F0-005 (atribuição ao quadro do usuário) → BE-F0-008 (banc
 | Detector com falso positivo persistente | F1, BE-F4-006 | rebaixar a confiança padrão ou tirar da lista padrão; nunca esconder a evidência |
 | Cobaia de travamento lento demais para o limite de 30 s | BE-F1-012 | limiar reduzido por opção no teste; caso real só com tag `integration` |
 | Demonstração dos 22 códigos passa de 30 s com `-race`, ou um código não dispara junto dos outros | BE-F5-005 | medir na tarefa; acima de 30 s, a demonstração vira exemplo próprio e a decisão volta ao orquestrador; código que não dispara é furo registrado em RFC-0017 §10.1 antes de fechar |
+| p99 do trace não cai a 10% e a causa está no runtime (`runtime/trace`), fora do alcance da biblioteca | BE-F5-010 | registrar o perfil e a hipótese em RFC-0008 §10.1 e levar ao owner a decisão em PRJ-09 §2, sem segurar a v1.0.0 por medida que a biblioteca não controla sem decisão dele |
 | Teste ao vivo da stack passa de 30 s ou um nome de backend difere do previsto | BE-F5-008 | subida no `TestMain`, fora do alarme (ADR-0022 item 7); nome conferido no backend e registrado em RFC-0017 §10.1 antes de mexer no painel |

@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F5-010` (70 tarefas): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F5-011` (71 tarefas): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -17,9 +17,9 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 | F1 Coleta e detectores | [`next_steps/F1.md`](next_steps/F1.md) | 19 | 37 | **v0.1.0**: diagnóstico pela API Go, saída JSON |
 | F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 13 | 24 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
-| F4 Maturidade e v1.0 | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | API e esquema do relatório congelados, sem tag |
-| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 10 | 15 | **v1.0.0**: dashboards do Grafana, stack local, achado ligado ao trace, evidência como métrica e demonstração |
-| **Total** | | **70** | **125** | |
+| F4 Maturidade | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | API e esquema do relatório congelados, sem tag |
+| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 11 | 17 | **v1.0.0**: dashboards do Grafana, stack local, achado ligado ao trace, evidência como métrica, demonstração e p99 do trace investigado |
+| **Total** | | **71** | **127** | |
 
 Colunas do esqueleto:
 
@@ -126,4 +126,5 @@ Colunas do esqueleto:
 | BE-F5-007 | Gerar os dashboards de área com um painel por código de problema | BE-F5-006 | — | ADR-0026 item 1; RFC-0017 §5 R3, R4, §5.1, §9 T4; RFC-0014 §5 R14; PRJ-04 §3 | 2 |
 | BE-F5-008 | Provar ao vivo que cada painel recebe dados | BE-F5-007 | — | ADR-0026 item 8; ADR-0022; RFC-0017 §5 R9, §9 T9 a T14 | 2 |
 | BE-F5-009 | Documentar os dashboards e a stack em três idiomas | BE-F5-008 | — | ADR-0026 itens 2, 3, 9; RFC-0017 §5 R4, §7, §9 T13 | 1 |
-| BE-F5-010 | Publicar a v1.0.0 | BE-F5-009 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |
+| BE-F5-010 | Investigar e reduzir o p99 do trace | BE-F5-009 | — | PRJ-09 §2; RFC-0008 §5 R4, R6; ADR-0006 | 2 |
+| BE-F5-011 | Publicar a v1.0.0 | BE-F5-010 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |
