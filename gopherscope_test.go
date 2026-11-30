@@ -237,8 +237,8 @@ func captureStd(t *testing.T) func() (stdout, stderr string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	oldOut, oldErr := os.Stdout, os.Stderr
-	os.Stdout, os.Stderr = outW, errW
+	oldOut, oldErr := os.Stdout, os.Stderr //nolint:forbidigo // the test swaps the standard streams to prove R5: nothing is written to them
+	os.Stdout, os.Stderr = outW, errW      //nolint:forbidigo // the test swaps the standard streams to prove R5: nothing is written to them
 	var outBuf, errBuf bytes.Buffer
 	var wg sync.WaitGroup
 	wg.Add(2)
@@ -247,7 +247,7 @@ func captureStd(t *testing.T) func() (stdout, stderr string) {
 	var once sync.Once
 	finish := func() (string, string) {
 		once.Do(func() {
-			os.Stdout, os.Stderr = oldOut, oldErr
+			os.Stdout, os.Stderr = oldOut, oldErr //nolint:forbidigo // the test swaps the standard streams to prove R5: nothing is written to them
 			_ = outW.Close()
 			_ = errW.Close()
 			wg.Wait()
