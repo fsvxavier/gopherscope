@@ -113,7 +113,7 @@ O catálogo de RFC-0014 §3 é a fonte. Os nomes abaixo são o que cada backend 
 | recurso `service.name` | Loki | rótulo de índice `service_name` | `[não verificado]` |
 | spans `gopherscope.session`, `.collect` e `.analyze` com os atributos de RFC-0014 §3 | Tempo (TraceQL) | `name = "gopherscope.collect"`, `span.gopherscope.step.skipped` … sem troca de nome | `[não verificado: operador != nil na versão fixada]` |
 
-Nomes permitidos fora do catálogo, porque são do PromQL ou da stack: `le`, `job`, `instance`, `span_name`, `status_code`, `service_name`, `detected_level`, `trace_id`, `span_id`. A lista é fechada e o teste estático (T3) a usa.
+Nomes permitidos fora do catálogo, porque são do PromQL ou da stack: `le`, `job`, `instance`, `span_name`, `status_code`, `service_name`, `detected_level`, `trace_id`, `span_id`. A lista é fechada e o teste estático (T3) a usa. Ela e os nomes `traces_span_metrics_*` resolvem uma tensão entre duas decisões do owner: a 2 diz que as consultas citam só nomes do catálogo, e a 3 pede a duração das etapas. A duração só existe como span, e o conector `spanmetrics` a transforma em métrica, com nomes que não estão no catálogo de RFC-0014. Por isso os nomes do conector e os rótulos da stack ficam numa lista fechada e explícita, e nenhum outro nome passa.
 
 ### 4.3 Eventos
 
@@ -235,17 +235,14 @@ Todo `go test` com `-race -timeout 30s`. Estáticos, em `tools/dashboards` (mód
 
 - **T1.** Todo `dashboards/*.json` é JSON válido, tem `uid` único e igual ao de §3, título e as quatro variáveis de §3.
 - **T2.** Toda fonte de dados de painel e de alvo satisfaz I1 e R1.
-- **T3.** Cada nome `gopherscope_*` ou `traces_span_metrics_*` de cada expressão PromQL e LogQL está na tabela de §4.2, derivada das constantes de `integrations/otel/catalog.go`, lidas por `go/ast`, ou na lista fechada de §4.2. O mesmo vale para cada `span.gopherscope.*` e cada `name = "…"` de TraceQL.
+- **T3.** Cada nome `gopherscope_*` ou `traces_span_metrics_*` de cada expressão PromQL e LogQL está na tabela de §4.2, derivada das constantes de `integrations/otel/catalog.go`, lidas por `go/ast`, ou na lista fechada de §4.2. O mesmo vale para cada `span.gopherscope.*` e cada `name = "…"` de TraceQL. Os nomes entre crases das colunas "Nome" e "Atributos" da tabela de catálogo de RFC-0014 §3 são iguais, como conjunto, aos valores das constantes de `catalog.go`, para que o catálogo do RFC e o do código não divirjam.
 - **T4.** Cada código de F9, lido de `report/catalog/en-US.json`, tem M1, M2 e L1 no dashboard da sua área (I3). Cada arquivo de área gravado é igual à saída do gerador de R3. Código novo no catálogo sem painel, ou arquivo editado à mão, reprova.
 - **T5.** A visão geral tem os painéis O1 a O10 de R2, e O7 tem link para os cinco dashboards de área.
 - **T6.** `compose.yaml` tem as cinco imagens de §4.4 com a tag da tabela, sem `latest`, e toda porta publicada começa com `127.0.0.1:`.
 - **T7.** Nenhum arquivo de `examples/dashboards` tem `password`, `token`, `secret` ou `apikey` seguido de valor não vazio.
 - **T8.** Prova negativa: um JSON de teste com `uid` de fonte de dados fixo, um com métrica `gopherscope_bogus_total` e um catálogo de teste com um código a mais fazem T2, T3 e T4 falharem.
 
-De integração, em `integrations/otel`, com provedores em memória do SDK:
-
-- **T11.** Um problema com exemplar `trace_id` válido faz `gopherscope.findings` sair com exemplar desse `trace_id`. Um problema sem exemplar sai com o `trace_id` do span da sessão. Com `WithoutTraces` e sem exemplar, sai sem exemplar.
-- **T12.** O registro de log tem `gopherscope.finding.exemplar.trace_id` só quando o primeiro exemplar tem `Label` `trace_id`. O teste de catálogo T7 de RFC-0014 aceita o atributo novo.
+De integração, em `integrations/otel`: RFC-0014 §9 T11 e T12, que provam R5 e R6 com provedores em memória do SDK. A numeração deles é a de RFC-0014.
 
 Ao vivo, em `tests/live/dashboards`, com a tag `live`:
 
@@ -257,11 +254,10 @@ Ao vivo, em `tests/live/dashboards`, com a tag `live`:
 
   O problema `cpu.hot_path` leva um exemplar com o `trace_id` de um span real `GET /x`.
 - **T10.** Os nomes de §4.2 existem nos backends, conferidos pelas APIs de cada um: `/api/v1/label/__name__/values` do Prometheus, `/loki/api/v1/detected_fields` ou uma consulta do Loki, e a busca do Tempo. Cada `[não verificado]` de §4.2 é resolvido aqui e registrado em §10.1.
-- **T11 (ao vivo).** Para cada dashboard e cada alvo de cada painel, uma chamada `POST /api/ds/query` do Grafana, com `$service` igual a `.*`, devolve pelo menos um *frame* com uma linha. Nos painéis M2, O1, O3 e O5, o valor é maior que zero.
-- **T12 (ao vivo).** `/api/v1/query_exemplars` do Prometheus devolve, para `gopherscope_findings_total{gopherscope_finding_code="cpu.hot_path"}`, o `trace_id` do span `GET /x`. O registro de log desse problema traz o mesmo valor em `gopherscope_finding_exemplar_trace_id`. `/api/traces/<id>` do Tempo responde 200 para esse trace e para o da sessão.
-- **T13.** Os comandos verificáveis do README (`docker compose up -d --wait` e `go run . -otlp 127.0.0.1:4318` em `examples/otel`) são os que o teste roda, ou o teste confere a sua saída (ADR-0020 item 5).
+- **T11.** Para cada dashboard e cada alvo de cada painel, uma chamada `POST /api/ds/query` do Grafana, com `$service` igual a `.*`, devolve pelo menos um *frame* com uma linha. Nos painéis M2, O1, O3 e O5, o valor é maior que zero.
+- **T12.** `/api/v1/query_exemplars` do Prometheus devolve, para `gopherscope_findings_total{gopherscope_finding_code="cpu.hot_path"}`, o `trace_id` do span `GET /x`. O registro de log desse problema traz o mesmo valor em `gopherscope_finding_exemplar_trace_id`. `/api/traces/<id>` do Tempo responde 200 para esse trace e para o da sessão.
+- **T13.** O comando verificável do README que envia telemetria, `bin/examples/otel -otlp 127.0.0.1:4318`, roda com exit 0 contra a stack (ADR-0020 item 5). O binário é o que `make examples` compila, pré-requisito de `make live`; assim, nenhum `go run` compila dentro do alarme de 30 s. A subida (`docker compose up -d --wait`) é conferida à mão na BE-F5-002, e o teste ao vivo sobe o mesmo `compose.yaml` pelo módulo `compose`, sem a CLI do Docker.
 
-Os nomes T11 e T12 se repetem entre integração e ao vivo. Nas tarefas, a camada vai junto: "T11 (integração)" e "T11 (ao vivo)".
 
 ## 10. Abertos
 

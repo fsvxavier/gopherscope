@@ -117,7 +117,7 @@ Colunas do esqueleto:
 
 | ID | Título | Depende de | Marco | Referências | pd |
 |---|---|---|---|---|---:|
-| BE-F5-001 | Ligar o achado ao trace nas métricas e nos logs do `integrations/otel` | BE-F4-008 | — | ADR-0026 item 5; RFC-0017 §5 R5, R6, §9 T11, T12; RFC-0014 §3, §5 R6, R7, §10.1 | 1,5 |
+| BE-F5-001 | Ligar o achado ao trace nas métricas e nos logs do `integrations/otel` | BE-F4-008 | — | ADR-0026 item 5; RFC-0017 §5 R5, R6; RFC-0014 §3, §5 R6, R7, §10.1 | 1,5 |
 | BE-F5-002 | Montar a stack local de observabilidade em `examples/dashboards` | BE-F5-001 | — | ADR-0026 itens 3, 4, 6, 9; RFC-0017 §4.4, §5 R7, §7, §9 T6, T7 | 1,5 |
 | BE-F5-003 | Enviar a telemetria do `examples/otel` por OTLP | BE-F5-002 | — | ADR-0026 item 3; RFC-0017 §4.1, §5 R8; RFC-0016 §5 R5 | 1 |
 | BE-F5-004 | Criar o teste estático dos dashboards e o dashboard de visão geral | BE-F5-003 | — | ADR-0026 itens 1, 2, 7; RFC-0017 §4.2, §5 R1, R2, R4, §9 T1, T2, T3, T5, T8 | 1,5 |
