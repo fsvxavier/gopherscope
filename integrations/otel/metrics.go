@@ -14,7 +14,7 @@ import (
 	"github.com/fsvxavier/gopherscope/report"
 )
 
-// createInstruments creates the four instruments of the catalogue (RFC-0014 §3) on m.
+// createInstruments creates the instruments of the catalogue (RFC-0014 §3 and §5 R14) on m.
 func (o *observer) createInstruments(m metric.Meter) {
 	// shortcut: a constructor error leaves its instrument nil and the records are dropped; the SDK reports the error through otel.Handle.
 	o.sessionsCounter, _ = m.Int64Counter(metricSessions, metric.WithUnit("{session}"),
@@ -25,6 +25,14 @@ func (o *observer) createInstruments(m metric.Meter) {
 		metric.WithDescription("Findings of the sessions, by code, severity and confidence."))
 	o.deniedCounter, _ = m.Int64Counter(metricDenied, metric.WithUnit("{request}"),
 		metric.WithDescription("Requests refused by the API, by reason."))
+	o.evidenceDuration, _ = m.Float64Gauge(metricEvidenceDuration, metric.WithUnit("s"),
+		metric.WithDescription("Value and threshold of the evidence of a finding that is measured in time, by code and metric."))
+	o.evidenceSize, _ = m.Float64Gauge(metricEvidenceSize, metric.WithUnit("By"),
+		metric.WithDescription("Value and threshold of the evidence of a finding that is measured in bytes, by code and metric."))
+	o.evidenceCount, _ = m.Float64Gauge(metricEvidenceCount, metric.WithUnit("{item}"),
+		metric.WithDescription("Value and threshold of the evidence of a finding that is counted, by code and metric."))
+	o.evidenceRatio, _ = m.Float64Gauge(metricEvidenceRatio, metric.WithUnit("1"),
+		metric.WithDescription("Value and threshold of the evidence of a finding that is a ratio, by code and metric."))
 }
 
 // measureCtx returns the context of one measure (RFC-0017 §5 R5). For a finding (f not nil) the trace of its first exemplar comes first, when
@@ -57,16 +65,16 @@ func (o *observer) countSessionEnd(s *session, ev gopherscope.Event) {
 	if s != nil && o.durationHistogram != nil {
 		o.durationHistogram.Record(ctx, ev.Time.Sub(s.started).Seconds(), metric.WithAttributes(recipe, state))
 	}
-	if o.findingsCounter == nil {
-		return
+	if o.findingsCounter != nil {
+		for _, f := range rep.Findings {
+			o.findingsCounter.Add(o.measureCtx(s, &f), 1, metric.WithAttributes(
+				attribute.String(attrFindingCode, f.Code),
+				attribute.String(attrFindingSeverity, string(f.Severity)),
+				attribute.String(attrFindingConfidence, string(f.Confidence)),
+			))
+		}
 	}
-	for _, f := range rep.Findings {
-		o.findingsCounter.Add(o.measureCtx(s, &f), 1, metric.WithAttributes(
-			attribute.String(attrFindingCode, f.Code),
-			attribute.String(attrFindingSeverity, string(f.Severity)),
-			attribute.String(attrFindingConfidence, string(f.Confidence)),
-		))
-	}
+	o.recordEvidence(s, rep.Findings)
 }
 
 // countDenied adds one to gopherscope.denied, by the reason of the refusal (R6).

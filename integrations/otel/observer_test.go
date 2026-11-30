@@ -422,7 +422,10 @@ var catalogNames = map[string]bool{
 	"gopherscope.finding.severity": true, "gopherscope.finding.confidence": true, "gopherscope.denied.reason": true,
 	"gopherscope.finding.profile": true, "gopherscope.finding.attribution": true,
 	"gopherscope.finding.exemplar.trace_id": true,
-	"code.function.name":                    true, "code.file.path": true, "code.line.number": true,
+	"gopherscope.finding.evidence.duration": true, "gopherscope.finding.evidence.size": true,
+	"gopherscope.finding.evidence.count": true, "gopherscope.finding.evidence.ratio": true,
+	"gopherscope.evidence.metric": true, "gopherscope.evidence.role": true,
+	"code.function.name": true, "code.file.path": true, "code.line.number": true,
 }
 
 // TestCatalogClosed (T7): every name the module emits in a full run, with a denial, is in the table of RFC-0014 §3.
