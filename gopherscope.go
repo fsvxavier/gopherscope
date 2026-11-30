@@ -196,18 +196,23 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 	}()
 	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it. The hooks use the labelled context,
 	// so an observer called from a hook keeps the label, and Do restores the labels of the caller when it returns.
+	// The rates of the window are read on the session goroutine, in the last StepDone, before CollectWith returns and frees the slot:
+	// after that another session of the same Runner may have changed them (B1 of the review of PR #88).
+	var rates collector.Rates
 	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(lctx context.Context) {
-		var hooks collector.Hooks
-		if len(s.cfg.observers) > 0 {
-			hooks = collector.Hooks{
-				Started: func() {
-					began = true
-					s.publish(lctx, Event{Kind: EventSessionStart, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent})
-				},
-				StepDone: func(st collector.StepDone) {
+		hooks := collector.Hooks{
+			StepDone: func(st collector.StepDone) {
+				rates = s.coll.LastRates()
+				if len(s.cfg.observers) > 0 {
 					s.publish(lctx, Event{Kind: EventStepEnd, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger),
 						Parent: m.parent, Step: &StepInfo{Name: st.Name, Start: st.Start, End: st.End, Skipped: st.Skipped}})
-				},
+				}
+			},
+		}
+		if len(s.cfg.observers) > 0 {
+			hooks.Started = func() {
+				began = true
+				s.publish(lctx, Event{Kind: EventSessionStart, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent})
 			}
 		}
 		raws, err = s.coll.CollectWith(lctx, rc, hooks)
@@ -232,8 +237,7 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 	sess.Steps = stepsOf(raws)
 	// The main module is the profiled program's only on a live session; offline (the CLI) it would be the CLI's own module.
 	sess.MainModule = analysis.MainModuleFromBuildInfo()
-	rt := s.coll.LastRates()
-	sess.Rates = report.Rates{BlockRateNS: int64(rt.Block), MutexFraction: int64(rt.MutexFraction), MemProfileRateBytes: int64(runtime.MemProfileRate)}
+	sess.Rates = report.Rates{BlockRateNS: int64(rates.Block), MutexFraction: int64(rates.MutexFraction), MemProfileRateBytes: int64(runtime.MemProfileRate)}
 	rep, err = s.analyze(ctx, in, sess, rc.Window)
 	if err == nil && len(s.cfg.observers) > 0 {
 		// The analysis is the last step: its end comes before the end of the session (RFC-0014 §4.1, §5 R1).

@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"runtime"
+	"runtime/pprof"
 	"slices"
 	"strings"
 	"sync"
@@ -151,14 +152,32 @@ func TestHandlerRefusesEveryRoute(t *testing.T) {
 	}
 }
 
-// TestRunFillsSession proves that a Run fills the session the report carries (DER-02 §2): the runtime and build facts, one step per
-// requested profile, the sampling rates, and the times in order.
+// TestRunFillsSession proves that a Run fills the session the report carries (DER-02 §2) with a recipe that has every kind of step:
+// a heap pair (two steps), a cpu profile skipped because another CPU profile is running (a step with its reason), and block and mutex
+// profiles whose rates are the recipe's, read in the window (B1 of the review of PR #88). Removing the Skipped reason from stepsOf, or
+// reading the rates of another window, fails this test.
 func TestRunFillsSession(t *testing.T) {
 	s, err := New()
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := s.Run(context.Background(), collector.Recipe{Name: "heap", Kinds: []report.Kind{report.KindHeap}})
+	// Another CPU profile holds the process-wide profiler, so the cpu step of the session is skipped with its reason.
+	var held bytes.Buffer
+	if err := pprof.StartCPUProfile(&held); err != nil {
+		t.Fatalf("holding the CPU profiler: %v", err)
+	}
+	const blockRate, mutexFrac = 1000, 2
+	rc := collector.Recipe{
+		Name:      "mixed",
+		Window:    200 * time.Millisecond,
+		Kinds:     []report.Kind{report.KindHeap, report.KindCPU, report.KindBlock, report.KindMutex},
+		Pair:      []report.Kind{report.KindHeap},
+		PairGap:   50 * time.Millisecond,
+		BlockRate: blockRate,
+		MutexFrac: mutexFrac,
+	}
+	r, err := s.Run(context.Background(), rc)
+	pprof.StopCPUProfile()
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -172,8 +191,26 @@ func TestRunFillsSession(t *testing.T) {
 	if ss.UptimeNS <= 0 || ss.Trigger != report.TriggerManual || ss.State != report.StateDone {
 		t.Fatalf("session = uptime %d trigger %q state %q", ss.UptimeNS, ss.Trigger, ss.State)
 	}
-	if len(ss.Steps) != 1 || ss.Steps[0].Kind != report.KindHeap {
-		t.Fatalf("Steps = %+v, want one heap step", ss.Steps)
+	count := map[report.Kind]int{}
+	var cpuSkipped string
+	for _, st := range ss.Steps {
+		count[st.Kind]++
+		if st.Kind == report.KindCPU {
+			cpuSkipped = st.Skipped
+		}
+		if st.Kind != report.KindCPU && st.Skipped != "" {
+			t.Fatalf("step %s skipped (%q), want collected", st.Kind, st.Skipped)
+		}
+	}
+	// Block and mutex are taken as two snapshots, before and after the window, so each gives two steps (the collector's pair).
+	if count[report.KindHeap] != 2 || count[report.KindCPU] != 1 || count[report.KindBlock] != 2 || count[report.KindMutex] != 2 {
+		t.Fatalf("Steps per kind = %v, want heap 2 (pair), cpu 1, block 2 and mutex 2 (before and after the window)", count)
+	}
+	if cpuSkipped == "" {
+		t.Fatal("the cpu step is not marked as skipped, so the reason is not carried")
+	}
+	if ss.Rates.BlockRateNS != blockRate || ss.Rates.MutexFraction != mutexFrac {
+		t.Fatalf("Rates block %d mutex %d, want the recipe's %d and %d", ss.Rates.BlockRateNS, ss.Rates.MutexFraction, blockRate, mutexFrac)
 	}
 	if ss.Rates.MemProfileRateBytes <= 0 {
 		t.Fatalf("Rates = %+v, want the memory profile rate filled", ss.Rates)
@@ -260,11 +297,11 @@ func captureStd(t *testing.T) func() (stdout, stderr string) {
 	return finish
 }
 
-// TestAnalyzeOptionsFromBuildInfo proves that the live pipeline reads the main module and the main package from the build information
-// (RFC-0003 §5 R5). The analysis.Options are built inside Run and are not visible from this package, and the reader readBuildInfo is
-// stubbed only inside package analysis, so the test checks the value the report carries (Session.MainModule, set on the live session
-// only) against the build information of the test binary. The MainPackage of the options is not observable here (ressalva in the status).
-func TestAnalyzeOptionsFromBuildInfo(t *testing.T) {
+// TestRunSessionMainModule checks that the session of a Run carries the main module of the build information (Session.MainModule,
+// DER-02 §2). It does NOT prove that analysis.Options receives MainModule and MainPackage (RFC-0003 §5 R5): the Options are built inside
+// Run and the reader readBuildInfo is stubbed only in package analysis, so that wiring has no test here. The name says what is proved
+// (B3 of the review of PR #88); the gap is registered in the status of BE-F1-015.
+func TestRunSessionMainModule(t *testing.T) {
 	mod, pkg := analysis.MainModuleFromBuildInfo(), analysis.MainPackageFromBuildInfo()
 	if mod == "" || pkg == "" {
 		t.Fatalf("build information of the test binary: module %q, package %q; both must be set", mod, pkg)
