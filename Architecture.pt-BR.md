@@ -93,7 +93,7 @@ Fechado por padrão, autorização fornecida pelo serviço, limites de frequênc
 
 ## 10. Operação
 
-Nenhum custo sem sessão ativa; perfis caros com aviso; uma sessão por vez; disparo automático opcional na F4 (PRJ-09). O custo de cada perfil ainda não foi medido (PRJ-12 §4).
+Nenhum custo sem sessão ativa; perfis caros com aviso; uma sessão por vez; disparo automático opcional na F4 (PRJ-09). O custo foi medido em `docs/overhead.pt-BR.md`, seção 7.1: o aumento de CPU por fase ficou abaixo do limite de 5 pontos do PRJ-09 §2 nas três rodadas, lido em pontos de um núcleo, como decidiu o owner em 2026-11-29. O limite candidato de 10% no p99 não é cumprido pelo trace (`uso-trace`, rodada r3, +32,3%); o owner mandou esse item para a tarefa BE-F5-010, antes da v1.0.0.
 
 ## 11. Qualidade
 

@@ -6,7 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [1.0.0] - unreleased
 
-No release date: the tag `v1.0.0` and the tags `<module>/v1.0.0` are left for the owner to create later, after confirming the compatibility promise and the licence and module path (`docs/api-stability.md` §5). The pending items are in `NEXT_STEPS.md` §1.
+Version 1.0.0 is not published yet. No release date: the tag `v1.0.0` and the tags `<module>/v1.0.0` are left for the owner to create later, following the steps in `NEXT_STEPS.md` §1. The licence (Apache-2.0) and the module path (`github.com/fsvxavier/gopherscope`) were confirmed by the owner on 2026-11-29 (`docs/api-stability.md`).
 
 ### Added
 

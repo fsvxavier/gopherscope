@@ -117,9 +117,10 @@ Embedded diagnosis: between the viewer that concludes nothing and the platform t
 | F1 Collection and detectors | diagnosis through the Go API | MS-01, v0.1.0 |
 | F2 HTTP and report | page in all frameworks | MS-02, v0.2.0 |
 | F3 Export, trace, CLI, and OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
-| F4 Maturity | stable API | MS-04, v1.0.0 |
+| F4 Maturity | comparison, extension, automatic trigger, remote collection, measured cost, calibration, Go version matrix, frozen API and schema | — (API frozen, no tag) |
+| F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, publication | MS-04, v1.0.0 |
 
-60 tasks, 110 person-days estimated, with no execution history behind them. Source: `Arch/Plano/Backend/roadmap.md` §2, §5.
+71 tasks, 127 person-days estimated, with no execution history behind them. Source: `Arch/Plano/Backend/next_steps.md` (header) and `Arch/Plano/Backend/roadmap.md` §2, §5.
 
 ## 12. Success metrics
 

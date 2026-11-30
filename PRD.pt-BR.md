@@ -123,9 +123,10 @@ Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma
 | F1 Coleta e detectores | diagnóstico pela API Go | MS-01, v0.1.0 |
 | F2 HTTP e relatório | página em todos os frameworks | MS-02, v0.2.0 |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
-| F4 Maturidade | API estável | MS-04, v1.0.0 |
+| F4 Maturidade | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões do Go, API e esquema congelados | — (API congelada, sem tag) |
+| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana, investigação do p99 do trace, publicação | MS-04, v1.0.0 |
 
-60 tarefas, 110 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/roadmap.md` §2, §5.
+71 tarefas, 127 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/next_steps.md` (cabeçalho) e `Arch/Plano/Backend/roadmap.md` §2, §5.
 
 ## 12. Métricas de sucesso
 

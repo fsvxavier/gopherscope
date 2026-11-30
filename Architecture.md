@@ -89,7 +89,7 @@ Closed by default, authorization provided by the service, rate and window limits
 
 ## 10. Operation
 
-No cost without an active session; expensive profiles come with a warning; one session at a time; optional automatic trigger in F4 (PRJ-09). The cost of each profile has not yet been measured (PRJ-12 §4).
+No cost without an active session; expensive profiles come with a warning; one session at a time; optional automatic trigger in F4 (PRJ-09). The cost was measured in `docs/overhead.md`, section 7.1: the CPU increase per phase stayed below the 5-point limit of PRJ-09 §2 in all three rounds, read in points of one core as the owner decided on 2026-11-29. The 10% candidate limit for p99 is not met by the trace (`uso-trace`, round r3, +32.3%); the owner sent that item to task BE-F5-010, before v1.0.0.
 
 ## 11. Quality
 
