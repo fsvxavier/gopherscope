@@ -4,10 +4,14 @@
 package otelscope
 
 import (
+	"context"
+
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/fsvxavier/gopherscope"
+	"github.com/fsvxavier/gopherscope/report"
 )
 
 // createInstruments creates the four instruments of the catalogue (RFC-0014 §3) on m.
@@ -23,10 +27,27 @@ func (o *observer) createInstruments(m metric.Meter) {
 		metric.WithDescription("Requests refused by the API, by reason."))
 }
 
+// measureCtx returns the context of one measure (RFC-0017 §5 R5). For a finding (f not nil) the trace of its first exemplar comes first, when
+// it is a trace_id that trace.TraceIDFromHex accepts; then the session span, when it is sampled; then the base context. The SDK keeps an
+// exemplar only from a sampled context (RFC-0017 F7), so the first two rules are what lets the measure link to a trace.
+func (o *observer) measureCtx(s *session, f *report.Finding) context.Context {
+	if f != nil && len(f.Exemplars) > 0 && f.Exemplars[0].Label == exemplarLabelTraceID {
+		if tid, err := trace.TraceIDFromHex(f.Exemplars[0].Value); err == nil {
+			return trace.ContextWithRemoteSpanContext(o.base, trace.NewSpanContext(trace.SpanContextConfig{
+				TraceID: tid, TraceFlags: trace.FlagsSampled}))
+		}
+	}
+	if s != nil && s.span != nil && s.span.SpanContext().IsSampled() {
+		return trace.ContextWithSpan(o.base, s.span)
+	}
+	return o.base
+}
+
 // countSessionEnd counts an ended session: one session, its duration when its start event was seen, and one finding per problem of
-// the report (R6). The attributes are enum values only, so the cardinality stays bounded (RFC-0014 §3).
+// the report (R6). The attributes are enum values only, so the cardinality stays bounded (RFC-0014 §3). The session measures take the
+// context of the session span; each finding takes its own (measureCtx).
 func (o *observer) countSessionEnd(s *session, ev gopherscope.Event) {
-	ctx := o.base
+	ctx := o.measureCtx(s, nil)
 	rep := ev.Report
 	state := attribute.String(attrSessionState, string(rep.Session.State))
 	recipe := attribute.String(attrRecipe, ev.Recipe)
@@ -40,7 +61,7 @@ func (o *observer) countSessionEnd(s *session, ev gopherscope.Event) {
 		return
 	}
 	for _, f := range rep.Findings {
-		o.findingsCounter.Add(ctx, 1, metric.WithAttributes(
+		o.findingsCounter.Add(o.measureCtx(s, &f), 1, metric.WithAttributes(
 			attribute.String(attrFindingCode, f.Code),
 			attribute.String(attrFindingSeverity, string(f.Severity)),
 			attribute.String(attrFindingConfidence, string(f.Confidence)),

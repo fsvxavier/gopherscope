@@ -14,7 +14,7 @@ import (
 )
 
 // emitFindings writes one log record per finding whose severity reaches the minimum of WithMinSeverity (R7). ctx carries the session span,
-// so the record gets its trace_id and span_id.
+// so the record gets its trace_id and span_id. A finding whose first exemplar is a trace_id also gets that trace as an attribute (R6).
 func (o *observer) emitFindings(ctx context.Context, ev gopherscope.Event, rep *report.Report) {
 	for _, f := range rep.Findings {
 		if f.Severity.Rank() < o.cfg.minSeverity.Rank() {
@@ -38,6 +38,9 @@ func (o *observer) emitFindings(ctx context.Context, ev gopherscope.Event, rep *
 		}
 		if f.Location.Line > 0 {
 			attrs = append(attrs, attribute.Int(attrCodeLine, f.Location.Line))
+		}
+		if len(f.Exemplars) > 0 && f.Exemplars[0].Label == exemplarLabelTraceID {
+			attrs = append(attrs, attribute.String(attrFindingExemplarTraceID, f.Exemplars[0].Value))
 		}
 		r.AddAttributes(attrs...)
 		o.logger.Emit(ctx, r)

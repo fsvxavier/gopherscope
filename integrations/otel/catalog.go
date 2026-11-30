@@ -48,4 +48,10 @@ const (
 	attrCodeFunction       = "code.function.name"
 	attrCodeFile           = "code.file.path"
 	attrCodeLine           = "code.line.number"
+	// attrFindingExemplarTraceID is the log attribute with the trace of a finding's first exemplar (RFC-0017 §5 R6). It is only a log
+	// attribute: on a metric it would multiply the series by the traces (RFC-0014 T9).
+	attrFindingExemplarTraceID = "gopherscope.finding.exemplar.trace_id"
 )
+
+// exemplarLabelTraceID is the label of an exemplar that carries the trace of a request (RFC-0014 R10, RFC-0017 §5 R5).
+const exemplarLabelTraceID = "trace_id"
