@@ -4,8 +4,10 @@
 package feed
 
 import (
+	"context"
 	"testing"
 
+	"github.com/fsvxavier/gopherscope"
 	"github.com/fsvxavier/gopherscope/report"
 )
 
@@ -60,9 +62,32 @@ func TestEvidenceCodesAreCatalogCodes(t *testing.T) {
 	}
 }
 
-// TestRoundsAreThree checks the number of batches the feed sends (RFC-0017 §10.1, 2026-12-01).
-func TestRoundsAreThree(t *testing.T) {
-	if rounds != 3 {
-		t.Errorf("rounds = %d; want 3", rounds)
+// TestRoundSendsEveryKind checks what one round of the continuous feed sends: three sessions (done, skipped step, failed), one session end
+// per session with its state, and the three refusals of RFC-0014 §4.1, each reason once.
+func TestRoundSendsEveryKind(t *testing.T) {
+	var events []gopherscope.Event
+	round(context.Background(), func(e gopherscope.Event) { events = append(events, e) }, 7, nil)
+	starts, skipped := 0, 0
+	ends := map[report.State]int{}
+	reasons := map[string]int{}
+	for _, e := range events {
+		switch e.Kind {
+		case gopherscope.EventSessionStart:
+			starts++
+		case gopherscope.EventSessionEnd:
+			ends[e.Report.Session.State]++
+		case gopherscope.EventStepEnd:
+			if e.Step.Skipped != "" {
+				skipped++
+			}
+		case gopherscope.EventDenied:
+			reasons[e.Reason]++
+		}
+	}
+	if starts != 3 || ends[report.StateDone] != 2 || ends[report.StateFailed] != 1 || skipped != 1 {
+		t.Errorf("starts %d, ends %v, skipped %d; want 3, 2 done and 1 failed, 1", starts, ends, skipped)
+	}
+	if len(reasons) != 3 || reasons["unauthorized"] != 1 || reasons["rate_limited"] != 1 || reasons["busy"] != 1 {
+		t.Errorf("refusals %v; want each of the three reasons once", reasons)
 	}
 }

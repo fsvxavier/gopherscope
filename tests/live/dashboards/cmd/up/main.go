@@ -1,7 +1,10 @@
-// File main.go is the start of the live run of the dashboards: it starts the stack of examples/dashboards/compose.yaml, waits for Loki,
-// runs the two commands that send telemetry (RFC-0017 §9 T13 and T14), and sends the synthetic feed (T9). It exits with 0 when the stack
-// is ready, 2 when there is no Docker and LIVE_REQUIRED is not set (the tests then skip with the reason), and 1 otherwise. The make target
-// live-dashboards runs the tests between this program and cmd/down, which removes the stack in every case.
+// File main.go is the start of the live run of the dashboards: it starts the stack of examples/dashboards/compose.yaml, waits for Loki and
+// runs the two commands that send telemetry (RFC-0017 §9 T13 and T14). The synthetic feed (T9) is cmd/feed, which the make target starts
+// after this program. It exits with 0 when the stack is ready, 2 when there is no Docker and LIVE_REQUIRED is not set (the tests then skip
+// with the reason), and 1 otherwise. The make target live-dashboards runs the tests between this program and cmd/down, which removes the
+// stack in every case.
+
+// Command up starts the stack of the live dashboards test and runs the two example commands, for make live-dashboards.
 package main
 
 import (
@@ -22,9 +25,8 @@ const composeFile = "../../examples/dashboards/compose.yaml"
 // startupDeadline bounds the start of the stack and the wait for Loki (about 100 s in the worst case, RFC-0017 §10.1 2026-11-30).
 const startupDeadline = 300 * time.Second
 
-// feedDeadline bounds the commands and the feed, which wait for two collector flushes (15 s each) and for the backends. It has its own
-// deadline, so a slow start does not take the time of the feed.
-const feedDeadline = 300 * time.Second
+// commandsDeadline bounds the two commands. It has its own deadline, so a slow start does not take their time.
+const commandsDeadline = 120 * time.Second
 
 // Exit codes of the program, read by the make target.
 const (
@@ -37,7 +39,7 @@ func main() {
 	os.Exit(run())
 }
 
-// run starts the stack and sends the feed; it returns the exit code.
+// run starts the stack and runs the commands; it returns the exit code.
 func run() int {
 	file, err := filepath.Abs(composeFile)
 	if err != nil {
@@ -59,20 +61,16 @@ func run() int {
 		fmt.Fprintln(os.Stderr, "live: Loki não ficou pronto: "+err.Error())
 		return exitFailed
 	}
-	fctx, fcancel := context.WithTimeout(context.Background(), feedDeadline)
-	defer fcancel()
-	ctx = fctx
+	cctx, ccancel := context.WithTimeout(context.Background(), commandsDeadline)
+	defer ccancel()
+	ctx = cctx
 	for _, bin := range []string{"../../bin/examples/otel", "../../bin/examples/otel-demo"} {
 		if err := runCommand(ctx, bin); err != nil {
 			fmt.Fprintln(os.Stderr, "live: "+err.Error())
 			return exitFailed
 		}
 	}
-	if err := feed.Send(ctx); err != nil {
-		fmt.Fprintln(os.Stderr, "live: feed sintético: "+err.Error())
-		return exitFailed
-	}
-	fmt.Fprintln(os.Stderr, "live: stack pronta, comandos e feed enviados")
+	fmt.Fprintln(os.Stderr, "live: stack pronta, comandos enviados")
 	return exitReady
 }
 

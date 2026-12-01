@@ -50,7 +50,7 @@ func (c *Client) send(ctx context.Context, method, u, contentType string, body [
 	if err != nil {
 		return 0, nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, err := io.ReadAll(resp.Body)
 	return resp.StatusCode, data, err
 }

@@ -117,7 +117,9 @@ func TestBackendNames(t *testing.T) {
 	}
 }
 
-// getTraceIDs returns the trace ids that Tempo finds for the TraceQL query q.
+// getTraceIDs returns the trace ids that Tempo finds for the TraceQL query q, as 32 hex digits. Tempo's search drops the leading zeros of
+// an id (measured 2026-12-01: "7edb2d86..." with 31 digits for the trace 07edb2d86...), while the exemplar of Prometheus and the metadata of
+// Loki keep them; without the padding T12 failed in one run of sixteen, when the id of GET /x starts with 0.
 func getTraceIDs(ctx context.Context, q string) ([]string, error) {
 	status, body, err := client.TempoSearch(ctx, q)
 	if err != nil {
@@ -133,7 +135,11 @@ func getTraceIDs(ctx context.Context, q string) ([]string, error) {
 	}
 	ids := make([]string, 0, len(out.Traces))
 	for _, tr := range out.Traces {
-		ids = append(ids, tr.TraceID)
+		id := tr.TraceID
+		if n := 32 - len(id); n > 0 {
+			id = strings.Repeat("0", n) + id
+		}
+		ids = append(ids, id)
 	}
 	return ids, nil
 }

@@ -1,8 +1,10 @@
 // File feed.go sends the synthetic telemetry of RFC-0017 §9 T9 through otelscope.Observer and the OTLP/HTTP exporters to the collector.
-// It runs from cmd/up, before the tests: the tests only read the backends (AGENTS.md §3: the HTTP calls go through tests/live/pkg/stack).
+// It runs from cmd/feed, in the background, while the tests run: the tests only read the backends (AGENTS.md §3: the HTTP calls go through
+// tests/live/pkg/stack).
 
 // Package feed sends the synthetic telemetry that the live tests of the dashboards check: one done session with the 22 codes of
-// report.Codes, a session with a skipped step, a failed session and the three refusals of RFC-0014 §4.1, in two batches (RFC-0017 §9 T9).
+// report.Codes, a session with a skipped step, a failed session and the three refusals of RFC-0014 §4.1, repeated every Interval until
+// the run ends (RFC-0017 §9 T9).
 package feed
 
 import (
@@ -106,7 +108,7 @@ var evidenceList = []Evidence{
 	{"io.conn_pool_starvation", "block_delay", "nanoseconds", false},
 }
 
-// pairsOf returns the pairs of the list for code.
+// PairsOf returns the pairs of the list for code.
 func PairsOf(code string) []Evidence {
 	var out []Evidence
 	for _, e := range evidenceList {
@@ -184,7 +186,7 @@ func providers(ctx context.Context) (*sdktrace.TracerProvider, *sdkmetric.MeterP
 	res := resource.NewSchemaless(attribute.String("service.name", Service))
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(te), sdktrace.WithResource(res))
 	// The reader exports every 5 s, so the counters have samples close together: a rate or an increase over a window of a few steps has
-	// two samples in it (RFC-0017 §10.1, 2026-12-01). ForceFlush after each round still sends it at once.
+	// two samples in it (RFC-0017 §10.1, 2026-12-01).
 	mp := sdkmetric.NewMeterProvider(sdkmetric.WithResource(res), sdkmetric.WithReader(sdkmetric.NewPeriodicReader(me, sdkmetric.WithInterval(metricInterval))))
 	lp := sdklog.NewLoggerProvider(sdklog.WithResource(res), sdklog.WithProcessor(sdklog.NewSimpleProcessor(le)))
 	return tp, mp, lp, nil
@@ -193,20 +195,17 @@ func providers(ctx context.Context) (*sdktrace.TracerProvider, *sdkmetric.MeterP
 // metricInterval is the export interval of the metric reader of the feed.
 const metricInterval = 5 * time.Second
 
-// rounds is the number of batches of the feed: each one is exported before the next starts, so the counters grow between three samples.
-const rounds = 3
+// Interval is the time between two rounds of the feed. It is the same as the export interval of the metric reader, so every series of the
+// backends gets a new point about every 5 s while the feed runs.
+const Interval = metricInterval
 
-// round sends one batch: a done session with its findings, and a skipped step in a second session. Round two also sends a failed session
-// and the three refusals of RFC-0014 §4.1. parent carries the trace of the request GET /x.
-func round(obs func(gopherscope.Event), parent context.Context, n int, fs []report.Finding, refusals bool) {
+// round sends one batch: a done session with its findings, a skipped step in a second session, a failed session and the three refusals of
+// RFC-0014 §4.1. parent carries the trace of the request GET /x.
+func round(parent context.Context, obs func(gopherscope.Event), n int, fs []report.Finding) {
 	now := time.Now()
-	done := fmt.Sprintf("feed-done-%d", n)
-	session(obs, parent, done, report.StateDone, now, fs, false)
-	session(obs, parent, fmt.Sprintf("feed-skip-%d", n), report.StateDone, now, nil, true)
-	if !refusals {
-		return
-	}
-	session(obs, parent, fmt.Sprintf("feed-failed-%d", n), report.StateFailed, now, nil, false)
+	session(parent, obs, fmt.Sprintf("feed-done-%d", n), report.StateDone, now, fs, false)
+	session(parent, obs, fmt.Sprintf("feed-skip-%d", n), report.StateDone, now, nil, true)
+	session(parent, obs, fmt.Sprintf("feed-failed-%d", n), report.StateFailed, now, nil, false)
 	for _, r := range []string{"unauthorized", "rate_limited", "busy"} {
 		obs(gopherscope.Event{Kind: gopherscope.EventDenied, Time: now, Reason: r, Recipe: "cpu-hot", Trigger: "manual", Parent: parent})
 	}
@@ -214,7 +213,7 @@ func round(obs func(gopherscope.Event), parent context.Context, n int, fs []repo
 
 // session sends the events of one session: its start, the step of collect (skipped in the first round, to prove the skip of O9), the step
 // of analyze, and its end with the report.
-func session(obs func(gopherscope.Event), parent context.Context, id string, state report.State, at time.Time, fs []report.Finding, skip bool) {
+func session(parent context.Context, obs func(gopherscope.Event), id string, state report.State, at time.Time, fs []report.Finding, skip bool) {
 	base := gopherscope.Event{SessionID: id, Recipe: "cpu-hot", Trigger: "manual", Parent: parent}
 	ev := base
 	ev.Kind, ev.Time = gopherscope.EventSessionStart, at
@@ -241,71 +240,107 @@ func session(obs func(gopherscope.Event), parent context.Context, id string, sta
 	obs(ev)
 }
 
-// Send sends the batches of the feed and waits until the backends have them and the rate panels have points. Each batch is exported before
-// the next one leaves, and Send waits for the sessions counter to grow in Prometheus (a repeated query with a deadline, not a sleep). The
-// span metrics come from the collector, which flushes about once a minute, so Send also waits for its counter and for the points of O4 and
-// O8 (RFC-0017 §9 T11, §10.1 2026-12-01).
-func Send(ctx context.Context) error {
+// Options configures Run.
+type Options struct {
+	// Ready is called once, when every gate of Run has passed: the backends hold the feed and every rate expression has points.
+	Ready func()
+	// ReadyTimeout bounds the wait for Ready; Run returns an error that names the open gates when it ends first. Zero means no bound.
+	ReadyTimeout time.Duration
+}
+
+// Run sends a round of synthetic telemetry every Interval until ctx ends, so that the counters of the backends keep growing and every rate
+// has samples inside its window whenever a test queries it (RFC-0017 §9 T9 to T14, §10.1 2026-12-01). The providers live for the whole
+// run, so no cumulative counter is reset. It calls opts.Ready once the gates pass; the gate queries fail soft (an error is "not ready
+// yet"), because the backends are still ingesting. When ctx ends it flushes and shuts the providers down with a context of its own, since
+// ctx is done, and returns nil. It returns an error only when the providers do not start or ReadyTimeout ends first.
+func Run(ctx context.Context, opts Options) error {
 	tp, mp, lp, err := providers(ctx)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = tp.Shutdown(ctx); _ = lp.Shutdown(ctx); _ = mp.Shutdown(ctx) }()
+	defer func() {
+		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = tp.Shutdown(sctx)
+		_ = lp.Shutdown(sctx)
+		_ = mp.Shutdown(sctx)
+	}()
 	obs := otelscope.Observer(otelscope.WithTracerProvider(tp), otelscope.WithMeterProvider(mp), otelscope.WithLoggerProvider(lp))
 
 	_, span := tp.Tracer(Service).Start(ctx, "GET /x")
 	span.End()
-	traceID := span.SpanContext().TraceID().String()
 	parent := trace.ContextWithSpan(ctx, span)
-	fs, err := findings(traceID)
+	fs, err := findings(span.SpanContext().TraceID().String())
 	if err != nil {
 		return err
 	}
 
 	client := stack.NewClient()
-	prev := 0.0
-	var firstCalls float64
-	for n := 1; n <= rounds; n++ {
-		round(obs, parent, n, fs, n == 2)
-		if err := mp.ForceFlush(ctx); err != nil {
-			return err
-		}
-		target := prev
-		if err := stack.Poll(ctx, func() (bool, error) {
-			v, err := sessionsTotal(ctx, client)
-			if err != nil || v <= target {
-				return false, err
+	g := &gates{calls: map[float64]bool{}}
+	start := time.Now()
+	ready := false
+	t := time.NewTicker(Interval)
+	defer t.Stop()
+	for n := 1; ; n++ {
+		round(parent, obs, n, fs)
+		if !ready {
+			open := g.open(ctx, client)
+			switch {
+			case len(open) == 0:
+				ready = true
+				if opts.Ready != nil {
+					opts.Ready()
+				}
+			case opts.ReadyTimeout > 0 && time.Since(start) > opts.ReadyTimeout:
+				return fmt.Errorf("feed: não ficou pronto em %s: abertos: %s", opts.ReadyTimeout, strings.Join(open, "; "))
 			}
-			prev = v
-			return true, nil
-		}); err != nil {
-			return fmt.Errorf("lote %d: contador de sessões não cresceu: %w", n, err)
 		}
-		if n == 1 {
-			if err := stack.Poll(ctx, func() (bool, error) {
-				v, err := collectCalls(ctx, client)
-				firstCalls = v
-				return v > 0, err
-			}); err != nil {
-				return fmt.Errorf("primeira descarga do coletor: %w", err)
-			}
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-t.C:
 		}
 	}
-	if err := stack.Poll(ctx, func() (bool, error) {
-		v, err := collectCalls(ctx, client)
-		return v > firstCalls, err
-	}); err != nil {
-		return fmt.Errorf("segunda descarga do coletor: %w", err)
+}
+
+// gates holds what the readiness check remembers between rounds: the values of the span-metric counter it has seen.
+type gates struct {
+	calls map[float64]bool
+}
+
+// open returns the gates that have not passed, one text each: the sessions and the three refusals are in Prometheus, the collector has
+// flushed the span metrics at least twice (the counter took two values), and the rate expressions of O4 and O8 have points.
+func (g *gates) open(ctx context.Context, client *stack.Client) []string {
+	var open []string
+	qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	if v, err := sessionsTotal(qctx, client); err != nil || v <= 0 {
+		open = append(open, fmt.Sprintf("sessões (%v, %v)", v, err))
 	}
-	return stack.Poll(ctx, func() (bool, error) {
-		for _, q := range ratePanels {
-			n, err := client.PromRangePoints(ctx, q, time.Minute)
-			if err != nil || n == 0 {
-				return false, err
-			}
+	if v, err := deniedTotal(qctx, client); err != nil || v < 3 {
+		open = append(open, fmt.Sprintf("recusas (%v, %v)", v, err))
+	}
+	if v, err := collectCalls(qctx, client); err == nil && v > 0 {
+		g.calls[v] = true
+	}
+	if len(g.calls) < 2 {
+		open = append(open, fmt.Sprintf("descargas do coletor vistas: %d, pede 2", len(g.calls)))
+	}
+	for _, q := range ratePanels {
+		if n, err := client.PromRangePoints(qctx, q, time.Minute); err != nil || n == 0 {
+			open = append(open, fmt.Sprintf("pontos de %.40s (%d, %v)", q, n, err))
 		}
-		return true, nil
-	})
+	}
+	return open
+}
+
+// deniedTotal returns the sum of gopherscope_denied_total of the feed: the three refusals of round two.
+func deniedTotal(ctx context.Context, client *stack.Client) (float64, error) {
+	s, err := client.PromQuery(ctx, `sum(gopherscope_denied_total{job="`+Service+`"})`)
+	if err != nil || len(s) == 0 {
+		return 0, err
+	}
+	return s[0].Value, nil
 }
 
 // sessionsTotal returns the sum of gopherscope_sessions_total of the feed.
@@ -317,7 +352,7 @@ func sessionsTotal(ctx context.Context, client *stack.Client) (float64, error) {
 	return s[0].Value, nil
 }
 
-// ratePanels are the expressions of O4 and O8 with a fixed window of four minutes: the window the feed's samples sit in.
+// ratePanels are the expressions of O4 and O8 with a fixed window of four minutes: they have points once the series have two samples.
 var ratePanels = []string{
 	`histogram_quantile(0.5, sum by (le, gopherscope_recipe) (rate(gopherscope_session_duration_seconds_bucket{job="` + Service + `"}[4m])))`,
 	`histogram_quantile(0.95, sum by (le, span_name, gopherscope_profile_kind) (rate(traces_span_metrics_duration_seconds_bucket{job="` + Service + `",span_name=~"gopherscope.collect|gopherscope.analyze"}[4m])))`,

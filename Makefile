@@ -30,18 +30,33 @@ live:
 	else echo "live: docker info falhou; pull e build pulados. Quem decide pular é o TestMain, pelo provedor do testcontainers, que pode achar o socket padrão mesmo com DOCKER_HOST inválido"; fi
 	cd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 ./...
 
-# Testes ao vivo dos dashboards (RFC-0017 §9 T9 a T14). O make sobe a stack com cmd/up (que envia os comandos e o feed, e espera os rates),
-# roda go test com -timeout 30s só contra os backends e derruba a stack com cmd/down em qualquer resultado. Sem Docker, os testes pulam
-# com o motivo; com LIVE_REQUIRED=1 o alvo falha (ADR-0022 item 8). Exige make examples (os binários de T13 e T14). O Ryuk fica desligado:
-# sem isso, o reaper do testcontainers remove a stack quando cmd/up termina; a remoção é de cmd/down, que roda sempre.
+# Testes ao vivo dos dashboards (RFC-0017 §9 T9 a T14). O make remove qualquer stack que tenha sobrado (cmd/down), sobe a stack com cmd/up
+# (que envia os comandos), inicia o feed contínuo em segundo plano (cmd/feed: uma rodada a cada 5 s até ser parado), espera o arquivo de
+# pronto, roda go test com -timeout 30s só contra os backends e, em qualquer resultado (trap), para o feed e derruba a stack com cmd/down.
+# Sem Docker, os testes pulam com o motivo; com LIVE_REQUIRED=1 o alvo falha (ADR-0022 item 8). Exige make examples (os binários de T13
+# e T14). O Ryuk fica desligado: sem isso, o reaper do testcontainers remove a stack quando cmd/up termina; a remoção é de cmd/down.
+# Os três programas são compilados antes (go run devolve 1 para qualquer código de saída do filho, e o 2 de cmd/up é o "sem Docker"); eles,
+# o arquivo de pronto e o log do feed ficam em bin/live-dashboards (ignorado pelo git).
+LIVE_DASH_DIR = $(CURDIR)/bin/live-dashboards
+
 live-dashboards: examples
 	@if docker info >/dev/null 2>&1; then \
 		for i in $(LIVE_STACK_IMAGES); do docker pull -q $$i >/dev/null || exit 1; done; \
 	else echo "live-dashboards: docker info falhou; pull pulado"; fi
-	cd tests/live && export TESTCONTAINERS_RYUK_DISABLED=true; u=0; go run ./dashboards/cmd/up || u=$$?; \
-	if [ $$u -eq 2 ]; then go test -count=1 -tags=live -race -timeout 30s -v ./dashboards/...; rc=$$?; \
-	elif [ $$u -eq 0 ]; then go test -count=1 -tags=live -race -timeout 30s -v ./dashboards/...; rc=$$?; go run ./dashboards/cmd/down || rc=$$?; \
-	else go run ./dashboards/cmd/down || true; rc=$$u; fi; \
+	mkdir -p $(LIVE_DASH_DIR)
+	cd tests/live && export TESTCONTAINERS_RYUK_DISABLED=true; d=$(LIVE_DASH_DIR); fp=; u=0; rc=0; : > $$d/ready; \
+	for c in up feed down; do go build -o $$d/$$c ./dashboards/cmd/$$c || exit 1; done; \
+	cleanup() { if [ -n "$$fp" ]; then kill $$fp 2>/dev/null; wait $$fp 2>/dev/null; fi; \
+		if [ $$u -ne 2 ]; then $$d/down || true; fi; }; \
+	trap cleanup EXIT; trap 'exit 130' INT TERM; \
+	$$d/down >/dev/null 2>&1 || true; \
+	$$d/up || u=$$?; rc=$$u; \
+	if [ $$u -eq 0 ]; then \
+		$$d/feed -ready $$d/ready 2>$$d/feed.log & fp=$$!; \
+		until [ -s $$d/ready ] || ! kill -0 $$fp 2>/dev/null; do sleep 1; done; \
+		if [ -s $$d/ready ]; then go test -count=1 -tags=live -race -timeout 30s -v ./dashboards/...; rc=$$?; \
+		else cat $$d/feed.log; rc=1; fi; \
+	elif [ $$u -eq 2 ]; then go test -count=1 -tags=live -race -timeout 30s -v ./dashboards/...; rc=$$?; fi; \
 	exit $$rc
 
 # Módulo de integração com OpenTelemetry (BE-F3-010, ADR-0016): testes com -race e o teste ao vivo com a tag integration. O CI roda

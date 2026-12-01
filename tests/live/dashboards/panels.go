@@ -69,9 +69,8 @@ func targets(d map[string]any) []map[string]any {
 				}
 				typ, _ := ds["type"].(string)
 				tg["datasource"] = map[string]any{"type": typ, "uid": dsUID[typ]}
-				// The rates of O4 and O8 span the gap between the two batches of the feed (about 65 s, measured): $__rate_interval is four
-				// steps, so a 60 s step gives a window that holds both samples. With 15 s the window is one minute and the panels are empty
-				// (RFC-0017 §10.1, 2026-12-01). The dashboards are not changed.
+				// $__rate_interval is four steps, so a 60 s step gives a window of several samples of the continuous feed (one every 5 s;
+				// the span metrics every 15 s). The dashboards are not changed (RFC-0017 §10.1, 2026-12-01).
 				tg["intervalMs"] = 60000
 				tg["maxDataPoints"] = 200
 				if _, ok := tg["refId"]; !ok {

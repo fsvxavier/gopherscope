@@ -1,5 +1,7 @@
 // File main.go removes the stack that cmd/up started: its containers, networks and volumes (ADR-0022 item 9). The make target runs it after
 // the tests whatever their result, so no container of the live run stays on the host.
+
+// Command down removes the stack that cmd/up started, for make live-dashboards.
 package main
 
 import (

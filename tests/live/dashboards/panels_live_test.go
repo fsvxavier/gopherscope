@@ -15,7 +15,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
-	"time"
+
+	"github.com/fsvxavier/gopherscope/tests/live/pkg/stack"
 )
 
 // dashboardFiles lists the dashboards of examples/dashboards, sorted.
@@ -29,13 +30,41 @@ func dashboardFiles(t *testing.T) []string {
 	return files
 }
 
-// TestEveryPanelHasData checks T11 for every target of every panel. It collects all the failures before it fails, so one run names every
-// empty panel.
+// check is one target of one panel: where it is, and the target as Grafana takes it.
+type check struct {
+	uid, title string
+	target     map[string]any
+}
+
+// run queries the target once and returns the reason it fails T11, or "" when it passes.
+func (c check) run(ctx context.Context) string {
+	body, _ := json.Marshal(map[string]any{"queries": []any{c.target}, "from": "now-10m", "to": "now"})
+	status, resp, err := client.GrafanaQuery(ctx, body)
+	where := fmt.Sprintf("%s %q refId %v", c.uid, c.title, c.target["refId"])
+	if err != nil || status != 200 {
+		return fmt.Sprintf("%s: status %d, erro %v", where, status, err)
+	}
+	res, err := parseFrames(resp, fmt.Sprint(c.target["refId"]))
+	if err != nil {
+		return fmt.Sprintf("%s: %v", where, err)
+	}
+	if res.rows == 0 {
+		return where + ": sem linha"
+	}
+	if needsValue(c.title) && (!res.hasMax || res.max <= 0) {
+		return fmt.Sprintf("%s: valor %v, pede > 0", where, res.max)
+	}
+	return ""
+}
+
+// TestEveryPanelHasData checks T11 for every target of every panel. The feed keeps sending while the tests run, so a target that is empty
+// now can have data a second later: the failing targets are queried again until all pass or the deadline ends (20 s, under the 30 s of the
+// package). The failures that remain at the deadline are all named, so one run shows every empty panel.
 func TestEveryPanelHasData(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), deadline)
 	defer cancel()
-	var fails []string
+	var pending []check
 	for _, f := range dashboardFiles(t) {
 		raw, err := os.ReadFile(f)
 		if err != nil {
@@ -49,27 +78,33 @@ func TestEveryPanelHasData(t *testing.T) {
 		for _, tg := range targets(d) {
 			title, _ := tg["_title"].(string)
 			delete(tg, "_title")
-			body, _ := json.Marshal(map[string]any{"queries": []any{tg}, "from": "now-10m", "to": "now"})
-			status, resp, err := client.GrafanaQuery(ctx, body)
-			if err != nil || status != 200 {
-				fails = append(fails, fmt.Sprintf("%s %q refId %v: status %d, erro %v", uid, title, tg["refId"], status, err))
-				continue
-			}
-			res, err := parseFrames(resp, fmt.Sprint(tg["refId"]))
-			if err != nil {
-				fails = append(fails, fmt.Sprintf("%s %q refId %v: %v", uid, title, tg["refId"], err))
-				continue
-			}
-			if res.rows == 0 {
-				fails = append(fails, fmt.Sprintf("%s %q refId %v: sem linha", uid, title, tg["refId"]))
-				continue
-			}
-			if needsValue(title) && (!res.hasMax || res.max <= 0) {
-				fails = append(fails, fmt.Sprintf("%s %q refId %v: valor %v, pede > 0", uid, title, tg["refId"], res.max))
-			}
+			pending = append(pending, check{uid: uid, title: title, target: tg})
 		}
 	}
+	total := len(pending)
+	var fails, firstPass []string
+	first, tries := true, 0
+	// The poll never returns an error: a failing target is a reason to try again, and the deadline ends the loop.
+	_ = stack.Poll(ctx, func() (bool, error) {
+		var still []check
+		fails = fails[:0]
+		tries++
+		for _, c := range pending {
+			if reason := c.run(ctx); reason != "" {
+				still = append(still, c)
+				fails = append(fails, reason)
+			}
+		}
+		pending = still
+		if first {
+			firstPass, first = append([]string(nil), fails...), false
+		}
+		return len(pending) == 0, nil
+	})
+	if len(fails) == 0 && len(firstPass) > 0 {
+		t.Logf("T11: %d alvo(s) sem dado na primeira consulta, com dado depois de %d tentativa(s):\n  %s", len(firstPass), tries, strings.Join(firstPass, "\n  "))
+	}
 	if len(fails) > 0 {
-		t.Errorf("T11: %d alvo(s) sem dado:\n  %s", len(fails), strings.Join(fails, "\n  "))
+		t.Errorf("T11: %d de %d alvo(s) sem dado depois de %s:\n  %s", len(fails), total, deadline, strings.Join(fails, "\n  "))
 	}
 }
