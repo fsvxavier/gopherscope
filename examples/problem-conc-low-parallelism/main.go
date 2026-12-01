@@ -90,14 +90,14 @@ func scenario(fixed bool, lang string) (*report.Report, error) {
 	defer runtime.GOMAXPROCS(prev)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	work := defect
+	load := defect
 	if fixed {
-		work = corrected
+		load = corrected
 	}
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		work(ctx)
+		load(ctx)
 	}()
 	r, err := s.Run(context.Background(), collector.Recipe{
 		Name:        "problem-conc-low-parallelism",

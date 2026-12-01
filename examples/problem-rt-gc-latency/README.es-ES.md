@@ -66,7 +66,7 @@ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep 'rt\.gc_la
 
 Con `-fixed` el comando no imprime nada: las fracciones medidas de la versión corregida quedan por debajo de los umbrales.
 
-El ejemplo fija GOGC en 10 mientras corre la carga y devuelve el valor anterior después. La sesión toma primero el trace y luego el perfil de asignaciones. Medido en este ejemplo: con el perfil primero, la ubicación fue la construcción del conjunto vivo (`main.build main.go:32`), no el bucle; con el trace primero, es el bucle.
+El ejemplo fija GOGC en 10 mientras corre la carga y devuelve el valor anterior después. La sesión toma primero el trace y luego el perfil de asignaciones. Medido en este ejemplo: con el perfil primero, la ubicación fue inestable y nunca el bucle: la construcción del conjunto vivo (`main.build main.go:32`) o `(process)`; con el trace primero, es el bucle.
 
 ## Salida esperada
 

@@ -66,7 +66,7 @@ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep 'rt\.gc_la
 
 With `-fixed` the command prints nothing: the measured shares of the corrected version stay below the thresholds.
 
-The example sets GOGC to 10 while the load runs and puts the previous value back after it. The session takes the trace first and the allocation profile second. Measured in this example: with the profile first, the location was the building of the live set (`main.build main.go:32`), not the loop; with the trace first, it is the loop.
+The example sets GOGC to 10 while the load runs and puts the previous value back after it. The session takes the trace first and the allocation profile second. Measured in this example: with the profile first, the location was unstable and never the loop: the building of the live set (`main.build main.go:32`) or `(process)`; with the trace first, it is the loop.
 
 ## Expected output
 

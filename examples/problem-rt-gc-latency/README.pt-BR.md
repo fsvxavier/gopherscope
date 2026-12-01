@@ -66,7 +66,7 @@ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep 'rt\.gc_la
 
 Com `-fixed` o comando não imprime nada: as frações medidas da versão corrigida ficam abaixo dos limiares.
 
-O exemplo fixa GOGC em 10 enquanto a carga roda e devolve o valor anterior depois. A sessão pega o trace primeiro e o perfil de alocação em seguida. Medido neste exemplo: com o perfil primeiro, o local foi a construção do conjunto vivo (`main.build main.go:32`), e não o laço; com o trace primeiro, é o laço.
+O exemplo fixa GOGC em 10 enquanto a carga roda e devolve o valor anterior depois. A sessão pega o trace primeiro e o perfil de alocação em seguida. Medido neste exemplo: com o perfil primeiro, o local ficou instável e nunca foi o laço: a construção do conjunto vivo (`main.build main.go:32`) ou `(process)`; com o trace primeiro, é o laço.
 
 ## Saída esperada
 
