@@ -1,0 +1,80 @@
+{
+  "pr": {
+    "numero": 96,
+    "titulo": "BE-F5-013: local de rt.sched_latency na raiz; BE-F5-012 reduzida",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/96",
+    "base": "develop",
+    "head": "docs/F5-sched-fix"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "BE-F5-012 em execução por outro agente é reescrita no mesmo PR: risco de conflito e de trabalho perdido",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Latente",
+      "origem": "Plano §8 / AGENTS §5",
+      "area": "Arch/Plano/Backend/Tarefas/F5/BE-F5-012.md:67 · Arch/Plano/Backend/next_steps/F5.md:152-163",
+      "descricao": "O PR corta o escopo da BE-F5-012 (de 3 para 2 exemplos, 1,5 para 1 pd, Aceite com exceção de rt.sched_latency em TestAllProblemCodes) enquanto o agente dela a executa. O texto novo é coerente (Aceite, Fora de escopo e Passo 1 com mapa de exceções só para rt.sched_latency/BE-F5-013), mas o arquivo da tarefa e o status são editados pelos dois.",
+      "impacto": "Conflito de merge em BE-F5-012.md na hora de marcar a tarefa como concluída; o agente pode ter já criado ou começado o problem-rt-sched-latency.",
+      "como_reproduzir": "Comparar o BE-F5-012.md deste PR com a branch do PR da BE-F5-012 quando ela abrir.",
+      "exemplo_correcao": "Mesclar este PR de docs antes de a BE-F5-012 fechar, ou o orquestrador reaplicar a redução sobre a branch da 012; confirmar com o agente da 012 que não criou examples/problem-rt-sched-latency.",
+      "testes_regressao": "python3 Arch/Plano/check_tarefas.py e check_order.py após o merge; make examples com a exceção de TestAllProblemCodes.",
+      "validacao": "Leitura do diff de BE-F5-012.md; check_ids, check_order e check_tarefas verdes (73/73)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Convenção C7 da fase não registra a exceção de TopRunnable",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Consistência do Plano",
+      "area": "Arch/Plano/Backend/next_steps/F5.md:18 · Arch/Plano/Backend/Tarefas/F5/BE-F5-013.md:32",
+      "descricao": "C7 diz que nenhuma tarefa da F5 acrescenta símbolo exportado de módulo publicado, e a BE-F5-013 acrescenta tracex.Summary.TopRunnable. A tarefa tem a Lacuna e a decisão do owner, e docs/api-stability.md:34 admite acréscimos, mas C7 continua dizendo o contrário.",
+      "impacto": "Um executor que leia só C7 pode parar a tarefa; o gate make apicheck exige api/gopherscope.txt atualizado, o que a tarefa prevê.",
+      "como_reproduzir": "Ler C7 e o Passo 7 da BE-F5-013.",
+      "exemplo_correcao": "Acrescentar a C7: 'exceto tracex.Summary.TopRunnable (BE-F5-013, decisão do owner de 2026-12-01)'.",
+      "testes_regressao": "check_tarefas.py (consistência next_steps x Tarefas).",
+      "validacao": "Leitura de F5.md:18 e do Passo 7."
+    },
+    {
+      "id": "B2",
+      "titulo": "Origem das pilhas por transição omite o caso GoStatus (fronteira de geração)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Conferência na fonte de x/exp/trace",
+      "area": "Arch/RFC/RFC-0008-execution-trace.md:177",
+      "descricao": "A entrada diz que só GoStop e GoCreate trazem pilha. Na fonte (event.go, StateTransition), EvGoStatus/EvGoStatusStack também preenchem Stack, numa fronteira de geração. O Passo 7 usa 'pilha quando há pilha', então o código cobre o caso; só o texto fica incompleto.",
+      "impacto": "Nenhum na decisão; o registro em §10.1 fica impreciso sobre esperas que cruzam uma geração.",
+      "como_reproduzir": "go doc/leitura de golang.org/x/exp@v0.0.0-20261124000051-d6646c509b6d/trace/event.go:1096-1100.",
+      "exemplo_correcao": "Citar GoStatusStack como terceira origem, ou registrar no Passo 16.",
+      "testes_regressao": "Caso sintético em TestAccumulatorRunnableStacks com Undetermined->Runnable com pilha.",
+      "validacao": "Leitura de event.go na versão do go.mod."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "p99 pode passar do Max",
+      "area": "tracex/histogram.go:Quantile",
+      "motivo": "Afirmação da tarefa é verdadeira (Quantile devolve o limite do balde; só o overflow devolve Max); a tarefa a trata corretamente."
+    },
+    {
+      "id": "D2",
+      "titulo": "Lacuna 'R2 não traz regra de local'",
+      "area": "RFC-0008 §5 R2 (linha 61)",
+      "motivo": "Verdadeira: R2 trata de p99, evidência e sugestões; a frase 'pede o quadro mais frequente' da entrada de 2026-11-27 (linha 164) não tem apoio."
+    },
+    {
+      "id": "D3",
+      "titulo": "Contagens 73/131 e posição 010→012→013→011",
+      "area": "next_steps.md, roadmap.md, PRD*.md, README*.md",
+      "motivo": "Consistentes: 128,5+2,5=131; F5 18,5-0,5+3=21; 13 tarefas; nenhuma ocorrência restante de 72/128,5."
+    }
+  ]
+}
