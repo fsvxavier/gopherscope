@@ -83,7 +83,7 @@ Guías: [`docs/integration.es-ES.md`](docs/integration.es-ES.md) (montaje en cad
 | DOCX | `GET /sessions/{id}/report.docx` | predeterminado; solo biblioteca estándar |
 | PDF | `GET /sessions/{id}/report.pdf` | con `gopherscope.WithExporter(pdf.New())` |
 
-Detalles en [`docs/export.es-ES.md`](docs/export.es-ES.md). La CLI `gopherscope analyze` analiza perfiles ya descargados, en JSON, HTML, CSV, DOCX o PDF, con códigos de salida para pipeline (`--fail-on`); véase [`docs/cli.es-ES.md`](docs/cli.es-ES.md). La integración con OpenTelemetry está en [`docs/opentelemetry.es-ES.md`](docs/opentelemetry.es-ES.md).
+Detalles en [`docs/export.es-ES.md`](docs/export.es-ES.md). La CLI `gopherscope analyze` analiza perfiles ya descargados, en JSON, HTML, CSV, DOCX o PDF, con códigos de salida para pipeline (`--fail-on`); véase [`docs/cli.es-ES.md`](docs/cli.es-ES.md). La integración con OpenTelemetry está en [`docs/opentelemetry.es-ES.md`](docs/opentelemetry.es-ES.md), y la stack local con sus seis dashboards está en [`examples/dashboards`](examples/dashboards/README.es-ES.md).
 
 ## Licencia
 

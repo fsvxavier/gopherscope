@@ -83,7 +83,7 @@ Guides: [`docs/integration.md`](docs/integration.md) (mounting in each framework
 | DOCX | `GET /sessions/{id}/report.docx` | default; standard library only |
 | PDF | `GET /sessions/{id}/report.pdf` | with `gopherscope.WithExporter(pdf.New())` |
 
-Details in [`docs/export.md`](docs/export.md). The `gopherscope analyze` CLI analyzes profiles already downloaded, as JSON, HTML, CSV, DOCX, or PDF, with exit codes for pipelines (`--fail-on`); see [`docs/cli.md`](docs/cli.md). The OpenTelemetry integration is described in [`docs/opentelemetry.md`](docs/opentelemetry.md).
+Details in [`docs/export.md`](docs/export.md). The `gopherscope analyze` CLI analyzes profiles already downloaded, as JSON, HTML, CSV, DOCX, or PDF, with exit codes for pipelines (`--fail-on`); see [`docs/cli.md`](docs/cli.md). The OpenTelemetry integration is described in [`docs/opentelemetry.md`](docs/opentelemetry.md), and the local stack with its six dashboards is in [`examples/dashboards`](examples/dashboards/README.md).
 
 ## Licence
 

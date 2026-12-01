@@ -93,7 +93,7 @@ Guias: [`docs/integration.pt-BR.md`](docs/integration.pt-BR.md) (montagem em cad
 
 Detalhes em [`docs/export.pt-BR.md`](docs/export.pt-BR.md). O CLI `gopherscope analyze` analisa perfis já baixados, em JSON, HTML, CSV, DOCX ou PDF,
 com códigos de saída para pipeline (`--fail-on`); veja [`docs/cli.pt-BR.md`](docs/cli.pt-BR.md). A integração com OpenTelemetry está em
-[`docs/opentelemetry.pt-BR.md`](docs/opentelemetry.pt-BR.md).
+[`docs/opentelemetry.pt-BR.md`](docs/opentelemetry.pt-BR.md), e a stack local com os seis dashboards está em [`examples/dashboards`](examples/dashboards/README.pt-BR.md).
 
 ## Licença
 
