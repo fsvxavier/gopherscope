@@ -90,6 +90,39 @@ the endpoint, the findings are still printed, the export error goes to the stand
 most five seconds for the last batch; a batch that does not leave in time is lost. After the stack starts, Loki can take about 100 seconds
 to answer 200 on `/ready`, so wait for it before you look at the logs.
 
+## Demonstration
+
+`-demo` replaces the single session with eleven sessions, one after the other, whose loads produce the 22 codes of the catalogue
+(RFC-0017 §5 R9): cpu-hot, cpu-logging, alloc, heap-churn, heap-leak, goroutine-conc, goroutine-leak, goroutine-io, block, trace and
+trace-sched. Each session runs under its own request span, its loads stop when it ends, and no goroutine of a load outlives it. The run
+takes about 25 seconds. To send it to the local stack:
+
+```sh
+./otel -otlp 127.0.0.1:4318 -demo
+```
+
+The windows are short, so some thresholds are lowered for their session through the public configuration (ADR-0013):
+
+| Session | Threshold | Default | Demonstration |
+|---|---|---|---|
+| heap-churn | `mem.readall_min_bytes` | 32 MiB | 8 MiB |
+| heap-churn | `mem.concat_min_objects` | 100000 | 10000 |
+| heap-churn | `mem.churn_share` | 0.10 | 0.05 |
+| heap-leak | `mem.leak_min_growth_bytes` | 8 MiB | 1 MiB |
+| heap-leak | `mem.escape_min_objects` | 1000000 | 100000 |
+| goroutine-conc | `conc.stuck_min_minutes` | 1 | 0 |
+
+`mem.churn_share` is lower because the read_all and string_concat loads of the same session count in the total of the window: the share
+of the churn site measured 0.07 to 0.11. With `conc.stuck_min_minutes` at 0, `conc.deadlock` proves only the shape of the problem
+(RFC-0006 §10.1). `cpu.gc_pressure`, `rt.gc_latency` and `conc.thread_creation` belong to the whole process and have no line, and
+`rt.sched_latency` points to the nearest wait of the program, with low confidence.
+
+The test of the demonstration is behind the build tag `demo`, so the default run of the example does not pay for it:
+
+```sh
+go test -race -timeout 30s -tags demo -run TestDemo ./...
+```
+
 ## Expected output
 
 The first lines of the run are the spans of the session, in the order the exporter writes them: the collect step, the analyze step and the

@@ -90,6 +90,39 @@ endpoint, os achados são impressos do mesmo jeito, o erro da exportação vai p
 máximo cinco segundos pelo último lote; um lote que não sai a tempo se perde. Depois que a stack sobe, o Loki pode levar cerca de 100
 segundos para responder 200 em `/ready`, então espere por ele antes de olhar os logs.
 
+## Demonstração
+
+`-demo` troca a sessão única por onze sessões, uma depois da outra, cujas cargas produzem os 22 códigos do catálogo (RFC-0017 §5 R9):
+cpu-hot, cpu-logging, alloc, heap-churn, heap-leak, goroutine-conc, goroutine-leak, goroutine-io, block, trace e trace-sched. Cada sessão
+roda sob o seu próprio span de requisição, as suas cargas param quando ela termina, e nenhuma goroutine de carga sobrevive a ela. A execução
+leva cerca de 25 segundos. Para enviá-la à stack local:
+
+```sh
+./otel -otlp 127.0.0.1:4318 -demo
+```
+
+As janelas são curtas, então alguns limiares são baixados na sessão deles pela configuração pública (ADR-0013):
+
+| Sessão | Limiar | Padrão | Demonstração |
+|---|---|---|---|
+| heap-churn | `mem.readall_min_bytes` | 32 MiB | 8 MiB |
+| heap-churn | `mem.concat_min_objects` | 100000 | 10000 |
+| heap-churn | `mem.churn_share` | 0,10 | 0,05 |
+| heap-leak | `mem.leak_min_growth_bytes` | 8 MiB | 1 MiB |
+| heap-leak | `mem.escape_min_objects` | 1000000 | 100000 |
+| goroutine-conc | `conc.stuck_min_minutes` | 1 | 0 |
+
+`mem.churn_share` é menor porque as cargas de read_all e string_concat da mesma sessão contam no total da janela: a fatia do site de churn
+mediu de 0,07 a 0,11. Com `conc.stuck_min_minutes` em 0, `conc.deadlock` prova só a forma do problema (RFC-0006 §10.1). `cpu.gc_pressure`,
+`rt.gc_latency` e `conc.thread_creation` são do processo inteiro e não têm linha, e `rt.sched_latency` aponta a espera mais próxima do
+programa, com confiança baixa.
+
+O teste da demonstração fica atrás da tag de build `demo`, para que a execução padrão do exemplo não pague por ele:
+
+```sh
+go test -race -timeout 30s -tags demo -run TestDemo ./...
+```
+
 ## Saída esperada
 
 As primeiras linhas da execução são os spans da sessão, na ordem em que o exportador os grava: o passo de coleta, o passo de análise e o span

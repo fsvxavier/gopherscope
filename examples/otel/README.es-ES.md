@@ -90,6 +90,39 @@ en el endpoint, los hallazgos se imprimen igual, el error de exportación va a l
 como máximo cinco segundos por el último lote; un lote que no sale a tiempo se pierde. Tras arrancar la pila, Loki puede tardar unos 100
 segundos en responder 200 en `/ready`, así que espere por él antes de mirar los logs.
 
+## Demostración
+
+`-demo` reemplaza la sesión única por once sesiones, una después de otra, cuyas cargas producen los 22 códigos del catálogo
+(RFC-0017 §5 R9): cpu-hot, cpu-logging, alloc, heap-churn, heap-leak, goroutine-conc, goroutine-leak, goroutine-io, block, trace y
+trace-sched. Cada sesión corre bajo su propio span de solicitud, sus cargas se detienen cuando termina, y ninguna goroutine de carga la
+sobrevive. La ejecución tarda unos 25 segundos. Para enviarla a la stack local:
+
+```sh
+./otel -otlp 127.0.0.1:4318 -demo
+```
+
+Las ventanas son cortas, así que algunos umbrales se bajan en su sesión por la configuración pública (ADR-0013):
+
+| Sesión | Umbral | Predeterminado | Demostración |
+|---|---|---|---|
+| heap-churn | `mem.readall_min_bytes` | 32 MiB | 8 MiB |
+| heap-churn | `mem.concat_min_objects` | 100000 | 10000 |
+| heap-churn | `mem.churn_share` | 0,10 | 0,05 |
+| heap-leak | `mem.leak_min_growth_bytes` | 8 MiB | 1 MiB |
+| heap-leak | `mem.escape_min_objects` | 1000000 | 100000 |
+| goroutine-conc | `conc.stuck_min_minutes` | 1 | 0 |
+
+`mem.churn_share` es menor porque las cargas de read_all y string_concat de la misma sesión cuentan en el total de la ventana: la
+proporción del sitio de churn midió de 0,07 a 0,11. Con `conc.stuck_min_minutes` en 0, `conc.deadlock` prueba solo la forma del problema
+(RFC-0006 §10.1). `cpu.gc_pressure`, `rt.gc_latency` y `conc.thread_creation` son del proceso entero y no tienen línea, y
+`rt.sched_latency` apunta a la espera más cercana del programa, con confianza baja.
+
+La prueba de la demostración está detrás de la etiqueta de build `demo`, para que la ejecución predeterminada del ejemplo no pague por ella:
+
+```sh
+go test -race -timeout 30s -tags demo -run TestDemo ./...
+```
+
 ## Salida esperada
 
 Las primeras líneas de la ejecución son los spans de la sesión, en el orden en que los escribe el exportador: el paso de recolección, el paso de
