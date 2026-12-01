@@ -351,3 +351,52 @@ func TestTopRunnable(t *testing.T) {
 		t.Errorf("TopWaits = %+v; want only the blocked wait sync, unchanged", s.TopWaits)
 	}
 }
+
+// runnableOnce makes goroutine id ready at start with a stack of fn and running again after d, so that the wait lands in the table of
+// the runnable waits under that stack.
+func runnableOnce(a *accumulator, id exptrace.GoID, fn string, start exptrace.Time, d time.Duration) {
+	st := exptrace.MakeStack([]exptrace.StackFrame{{Func: fn, File: "f.go", Line: 1}})
+	a.goroutine(id, exptrace.GoRunning, exptrace.GoRunnable, start, "preempted", st)
+	a.goroutine(id, exptrace.GoRunnable, exptrace.GoRunning, start+exptrace.Time(d), "", exptrace.Stack{})
+}
+
+// TestRunnableTableBounded fills the table of the runnable waits past its cap (RFC-0008 §3, §5 R5): it stays within maxEntries, the
+// longest wait survives the pruning, the evictions are counted, and the Warning says so in words of its own, apart from the blocked table.
+func TestRunnableTableBounded(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1<<40
+	const total = maxEntries + 10
+	for i := range total {
+		runnableOnce(&a, 1, fmt.Sprintf("example.com/app.F%d", i), exptrace.Time(i)*1000, time.Duration(i+1))
+	}
+	if len(a.runWaits) > maxEntries {
+		t.Errorf("len(runWaits) = %d; want <= %d", len(a.runWaits), maxEntries)
+	}
+	if a.evictedRun == 0 || a.evicted != 0 {
+		t.Errorf("evictedRun = %d, evicted = %d; want the runnable evictions counted and the blocked table untouched", a.evictedRun, a.evicted)
+	}
+	s := a.summary()
+	if !strings.Contains(s.Warning, "runnable wait entries evicted") {
+		t.Errorf("Warning = %q; want it to say that runnable wait entries were evicted", s.Warning)
+	}
+	if len(s.TopRunnable) != topWaitCount || s.TopRunnable[0].Stack[0].Function != fmt.Sprintf("example.com/app.F%d", total-1) {
+		t.Errorf("TopRunnable has %d entries, first %+v; want %d, the longest wait first", len(s.TopRunnable), s.TopRunnable[0], topWaitCount)
+	}
+}
+
+// TestTopRunnableRuntimeBeforeCut: the waits of the runtime leave the table before the cut of topWaitCount, so 25 runtime-only waits,
+// each longer than the program's, do not push the program's wait out of TopRunnable (RFC-0008 §10.1, 2026-12-01).
+func TestTopRunnableRuntimeBeforeCut(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1<<40
+	for i := range topWaitCount + 5 {
+		runnableOnce(&a, exptrace.GoID(i), fmt.Sprintf("runtime.worker%d", i), exptrace.Time(i)*1000, 500*time.Nanosecond)
+	}
+	runnableOnce(&a, 99, "main.work", 1<<20, 5*time.Nanosecond)
+	s := a.summary()
+	if len(s.TopRunnable) != 1 || s.TopRunnable[0].Stack[0].Function != "main.work" {
+		t.Fatalf("TopRunnable = %+v; want only main.work, the runtime-only waits left out before the cut", s.TopRunnable)
+	}
+}
