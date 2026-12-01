@@ -144,4 +144,5 @@ func demoRegexCompile(ctx context.Context, done func()) {
 		re := regexp.MustCompile(demoPattern) // gopherscope:expect cpu.regex_compile
 		demoRegexSink += len(re.String())
 	}
+	runtime.KeepAlive(demoRegexSink)
 }

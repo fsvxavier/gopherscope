@@ -66,7 +66,9 @@ func demoSessions() []demoSession {
 				Name: "demo-heap-churn", Window: 2 * time.Second, Kinds: heapKinds,
 				Pair: heapPair, PairGap: time.Second, ForceGC: true,
 			},
-			thresholds: detector.Thresholds{"mem.readall_min_bytes": 8 << 20, "mem.concat_min_objects": 1e4},
+			// mem.churn_share 0.05: read_all and string_concat stay in the total of the window, so the share of the churn site measured
+			// 0.069 to 0.112 against the default 0.10 (RFC-0017 §10.1, 2026-11-30).
+			thresholds: detector.Thresholds{"mem.readall_min_bytes": 8 << 20, "mem.concat_min_objects": 1e4, "mem.churn_share": 0.05},
 			loads:      []demoLoad{demoAllocChurn, demoStringConcat, demoReadAll},
 		},
 		{
@@ -120,13 +122,17 @@ func demoSessions() []demoSession {
 			loads: []demoLoad{demoChannelBlock, demoMutexContention},
 		},
 		{
-			name:   "trace",
-			recipe: collector.Recipe{Name: "demo-trace", TraceWindow: 2 * time.Second, Kinds: []report.Kind{report.KindTrace}},
+			name: "trace",
+			// One second: the trace of the GC load takes about six seconds to read under -race with a window of two, and both rules of the
+			// session judge a share, not a duration (RFC-0017 §10.1, 2026-11-30).
+			recipe: collector.Recipe{Name: "demo-trace", TraceWindow: time.Second, Kinds: []report.Kind{report.KindTrace}},
 			loads:  []demoLoad{demoGCLatency, demoLowParallelism},
 		},
 		{
 			name:   "trace-sched",
 			recipe: collector.Recipe{Name: "demo-trace-sched", TraceWindow: 2 * time.Second, Kinds: []report.Kind{report.KindTrace}},
+			// The warm-up puts the workers of demoSchedLatency to work before the trace starts.
+			warmup: 200 * time.Millisecond,
 			loads:  []demoLoad{demoSchedLatency},
 		},
 	}

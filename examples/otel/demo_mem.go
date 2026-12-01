@@ -28,6 +28,7 @@ func demoAllocChurn(ctx context.Context, done func()) {
 		}
 		demoChurnSink = buf
 	}
+	runtime.KeepAlive(demoChurnSink)
 }
 
 // demoItem is a small struct of two ints, 16 bytes (problem-mem-heap-escape).
@@ -96,6 +97,7 @@ func demoReadAll(ctx context.Context, done func()) {
 		}
 		demoReadSink = len(b)
 	}
+	runtime.KeepAlive(demoReadSink)
 }
 
 // demoPiece is what each step of demoStringConcat adds, and demoBound the size at which the string starts again (problem-mem-string-concat).

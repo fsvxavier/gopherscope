@@ -109,7 +109,7 @@ func demoExpectations(t *testing.T) []demoExpectation {
 	return out
 }
 
-// The tag demo keeps these tests out of the default run: the sessions take about twenty seconds, and the package budget is thirty with -race
+// The tag demo keeps these tests out of the default run: the sessions take about twenty-five seconds, and the package budget is thirty with -race
 // (RFC-0017 §5 R9, §10.1). Run them with: go test -race -timeout 30s -tags demo -run TestDemo ./...
 
 // demoProcessWide lists the codes whose finding is process-wide: it has no file and no line, because the rule reads the whole process
