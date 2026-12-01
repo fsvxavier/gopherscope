@@ -95,13 +95,14 @@ segundos para responder 200 em `/ready`, então espere por ele antes de olhar os
 `-demo` troca a sessão única por onze sessões, uma depois da outra, cujas cargas produzem os 22 códigos do catálogo (RFC-0017 §5 R9):
 cpu-hot, cpu-logging, alloc, heap-churn, heap-leak, goroutine-conc, goroutine-leak, goroutine-io, block, trace e trace-sched. Cada sessão
 roda sob o seu próprio span de requisição, as suas cargas param quando ela termina, e nenhuma goroutine de carga sobrevive a ela. A execução
-leva cerca de 25 segundos. Para enviá-la à stack local:
+leva cerca de 20 segundos. Para enviá-la à stack local:
 
 ```sh
 ./otel -otlp 127.0.0.1:4318 -demo
 ```
 
-As janelas são curtas, então alguns limiares são baixados na sessão deles pela configuração pública (ADR-0013):
+As janelas são curtas e algumas cargas dividem a sessão, então alguns limiares mudam na sessão deles pela configuração pública
+(ADR-0013):
 
 | Sessão | Limiar | Padrão | Demonstração |
 |---|---|---|---|
@@ -111,9 +112,11 @@ As janelas são curtas, então alguns limiares são baixados na sessão deles pe
 | heap-leak | `mem.leak_min_growth_bytes` | 8 MiB | 1 MiB |
 | heap-leak | `mem.escape_min_objects` | 1000000 | 100000 |
 | goroutine-conc | `conc.stuck_min_minutes` | 1 | 0 |
+| trace | `conc.parallel_min_util` | 0,30 | 0,40 |
 
 `mem.churn_share` é menor porque as cargas de read_all e string_concat da mesma sessão contam no total da janela: a fatia do site de churn
-mediu de 0,07 a 0,11. Com `conc.stuck_min_minutes` em 0, `conc.deadlock` prova só a forma do problema (RFC-0006 §10.1). `cpu.gc_pressure`,
+mediu de 0,07 a 0,11. `conc.parallel_min_util` é maior porque a carga de GC da mesma sessão
+conta no uso dos processadores: o uso mediu de 0,27 a 0,30. Com `conc.stuck_min_minutes` em 0, `conc.deadlock` prova só a forma do problema (RFC-0006 §10.1). `cpu.gc_pressure`,
 `rt.gc_latency` e `conc.thread_creation` são do processo inteiro e não têm linha, e `rt.sched_latency` aponta a espera mais próxima do
 programa, com confiança baixa.
 

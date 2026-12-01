@@ -95,13 +95,14 @@ to answer 200 on `/ready`, so wait for it before you look at the logs.
 `-demo` replaces the single session with eleven sessions, one after the other, whose loads produce the 22 codes of the catalogue
 (RFC-0017 §5 R9): cpu-hot, cpu-logging, alloc, heap-churn, heap-leak, goroutine-conc, goroutine-leak, goroutine-io, block, trace and
 trace-sched. Each session runs under its own request span, its loads stop when it ends, and no goroutine of a load outlives it. The run
-takes about 25 seconds. To send it to the local stack:
+takes about 20 seconds. To send it to the local stack:
 
 ```sh
 ./otel -otlp 127.0.0.1:4318 -demo
 ```
 
-The windows are short, so some thresholds are lowered for their session through the public configuration (ADR-0013):
+The windows are short and some loads share a session, so some thresholds change for their session through the public configuration
+(ADR-0013):
 
 | Session | Threshold | Default | Demonstration |
 |---|---|---|---|
@@ -111,10 +112,12 @@ The windows are short, so some thresholds are lowered for their session through 
 | heap-leak | `mem.leak_min_growth_bytes` | 8 MiB | 1 MiB |
 | heap-leak | `mem.escape_min_objects` | 1000000 | 100000 |
 | goroutine-conc | `conc.stuck_min_minutes` | 1 | 0 |
+| trace | `conc.parallel_min_util` | 0.30 | 0.40 |
 
 `mem.churn_share` is lower because the read_all and string_concat loads of the same session count in the total of the window: the share
-of the churn site measured 0.07 to 0.11. With `conc.stuck_min_minutes` at 0, `conc.deadlock` proves only the shape of the problem
-(RFC-0006 §10.1). `cpu.gc_pressure`, `rt.gc_latency` and `conc.thread_creation` belong to the whole process and have no line, and
+of the churn site measured 0.07 to 0.11. `conc.parallel_min_util` is higher because the GC load of the same session counts in the use
+of the processors: the use measured 0.27 to 0.30. With `conc.stuck_min_minutes` at 0, `conc.deadlock` proves only the shape of the
+problem (RFC-0006 §10.1). `cpu.gc_pressure`, `rt.gc_latency` and `conc.thread_creation` belong to the whole process and have no line, and
 `rt.sched_latency` points to the nearest wait of the program, with low confidence.
 
 The test of the demonstration is behind the build tag `demo`, so the default run of the example does not pay for it:

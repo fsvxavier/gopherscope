@@ -95,13 +95,14 @@ segundos en responder 200 en `/ready`, así que espere por él antes de mirar lo
 `-demo` reemplaza la sesión única por once sesiones, una después de otra, cuyas cargas producen los 22 códigos del catálogo
 (RFC-0017 §5 R9): cpu-hot, cpu-logging, alloc, heap-churn, heap-leak, goroutine-conc, goroutine-leak, goroutine-io, block, trace y
 trace-sched. Cada sesión corre bajo su propio span de solicitud, sus cargas se detienen cuando termina, y ninguna goroutine de carga la
-sobrevive. La ejecución tarda unos 25 segundos. Para enviarla a la stack local:
+sobrevive. La ejecución tarda unos 20 segundos. Para enviarla a la stack local:
 
 ```sh
 ./otel -otlp 127.0.0.1:4318 -demo
 ```
 
-Las ventanas son cortas, así que algunos umbrales se bajan en su sesión por la configuración pública (ADR-0013):
+Las ventanas son cortas y algunas cargas comparten la sesión, así que algunos umbrales cambian en su sesión por la configuración
+pública (ADR-0013):
 
 | Sesión | Umbral | Predeterminado | Demostración |
 |---|---|---|---|
@@ -111,9 +112,11 @@ Las ventanas son cortas, así que algunos umbrales se bajan en su sesión por la
 | heap-leak | `mem.leak_min_growth_bytes` | 8 MiB | 1 MiB |
 | heap-leak | `mem.escape_min_objects` | 1000000 | 100000 |
 | goroutine-conc | `conc.stuck_min_minutes` | 1 | 0 |
+| trace | `conc.parallel_min_util` | 0,30 | 0,40 |
 
 `mem.churn_share` es menor porque las cargas de read_all y string_concat de la misma sesión cuentan en el total de la ventana: la
-proporción del sitio de churn midió de 0,07 a 0,11. Con `conc.stuck_min_minutes` en 0, `conc.deadlock` prueba solo la forma del problema
+proporción del sitio de churn midió de 0,07 a 0,11. `conc.parallel_min_util` es mayor porque la carga de GC de la misma
+sesión cuenta en el uso de los procesadores: el uso midió de 0,27 a 0,30. Con `conc.stuck_min_minutes` en 0, `conc.deadlock` prueba solo la forma del problema
 (RFC-0006 §10.1). `cpu.gc_pressure`, `rt.gc_latency` y `conc.thread_creation` son del proceso entero y no tienen línea, y
 `rt.sched_latency` apunta a la espera más cercana del programa, con confianza baja.
 
