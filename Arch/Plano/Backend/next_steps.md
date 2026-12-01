@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F5-012` (72 tarefas; a `BE-F5-012` vem antes da `BE-F5-011`): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F5-013` (73 tarefas; a `BE-F5-012` e a `BE-F5-013` vêm antes da `BE-F5-011`): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -18,8 +18,8 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 | F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 13 | 24 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
 | F4 Maturidade | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | API e esquema do relatório congelados, sem tag |
-| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 12 | 18,5 | **v1.0.0**: dashboards do Grafana, stack local, achado ligado ao trace, evidência como métrica, demonstração, p99 do trace investigado e exemplos dos três códigos de trace |
-| **Total** | | **72** | **128,5** | |
+| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 13 | 21 | **v1.0.0**: dashboards do Grafana, stack local, achado ligado ao trace, evidência como métrica, demonstração, p99 do trace investigado, exemplos dos três códigos de trace e local de `rt.sched_latency` corrigido na raiz |
+| **Total** | | **73** | **131** | |
 
 Colunas do esqueleto:
 
@@ -127,5 +127,6 @@ Colunas do esqueleto:
 | BE-F5-008 | Provar ao vivo que cada painel recebe dados | BE-F5-007 | — | ADR-0026 item 8; ADR-0022; RFC-0017 §5 R9, §9 T9 a T14 | 2 |
 | BE-F5-009 | Documentar os dashboards e a stack em três idiomas | BE-F5-008 | — | ADR-0026 itens 2, 3, 9; RFC-0017 §5 R4, §7, §9 T13 | 1 |
 | BE-F5-010 | Investigar e reduzir o p99 do trace | BE-F5-009 | — | PRJ-09 §2; RFC-0008 §5 R4, R6; ADR-0006 | 2 |
-| BE-F5-012 | Criar os exemplos dos problemas de trace: `conc.low_parallelism`, `rt.gc_latency` e `rt.sched_latency` | BE-F5-010 | — | ADR-0021 itens 2, 3, 4; RFC-0016 §3, §5 R4, R5, R6, §9 T1, T3, T4, §10; RFC-0008 §5 R1, R2, R3, §10.1; PRJ-08 §3 | 1,5 |
-| BE-F5-011 | Publicar a v1.0.0 | BE-F5-012 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |
+| BE-F5-012 | Criar os exemplos dos problemas de trace `conc.low_parallelism` e `rt.gc_latency` | BE-F5-010 | — | ADR-0021 itens 2, 3, 4; RFC-0016 §3, §5 R4, R5, R6, §9 T1, T3, T4, §10; RFC-0008 §5 R1, R3, §10.1; PRJ-08 §3 | 1 |
+| BE-F5-013 | Corrigir o local de `rt.sched_latency` na raiz e criar o `examples/problem-rt-sched-latency` | BE-F5-012 | — | RFC-0008 §4.1, §5 R2, §9 T5, §10.1; ADR-0007; ADR-0003; ADR-0005; ADR-0013; ADR-0019; ADR-0021 itens 2, 4; PRJ-04 §6; PRJ-08 §3; RFC-0016 §9 T1; RFC-0017 §10.1 | 3 |
+| BE-F5-011 | Publicar a v1.0.0 | BE-F5-013 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |

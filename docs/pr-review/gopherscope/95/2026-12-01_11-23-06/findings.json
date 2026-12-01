@@ -1,0 +1,110 @@
+{
+  "pr": {
+    "numero": 95,
+    "titulo": "BE-F5-007: dashboards de área gerados do catálogo, um painel por código",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/95",
+    "base": "develop",
+    "head": "feat/BE-F5-007"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "TestMainGenerates sobrescreve os JSON versionados durante go test",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "QA / prova negativa",
+      "area": "tools/dashboards/gen/main_test.go:287 · tools/dashboards/gen/main.go:28",
+      "descricao": "TestMainGenerates chama main() com cwd em tools/dashboards, e main grava em ../../examples/dashboards/dashboards, ou seja, nos arquivos versionados. go test muda a árvore de trabalho.",
+      "impacto": "Como go test ./... roda os pacotes em paralelo, o gen pode reescrever um JSON editado à mão antes de o pacote dashboards lê-lo, e a prova negativa do T4 oscila. Na prova negativa (catálogo sem cpu.busy_loop) o teste reescreveu gopherscope-cpu.json com 21 códigos e deixou o diff sujo.",
+      "como_reproduzir": "Remover um código de report/catalog/en-US.json e rodar go test ./tools/dashboards/...; git status mostra gopherscope-cpu.json modificado.",
+      "exemplo_correcao": "outDir vira var; o teste a aponta para t.TempDir() e restaura no Cleanup. Aplicado no commit da revisão.",
+      "testes_regressao": "TestMainGenerates agora compara a saída de main em diretório temporário com generated(t); repetir a prova negativa deixa git status limpo (conferido).",
+      "validacao": "Reproduzido e corrigido na branch; go test -race -cover verde (100,0% e 99,3%)."
+    },
+    {
+      "id": "B1",
+      "titulo": "M3 por unidade em vez de por gauge-consulta: desvio de R3 não registrado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão",
+      "area": "tools/dashboards/gen/main.go:298-306 · Arch/Plano/Backend/Tarefas/F5/BE-F5-007.md:3",
+      "descricao": "RFC-0017 R3 pede M3 com uma consulta por gauge. O gerador cria um painel por unidade, e cada unidade tem um gauge, então o conteúdo é equivalente e a unidade do painel fica correta. O texto de R3 não diz painel único.",
+      "impacto": "Sem registro, a diferença confunde o próximo leitor (BE-F5-008, T4).",
+      "como_reproduzir": "Ler R3 e o gerador.",
+      "exemplo_correcao": "Registrar na linha Concluída da tarefa (e, se o owner preferir, em RFC-0017 §10.1): M3 sai um painel por unidade porque o campo unit é do painel, e um gauge por painel mantém unidade única.",
+      "testes_regressao": "TestEvidencePanel já exige um painel por gauge, sem repetição.",
+      "validacao": "Leitura de R3 (Arch/RFC/RFC-0017 linha 172) contra o gerador."
+    },
+    {
+      "id": "B2",
+      "titulo": "Par da lista de evidência sem código no catálogo é ignorado em silêncio",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão",
+      "area": "tools/dashboards/gen/main.go:378-384",
+      "descricao": "render agrupa os pares por código sem checar se o código existe no catálogo. Par órfão (erro de digitação em evidence_names.go) não gera painel nem erro. O guarda de integrations/otel (archtest) cobre a lista contra os detectores, mas não contra o catálogo.",
+      "impacto": "M3 de um par com código errado some sem aviso. Não dispara hoje: os 22 códigos têm cobertura conferida.",
+      "como_reproduzir": "Acrescentar {\"cpu.typo\",\"x\",\"count\",false} à lista e rodar go generate: nada muda.",
+      "exemplo_correcao": "Em render, depois de montar byCode, falhar se um code de byCode não estiver em cs.",
+      "testes_regressao": "Caso em TestRenderErrors com par de código fora do catálogo.",
+      "validacao": "Leitura de código."
+    },
+    {
+      "id": "B3",
+      "titulo": "L1 sem transformação de colunas; links por nome de coluna dependem do quadro do Loki",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão (R3, R4)",
+      "area": "tools/dashboards/gen/main.go:247-266,313-317",
+      "descricao": "R3 lista colunas (título, severidade, confiança, função, arquivo, linha, traces) e R4 liga as colunas trace_id e gopherscope_finding_exemplar_trace_id. O gerador não emite transformations; os links são overrides byName. Se o quadro do Loki trouxer os campos em labels, o override não casa. O overview O10 (BE-F5-006) tem o mesmo formato.",
+      "impacto": "Link do trace pode não aparecer na célula; o formato da URL do Explore também é [não verificado] e fica na BE-F5-008.",
+      "como_reproduzir": "Abrir o painel L1 na stack e inspecionar as colunas (não feito: sem navegador).",
+      "exemplo_correcao": "Se a BE-F5-008 confirmar, acrescentar transformação extractFields/organize no gerador e no overview.",
+      "testes_regressao": "Teste ao vivo da BE-F5-008 sobre as colunas e o link.",
+      "validacao": "Consultas L1 executam sem erro na /api/ds/query; colunas e link não conferidos."
+    },
+    {
+      "id": "B4",
+      "titulo": "Parser de evidence_names.go duplicado no gerador e no teste T4",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão",
+      "area": "tools/dashboards/gen/main.go:97-169 · tools/dashboards/dashboards_test.go (evidenceList, catalogCodes, wantGauge)",
+      "descricao": "O teste relê o catálogo, a lista e a tabela de gauges por conta própria. Aceitável: o teste do pacote dashboards não pode importar um pacote main, e um oráculo que reusa o código do gerador não pegaria erro do gerador. Extrair para um pacote interno criaria arquivo fora de Arquivos: e acoplaria a prova ao objeto provado.",
+      "impacto": "Custo de manutenção em dois pontos se o formato da lista mudar; o teste de formato (len 4) falha alto nos dois lados.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Manter. Se um terceiro consumidor aparecer, extrair para internal/.",
+      "testes_regressao": "TestEvidencePairsErrors (gen) e evidenceList (teste) falham em formato inesperado.",
+      "validacao": "Leitura dos dois parsers; ambos rejeitam elemento fora do formato."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Lista de códigos fixa no gerador",
+      "area": "gen/main.go:78",
+      "motivo": "codes lê o catálogo; T8 e a prova com catálogo reduzido falham como esperado."
+    },
+    {
+      "id": "D2",
+      "titulo": "Saída não determinística",
+      "area": "gen/main.go:386",
+      "motivo": "código e unidade ordenados; geração repetida confere (TestGenerateIsDeterministic) e go generate não deixa diff."
+    },
+    {
+      "id": "D3",
+      "titulo": "Unidade percentunit em razão ou série threshold fora da lista",
+      "area": "gen/main.go:52-57,300",
+      "motivo": "razão sai em none com 4 casas (prova negativa com percentunit falha em TestEvidencePanel); a série threshold vem do rótulo evidence_role e só existe em runtime para os pares com limiar."
+    }
+  ]
+}

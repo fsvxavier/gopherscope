@@ -127,10 +127,10 @@ func TestReadmeSections(t *testing.T) {
 }
 
 // schedExceptions lists the codes that have no problem-* folder yet, each with the task that owes it. rt.sched_latency waits for the
-// correction of its location in the root (RFC-0008 §5 R2, tarefa de correção de rt.sched_latency na F5, ID a confirmar pelo analista);
-// the test fails when the folder appears, so the entry is removed in the same change.
+// example of BE-F5-013, which the correction of its location in the root (RFC-0008 §5 R2) needs first; the test fails when the folder
+// appears, so the entry is removed in the same change.
 var schedExceptions = map[string]string{
-	"rt.sched_latency": "tarefa de correção de rt.sched_latency na F5 (RFC-0008 §5 R2, ID a confirmar)",
+	"rt.sched_latency": "BE-F5-013",
 }
 
 // TestAllProblemCodes (T1, RFC-0016 §9) checks that each of the 22 codes of report.Codes() has its problem-* example folder under
