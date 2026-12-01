@@ -282,14 +282,17 @@ func TestRunInputErrors(t *testing.T) {
 	}
 }
 
-// TestMainGenerates checks main from tools/dashboards, the directory go generate runs in: it regenerates the committed files without
-// failing. Then, from the gen directory, where the relative paths do not exist, it reports the failure through logFatal.
+// TestMainGenerates checks main from tools/dashboards, the directory go generate runs in: it regenerates the files without
+// failing, into a temporary directory so the committed files are never touched. Then, from the gen directory, where the relative paths do not exist, it reports the failure through logFatal.
 func TestMainGenerates(t *testing.T) {
 	want := generated(t)
 	t.Chdir("..")
+	savedOut, out := outDir, t.TempDir()
+	outDir = out
+	t.Cleanup(func() { outDir = savedOut })
 	main()
 	for name, data := range want {
-		if !bytes.Equal(mustRead(t, filepath.Join("..", "..", "examples", "dashboards", "dashboards", name)), data) {
+		if !bytes.Equal(mustRead(t, filepath.Join(out, name)), data) {
 			t.Errorf("%s: main gravou conteúdo diferente do gerador", name)
 		}
 	}

@@ -21,12 +21,14 @@ import (
 	"strings"
 )
 
-// Paths of the sources and of the output, relative to tools/dashboards, the directory where go generate runs.
+// Paths of the sources and of the output, relative to tools/dashboards, the directory where go generate runs. outDir is a variable so
+// that the test of main can write into a temporary directory instead of over the committed files.
 const (
 	catalogPath  = "../../report/catalog/en-US.json"
 	evidencePath = "../../integrations/otel/evidence_names.go"
-	outDir       = "../../examples/dashboards/dashboards"
 )
+
+var outDir = "../../examples/dashboards/dashboards"
 
 // gridWidth is the number of columns of a Grafana dashboard.
 const gridWidth = 24
