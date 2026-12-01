@@ -4,7 +4,10 @@ package main
 
 import (
 	"encoding/json"
+	"runtime"
+	"runtime/debug"
 	"testing"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
 	"github.com/fsvxavier/gopherscope/tools/examples/exampletest"
@@ -32,10 +35,12 @@ func TestProblemFound(t *testing.T) {
 // TestFixedClean proves that the corrected version gives no rt.gc_latency in this file, and no finding of high or critical severity
 // (RFC-0016 §9 T3, RFC-0016 §10.1 2026-11-27 item 3).
 func TestFixedClean(t *testing.T) {
+	procs, gc, gs := runtimeState()
 	r, err := scenario(true, "en-US")
 	if err != nil {
 		t.Fatal(err)
 	}
+	assertRestored(t, procs, gc, gs)
 	data, err := json.Marshal(r)
 	if err != nil {
 		t.Fatal(err)
@@ -51,6 +56,27 @@ func TestFixedClean(t *testing.T) {
 		if f.Severity == report.SeverityHigh || f.Severity == report.SeverityCritical {
 			t.Fatalf("high or critical finding with -fixed: %s", f.Code)
 		}
+	}
+}
+
+// runtimeState returns GOMAXPROCS, the GC percent and the goroutine count, so a test can prove that a scenario puts them back.
+func runtimeState() (procs, gc, goroutines int) {
+	gc = debug.SetGCPercent(100)
+	debug.SetGCPercent(gc)
+	return runtime.GOMAXPROCS(0), gc, runtime.NumGoroutine()
+}
+
+// assertRestored fails when the scenario left GOMAXPROCS or the GC percent changed, or left goroutines behind (RFC-0016 §5 R4). The goroutine
+// count is polled for a short time, because the session may still be closing its own.
+func assertRestored(t *testing.T, procs, gc, goroutines int) {
+	t.Helper()
+	p, g, n := runtimeState()
+	for deadline := time.Now().Add(2 * time.Second); n > goroutines && time.Now().Before(deadline); {
+		time.Sleep(20 * time.Millisecond)
+		n = runtime.NumGoroutine()
+	}
+	if p != procs || g != gc || n > goroutines {
+		t.Fatalf("scenario left the runtime changed: GOMAXPROCS %d -> %d, GC percent %d -> %d, goroutines %d -> %d", procs, p, gc, g, goroutines, n)
 	}
 }
 
