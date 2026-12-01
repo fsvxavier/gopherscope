@@ -75,7 +75,7 @@ var wantOverview = []struct {
 	{"O5", []string{`sum by (gopherscope_finding_severity) (gopherscope_findings_total{job=~"$service"})`}},
 	{"O6", []string{`sum by (area) (label_replace(gopherscope_findings_total{job=~"$service"}, "area", "$1", "gopherscope_finding_code", "([a-z]+)\\..*"))`}},
 	{"O7", []string{`sum by (gopherscope_finding_code, gopherscope_finding_severity) (gopherscope_findings_total{job=~"$service"})`}},
-	{"O8", []string{`histogram_quantile(0.95, sum by (le, span_name, gopherscope_profile_kind) (rate(traces_span_metrics_duration_seconds_bucket{span_name=~"gopherscope.collect|gopherscope.analyze"}[$__rate_interval])))`}},
+	{"O8", []string{`histogram_quantile(0.95, sum by (le, span_name, gopherscope_profile_kind) (rate(traces_span_metrics_duration_seconds_bucket{span_name=~"gopherscope.collect|gopherscope.analyze",service_name=~"$service"}[$__rate_interval])))`}},
 	{"O9", []string{`{ name = "gopherscope.collect" && span.gopherscope.step.skipped != nil }`}},
 	{"O10", []string{`{service_name=~"$service"} | gopherscope_finding_code != ""`}},
 }

@@ -11,7 +11,8 @@ linters:
     depguard:
       rules:
         # The satellite imports the standard library, the root module, testcontainers-go and its modules, the moby API types they use,
-        # and the Postgres driver (only from pkg/, see infra-only-pkg).
+        # the Postgres driver (only from pkg/, see infra-only-pkg) and the OpenTelemetry API and SDK, which the feed of the dashboards
+        # (dashboards/feed) uses to send telemetry through the observer of integrations/otel.
         satellite:
           list-mode: strict
           files:
@@ -21,7 +22,9 @@ linters:
             - github.com/fsvxavier/gopherscope
             - github.com/testcontainers/testcontainers-go
             - github.com/moby/moby/api
+            - github.com/moby/moby/client
             - github.com/jackc/pgx/v5
+            - go.opentelemetry.io/otel
         # r5: the decimal libraries banned by ADR-0018 §3 are banned here too.
         banned-decimal:
           files:
