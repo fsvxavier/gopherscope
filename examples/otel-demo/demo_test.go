@@ -209,3 +209,16 @@ func TestDemoRatesRestored(t *testing.T) {
 		t.Errorf("runtime rates before the demonstration %+v, after %+v", res.before, res.after)
 	}
 }
+
+// TestDemoLoadsEndInsideWindow guards the fix of RFC-0017 §10.1 (2026-12-01): a session that ends its loads early must end them
+// before its window does, or a slice allocated during the GC of the second heap snapshot counts as in use again.
+func TestDemoLoadsEndInsideWindow(t *testing.T) {
+	for _, s := range demoSessions() {
+		if s.loadsFor == 0 {
+			continue
+		}
+		if s.warmup+s.loadsFor >= s.recipe.Window {
+			t.Errorf("%s: warmup %v + loadsFor %v must end before the window %v", s.recipe.Name, s.warmup, s.loadsFor, s.recipe.Window)
+		}
+	}
+}

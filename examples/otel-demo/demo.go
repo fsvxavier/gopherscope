@@ -73,7 +73,7 @@ func demoSessions() []demoSession {
 				Pair: heapPair, PairGap: time.Second, ForceGC: true,
 			},
 			// mem.churn_share 0.05: read_all and string_concat stay in the total of the window, so the share of the churn site measured
-			// 0.069 to 0.112 against the default 0.10 (RFC-0017 §10.1, 2026-11-30).
+			// 0.069 to 0.116 across the runs of RFC-0017 §10.1 (2026-11-30 and 2026-12-01) against the default 0.10.
 			thresholds: detector.Thresholds{"mem.readall_min_bytes": 8 << 20, "mem.concat_min_objects": 1e4, "mem.churn_share": 0.05},
 			// The loads end 100 ms before the window does, so no slice of the churn site is allocated during the GC of the second heap
 			// snapshot: one allocated there counts as in use, and the retained fraction of the site reached 0.093 against

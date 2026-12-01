@@ -49,7 +49,7 @@ As janelas são curtas e algumas cargas dividem a sessão, então alguns limiare
 | trace | `conc.parallel_min_util` | 0,30 | 0,40 |
 
 `cpu.gc_share` é menor porque a fatia de GC da sessão alloc mediu de 0,26 a 0,31, perto do padrão. `mem.churn_share` é menor porque as
-cargas de read_all e string_concat da mesma sessão contam no total da janela: a fatia do site de churn mediu de 0,07 a 0,12.
+cargas de read_all e string_concat da mesma sessão contam no total da janela: a fatia do site de churn mediu de 0,069 a 0,116 (RFC-0017 §10.1).
 Nessa sessão as cargas param 100 ms antes do fim da janela: uma fatia alocada durante o GC do segundo retrato do heap conta como em uso, e
 com as cargas rodando a fração retida do site chegou a 0,17 contra `mem.churn_retained_ratio` 0,05, que fica no padrão.
 `conc.parallel_min_util` é maior porque a carga de GC da mesma sessão conta no uso dos processadores: o uso mediu de 0,27 a 0,30. Com

@@ -52,7 +52,7 @@ Las ventanas son cortas y algunas cargas comparten la sesión, así que algunos 
 
 `cpu.gc_share` es menor porque la proporción de GC de la sesión alloc midió de 0,26 a 0,31, cerca del predeterminado. `mem.churn_share` es
 menor porque las cargas de read_all y string_concat de la misma sesión cuentan en el total de la ventana: la proporción del sitio de churn
-midió de 0,07 a 0,12. En esa sesión las cargas se detienen 100 ms antes del fin de la ventana: un slice asignado durante el GC de la segunda
+midió de 0,069 a 0,116 (RFC-0017 §10.1). En esa sesión las cargas se detienen 100 ms antes del fin de la ventana: un slice asignado durante el GC de la segunda
 instantánea del heap cuenta como en uso, y con las cargas en marcha la fracción retenida del sitio llegó a 0,17 contra
 `mem.churn_retained_ratio` 0,05, que queda en su valor predeterminado. `conc.parallel_min_util` es mayor porque la carga de GC de la misma sesión cuenta en el uso de los procesadores: el
 uso midió de 0,27 a 0,30. Con `conc.stuck_min_minutes` en 0, `conc.deadlock` prueba solo la forma del problema (RFC-0006 §10.1).

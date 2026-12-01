@@ -50,8 +50,8 @@ The windows are short and some loads share a session, so some thresholds change 
 | trace | `conc.parallel_min_util` | 0.30 | 0.40 |
 
 `cpu.gc_share` is lower because the GC share of the alloc session measured 0.26 to 0.31, close to the default. `mem.churn_share` is lower
-because the read_all and string_concat loads of the same session count in the total of the window: the share of the churn site measured 0.07
-to 0.12. In that session the loads stop 100 ms before the window ends: a slice allocated during the GC of the second heap snapshot counts
+because the read_all and string_concat loads of the same session count in the total of the window: the share of the churn site measured 0.069
+to 0.116 (RFC-0017 §10.1). In that session the loads stop 100 ms before the window ends: a slice allocated during the GC of the second heap snapshot counts
 as in use, and with the loads running the retained fraction of the site reached 0.17 against `mem.churn_retained_ratio` 0.05, which stays
 at its default. `conc.parallel_min_util` is higher because the GC load of the same session counts in the use of the processors: the use measured
 0.27 to 0.30. With `conc.stuck_min_minutes` at 0, `conc.deadlock` proves only the shape of the problem (RFC-0006 §10.1). `cpu.gc_pressure`,
