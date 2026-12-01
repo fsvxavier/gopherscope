@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestSubstituteService checks that "$service" becomes ".+" in every string of a nested value.
@@ -86,5 +87,28 @@ func TestNeedsValue(t *testing.T) {
 		if got := needsValue(title); got != want {
 			t.Errorf("needsValue(%q) = %v; want %v", title, got, want)
 		}
+	}
+}
+
+// TestPollBudget checks that the polls of a test respect what is left of the deadline of the package, with a reserve for the message.
+func TestPollBudget(t *testing.T) {
+	tests := []struct {
+		name      string
+		remaining time.Duration
+		has       bool
+		want      time.Duration
+	}{
+		{"no deadline", 0, false, 20 * time.Second},
+		{"plenty left", 29 * time.Second, true, 20 * time.Second},
+		{"ten seconds left", 10 * time.Second, true, 7 * time.Second},
+		{"almost out", 2 * time.Second, true, time.Second},
+		{"past the deadline", -time.Second, true, time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := pollBudget(tt.remaining, tt.has); got != tt.want {
+				t.Errorf("pollBudget(%s, %v) = %s; want %s", tt.remaining, tt.has, got, tt.want)
+			}
+		})
 	}
 }

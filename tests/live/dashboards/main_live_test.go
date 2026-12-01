@@ -31,3 +31,10 @@ func skipWithoutStack(t *testing.T) {
 		t.Skip(msg)
 	}
 }
+
+// pollCtx returns the context of the repeated queries of a test: the budget of pollBudget, which respects t.Deadline().
+func pollCtx(t *testing.T) (context.Context, context.CancelFunc) {
+	t.Helper()
+	dl, ok := t.Deadline()
+	return context.WithTimeout(context.Background(), pollBudget(time.Until(dl), ok))
+}

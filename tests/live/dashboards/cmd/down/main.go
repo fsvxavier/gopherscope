@@ -6,6 +6,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -25,7 +26,15 @@ func main() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	defer cancel()
+	if err := stack.Available(ctx); err != nil {
+		fmt.Fprintln(os.Stderr, "live: nada a remover: "+err.Error())
+		return
+	}
 	if err := stack.Remove(ctx, file); err != nil {
+		if errors.Is(err, stack.ErrNoDocker) {
+			fmt.Fprintln(os.Stderr, "live: nada a remover: "+err.Error())
+			return
+		}
 		fmt.Fprintln(os.Stderr, "live: derrubar a stack: "+err.Error())
 		os.Exit(1)
 	}

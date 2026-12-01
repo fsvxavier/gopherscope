@@ -23,8 +23,8 @@ make live-dashboards                       # from the repository root: needs mak
 LIVE_REQUIRED=1 make live-dashboards       # fails instead of skipping when Docker is not there
 ```
 
-`make live-dashboards` runs, in order: `cmd/down` removes any stack left by an earlier run (a clean slate: counters of an old run in Prometheus
-would change what the feed waits for, RFC-0017 §10.1 2026-12-01); `cmd/up` starts the stack of `examples/dashboards/compose.yaml`
+`make live-dashboards` runs, in order: `cmd/down` removes any stack left by an earlier run (counters of an old run in Prometheus
+would change what the feed waits for, RFC-0017 §10.1 2026-12-01); `go test ./pkg/stack/` proves that a `stack.Up` that fails leaves no container (`make live` runs neither it nor `./dashboards`, because both need or share this stack); `cmd/up` starts the stack of `examples/dashboards/compose.yaml`
 (project `gs-f5-008-live`, with the module `compose`), waits until Loki answers `/ready`, and runs `bin/examples/otel` and
 `bin/examples/otel-demo` with `-otlp 127.0.0.1:4318`; `cmd/feed` starts in the background and sends the synthetic feed of `dashboards/feed`
 (one round every 5 s: a done session with the 22 codes, a session with a skipped step, a failed session and the three refusals) until it

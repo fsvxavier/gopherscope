@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // dsUID maps the type of a data source to the uid the provisioning gives it (RFC-0017 R1, §3).
@@ -145,4 +146,27 @@ func needsValue(title string) bool {
 		}
 	}
 	return false
+}
+
+// maxPoll is the longest a test repeats a query, and reserve is the time of the package alarm that a test keeps for its failure message.
+const (
+	maxPoll = 20 * time.Second
+	reserve = 3 * time.Second
+)
+
+// pollBudget returns how long a test may repeat its queries: maxPoll, or what is left of the test deadline (remaining, when hasDeadline)
+// minus reserve, never less than one second. A test that spends its whole budget still has time to print which targets stayed empty,
+// before the alarm of the package ends the run with a panic (review M2 of PR 101).
+func pollBudget(remaining time.Duration, hasDeadline bool) time.Duration {
+	if !hasDeadline {
+		return maxPoll
+	}
+	b := remaining - reserve
+	switch {
+	case b > maxPoll:
+		return maxPoll
+	case b < time.Second:
+		return time.Second
+	}
+	return b
 }

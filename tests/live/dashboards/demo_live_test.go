@@ -8,7 +8,6 @@
 package dashboards
 
 import (
-	"context"
 	"fmt"
 	"testing"
 
@@ -21,7 +20,7 @@ import (
 // cmd/up, which fails the run when the command does not exit 0.
 func TestReadmeCommands(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	ctx, cancel := pollCtx(t)
 	defer cancel()
 	err := stack.Poll(ctx, func() (bool, error) {
 		s, err := client.PromQuery(ctx, `sum(gopherscope_sessions_total{job="unknown_service:otel"})`)
@@ -36,7 +35,7 @@ func TestReadmeCommands(t *testing.T) {
 // and the codes whose pairs have a threshold have the threshold series (RFC-0014 R14 regra 5).
 func TestDemoRealData(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	ctx, cancel := pollCtx(t)
 	defer cancel()
 	var missingM2, missingM3, missingTh []string
 	// The demo was sent by cmd/up before the tests, but the backends can still be ingesting it: the whole check is repeated until it passes

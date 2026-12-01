@@ -242,8 +242,9 @@ func session(parent context.Context, obs func(gopherscope.Event), id string, sta
 
 // Options configures Run.
 type Options struct {
-	// Ready is called once, when every gate of Run has passed: the backends hold the feed and every rate expression has points.
-	Ready func()
+	// Ready is called once, when every gate of Run has passed: the backends hold the feed and every rate expression has points. An error
+	// ends Run with that error, so a caller that cannot announce the readiness (a file it cannot write) does not leave its waiter hanging.
+	Ready func() error
 	// ReadyTimeout bounds the wait for Ready; Run returns an error that names the open gates when it ends first. Zero means no bound.
 	ReadyTimeout time.Duration
 }
@@ -289,7 +290,9 @@ func Run(ctx context.Context, opts Options) error {
 			case len(open) == 0:
 				ready = true
 				if opts.Ready != nil {
-					opts.Ready()
+					if err := opts.Ready(); err != nil {
+						return fmt.Errorf("feed: anunciar o pronto: %w", err)
+					}
 				}
 			case opts.ReadyTimeout > 0 && time.Since(start) > opts.ReadyTimeout:
 				return fmt.Errorf("feed: não ficou pronto em %s: abertos: %s", opts.ReadyTimeout, strings.Join(open, "; "))

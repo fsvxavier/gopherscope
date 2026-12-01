@@ -23,16 +23,18 @@ integration:
 LIVE_IMAGES = postgres:18.7-alpine golang:1.27.4-alpine alpine:3.24 testcontainers/ryuk:0.14.0
 LIVE_STACK_IMAGES = otel/opentelemetry-collector-contrib:0.166.0 prom/prometheus:v3.16.0 grafana/loki:3.7.11 grafana/tempo:3.1.1 grafana/grafana:13.3.2
 
+# O alvo não inclui ./dashboards nem ./pkg/stack: eles precisam da receita live-dashboards (que os roda). Com LIVE_REQUIRED=1 no CI, falhariam
+# sem a stack e dividiriam com ela o projeto e as portas (review A1 do PR 101).
 live:
 	@if docker info >/dev/null 2>&1; then \
 		for i in $(LIVE_IMAGES); do docker pull -q $$i >/dev/null || exit 1; done; \
 		docker build -q -t gopherscope-slowsrv:live tests/live/slowsrv >/dev/null || exit 1; \
 	else echo "live: docker info falhou; pull e build pulados. Quem decide pular é o TestMain, pelo provedor do testcontainers, que pode achar o socket padrão mesmo com DOCKER_HOST inválido"; fi
-	cd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 ./...
+	cd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 $$(go list -tags=live ./... | grep -v -e /dashboards -e /pkg/stack)
 
 # Testes ao vivo dos dashboards (RFC-0017 §9 T9 a T14). O make remove qualquer stack que tenha sobrado (cmd/down), sobe a stack com cmd/up
 # (que envia os comandos), inicia o feed contínuo em segundo plano (cmd/feed: uma rodada a cada 5 s até ser parado), espera o arquivo de
-# pronto, roda go test com -timeout 30s só contra os backends e, em qualquer resultado (trap), para o feed e derruba a stack com cmd/down.
+# pronto (até 300 s), roda ./pkg/stack e ./dashboards com go test -timeout 30s só contra os backends e, em qualquer resultado (trap), para o feed e derruba a stack com cmd/down.
 # Sem Docker, os testes pulam com o motivo; com LIVE_REQUIRED=1 o alvo falha (ADR-0022 item 8). Exige make examples (os binários de T13
 # e T14). O Ryuk fica desligado: sem isso, o reaper do testcontainers remove a stack quando cmd/up termina; a remoção é de cmd/down.
 # Os três programas são compilados antes (go run devolve 1 para qualquer código de saída do filho, e o 2 de cmd/up é o "sem Docker"); eles,
@@ -47,13 +49,14 @@ live-dashboards: examples
 	cd tests/live && export TESTCONTAINERS_RYUK_DISABLED=true; d=$(LIVE_DASH_DIR); fp=; u=0; rc=0; : > $$d/ready; \
 	for c in up feed down; do go build -o $$d/$$c ./dashboards/cmd/$$c || exit 1; done; \
 	cleanup() { if [ -n "$$fp" ]; then kill $$fp 2>/dev/null; wait $$fp 2>/dev/null; fi; \
-		if [ $$u -ne 2 ]; then $$d/down || true; fi; }; \
+		$$d/down || true; }; \
 	trap cleanup EXIT; trap 'exit 130' INT TERM; \
 	$$d/down >/dev/null 2>&1 || true; \
+	go test -count=1 -tags=live -race -timeout 30s ./pkg/stack/ || exit 1; \
 	$$d/up || u=$$?; rc=$$u; \
 	if [ $$u -eq 0 ]; then \
 		$$d/feed -ready $$d/ready 2>$$d/feed.log & fp=$$!; \
-		until [ -s $$d/ready ] || ! kill -0 $$fp 2>/dev/null; do sleep 1; done; \
+		n=0; until [ -s $$d/ready ] || ! kill -0 $$fp 2>/dev/null || [ $$n -ge 300 ]; do sleep 1; n=$$((n+1)); done; \
 		if [ -s $$d/ready ]; then go test -count=1 -tags=live -race -timeout 30s -v ./dashboards/...; rc=$$?; \
 		else cat $$d/feed.log; rc=1; fi; \
 	elif [ $$u -eq 2 ]; then go test -count=1 -tags=live -race -timeout 30s -v ./dashboards/...; rc=$$?; fi; \

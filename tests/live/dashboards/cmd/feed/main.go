@@ -33,14 +33,12 @@ func run() int {
 	defer stop()
 	err := feed.Run(ctx, feed.Options{
 		ReadyTimeout: readyTimeout,
-		Ready: func() {
+		Ready: func() error {
 			fmt.Fprintln(os.Stderr, "live: feed pronto")
 			if *ready == "" {
-				return
+				return nil
 			}
-			if err := os.WriteFile(*ready, []byte("ready\n"), 0o600); err != nil {
-				fmt.Fprintln(os.Stderr, "live: arquivo de pronto: "+err.Error())
-			}
+			return os.WriteFile(*ready, []byte("ready\n"), 0o600)
 		},
 	})
 	if err != nil {

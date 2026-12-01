@@ -1,6 +1,6 @@
 // File main.go is the start of the live run of the dashboards: it starts the stack of examples/dashboards/compose.yaml, waits for Loki and
 // runs the two commands that send telemetry (RFC-0017 §9 T13 and T14). The synthetic feed (T9) is cmd/feed, which the make target starts
-// after this program. It exits with 0 when the stack is ready, 2 when there is no Docker and LIVE_REQUIRED is not set (the tests then skip
+// after this program. It exits with 0 when the stack is ready, 2 only when Docker does not answer and LIVE_REQUIRED is not set (the tests then skip
 // with the reason), and 1 otherwise. The make target live-dashboards runs the tests between this program and cmd/down, which removes the
 // stack in every case.
 
@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -49,6 +50,11 @@ func run() int {
 	ctx, cancel := context.WithTimeout(context.Background(), startupDeadline)
 	defer cancel()
 	if _, err := stack.Up(ctx, file); err != nil {
+		if !errors.Is(err, stack.ErrNoDocker) {
+			// The stack did not start (a deadline, an image, a port): that is a failure, never a skip. Up has removed what it started.
+			fmt.Fprintln(os.Stderr, "live: a stack não subiu: "+err.Error())
+			return exitFailed
+		}
 		if os.Getenv("LIVE_REQUIRED") == "1" {
 			fmt.Fprintln(os.Stderr, "LIVE_REQUIRED=1: Docker indisponível: "+err.Error())
 			return exitFailed

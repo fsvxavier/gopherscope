@@ -11,14 +11,10 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/fsvxavier/gopherscope/tests/live/dashboards/feed"
 	"github.com/fsvxavier/gopherscope/tests/live/pkg/stack"
 )
-
-// deadline bounds the polls of one test: a backend that has not received the feed after it fails the test (AGENTS.md §2, -timeout 30s).
-const deadline = 20 * time.Second
 
 // keys returns the keys of m, for the messages of the tests.
 func keys(m map[string]bool) []string {
@@ -32,7 +28,7 @@ func keys(m map[string]bool) []string {
 // TestFeedSynthetic checks T9 in the backends: the sessions done and failed, the three refusals, the 22 codes, and the skipped step.
 func TestFeedSynthetic(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	ctx, cancel := pollCtx(t)
 	defer cancel()
 	job := `{job="` + feed.Service + `"}`
 	states := map[string]bool{}
@@ -78,7 +74,7 @@ func TestFeedSynthetic(t *testing.T) {
 // TestBackendNames checks T10: each name of RFC-0017 §4.2 exists in the backend that stores it.
 func TestBackendNames(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	ctx, cancel := pollCtx(t)
 	defer cancel()
 	names, err := client.PromLabelValues(ctx, "__name__")
 	if err != nil {
@@ -98,6 +94,26 @@ func TestBackendNames(t *testing.T) {
 		if !have[n] {
 			t.Errorf("T10 Prometheus: falta o nome %s", n)
 		}
+	}
+	// The names of the attributes that come from a finding with a location (code.function.name and the two others) and the evidence labels:
+	// only the demo has a location, so they are checked on its lines (RFC-0017 §4.2, review B4 of PR 101).
+	err = stack.Poll(ctx, func() (bool, error) {
+		lines, err := client.LokiQuery(ctx, `{service_name="otel-demo"} | code_function_name != ""`)
+		if err != nil || len(lines) == 0 {
+			return false, err
+		}
+		for _, k := range []string{"code_function_name", "code_file_path", "code_line_number"} {
+			if _, ok := lines[0].Metadata[k]; !ok {
+				return false, fmt.Errorf("T10 Loki: falta o metadado %s em %v", k, lines[0].Metadata)
+			}
+		}
+		return true, nil
+	})
+	if err != nil {
+		t.Errorf("T10 Loki (code_*): %v", err)
+	}
+	if vals, err := client.PromLabelValues(ctx, "gopherscope_evidence_metric"); err != nil || len(vals) == 0 {
+		t.Errorf("T10 Prometheus: sem valores do rótulo gopherscope_evidence_metric: %v", err)
 	}
 	err = stack.Poll(ctx, func() (bool, error) {
 		lines, err := client.LokiQuery(ctx, `{service_name="`+feed.Service+`"} | gopherscope_finding_code="cpu.hot_path"`)
@@ -144,7 +160,7 @@ func getTraceIDs(ctx context.Context, q string) ([]string, error) {
 // trace of GET /x, and Tempo answers 200 for that trace. The trace is found in Tempo by its root span name, not by a value kept in memory.
 func TestExemplarLinksTrace(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	ctx, cancel := pollCtx(t)
 	defer cancel()
 	var traceID string
 	err := stack.Poll(ctx, func() (bool, error) {

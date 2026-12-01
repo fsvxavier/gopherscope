@@ -62,7 +62,7 @@ func (c check) run(ctx context.Context) string {
 // package). The failures that remain at the deadline are all named, so one run shows every empty panel.
 func TestEveryPanelHasData(t *testing.T) {
 	skipWithoutStack(t)
-	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	ctx, cancel := pollCtx(t)
 	defer cancel()
 	var pending []check
 	for _, f := range dashboardFiles(t) {
@@ -84,27 +84,34 @@ func TestEveryPanelHasData(t *testing.T) {
 	total := len(pending)
 	var fails, firstPass []string
 	first, tries := true, 0
-	// The poll never returns an error: a failing target is a reason to try again, and the deadline ends the loop.
+	// The poll never returns an error: a failing target is a reason to try again, and the deadline ends the loop. A pass that the deadline
+	// cuts short is dropped, so the failures reported are the reasons of the last complete pass, not "context deadline exceeded" (review B2).
 	_ = stack.Poll(ctx, func() (bool, error) {
 		var still []check
-		fails = fails[:0]
-		tries++
+		var cur []string
 		for _, c := range pending {
 			if reason := c.run(ctx); reason != "" {
 				still = append(still, c)
-				fails = append(fails, reason)
+				cur = append(cur, reason)
 			}
 		}
-		pending = still
+		if ctx.Err() != nil {
+			return true, nil
+		}
+		tries++
+		pending, fails = still, cur
 		if first {
 			firstPass, first = append([]string(nil), fails...), false
 		}
 		return len(pending) == 0, nil
 	})
+	if len(fails) == 0 && len(pending) > 0 {
+		fails = append(fails, fmt.Sprintf("%d alvo(s) sem resposta antes do prazo, nenhuma passada completa", len(pending)))
+	}
 	if len(fails) == 0 && len(firstPass) > 0 {
 		t.Logf("T11: %d alvo(s) sem dado na primeira consulta, com dado depois de %d tentativa(s):\n  %s", len(firstPass), tries, strings.Join(firstPass, "\n  "))
 	}
 	if len(fails) > 0 {
-		t.Errorf("T11: %d de %d alvo(s) sem dado depois de %s:\n  %s", len(fails), total, deadline, strings.Join(fails, "\n  "))
+		t.Errorf("T11: %d de %d alvo(s) sem dado depois de %d passada(s):\n  %s", len(fails), total, tries, strings.Join(fails, "\n  "))
 	}
 }
