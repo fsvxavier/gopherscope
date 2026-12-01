@@ -1,8 +1,8 @@
 // File main.go holds the problem-rt-sched-latency example (ADR-0021 item 2, RFC-0008 §5 R2, RFC-0016 §3): 64 goroutines of CPU work
-// compete for two processors, so each waits for its turn for a long time. The corrected version runs two workers, one per processor.
+// compete for two processors, so each waits for its turn for a long time. The corrected version runs one worker less than processors.
 
 // Command problem-rt-sched-latency starts 64 goroutines of CPU work on GOMAXPROCS 2, runs one session of the library on them (the trace of
-// two seconds) and prints the findings. With -fixed it runs the corrected version, with two workers. With -record it writes report.json and
+// two seconds) and prints the findings. With -fixed it runs the corrected version, with GOMAXPROCS-1 workers. With -record it writes report.json and
 // report.html into the directory given (RFC-0016 §5 R5).
 package main
 
@@ -55,13 +55,13 @@ func defect(ctx context.Context) {
 	wg.Wait()
 }
 
-// corrected is the version without the problem: a pool of two workers, one for each processor, so no goroutine waits for a processor
-// for long. GOMAXPROCS is put back when the load ends.
+// corrected is the version without the problem: a pool of GOMAXPROCS-1 workers, so one processor stays free for the goroutines of the
+// session and of the runtime (RFC-0008 §10.1, BE-F5-013 ramo A). GOMAXPROCS is put back when the load ends.
 func corrected(ctx context.Context) {
 	prev := runtime.GOMAXPROCS(procs)
 	defer runtime.GOMAXPROCS(prev)
 	var wg sync.WaitGroup
-	for i := 0; i < procs; i++ {
+	for i := 0; i < procs-1; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
