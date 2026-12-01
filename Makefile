@@ -20,9 +20,11 @@ integration:
 # Testes ao vivo (ADR-0022): Postgres e servidor HTTP lento em container, no módulo satélite tests/live. Antes do go test, o alvo faz o
 # pull das imagens fixadas e o build do servidor, para que esses passos fiquem fora das janelas de coleta (ADR-0022 item 7). Sem Docker,
 # o alvo avisa e os testes pulam com o motivo; com LIVE_REQUIRED=1 eles falham (ADR-0022 item 8).
-LIVE_IMAGES = postgres:18.7-alpine golang:1.27.4-alpine alpine:3.24 testcontainers/ryuk:0.14.0
+LIVE_IMAGES = postgres:18.7-alpine golang:1.27.4-alpine alpine:3.24 testcontainers/ryuk:0.14.0 \
+	otel/opentelemetry-collector-contrib:0.166.0 prom/prometheus:v3.16.0 grafana/loki:3.7.11 grafana/tempo:3.1.1 grafana/grafana:13.3.2
 
-live:
+# examples antes de live: o binário de T13 e T14 (bin/examples/otel e bin/examples/otel-demo) vem de make examples (RFC-0017 §9 T13).
+live: examples
 	@if docker info >/dev/null 2>&1; then \
 		for i in $(LIVE_IMAGES); do docker pull -q $$i >/dev/null || exit 1; done; \
 		docker build -q -t gopherscope-slowsrv:live tests/live/slowsrv >/dev/null || exit 1; \
