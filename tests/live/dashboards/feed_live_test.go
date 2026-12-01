@@ -135,11 +135,7 @@ func getTraceIDs(ctx context.Context, q string) ([]string, error) {
 	}
 	ids := make([]string, 0, len(out.Traces))
 	for _, tr := range out.Traces {
-		id := tr.TraceID
-		if n := 32 - len(id); n > 0 {
-			id = strings.Repeat("0", n) + id
-		}
-		ids = append(ids, id)
+		ids = append(ids, stack.PadTraceID(tr.TraceID))
 	}
 	return ids, nil
 }

@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -177,6 +178,16 @@ func (c *Client) LokiQuery(ctx context.Context, query string) ([]LokiLine, error
 func (c *Client) TempoTraceStatus(ctx context.Context, traceID string) (int, error) {
 	status, _, err := c.get(ctx, TempoURL+"/api/traces/"+url.PathEscape(traceID))
 	return status, err
+}
+
+// PadTraceID returns id with leading zeros up to 32 hex digits. The search of Tempo drops the leading zeros of a trace id (measured
+// 2026-12-01: 31 digits for a trace that starts with 0), while the exemplar of Prometheus and the metadata of Loki keep all 32; ids are
+// compared only after this padding (RFC-0017 T12). An id of 32 digits or more is returned as it is.
+func PadTraceID(id string) string {
+	if n := 32 - len(id); n > 0 {
+		return strings.Repeat("0", n) + id
+	}
+	return id
 }
 
 // TempoSearch returns the status and the body of GET /api/search with the TraceQL query q (RFC-0017 T10).
