@@ -120,7 +120,15 @@ func scenario(lang string, w io.Writer) (*report.Report, error) {
 	return runScenario(lang, "", w)
 }
 
-// runScenario is scenario with the OTLP endpoint of -otlp: when endpoint is not empty the telemetry goes to it, and w gets none of it.
+// scenarioWindow is the length of the session and shutdownTimeout the wait of the shutdown for the last batch. They are variables only so
+// that the tests of an endpoint that does not answer can shorten them; the example runs two seconds and waits five.
+var (
+	scenarioWindow  = 2 * time.Second
+	shutdownTimeout = 5 * time.Second
+)
+
+// runScenario is scenario with the OTLP endpoint of -otlp: when endpoint is not empty the telemetry goes to it, and w gets none of it. The
+// report is returned even when an export fails, with the error of the export: the caller prints the findings and then reports the error.
 func runScenario(lang, endpoint string, w io.Writer) (*report.Report, error) {
 	tel, err := newTelemetry(endpoint, w)
 	if err != nil {
@@ -140,16 +148,13 @@ func runScenario(lang, endpoint string, w io.Writer) (*report.Report, error) {
 	for range runtime.GOMAXPROCS(0) {
 		go spin(ctx)
 	}
-	r, runErr := s.Run(context.Background(), collector.Recipe{Name: "otel", Window: 2 * time.Second, Kinds: []report.Kind{report.KindCPU}})
+	r, runErr := s.Run(context.Background(), collector.Recipe{Name: "otel", Window: scenarioWindow, Kinds: []report.Kind{report.KindCPU}})
 	cancel()
 	span.End()
 	// The deadline keeps an endpoint that does not answer from holding the exit: the last batch is lost, and the error says so.
-	sctx, stop := context.WithTimeout(context.Background(), 5*time.Second)
+	sctx, stop := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer stop()
-	if err := tel.shutdown(sctx); err != nil && runErr == nil {
-		return nil, err
-	}
-	return r, runErr
+	return r, errors.Join(runErr, tel.shutdown(sctx))
 }
 
 func main() {
@@ -165,7 +170,9 @@ func main() {
 	r, err := runScenario(*lang, endpoint, w)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		if r == nil || *record != "" {
+			os.Exit(1)
+		}
 	}
 	if *record != "" {
 		if err := exampletest.Record(*record, r); err != nil {
@@ -176,5 +183,9 @@ func main() {
 	}
 	for _, f := range r.Findings {
 		fmt.Printf("%s %s\n", f.Code, exampletest.Where(f))
+	}
+	if err != nil {
+		// The findings are printed first; the export error still makes the run fail (owner decision on PR 91, B1).
+		os.Exit(1)
 	}
 }

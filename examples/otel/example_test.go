@@ -21,6 +21,10 @@ import (
 // TestOTLPMode runs the scenario with the endpoint of a local server (RFC-0017 §5 R8): the server gets one POST with a body for each
 // signal, and the standard output gets nothing, because the OTLP exporters replace the standard ones.
 func TestOTLPMode(t *testing.T) {
+	// The test checks that the signals arrive, not the findings, so the session is shortened (the package budget is under 20 s with -race).
+	oldWindow := scenarioWindow
+	scenarioWindow = 300 * time.Millisecond
+	t.Cleanup(func() { scenarioWindow = oldWindow })
 	var mu sync.Mutex
 	got := map[string]int{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -53,27 +57,31 @@ func TestOTLPMode(t *testing.T) {
 const otlpDeadline = 10 * time.Second
 
 // TestOTLPUnreachable runs the scenario against an endpoint that refuses the connection and against one that accepts it and never answers.
-// In both the scenario ends before otlpDeadline and returns the export error, instead of hanging on the shutdown of the providers.
+// In both the scenario ends before otlpDeadline and returns its report together with the export error, so that main prints the findings
+// and then fails. The session and the shutdown wait are shortened here; the example itself runs two seconds and waits five.
 func TestOTLPUnreachable(t *testing.T) {
+	oldWindow, oldShutdown := scenarioWindow, shutdownTimeout
+	scenarioWindow, shutdownTimeout = 300*time.Millisecond, time.Second
+	t.Cleanup(func() { scenarioWindow, shutdownTimeout = oldWindow, oldShutdown })
 	closed, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	closedAddr := closed.Addr().String()
-	closed.Close()
+	_ = closed.Close()
 
 	silent, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer silent.Close()
+	defer func() { _ = silent.Close() }()
 	var conns []net.Conn
 	var mu sync.Mutex
 	defer func() {
 		mu.Lock()
 		defer mu.Unlock()
 		for _, c := range conns {
-			c.Close()
+			_ = c.Close()
 		}
 	}()
 	go func() {
@@ -91,11 +99,14 @@ func TestOTLPUnreachable(t *testing.T) {
 	for name, addr := range map[string]string{"refused": closedAddr, "silent": silent.Addr().String()} {
 		t.Run(name, func(t *testing.T) {
 			start := time.Now()
-			_, err := runScenario("en-US", addr, io.Discard)
+			r, err := runScenario("en-US", addr, io.Discard)
 			elapsed := time.Since(start)
 			t.Logf("%s: %v, err=%v", name, elapsed, err)
 			if elapsed > otlpDeadline {
 				t.Errorf("took %v, more than %v", elapsed, otlpDeadline)
+			}
+			if r == nil {
+				t.Fatal("the report must come back with the export error, so that the findings are printed")
 			}
 			if err == nil {
 				t.Error("an endpoint that does not answer must return the export error")

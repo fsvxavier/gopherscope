@@ -50,23 +50,23 @@
       "evidence": [
         {
           "metric": "core_fraction",
-          "value": 7.815,
+          "value": 7.905,
           "unit": "ratio",
           "threshold": 0.9,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Busy loop with no blocking uses 782% of the CPU",
-      "why": "Probably this point in the code spends 782% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
+      "title": "Busy loop with no blocking uses 791% of the CPU",
+      "why": "Probably this point in the code spends 791% of CPU time spinning without waiting for anything. It may be a loop that does useful work on each pass, with no wait to block on. One core is wasted per goroutine in this state; it delays the others and raises scheduler latency.",
       "fix": "Replace the busy wait with a blocking channel, sync.Cond or time.Ticker, and respect the context. Location: main.spin (main.go:110).",
       "runbook": "cpu-busy-loop",
       "exemplars": [
         {
           "label": "trace_id",
-          "value": "3d10eae915a96b28263b9dcba5321daa",
+          "value": "8485ef232194f57a61e0d3295e3a4afc",
           "share": 1,
-          "samples": 8
+          "samples": 7
         }
       ]
     }
@@ -86,153 +86,47 @@
         }
       ],
       "totals": {
-        "cpu": 15920000000,
-        "samples": 1592
+        "cpu": 15940000000,
+        "samples": 1594
       },
-      "samples": 13,
-      "stacks": 3,
-      "user_attributed_ratio": 0.9994,
+      "samples": 10,
+      "stacks": 2,
+      "user_attributed_ratio": 1,
       "top_flat": [
         {
           "function": "main.spin",
-          "value": 15630000000,
+          "value": 15810000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 280000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/atomic.(*UnsafePointer).StoreNoWB",
-          "value": 10000000,
+          "value": 130000000,
           "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.spin",
-          "value": 15910000000,
+          "value": 15940000000,
           "origin": "user"
         },
         {
           "function": "runtime.asyncPreempt",
-          "value": 280000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "internal/runtime/atomic.(*UnsafePointer).StoreNoWB",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*atomicMSpanPointer).StoreNoWB",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*mcache).prepareForSweep",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*mcache).releaseAll",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*mcentral).uncacheSpan",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*spanSet).push",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.(*sweepLocked).sweep",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.acquirep",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.acquirepNoTrace",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.asyncPreempt2.func1",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.findRunnable",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gcstopm",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.gopreempt_m",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.goschedImpl",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.mcall",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.schedule",
-          "value": 10000000,
-          "origin": "runtime"
-        },
-        {
-          "function": "runtime.stopm",
-          "value": 10000000,
+          "value": 130000000,
           "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 15920000000,
+        "value": 15940000000,
         "children": [
           {
             "function": "main.spin",
             "file": "main.go",
             "line": 110,
             "origin": "user",
-            "value": 10360000000,
-            "children": [
-              {
-                "function": "runtime.asyncPreempt",
-                "file": "runtime/preempt_amd64.s",
-                "line": 9,
-                "origin": "runtime",
-                "value": 190000000
-              }
-            ]
-          },
-          {
-            "function": "main.spin",
-            "file": "main.go",
-            "line": 109,
-            "origin": "user",
-            "value": 5550000000,
+            "value": 10490000000,
             "children": [
               {
                 "function": "runtime.asyncPreempt",
@@ -244,153 +138,18 @@
             ]
           },
           {
-            "function": "runtime.mcall",
-            "file": "runtime/asm_amd64.s",
-            "line": 463,
-            "origin": "runtime",
-            "value": 10000000,
+            "function": "main.spin",
+            "file": "main.go",
+            "line": 109,
+            "origin": "user",
+            "value": 5450000000,
             "children": [
               {
-                "function": "runtime.asyncPreempt2.func1",
-                "file": "runtime/preempt.go",
-                "line": 330,
+                "function": "runtime.asyncPreempt",
+                "file": "runtime/preempt_amd64.s",
+                "line": 9,
                 "origin": "runtime",
-                "value": 10000000,
-                "children": [
-                  {
-                    "function": "runtime.gopreempt_m",
-                    "file": "runtime/proc.go",
-                    "line": 4377,
-                    "origin": "runtime",
-                    "value": 10000000,
-                    "children": [
-                      {
-                        "function": "runtime.goschedImpl",
-                        "file": "runtime/proc.go",
-                        "line": 4360,
-                        "origin": "runtime",
-                        "value": 10000000,
-                        "children": [
-                          {
-                            "function": "runtime.schedule",
-                            "file": "runtime/proc.go",
-                            "line": 4179,
-                            "origin": "runtime",
-                            "value": 10000000,
-                            "children": [
-                              {
-                                "function": "runtime.findRunnable",
-                                "file": "runtime/proc.go",
-                                "line": 3419,
-                                "origin": "runtime",
-                                "value": 10000000,
-                                "children": [
-                                  {
-                                    "function": "runtime.gcstopm",
-                                    "file": "runtime/proc.go",
-                                    "line": 3334,
-                                    "origin": "runtime",
-                                    "value": 10000000,
-                                    "children": [
-                                      {
-                                        "function": "runtime.stopm",
-                                        "file": "runtime/proc.go",
-                                        "line": 3024,
-                                        "origin": "runtime",
-                                        "value": 10000000,
-                                        "children": [
-                                          {
-                                            "function": "runtime.acquirep",
-                                            "file": "runtime/proc.go",
-                                            "line": 6312,
-                                            "origin": "runtime",
-                                            "value": 10000000,
-                                            "children": [
-                                              {
-                                                "function": "runtime.acquirepNoTrace",
-                                                "file": "runtime/proc.go",
-                                                "line": 6338,
-                                                "origin": "runtime",
-                                                "value": 10000000,
-                                                "children": [
-                                                  {
-                                                    "function": "runtime.(*mcache).prepareForSweep",
-                                                    "file": "runtime/mcache.go",
-                                                    "line": 366,
-                                                    "origin": "runtime",
-                                                    "value": 10000000,
-                                                    "children": [
-                                                      {
-                                                        "function": "runtime.(*mcache).releaseAll",
-                                                        "file": "runtime/mcache.go",
-                                                        "line": 322,
-                                                        "origin": "runtime",
-                                                        "value": 10000000,
-                                                        "children": [
-                                                          {
-                                                            "function": "runtime.(*mcentral).uncacheSpan",
-                                                            "file": "runtime/mcentral.go",
-                                                            "line": 237,
-                                                            "origin": "runtime",
-                                                            "value": 10000000,
-                                                            "children": [
-                                                              {
-                                                                "function": "runtime.(*sweepLocked).sweep",
-                                                                "file": "runtime/mgcsweep.go",
-                                                                "line": 795,
-                                                                "origin": "runtime",
-                                                                "value": 10000000,
-                                                                "children": [
-                                                                  {
-                                                                    "function": "runtime.(*spanSet).push",
-                                                                    "file": "runtime/mspanset.go",
-                                                                    "line": 145,
-                                                                    "origin": "runtime",
-                                                                    "value": 10000000,
-                                                                    "children": [
-                                                                      {
-                                                                        "function": "runtime.(*atomicMSpanPointer).StoreNoWB",
-                                                                        "file": "runtime/mspanset.go",
-                                                                        "line": 425,
-                                                                        "origin": "runtime",
-                                                                        "value": 10000000,
-                                                                        "children": [
-                                                                          {
-                                                                            "function": "internal/runtime/atomic.(*UnsafePointer).StoreNoWB",
-                                                                            "file": "internal/runtime/atomic/types.go",
-                                                                            "line": 479,
-                                                                            "origin": "runtime",
-                                                                            "value": 10000000
-                                                                          }
-                                                                        ]
-                                                                      }
-                                                                    ]
-                                                                  }
-                                                                ]
-                                                              }
-                                                            ]
-                                                          }
-                                                        ]
-                                                      }
-                                                    ]
-                                                  }
-                                                ]
-                                              }
-                                            ]
-                                          }
-                                        ]
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
+                "value": 40000000
               }
             ]
           }
