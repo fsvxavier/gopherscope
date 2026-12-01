@@ -1,0 +1,31 @@
+{
+  "uid": "gopherscope-bad-name",
+  "title": "Fixture: names outside the closed list (T8, fails T3 only)",
+  "templating": {
+    "list": [
+      {"name": "DS_PROMETHEUS", "type": "datasource", "query": "prometheus"},
+      {"name": "DS_TEMPO", "type": "datasource", "query": "tempo"}
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "O1 invented metric",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "expr": "sum(gopherscope_bogus_total)"},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"}, "expr": "sum(gopherscope_findings_total_x)"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "O9 invented span attribute and span name",
+      "type": "table",
+      "datasource": {"type": "tempo", "uid": "${DS_TEMPO}"},
+      "targets": [
+        {"refId": "C", "datasource": {"type": "tempo", "uid": "${DS_TEMPO}"}, "query": "{ name = \"gopherscope.bogus\" && span.gopherscope.step.skipped.bogus != nil }"}
+      ]
+    }
+  ]
+}
