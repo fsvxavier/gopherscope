@@ -1,5 +1,5 @@
 // File demo_test.go holds the invariants of the demonstration of examples/otel-demo (RFC-0017 §5 R9, §9, §10.1): each of the 22 codes of the catalogue is
-// found on the line that its marker names, and no goroutine of the demonstration outlives its session. The sessions run once and both
+// found on the line that its marker names, and no goroutine of the demonstration outlives its session. The sessions run once and the
 // tests read their result, so the package stays within the budget of go test with -race.
 
 package main
@@ -11,6 +11,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"testing"
@@ -36,6 +38,19 @@ type demoResult struct {
 	sessions int
 	leaks    []string
 	err      error
+	// before and after are the runtime rates read around the whole run (RFC-0017 §5 R9, item 1; ADR-0006).
+	before, after demoRates
+}
+
+// demoRates is what the sessions change and must put back: GOMAXPROCS, the mutex profile fraction, the GC percent and runtime.MemProfileRate (ADR-0006).
+type demoRates struct{ procs, mutexFraction, gcPercent, memRate int }
+
+// demoReadRates reads the rates without leaving them changed: a negative argument only reports the current value of the mutex fraction, and the GC percent is
+// set back at once.
+func demoReadRates() demoRates {
+	gc := debug.SetGCPercent(-1)
+	debug.SetGCPercent(gc)
+	return demoRates{runtime.GOMAXPROCS(0), runtime.SetMutexProfileFraction(-1), gc, runtime.MemProfileRate}
 }
 
 var (
@@ -47,6 +62,8 @@ var (
 // t.Parallel: the sessions profile the whole process, and a test running beside them would enter their profiles.
 func demoRunOnce() demoResult {
 	demoOnce.Do(func() {
+		demoRes.before = demoReadRates()
+		defer func() { demoRes.after = demoReadRates() }()
 		demoRes.reports, demoRes.err = runDemo("en-US", "", io.Discard, func(session string, before, after int) {
 			demoRes.sessions++
 			if after != before {
@@ -177,5 +194,17 @@ func TestDemoNoGoroutineAfterSession(t *testing.T) {
 	}
 	for _, l := range res.leaks {
 		t.Error(l)
+	}
+}
+
+// TestDemoRatesRestored checks that the demonstration leaves GOMAXPROCS, the mutex profile fraction and the GC percent as it found them
+// (RFC-0017 §5 R9, item 1; ADR-0006).
+func TestDemoRatesRestored(t *testing.T) {
+	res := demoRunOnce()
+	if res.err != nil {
+		t.Fatal(res.err)
+	}
+	if res.before != res.after {
+		t.Errorf("runtime rates before the demonstration %+v, after %+v", res.before, res.after)
 	}
 }
