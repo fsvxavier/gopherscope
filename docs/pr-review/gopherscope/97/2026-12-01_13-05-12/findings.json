@@ -1,0 +1,61 @@
+{
+  "pr": {
+    "numero": 97,
+    "titulo": "BE-F5-012: exemplos problem-* de conc.low_parallelism e rt.gc_latency",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/97",
+    "base": "develop",
+    "head": "feat/BE-F5-012"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Variavel local work sombreia a funcao work no exemplo conc-low-parallelism",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "leitura de codigo",
+      "area": "examples/problem-conc-low-parallelism/main.go:93 · main.go:59",
+      "descricao": "Em scenario, `work := defect` declara uma variavel que sombreia a funcao de pacote `work(mu *sync.Mutex)`, que e o local que o relatorio nomeia. Compila e vet/lint passam, mas confunde o leitor que segue o README ate `main.work`. Os outros exemplos usam o mesmo nome sem colisao.",
+      "impacto": "Apenas legibilidade do material didatico.",
+      "como_reproduzir": "Ler main.go linhas 59 e 93.",
+      "exemplo_correcao": "-\twork := defect\n+\trun := defect\n \tif fixed {\n-\t\twork = corrected\n+\t\trun = corrected\n \t}\n ...\n-\t\twork(ctx)\n+\t\trun(ctx)",
+      "testes_regressao": "Nenhum novo: TestProblemFound e o README (sed -n 60p) continuam validos, pois a linha 60 nao muda.",
+      "validacao": "Leitura do arquivo; go vet e golangci-lint sem aviso."
+    },
+    {
+      "id": "B2",
+      "titulo": "Marcador gopherscope:expect nao e verificado por nenhuma ferramenta",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "prova negativa",
+      "area": "examples/problem-conc-low-parallelism/main.go:60 · examples/problem-rt-gc-latency/main.go:47",
+      "descricao": "O comentario de marcador so existe nestes dois exemplos e nenhum teste ou script o le (grep em tools/ e Makefile sem resultado). Quem protege a linha e o `sed -n 'NNp' main.go` do README. Remover o marcador mantem tudo verde; deslocar a linha faz TestReadmeCommands falhar (provado).",
+      "impacto": "O marcador pode apodrecer sem aviso; README e teste de achado seguram o comportamento real.",
+      "como_reproduzir": "Apagar o comentario de marcador e rodar go test: passa.",
+      "exemplo_correcao": "Remover o marcador, ou fazer um teste comparar a linha do achado com a linha que tem gopherscope:expect.",
+      "testes_regressao": "Teste que le main.go, acha a linha com o marcador e compara com a linha do achado.",
+      "validacao": "Prova negativa: linha deslocada falha em TestReadmeCommands (sed -n '60p'); marcador removido nao falha nada."
+    },
+    {
+      "id": "B3",
+      "titulo": "RFC-0016 §10.1 item 4 e README descrevem o efeito da ordem de Kinds de forma mais estreita que a medicao",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "medicao",
+      "area": "Arch/RFC/RFC-0016-exemplos-de-uso.md:198 · examples/problem-rt-gc-latency/README.md",
+      "descricao": "Com Kinds {allocs, trace}, em tres execucoes do binario (sem -race) o local saiu main.build main.go:32 em 1 e (process) em 2; no go test -race saiu (process). O texto cita so build:32. A decisao (trace antes de allocs) esta justificada: a ordem inversa e instavel e nunca chegou a main.defect.",
+      "impacto": "Texto impreciso; a escolha do codigo esta correta.",
+      "como_reproduzir": "Trocar a ordem em main.go:87 e rodar o binario 3 vezes ou go test -run TestProblemFound.",
+      "exemplo_correcao": "Acrescentar: com allocs antes, o local variou entre main.build e (process).",
+      "testes_regressao": "Nao se aplica (texto).",
+      "validacao": "Execucoes na revisao: build:32, (process), (process); TestProblemFound falhou com (process)."
+    }
+  ],
+  "discarded": []
+}
