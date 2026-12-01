@@ -1,31 +1,29 @@
 # Architecture.md — GopherScope
 
-**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-11-25 (texto humanizado, mutation testing, documentação do código)
+[English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
 
-Este documento é o mapa da arquitetura para quem vai construir a biblioteca: o que existe, como as
-partes se ligam e qual ADR ou RFC fixa cada ponto. É uma **síntese** de PRJ-05, dos ADRs e dos
-RFCs. Ele não decide nada novo: se divergir da fonte citada, vale a fonte
-(`ADR > RFC > DER > Projeto > Plano`) e a divergência é bug do acervo. O que o produto precisa
-fazer está em `PRD.md`.
+**Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-11-25 (humanized text, mutation testing, code documentation)
+
+This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a bug in the documentation archive (`Arch/`). What the product must do is in `PRD.md`.
 
 ---
 
-## 1. Visão em uma página
+## 1. Overview on one page
 
-- **Biblioteca Go embutível**, com um CLI do mesmo código (ADR-0001).
-- **Núcleo sem framework:** um `http.Handler`; um módulo Go por adaptador (ADR-0002).
-- **Perfis lidos com `github.com/google/pprof/profile`**, sem subprocesso (ADR-0003).
-- **Detecção determinística por regras**; nenhuma IA no caminho de decisão (ADR-0004).
-- **Atribuição ao quadro do usuário:** função, arquivo e linha do código do serviço (ADR-0005).
-- **Coleta in-process**, uma sessão por vez, `block` e `mutex` só na janela (ADR-0006).
-- **Trace** coletado pela biblioteca padrão e lido com `golang.org/x/exp/trace`, isolado (ADR-0007).
-- **Goroutine leak** pelo perfil do runtime quando existe, com heurística de crescimento (ADR-0008).
-- **HTML autocontido**, gerado no servidor (ADR-0009).
-- **CSV e DOCX** com a biblioteca padrão; **PDF** em módulo separado (ADR-0010).
-- **Fechado por padrão** (ADR-0011). **Go 1.26** no mínimo (ADR-0012). **Limiares configuráveis** (ADR-0013).
-- **Texto humanizado:** cada problema vira texto em linguagem simples (o quê, onde, quanto custa, por que importa, o que fazer), por catálogo determinístico com números formatados por idioma (RFC-0015).
+- **Embeddable Go library**, with a CLI built from the same code (ADR-0001).
+- **Core without a framework:** one `http.Handler`; one Go module per adapter (ADR-0002).
+- **Profiles read with `github.com/google/pprof/profile`**, without a subprocess (ADR-0003).
+- **Deterministic rule-based detection**; no AI in the decision path (ADR-0004).
+- **Attribution to the user's frame:** function, file, and line of the service's code (ADR-0005).
+- **In-process collection**, one session at a time, `block` and `mutex` only within the window (ADR-0006).
+- **Trace** collected by the standard library and read with `golang.org/x/exp/trace`, isolated (ADR-0007).
+- **Goroutine leak** through the runtime profile when it exists, with a growth heuristic (ADR-0008).
+- **Self-contained HTML**, generated on the server (ADR-0009).
+- **CSV and DOCX** with the standard library; **PDF** in a separate module (ADR-0010).
+- **Closed by default** (ADR-0011). **Go 1.26** at minimum (ADR-0012). **Configurable thresholds** (ADR-0013).
+- **Humanized text:** each problem becomes text in plain language (what, where, how much it costs, why it matters, what to do), through a deterministic catalog with numbers formatted per language (RFC-0015).
 
-## 2. Contexto do sistema (C4 nível 1)
+## 2. System context (C4 level 1)
 
 ```mermaid
 flowchart LR
@@ -38,82 +36,82 @@ flowchart LR
   P -->|arquivos de perfil| CLI[gopherscope CLI]
 ```
 
-Detalhe em `Arch/Diagramas/c4/c4-1-contexto.md`.
+Details in `Arch/Diagramas/c4/c4-1-contexto.md`.
 
-## 3. Organização do repositório
+## 3. Repository organization
 
-A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` e `integrations/otel` como módulos separados, `cmd/gopherscope`, `internal/testprog` e `tools/` (ferramentas de desenvolvimento). O catálogo de texto humanizado fica em `report/` (RFC-0015).
+The complete tree and the six dependency rules are in PRJ-05 §3. In short: root module (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` and `integrations/otel` as separate modules, `cmd/gopherscope`, `internal/testprog`, and `tools/` (development tools). The humanized text catalog lives in `report/` (RFC-0015).
 
 ## 4. Pipeline
 
-| Etapa | Pacote | Fonte |
+| Stage | Package | Source |
 |---|---|---|
-| Coleta | `collector` | RFC-0002 |
-| Normalização | `analysis` | RFC-0003 |
-| Detecção | `detector/{cpu,mem,conc,ioint,rt}` | RFC-0004 a RFC-0008 |
-| Relatório | `report` | DER-02 |
-| Apresentação | `render/*`, `exporters/pdf` | RFC-0010, RFC-0011 |
+| Collection | `collector` | RFC-0002 |
+| Normalization | `analysis` | RFC-0003 |
+| Detection | `detector/{cpu,mem,conc,ioint,rt}` | RFC-0004 to RFC-0008 |
+| Report | `report` | DER-02 |
+| Presentation | `render/*`, `exporters/pdf` | RFC-0010, RFC-0011 |
 
-Cada etapa depende só da anterior. Detectores não leem o runtime: recebem `ProfileView`, o que os torna testáveis com perfis gravados.
+Each stage depends only on the previous one. Detectors do not read the runtime: they receive a `ProfileView`, which makes them testable with recorded profiles.
 
-## 5. Ciclo de uma sessão pela página
+## 5. Life cycle of a session through the page
 
-1. `POST /sessions` com a receita; o handler autoriza, confere limites e devolve o identificador (RFC-0009 §4.2; RFC-0012 §5).
-2. Em segundo plano, o coletor liga `block` e `mutex`, inicia a CPU, tira os retratos iniciais, espera a janela, para tudo, restaura as taxas e coleta `goroutineleak` por último (RFC-0002 §5).
-3. `analysis` monta o `Bundle`; os detectores produzem os problemas; o pós-processamento funde e ordena (RFC-0003 §5).
-4. A página consulta o estado e, ao fim, mostra o relatório e os botões de exportação (RFC-0010).
+1. `POST /sessions` with the recipe; the handler authorizes, checks the limits, and returns the identifier (RFC-0009 §4.2; RFC-0012 §5).
+2. In the background, the collector turns on `block` and `mutex`, starts the CPU, takes the initial snapshots, waits for the window, stops everything, restores the rates, and collects `goroutineleak` last (RFC-0002 §5).
+3. `analysis` builds the `Bundle`; the detectors produce the problems; post-processing merges and sorts them (RFC-0003 §5).
+4. The page queries the state and, at the end, shows the report and the export buttons (RFC-0010).
 
-Sequência em `Arch/Diagramas/sequencia/01-sessao-de-diagnostico.md`; estados em `Arch/Diagramas/estados/01-sessao.md`.
+Sequence in `Arch/Diagramas/sequencia/01-sessao-de-diagnostico.md`; states in `Arch/Diagramas/estados/01-sessao.md`.
 
-## 6. Detectores
+## 6. Detectors
 
-| Área | Problemas | Perfis | RFC |
+| Area | Problems | Profiles | RFC |
 |---|---|---|---|
 | CPU | 6 | `cpu` | RFC-0004 |
-| Memória | 5 | `heap`, `allocs` | RFC-0005 |
-| Concorrência | 5 (+1 por trace) | `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` | RFC-0006 |
-| I/O e integração | 3 | `goroutine`, `block`, `cpu` | RFC-0007 |
+| Memory | 5 | `heap`, `allocs` | RFC-0005 |
+| Concurrency | 5 (+1 via trace) | `goroutine`, `goroutineleak`, `block`, `mutex`, `threadcreate` | RFC-0006 |
+| I/O and integration | 3 | `goroutine`, `block`, `cpu` | RFC-0007 |
 | Runtime | 2 | `trace` | RFC-0008 |
 
-Catálogo em PRJ-04 §3. Os nomes de função do runtime que cada detector procura ficam num catálogo versionado por versão do Go (RFC-0003 §5 R6), porque mudam: `runtime.scanobject` não existe no Go 1.27 (PRJ-12 §2 V9).
+The catalog is in PRJ-04 §3. The runtime function names that each detector looks for are kept in a catalog versioned per Go version (RFC-0003 §5 R6), because they change: `runtime.scanobject` does not exist in Go 1.27 (PRJ-12 §2 V9).
 
-## 7. Integração HTTP
+## 7. HTTP integration
 
-Todos os frameworks avaliados aceitam `http.Handler` direto ou por conversor oficial; cada adaptador registra a rota e delega (PRJ-06 §2; RFC-0009 §5 R5). A sessão é assíncrona para não depender de conexão longa (RFC-0009 §3).
+All the frameworks evaluated accept an `http.Handler` directly or through an official converter; each adapter registers the route and delegates (PRJ-06 §2; RFC-0009 §5 R5). The session is asynchronous, so that it does not depend on a long-lived connection (RFC-0009 §3).
 
-## 8. Dados
+## 8. Data
 
-Sem banco. O modelo é o `Report` (DER-02). Sessões em memória, com limite; nada em disco (RFC-0012 §5 R6).
+No database. The model is the `Report` (DER-02). Sessions are kept in memory, with a limit; nothing is written to disk (RFC-0012 §5 R6).
 
-## 9. Segurança
+## 9. Security
 
-Fechado por padrão, autorização fornecida pelo serviço, limites de frequência e de janela, máscara de rótulos, sem linha de comando nem ambiente no relatório, página sem recurso externo (PRJ-07; RFC-0012).
+Closed by default, authorization provided by the service, rate and window limits, label masking, no command line or environment in the report, and a page with no external resource (PRJ-07; RFC-0012).
 
-## 10. Operação
+## 10. Operation
 
-Nenhum custo sem sessão ativa; perfis caros com aviso; uma sessão por vez; disparo automático opcional na F4 (PRJ-09). O custo de cada perfil ainda não foi medido (PRJ-12 §4).
+No cost without an active session; expensive profiles come with a warning; one session at a time; optional automatic trigger in F4 (PRJ-09). The cost was measured in `docs/overhead.md`, section 7.1: the CPU increase per phase stayed below the 5-point limit of PRJ-09 §2 in all three rounds, read in points of one core as the owner decided on 2026-11-29. The 10% candidate limit for p99 is not met by the trace (`uso-trace`, round r3, +32.3%); the owner sent that item to task BE-F5-010, before v1.0.0.
 
-## 11. Qualidade
+## 11. Quality
 
-Três camadas de teste por detector: perfil sintético, perfil gravado e programa-cobaia ao vivo com a linha esperada marcada (PRJ-08 §3). `-race` em todo teste e cobertura de 98% (PRJ-08 §2). Mutation testing diário com gate em `detector/**` (ADR-0019). Documentação godoc obrigatória (PRJ-08 §7).
+Three test layers per detector: a synthetic profile, a recorded profile, and a live test program with the expected line marked (PRJ-08 §3). `-race` in every test, and 98% coverage (PRJ-08 §2). Daily mutation testing with a gate on `detector/**` (ADR-0019). Mandatory godoc documentation (PRJ-08 §7).
 
-## 12. Índice de decisões por tema
+## 12. Index of decisions by theme
 
-| Tema | ADR | RFC |
+| Theme | ADR | RFC |
 |---|---|---|
-| Forma do produto | ADR-0001 | RFC-0001, RFC-0013 |
-| Módulos e frameworks | ADR-0002, ADR-0017 | RFC-0009, RFC-0001 |
+| Product form | ADR-0001 | RFC-0001, RFC-0013 |
+| Modules and frameworks | ADR-0002, ADR-0017 | RFC-0009, RFC-0001 |
 | OpenTelemetry | ADR-0016 | RFC-0014 |
-| Processo dos agentes | ADR-0015 | — |
-| Leitura de perfis | ADR-0003 | RFC-0003 |
-| Detecção | ADR-0004, ADR-0013 | RFC-0004 a RFC-0008 |
-| Função e linha | ADR-0005 | RFC-0003 |
-| Coleta | ADR-0006, ADR-0008 | RFC-0002, RFC-0006 |
+| Agent process | ADR-0015 | — |
+| Profile reading | ADR-0003 | RFC-0003 |
+| Detection | ADR-0004, ADR-0013 | RFC-0004 to RFC-0008 |
+| Function and line | ADR-0005 | RFC-0003 |
+| Collection | ADR-0006, ADR-0008 | RFC-0002, RFC-0006 |
 | Trace | ADR-0007 | RFC-0008 |
-| Relatório e exportação | ADR-0009, ADR-0010 | RFC-0010, RFC-0011 |
-| Texto humanizado dos problemas | ADR-0004, ADR-0005 | RFC-0015 |
-| Qualidade dos testes | ADR-0019 | — |
-| Segurança | ADR-0011 | RFC-0012 |
-| Dependências e infraestrutura | ADR-0017, ADR-0018 | RFC-0001 |
-| Versão do Go | ADR-0012 | RFC-0001 |
-| Acervo | ADR-0014 | — |
+| Report and export | ADR-0009, ADR-0010 | RFC-0010, RFC-0011 |
+| Humanized text of the problems | ADR-0004, ADR-0005 | RFC-0015 |
+| Test quality | ADR-0019 | — |
+| Security | ADR-0011 | RFC-0012 |
+| Dependencies and infrastructure | ADR-0017, ADR-0018 | RFC-0001 |
+| Go version | ADR-0012 | RFC-0001 |
+| Documentation archive | ADR-0014 | — |

@@ -421,6 +421,10 @@ var catalogNames = map[string]bool{
 	"gopherscope.step.skipped": true, "gopherscope.detectors.count": true, "gopherscope.finding.code": true,
 	"gopherscope.finding.severity": true, "gopherscope.finding.confidence": true, "gopherscope.denied.reason": true,
 	"gopherscope.finding.profile": true, "gopherscope.finding.attribution": true,
+	"gopherscope.finding.exemplar.trace_id": true,
+	"gopherscope.finding.evidence.duration": true, "gopherscope.finding.evidence.size": true,
+	"gopherscope.finding.evidence.count": true, "gopherscope.finding.evidence.ratio": true,
+	"gopherscope.evidence.metric": true, "gopherscope.evidence.role": true,
 	"code.function.name": true, "code.file.path": true, "code.line.number": true,
 }
 

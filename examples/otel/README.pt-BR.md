@@ -10,8 +10,8 @@ registros de log ao SDK do OpenTelemetry, e um perfil cujas amostras carregam o 
 `otelscope.Observer` transforma os eventos de uma sessão em um span de sessão, um span por passo, os contadores do catálogo e um registro de
 log por achado (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` grava o `trace_id` e o `span_id` de um span de requisição amostrado como
 rótulos de pprof nas goroutines que rodam sob ele (RFC-0014 §5 R8, Parte B). A análise lê esses rótulos como exemplares do achado (RFC-0014
-§5 R10): o achado `cpu.busy_loop` deste exemplo lista o trace da requisição `GET /spin`. O SDK e os seus exportadores de stdout pertencem a
-este exemplo, não ao módulo (ADR-0016).
+§5 R10): o achado `cpu.busy_loop` deste exemplo lista o trace da requisição `GET /spin`. O SDK e os seus exportadores (de stdout e de
+OTLP/HTTP) pertencem a este exemplo, não ao módulo (ADR-0016).
 
 ## Integrar em 3 passos
 
@@ -72,6 +72,23 @@ linha por span, por registro de log e para as métricas da sessão:
 ```sh
 ./otel | grep -o '"Name":"gopherscope.session"'
 ```
+
+## Enviar por OTLP
+
+`-otlp <host:porta>` troca os exportadores de saída padrão por exportadores OTLP/HTTP sem TLS, que enviam os três sinais ao endpoint dado
+(RFC-0017 §5 R8). O endpoint não tem esquema nem caminho. Para enviar a sessão à stack local de `examples/dashboards`, cujo coletor escuta em
+`127.0.0.1:4318`:
+
+```sh
+docker compose -f ../dashboards/compose.yaml up -d
+./otel -otlp 127.0.0.1:4318
+docker compose -f ../dashboards/compose.yaml down -v
+```
+
+Com `-otlp`, a saída mantém só os achados. `-record` ignora `-otlp`. Se uma exportação falhar, por exemplo porque nenhum coletor escuta no
+endpoint, os achados são impressos do mesmo jeito, o erro da exportação vai para a saída de erro e o status de saída é 1. O shutdown espera no
+máximo cinco segundos pelo último lote; um lote que não sai a tempo se perde. Depois que a stack sobe, o Loki pode levar cerca de 100
+segundos para responder 200 em `/ready`, então espere por ele antes de olhar os logs.
 
 ## Saída esperada
 

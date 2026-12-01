@@ -1,0 +1,65 @@
+{
+  "pr": {
+    "numero": 87,
+    "titulo": "BE-F5-002: evidência como métrica no integrations/otel",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/87",
+    "base": "develop",
+    "head": "feat/BE-F5-002"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Limiar de evidência em nanossegundos gravado sem conversão para segundos",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "revisão R14 (ns para s)",
+      "area": "integrations/otel/evidence.go:68-72 · integrations/otel/evidence_names.go (rt.sched_latency/runnable_wait_p99)",
+      "descricao": "recordEvidence dividia por 1e9 apenas o valor; o ponto threshold ia cru ao gauge .duration (unidade s). Só rt.sched_latency/runnable_wait_p99 é nanoseconds com threshold true; o limiar padrão rt.sched_p99 é 10e6 ns (detector/rt/thresholds.go:22).",
+      "impacto": "O ponto threshold saía com 1e7 'segundos' ao lado de um value de 0,02 s: erro de 10^9 em painel e alerta que compare valor e limiar.",
+      "como_reproduzir": "evFinding(\"rt.sched_latency\",\"runnable_wait_p99\",\"nanoseconds\",20e6,10e6) e ler o gauge .duration: threshold = 1e+07.",
+      "exemplo_correcao": "scale := 1.0; if entry.unit == \"nanoseconds\" { scale = 1e9 }; g.Record(ctx, e.Value/scale, ...); g.Record(ctx, e.Threshold/scale, ...)",
+      "testes_regressao": "TestEvidenceDurationThresholdSeconds (novo): value 0,02 e threshold 0,01. Falha sem a correção (prova negativa feita).",
+      "validacao": "Corrigido e commitado nesta revisão; go test -race do módulo verde, cobertura 100%."
+    },
+    {
+      "id": "B1",
+      "titulo": "Texto de RFC-0014 §10.1 diz que nenhum caso sintético emite as 6 entradas unverified",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência dos unverified",
+      "area": "Arch/RFC/RFC-0014-integracao-opentelemetry.md §10.1 (2026-11-30) · integrations/otel/evidence_names.go",
+      "descricao": "Testes unitários de detector emitem 5 das 6: core_fraction (detector/cpu/busyloop_test.go:34), runtime_lock_delay (detector/conc/mutex_test.go:295), waiter (mutex_test.go:186), wait_minutes (detector/ioint/extcall_test.go:56), block_delay (detector/ioint/pool_test.go:82). Só inuse_retained não aparece em teste. As entradas estão corretas; a justificativa era imprecisa.",
+      "impacto": "Documentação imprecisa; nenhum efeito em runtime. O gate (ii) só cobre perfis gravados, o que é a regra da RFC.",
+      "como_reproduzir": "grep das métricas em detector/**/*_test.go.",
+      "exemplo_correcao": "Frase do RFC corrigida nesta revisão para citar as cinco métricas cobertas por caso sintético e inuse_retained como a única sem teste.",
+      "testes_regressao": "Nenhum; documentação. Opcional: cobrir inuse_retained por caso sintético em BE-F5 posterior.",
+      "validacao": "Leitura dos testes citados."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Cardinalidade aberta pelo código ou pela métrica",
+      "area": "integrations/otel/evidence.go:44-75",
+      "motivo": "Os atributos só são gravados depois de evidenceFor(code,metric) casar com a lista fechada; função, arquivo e linha não entram."
+    },
+    {
+      "id": "D2",
+      "titulo": "SDK ou exportador no código de produção do módulo",
+      "area": "integrations/otel",
+      "motivo": "grep sem import de otel/sdk nem otlp fora de _test; só API (ADR-0016)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Teste de archtest não falha de verdade",
+      "area": "internal/archtest/evidence_list_test.go",
+      "motivo": "Prova negativa: remover cum_share, remover unverified de busy_loop e marcar unverified numa entrada emitida; os três casos falham com mensagem clara."
+    }
+  ]
+}

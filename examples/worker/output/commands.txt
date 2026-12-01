@@ -3,8 +3,8 @@ $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
       "code": "cpu.regex_compile",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
-      "title": "Garbage collector (GC) uses 26% of the CPU",
-      "title": "Regex compilation during warm-up uses 57% of the CPU",
+      "title": "Garbage collector (GC) uses 29% of the CPU",
+      "title": "Regex compilation during warm-up uses 60% of the CPU",
 
 $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
       "location": {
@@ -35,11 +35,10 @@ $ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"subtype"'
       "subtype": "warmup",
 
 $ ./worker -report "$(mktemp -d)/report.json"
-level=WARN msg=problem code=cpu.gc_pressure function="" file="" line=0
 level=WARN msg=problem code=cpu.regex_compile function=main.compileRule file=main.go line=51
 
 $ timeout 2 ./worker -addr 127.0.0.1:0 || [ $? -eq 124 ]
-listening on 127.0.0.1:35329
+listening on 127.0.0.1:41283
 
 $ log=$(mktemp); ./worker -addr 127.0.0.1:0 >"$log" 2>&1 &
 pid=$!; trap 'kill $pid' EXIT
@@ -52,6 +51,6 @@ for i in $(seq 1 100); do curl -s "$base/sessions/$id" | grep -q '"state":"done"
 echo "session $id done"
 # 3. the report page of the session opens
 curl -s -o /dev/null -w 'report page: %{http_code}\n' -H 'Accept: text/html' "$base/sessions/$id/report"
-session e5713656ca5db58bd6629d2134d1084c done
+session 76a60b501bd48ab98564ed2dd7d0b756 done
 report page: 200
 

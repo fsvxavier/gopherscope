@@ -96,6 +96,11 @@ type observer struct {
 	durationHistogram metric.Float64Histogram
 	findingsCounter   metric.Int64Counter
 	deniedCounter     metric.Int64Counter
+	// The evidence gauges, one per unit (RFC-0014 §5 R14); see gaugeFor.
+	evidenceDuration metric.Float64Gauge
+	evidenceSize     metric.Float64Gauge
+	evidenceCount    metric.Float64Gauge
+	evidenceRatio    metric.Float64Gauge
 }
 
 // newObserver builds an observer from opts, with the global providers where none was given, and creates its instruments.

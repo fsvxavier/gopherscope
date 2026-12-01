@@ -10,8 +10,8 @@ to the OpenTelemetry SDK, and a profile whose samples carry the trace of the req
 `otelscope.Observer` turns the events of a session into a session span, one span per step, the counters of the catalogue and one log record
 per finding (RFC-0014 §3, Parte A). `otelscope.NewTracerProvider` writes the `trace_id` and the `span_id` of a sampled request span as pprof
 labels on the goroutines that run under it (RFC-0014 §5 R8, Parte B). The analysis reads those labels as exemplars of the finding
-(RFC-0014 §5 R10): the `cpu.busy_loop` finding of this example lists the trace of the request `GET /spin`. The SDK and its stdout exporters
-belong to this example, not to the module (ADR-0016).
+(RFC-0014 §5 R10): the `cpu.busy_loop` finding of this example lists the trace of the request `GET /spin`. The SDK and its exporters (stdout and
+OTLP/HTTP) belong to this example, not to the module (ADR-0016).
 
 ## Integrate in 3 steps
 
@@ -72,6 +72,23 @@ line per span, per log record and for the metrics of the session:
 ```sh
 ./otel | grep -o '"Name":"gopherscope.session"'
 ```
+
+## Send by OTLP
+
+`-otlp <host:port>` replaces the standard exporters with OTLP/HTTP exporters without TLS, which send the three signals to the endpoint
+given (RFC-0017 §5 R8). The endpoint has no scheme and no path. To send the session to the local stack of `examples/dashboards`, whose
+collector listens on `127.0.0.1:4318`:
+
+```sh
+docker compose -f ../dashboards/compose.yaml up -d
+./otel -otlp 127.0.0.1:4318
+docker compose -f ../dashboards/compose.yaml down -v
+```
+
+With `-otlp` the output keeps only the findings. `-record` ignores `-otlp`. If an export fails, for example because no collector listens on
+the endpoint, the findings are still printed, the export error goes to the standard error, and the exit status is 1. The shutdown waits at
+most five seconds for the last batch; a batch that does not leave in time is lost. After the stack starts, Loki can take about 100 seconds
+to answer 200 on `/ready`, so wait for it before you look at the logs.
 
 ## Expected output
 

@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #88</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #88</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/88</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #88</h1>
+      <span class="meta"
+        >fix: lacunas da auditoria F0–F4 (sessão do Run, testes da BE-F1-015, NEXT_STEPS, docs/cli, folga de 30 s) &nbsp;|&nbsp; merge: fix/auditoria-f0-f4 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">0</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">1</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">5</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">5</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>0</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>1</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>5</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-11-30 10:47:18 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 88, "titulo": "fix: lacunas da auditoria F0–F4 (sessão do Run, testes da BE-F1-015, NEXT_STEPS, docs/cli, folga de 30 s)", "url": "https://github.com/fsvxavier/gopherscope/pull/88", "base": "develop", "head": "fix/auditoria-f0-f4"};
+      const ITEMS = [{"id": "M1", "titulo": "Saídas gravadas de examples/*/output ficam desatualizadas pela correção de Run", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "Foco 5 (examples/*/output)", "area": "examples/*/output/report.json (34 dos 35 exemplos) · gopherscope.go:230-236", "descricao": "A correção faz Run preencher Session.Steps, Session.Rates e Session.MainModule. Todos os exemplos que gravam o relatório por uma sessão viva (todos, exceto analyze-offline, que usa Analyze) têm gravados steps=null, main_module=\"\" e mem_profile_rate_bytes=0. O PR não regravou nenhum (RFC-0016 §5 R5: a saída gravada muda só pelas medidas, e deve ser regravada quando elas mudam).", "impacto": "Quem lê examples/*/output/report.json ou report.html vê uma sessão sem passos, sem taxas e sem módulo principal, o que contradiz o que a biblioteca passa a produzir e o que docs/cli* e DER-02 §2 descrevem. Nenhum teste falha, porque nenhum teste compara a saída gravada com a gerada.", "como_reproduzir": "cd examples/chi && go build -trimpath -o /tmp/chi . && /tmp/chi -record /tmp/chi-out; compare session de output/report.json com /tmp/chi-out/report.json: main_module \"\" -> \"example.com/gopherscope-examples/chi\"; steps null -> [{kind: cpu, duration_ns: 0, bytes: 0}]; mem_profile_rate_bytes 0 -> 524288.", "exemplo_correcao": "make examples-record (ou bash tools/examples/record.sh <nome> por exemplo) e commitar output/ e output-fixed/. Opcional: no exampletest.Normalize, fixar também Rates e MainModule se for desejável que a regravação não dependa do módulo da máquina (hoje o módulo é o do exemplo, estável).", "testes_regressao": "Teste em tools/examples/exampletest que regenere o relatório de um exemplo barato e compare a sessão normalizada com output/report.json (campos de máquina inclusive).", "validacao": "Reproduzido com o exemplo chi: diff da sessão mostra exatamente as três diferenças acima. Os demais exemplos têm a mesma assinatura (grep: 35 de 35 relatórios com steps null)."}, {"id": "B1", "titulo": "Rates lidas por LastRates depois de a sessão soltar o slot", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco 1 (corrida de dados no LastRates)", "area": "gopherscope.go:235 · collector/session.go:105-107", "descricao": "Run chama s.coll.LastRates() depois de CollectWith retornar, isto é, com o slot da sessão já liberado (defer <-slot). Outra sessão do mesmo Runner (disparo automático, ou outra requisição) pode entrar no meio e executar setRates(Rates{}) na linha 107, ou gravar as taxas da sua própria janela. Não há corrida de dados (r.mu protege), mas o relatório pode sair com block_rate_ns e mutex_fraction de outra janela ou zerados.", "impacto": "Campo rates impreciso, só sob sessões quase simultâneas; a janela é de microssegundos e o relatório é só informativo.", "como_reproduzir": "Iniciar duas sessões em sequência rápida no mesmo Scope (uma com block/mutex, outra sem) e comparar rates da primeira; difícil de disparar de forma determinística.", "exemplo_correcao": "Ler as taxas dentro da sessão: devolver Rates de CollectWith (ou chamar LastRates num hook Finished antes de soltar o slot) e usá-las em sessionOf.", "testes_regressao": "Teste do collector que prove que o valor devolvido pela coleta é o da janela dela mesmo com uma segunda coleta logo depois.", "validacao": "Leitura de collector/session.go:105-107 e gopherscope.go:230-236. Não reproduzido empiricamente."}, {"id": "B2", "titulo": "TestRunFillsSession cobre só uma receita simples de heap", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco 2 (testes provam o que dizem?)", "area": "gopherscope_test.go:156-189", "descricao": "O teste usa uma receita de um perfil (heap) e confere só Kind do passo e MemProfileRateBytes. Não confere Steps com Pair (dois retratos), com perfil pulado (Skipped), nem Rates.BlockRateNS e MutexFraction com uma receita de contenção.", "impacto": "A parte da correção que mapeia Skipped e as taxas de block/mutex não tem prova própria; uma regressão nelas passa.", "como_reproduzir": "Remover Skipped: r.Skipped de stepsOf (gopherscope.go:466) ou zerar rt.Block: pela leitura dos testes, nenhum teste do PR o exerce (não executado como mutação).", "exemplo_correcao": "Acrescentar casos: receita Pair de heap (2 steps), receita block+mutex com Window curta (rates diferentes de zero), e kind pulado por max_profile_bytes (Skipped preenchido).", "testes_regressao": "Os próprios casos acima.", "validacao": "Leitura do teste e do diff de gopherscope.go."}, {"id": "B3", "titulo": "Nome do TestAnalyzeOptionsFromBuildInfo promete mais do que prova", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco 2", "area": "gopherscope_test.go:267-282", "descricao": "O teste compara Session.MainModule com analysis.MainModuleFromBuildInfo(), a mesma função que o código chama; prova a ligação do campo, não que analysis.Options recebe MainModule e MainPackage. A divergência está registrada com honestidade (comentário do teste e Status da BE-F1-015), e o PR a leva ao owner.", "impacto": "Cobertura do critério de RFC-0003 §5 R5 continua parcial; o nome sugere o contrário.", "como_reproduzir": "Pela leitura do teste, trocar o Options.MainPackage por \"\" não o quebra (não executado).", "exemplo_correcao": "Renomear para TestRunSessionMainModule até existir a costura, ou criar a costura (campo de teste ou função não exportada que devolva as Options).", "testes_regressao": "Teste que leia as Options montadas pelo Scope.", "validacao": "Leitura do teste e do Status em Arch/Plano/Backend/Tarefas/F1/BE-F1-015.md."}, {"id": "B4", "titulo": "docs/cli: faixa de uptime e forma de rates não conferem com a saída medida", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco 4 (docs contra a saída real do CLI)", "area": "docs/cli.md (Machine fields) · docs/cli.pt-BR.md · docs/cli.es-ES.md · Arch/RFC/RFC-0013-cli-offline.md §10.1", "descricao": "Três execuções de `gopherscope analyze -format json` sobre hotpath.cpu.go1.27.pprof (go1.27.4) deram uptime_ns de 7,94, 8,03 e 7,75 ms; o texto diz 9 a 15 ms. rates sai como objeto com três zeros (block_rate_ns, mutex_fraction, mem_profile_rate_bytes), não \"zero\" solto. Os demais campos (go_version, gomaxprocs, num_cpu, main_module vazio, instance vazio, trigger cli, steps null) conferem.", "impacto": "Imprecisão pequena de documentação; o valor de uptime depende da máquina.", "como_reproduzir": "gopherscope analyze -format json analysis/testdata/hotpath.cpu.go1.27.pprof | jq .session", "exemplo_correcao": "Escrever \"alguns milissegundos (7 a 15 ms medidos)\" e \"objeto com os três campos em zero\".", "testes_regressao": "Nenhum necessário (documentação).", "validacao": "Saída real do CLI construído da branch."}, {"id": "B5", "titulo": "Folga do limite de 30 s da raiz com a tag integration é de ~7 s", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco 3 (estabilidade das janelas)", "area": "integration_test.go (pacote raiz, tag integration)", "descricao": "Em três rodadas com -race, o pacote raiz levou 23,3 s, 23,1 s e 23,2 s de 30 s; detector/mem 16,5 s e auth-prefix 17,0 s. As janelas reduzidas não enfraqueceram asserção nenhuma e as nove rodadas passaram, mas a raiz tem a menor folga das três.", "impacto": "Em CI mais lento, o -timeout 30s da raiz é o primeiro a estourar.", "como_reproduzir": "go test -race -timeout 30s -count=1 -tags=integration .", "exemplo_correcao": "Se o CI ficar lento, reduzir a janela de leakmap (1,5 s) com PairGap proporcional ou dividir o pacote; hoje não é necessário.", "testes_regressao": "Não se aplica.", "validacao": "Saída medida: 23.297s, 23.147s, 23.217s."}];
+      const DISCARDED = [{"id": "D1", "titulo": "Schema de relatório alterado", "area": "gopherscope.go:228-236", "motivo": "Nenhum campo novo: Steps, Rates e MainModule já existiam em report.Session (report/report.go). make apicheck confere (11 módulos) e a v1 fica intacta."}, {"id": "D2", "titulo": "CLI offline mudou", "area": "gopherscope.go", "motivo": "A mudança está em Scope.session (caminho do Run). A saída do CLI medida tem main_module vazio, steps null e rates zero, como antes."}, {"id": "D3", "titulo": "Divergências da BE-F1-015 omitidas ou maquiadas", "area": "Arch/Plano/Backend/Tarefas/F1/BE-F1-015.md", "motivo": "TestRunCanceled (sem relatório parcial), TestWrappedErrors (prefixo gopherscope: run:, sem collector:) e TestAnalyzeOptionsFromBuildInfo (parcial) estão descritos no comentário do teste e no Status, de forma coerente com o código."}, {"id": "D4", "titulo": "Asserções enfraquecidas pela redução das janelas", "area": "detector/mem/samples_test.go · examples/auth-prefix/example_test.go", "motivo": "Só Window e PairGap mudaram (1,5 s para 1 s; 0,5 s para 0,4 s; 2s para 1s no corpo do POST); nenhuma asserção foi tirada. Três rodadas consecutivas verdes."}, {"id": "D5", "titulo": "Referência ADR-0006 §8 em BE-F4-003", "area": "Arch/Plano/Backend/Tarefas/F4/BE-F4-003.md", "motivo": "ADR-0006 §8 não existe; RFC-0012 §5 R8 diz que o disparo automático é a segunda exceção e o gravador de voo a primeira. A troca está correta."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>

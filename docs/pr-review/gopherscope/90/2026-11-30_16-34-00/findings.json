@@ -1,0 +1,92 @@
+{
+  "pr": {
+    "numero": 90,
+    "titulo": "Plano: BE-F5-012 — exemplos problem-* dos três códigos de trace",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/90",
+    "base": "develop",
+    "head": "docs/F5-problem-pages"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Arch/Plano/README.md §8 manda a tarefa nova para o fim da fase; a BE-F5-012 entra antes da BE-F5-011",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão: posição e ID (Plano §8)",
+      "area": "Arch/Plano/README.md:73 · Arch/Plano/Backend/next_steps/F5.md:3 · Arch/Plano/Backend/next_steps.md:130-131",
+      "descricao": "§8 diz 'Tarefa nova entra no fim da fase, com o próximo número'. A PR dá o próximo número (BE-F5-012, sem renumerar) mas a posiciona antes da BE-F5-011 (publicação) e muda a dependência da BE-F5-011 para BE-F5-012. O precedente existe e foi seguido: BE-F2-011..013 ficam antes da BE-F2-010 (next_steps.md:82-85), e o texto de next_steps/F5.md:3 cita isso. check_order e check_tarefas passam.",
+      "impacto": "Nenhum para a execução: a fila lida de cima para baixo e as dependências estão corretas. Só a regra escrita não descreve a prática (publicação sempre por último), o que pode gerar dúvida na próxima auditoria.",
+      "como_reproduzir": "Ler Arch/Plano/README.md §8 e comparar com a ordem de next_steps.md nas fases F2 e F5.",
+      "exemplo_correcao": "Em Arch/Plano/README.md §8, acrescentar: 'Quando a fase termina em tarefa de publicação, a tarefa nova entra antes dela (ID próximo, posição anterior à publicação), que passa a depender dela; precedentes: BE-F2-011..013 e BE-F5-012.'",
+      "testes_regressao": "Nenhum automatizável; check_order.py já recusa dependência para frente.",
+      "validacao": "Conclusão: o analista seguiu o precedente da F2 e a escolha é aceitável. Conferido em next_steps.md e check_order/check_tarefas (verdes). Ressalva só documental."
+    },
+    {
+      "id": "B2",
+      "titulo": "Texto da tarefa deixa ambíguo o destino do GOMAXPROCS interno copiado da cobaia",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão: receitas coerentes com o código atual",
+      "area": "Arch/Plano/Backend/Tarefas/F5/BE-F5-012.md:52 · internal/testprog/serial/main.go:35-36 · internal/testprog/oversub/main.go:33-34",
+      "descricao": "As cobaias serial e oversub chamam runtime.GOMAXPROCS(procs) dentro de run e fixed (e fixam antes, via testprog.Program.Procs, na gravação). A tarefa manda scenario fixar antes de Run e devolver depois, mas não diz se a chamada interna copiada permanece (inócua, mesmo valor) ou sai. Se ficar, o defer de run devolve o valor 16/2 que scenario fixou, e o de scenario devolve o original: correto, só redundante.",
+      "impacto": "Implementador pode gastar tempo decidindo, ou remover a chamada de run e quebrar a fidelidade com a cobaia (ADR-0021 item 4). Sem risco de resultado errado.",
+      "como_reproduzir": "Ler o item 'GOMAXPROCS e GOGC' do Passo 5 e as funções run/fixed das cobaias.",
+      "exemplo_correcao": "Acrescentar ao Passo 5: 'a chamada runtime.GOMAXPROCS dentro de run e corrected é mantida como na cobaia (mesmo valor, sem efeito); o que vale para o resumo é a de scenario, antes de Run.'",
+      "testes_regressao": "TestProblemFound e TestFixedClean já cobrem a conferência do GOMAXPROCS lido no resumo (evidência de Procs).",
+      "validacao": "Leitura das três cobaias (serial:34-36, 59-61; oversub:32-34, 49-51; gcheavy:28-30 só GC)."
+    },
+    {
+      "id": "B3",
+      "titulo": "roadmap.md §gate da F1 diz que só conc.low_parallelism é de trace (são três)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Consistência das contagens (fora do diff)",
+      "area": "Arch/Plano/Backend/roadmap.md:68",
+      "descricao": "A linha do gate F1 diz '19 problemas ... (todos menos conc.low_parallelism, que é de trace, F3)'. Os códigos de trace são três (conc.low_parallelism, rt.gc_latency, rt.sched_latency), 22-19=3. Linha anterior à PR e não alterada por ela; a PR já edita o gate da F5 na mesma tabela.",
+      "impacto": "Imprecisão histórica; sem efeito em validador.",
+      "como_reproduzir": "grep -n 'todos menos' Arch/Plano/Backend/roadmap.md",
+      "exemplo_correcao": "Trocar por '(todos menos os três códigos de trace, F3)'.",
+      "testes_regressao": "Nenhum automatizável.",
+      "validacao": "Conferido contra PRJ-04 §3 e ADR-0021 (item 2 e §Contexto: 22 códigos, 3 de trace, 19 de perfil)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Dependência para frente / ordem",
+      "area": "BE-F5-012 Depende de BE-F5-010; BE-F5-011 Depende de BE-F5-012",
+      "motivo": "check_order.py OK (72 tarefas, 71 dependências). A tarefa só consome gopherscope.New/WithLang/Run, collector.Recipe, report.KindTrace/KindAllocs e exampletest.*, todos existentes (go doc)."
+    },
+    {
+      "id": "D2",
+      "titulo": "Referências inexistentes",
+      "area": "BE-F5-012.md:13-17",
+      "motivo": "ADR-0021 item 2/3/4 e a frase 'ganham exemplo na F3, junto com RFC-0008' (ADR-0021:31) conferidos; RFC-0016 R1,R2,R4,R5,R6,T1-T6 e §10 conferidos; RFC-0008 §5 R1-R3 e as entradas de 2026-11-27 (Procs antes do trace.Start, fração, proxy do local, gcheavy sem sync.Pool, serial 16, janela 2 s) existem em §10.1."
+    },
+    {
+      "id": "D3",
+      "titulo": "Receita Recipe incompatível",
+      "area": "collector/recipe.go:67-93",
+      "motivo": "Validate exige TraceWindow>0 quando há trace sem RecentTrace; Window pode ficar zero com só trace e allocs. KindTrace e KindAllocs existem; a tarefa já manda conferir com go doc."
+    },
+    {
+      "id": "D4",
+      "titulo": "Lacunas sem tratamento de parada",
+      "area": "BE-F5-012.md:Lacunas",
+      "motivo": "Local de rt.sched_latency (10 execuções, -count=10, parar e devolver ao orquestrador, sem afrouxar a asserção) e fração de conc.low_parallelism (registrar idle_share e fração, parar se não disparar) estão bem tratadas; coerentes com RFC-0008 §10.1 (proxy TopWaits, confiança low, denominador com quadros do programa)."
+    },
+    {
+      "id": "D5",
+      "titulo": "Contagens inconsistentes",
+      "area": "next_steps.md, roadmap.md, PRD*, README*",
+      "motivo": "72 tarefas e 128,5 pd conferidos em next_steps.md:4,22, roadmap.md:31, PRD.md/pt-BR/es-ES §11 e README.md/pt-BR/es-ES (soma por fase 14,5+37+24+21,5+13+18,5=128,5; tarefas 9+19+13+11+8+12=72). Sem resíduo de 71/127/60 fora de docs/pr-review."
+    }
+  ]
+}

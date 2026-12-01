@@ -10,16 +10,22 @@
     "service": "",
     "instance": "example",
     "go_version": "go1.27.4",
-    "main_module": "",
+    "main_module": "example.com/gopherscope-examples/problem-cpu-hot-path",
     "gomaxprocs": 8,
     "num_cpu": 8,
     "uptime_ns": 0,
     "warmup": false,
-    "steps": null,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
     "rates": {
       "block_rate_ns": 0,
       "mutex_fraction": 0,
-      "mem_profile_rate_bytes": 0
+      "mem_profile_rate_bytes": 524288
     }
   },
   "summary": {
@@ -44,15 +50,15 @@
       "evidence": [
         {
           "metric": "flat_share",
-          "value": 1,
+          "value": 0.9817,
           "unit": "ratio",
           "threshold": 0.15,
           "window_ns": 2000000000
         }
       ],
       "stack": null,
-      "title": "Function uses 100% of the CPU",
-      "why": "This point in the code uses 100% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.",
+      "title": "Function uses 98% of the CPU",
+      "why": "This point in the code uses 98% of CPU time in its own code (flat). Each request that goes through here waits for this computation; with more traffic, latency rises with it.",
       "fix": "Look for nested loops, linear searches and repeated conversions in this code; the guide shows how to confirm it with a benchmark. Location: main.Hot (main.go:30).",
       "runbook": "cpu-hot-path"
     }
@@ -72,112 +78,253 @@
         }
       ],
       "totals": {
-        "cpu": 2120000000,
-        "samples": 212
+        "cpu": 2180000000,
+        "samples": 218
       },
-      "samples": 6,
-      "stacks": 1,
-      "user_attributed_ratio": 1,
+      "samples": 9,
+      "stacks": 3,
+      "user_attributed_ratio": 0.9954,
       "top_flat": [
         {
           "function": "main.Hot",
-          "value": 2120000000,
+          "value": 2140000000,
           "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*limiterEvent).stop",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "top_cum": [
         {
           "function": "main.Hot",
-          "value": 2120000000,
+          "value": 2170000000,
           "origin": "user"
         },
         {
           "function": "main.deep",
-          "value": 2120000000,
+          "value": 2170000000,
           "origin": "user"
         },
         {
           "function": "main.defect",
-          "value": 2120000000,
+          "value": 2170000000,
           "origin": "user"
+        },
+        {
+          "function": "runtime.asyncPreempt",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*limiterEvent).stop",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.asyncPreempt2.func1",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gopreempt_m",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.goschedImpl",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.pidleget",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.pidlegetSpinning",
+          "value": 10000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 10000000,
+          "origin": "runtime"
         }
       ],
       "is_delta": false,
       "flame": {
         "function": "",
-        "value": 2120000000,
+        "value": 2180000000,
         "children": [
           {
             "function": "main.defect",
             "file": "main.go",
             "line": 52,
             "origin": "user",
-            "value": 2120000000,
+            "value": 2170000000,
             "children": [
               {
                 "function": "main.deep",
                 "file": "main.go",
                 "line": 47,
                 "origin": "user",
-                "value": 2120000000,
+                "value": 2170000000,
                 "children": [
                   {
                     "function": "main.deep",
                     "file": "main.go",
                     "line": 47,
                     "origin": "user",
-                    "value": 2120000000,
+                    "value": 2170000000,
                     "children": [
                       {
                         "function": "main.deep",
                         "file": "main.go",
                         "line": 47,
                         "origin": "user",
-                        "value": 2120000000,
+                        "value": 2170000000,
                         "children": [
                           {
                             "function": "main.deep",
                             "file": "main.go",
                             "line": 47,
                             "origin": "user",
-                            "value": 2120000000,
+                            "value": 2170000000,
                             "children": [
                               {
                                 "function": "main.deep",
                                 "file": "main.go",
                                 "line": 47,
                                 "origin": "user",
-                                "value": 2120000000,
+                                "value": 2170000000,
                                 "children": [
                                   {
                                     "function": "main.deep",
                                     "file": "main.go",
                                     "line": 47,
                                     "origin": "user",
-                                    "value": 2120000000,
+                                    "value": 2170000000,
                                     "children": [
                                       {
                                         "function": "main.deep",
                                         "file": "main.go",
                                         "line": 45,
                                         "origin": "user",
-                                        "value": 2120000000,
+                                        "value": 2170000000,
                                         "children": [
                                           {
                                             "function": "main.Hot",
                                             "file": "main.go",
                                             "line": 30,
                                             "origin": "user",
-                                            "value": 1580000000
+                                            "value": 1590000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.asyncPreempt",
+                                                "file": "runtime/preempt_amd64.s",
+                                                "line": 9,
+                                                "origin": "runtime",
+                                                "value": 30000000
+                                              }
+                                            ]
                                           },
                                           {
                                             "function": "main.Hot",
                                             "file": "main.go",
                                             "line": 29,
                                             "origin": "user",
-                                            "value": 540000000
+                                            "value": 570000000
+                                          },
+                                          {
+                                            "function": "main.Hot",
+                                            "file": "main.go",
+                                            "line": 28,
+                                            "origin": "user",
+                                            "value": 10000000
                                           }
                                         ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 10000000,
+            "children": [
+              {
+                "function": "runtime.asyncPreempt2.func1",
+                "file": "runtime/preempt.go",
+                "line": 330,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.gopreempt_m",
+                    "file": "runtime/proc.go",
+                    "line": 4377,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.goschedImpl",
+                        "file": "runtime/proc.go",
+                        "line": 4357,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3243,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.pidlegetSpinning",
+                                "file": "runtime/proc.go",
+                                "line": 7484,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.pidleget",
+                                    "file": "runtime/proc.go",
+                                    "line": 7466,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.(*limiterEvent).stop",
+                                        "file": "runtime/mgclimit.go",
+                                        "line": 471,
+                                        "origin": "runtime",
+                                        "value": 10000000
                                       }
                                     ]
                                   }

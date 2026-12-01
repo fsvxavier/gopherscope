@@ -81,7 +81,7 @@ Los demás puntos del release están en `NEXT_STEPS.md` §1.
 ## 6. Fuera de la promesa
 
 Los paquetes e identificadores de abajo están exportados en la v1.0.0 y se mantienen, porque eliminar un identificador exportado ya es
-un cambio incompatible. **No** están cubiertos por la sección 2: pueden cambiar en cualquier release, con una entrada en `CHANGELOG.md`,
+un cambio incompatible. **No** están cubiertos por la sección 2: pueden cambiar en cualquier release, con una entrada en `CHANGELOG.es-ES.md`,
 y el código nuevo no debe depender de ellos sin abrir una issue.
 
 | Dónde | Identificadores | Motivo |

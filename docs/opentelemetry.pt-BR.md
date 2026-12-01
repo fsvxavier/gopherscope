@@ -75,7 +75,15 @@ tabela de §3, que esta seção copia:
 | histograma | `gopherscope.session.duration` | `s` | `gopherscope.recipe`, `gopherscope.session.state` |
 | contador | `gopherscope.findings` | `{finding}` | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence` |
 | contador | `gopherscope.denied` | `{request}` | `gopherscope.denied.reason` |
-| log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number` |
+| medidor | `gopherscope.finding.evidence.duration` | `s` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` |
+| medidor | `gopherscope.finding.evidence.size` | `By` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` |
+| medidor | `gopherscope.finding.evidence.count` | `{item}` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` |
+| medidor | `gopherscope.finding.evidence.ratio` | `1` | `gopherscope.finding.code`, `gopherscope.evidence.metric`, `gopherscope.evidence.role` |
+| log | `gopherscope.finding` | evento | `gopherscope.finding.code`, `gopherscope.finding.severity`, `gopherscope.finding.confidence`, `gopherscope.session.id`, `gopherscope.finding.profile`, `gopherscope.finding.attribution`, `code.function.name`, `code.file.path`, `code.line.number`, `gopherscope.finding.exemplar.trace_id` (só quando o primeiro exemplar é `trace_id`) |
+
+A linha de log também tem `gopherscope.finding.exemplar.trace_id`, que a RFC-0017 §5 R6 acrescenta: é escrito só quando o primeiro exemplar do problema tem rótulo `trace_id`, e nunca é atributo de métrica.
+
+Os quatro medidores de evidência (`gopherscope.finding.evidence.*`, um por unidade de DER-01 §1 item 3) registram, no fim da sessão, o valor da evidência de cada problema e, quando o detector o define, o seu limiar. Cada ponto leva `gopherscope.finding.code`, `gopherscope.evidence.metric` e `gopherscope.evidence.role` (`value` ou `threshold`). Os pares (código, métrica) são uma lista fechada em `integrations/otel/evidence_names.go`, escrita à mão e conferida por teste em `internal/archtest` contra os detectores; par fora da lista não grava nada, e o mesmo vale para unidade diferente da lista. Cada par dá um valor por sessão, do primeiro problema na ordem do relatório. Duração sai em segundos: nanossegundos divididos por 10⁹, sem arredondar.
 
 RFC-0014 §3 lista `gopherscope.detectors.count` no span de análise, mas o módulo não o emite: o evento não traz a contagem de detectores
 (RFC-0014 §4.1), e o módulo não a inventa (`integrations/otel/traces.go`). Esta é uma diferença registrada, não um nome faltando no catálogo.
@@ -88,8 +96,19 @@ escreve as chaves como texto, sem importar o pacote de semântica.
 - Abertura da sessão: abre o span `gopherscope.session`.
 - Fim de cada passo: um span filho `gopherscope.collect` ou `gopherscope.analyze`, com início e fim.
 - Fim da sessão: fecha o span, soma `gopherscope.sessions` e registra `gopherscope.session.duration`; soma `gopherscope.findings` um por
+- Fim da sessão com relatório: registra os medidores de evidência, um ponto por par da lista fechada (ver acima).
   problema e emite um `gopherscope.finding` por problema.
 - Requisição negada pela autorização: soma `gopherscope.denied` com o motivo.
+
+## Ligação do achado ao trace
+
+O contador `gopherscope.findings` aponta cada problema para um trace quando há um trace para apontar. O módulo escolhe o contexto de cada soma nesta ordem (RFC-0017 §5 R5):
+
+1. o trace da requisição, quando o primeiro exemplar do problema tem rótulo `trace_id` e o valor é um identificador de trace válido (32 dígitos hexadecimais, não todos zero); um valor que não se lê passa para a regra seguinte, sem erro;
+2. o span da sessão, quando está amostrado;
+3. o contexto de base, sem exemplar.
+
+O contador de sessões e a duração da sessão usam só as regras 2 e 3. O SDK guarda exemplar só de contexto amostrado, que é o filtro padrão de exemplares. O exemplar leva o `trace_id` e não leva `span_id`, porque o módulo não tem o span da requisição. A aplicação pode configurar outro filtro de exemplares no SDK; o módulo não o altera.
 
 ## O que não é feito
 

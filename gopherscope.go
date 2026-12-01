@@ -196,18 +196,23 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 	}()
 	// The label marks the samples of the session (RFC-0003 §5 R7); the collector goroutines inherit it. The hooks use the labelled context,
 	// so an observer called from a hook keeps the label, and Do restores the labels of the caller when it returns.
+	// The rates of the window are read on the session goroutine, in the last StepDone, before CollectWith returns and frees the slot:
+	// after that another session of the same Runner may have changed them (B1 of the review of PR #88).
+	var rates collector.Rates
 	pprof.Do(ctx, pprof.Labels(analysis.SelfLabel, "1"), func(lctx context.Context) {
-		var hooks collector.Hooks
-		if len(s.cfg.observers) > 0 {
-			hooks = collector.Hooks{
-				Started: func() {
-					began = true
-					s.publish(lctx, Event{Kind: EventSessionStart, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent})
-				},
-				StepDone: func(st collector.StepDone) {
+		hooks := collector.Hooks{
+			StepDone: func(st collector.StepDone) {
+				rates = s.coll.LastRates()
+				if len(s.cfg.observers) > 0 {
 					s.publish(lctx, Event{Kind: EventStepEnd, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger),
 						Parent: m.parent, Step: &StepInfo{Name: st.Name, Start: st.Start, End: st.End, Skipped: st.Skipped}})
-				},
+				}
+			},
+		}
+		if len(s.cfg.observers) > 0 {
+			hooks.Started = func() {
+				began = true
+				s.publish(lctx, Event{Kind: EventSessionStart, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent})
 			}
 		}
 		raws, err = s.coll.CollectWith(lctx, rc, hooks)
@@ -228,7 +233,12 @@ func (s *Scope) session(ctx context.Context, rc collector.Recipe, m sessionMeta)
 		in = append(in, analysis.Input{Kind: r.Kind, Name: string(r.Kind), Data: r.Data, Text: r.Text, TakenAt: r.TakenAt, Duration: r.Duration, Skipped: r.Skipped})
 	}
 	analysisStart := time.Now()
-	rep, err = s.analyze(ctx, in, sessionOf(m, started, s.cfg.service, rc.Name, rc.Window), rc.Window)
+	sess := sessionOf(m, started, s.cfg.service, rc.Name, rc.Window)
+	sess.Steps = stepsOf(raws)
+	// The main module is the profiled program's only on a live session; offline (the CLI) it would be the CLI's own module.
+	sess.MainModule = analysis.MainModuleFromBuildInfo()
+	sess.Rates = report.Rates{BlockRateNS: int64(rates.Block), MutexFraction: int64(rates.MutexFraction), MemProfileRateBytes: int64(runtime.MemProfileRate)}
+	rep, err = s.analyze(ctx, in, sess, rc.Window)
 	if err == nil && len(s.cfg.observers) > 0 {
 		// The analysis is the last step: its end comes before the end of the session (RFC-0014 §4.1, §5 R1).
 		s.publish(ctx, Event{Kind: EventStepEnd, Time: time.Now(), SessionID: m.id, Recipe: rc.Name, Trigger: string(m.trigger), Parent: m.parent,
@@ -454,6 +464,15 @@ func newSessionID() string {
 	id := make([]byte, 16)
 	_, _ = rand.Read(id)
 	return hex.EncodeToString(id)
+}
+
+// stepsOf returns one Step per profile of the recipe (DER-02 §2): its kind, its duration and size, and the reason it was skipped.
+func stepsOf(raws []collector.Raw) []report.Step {
+	steps := make([]report.Step, 0, len(raws))
+	for _, r := range raws {
+		steps = append(steps, report.Step{Kind: r.Kind, DurationNS: int64(r.Duration), Bytes: int64(len(r.Data)), Skipped: r.Skipped})
+	}
+	return steps
 }
 
 // sessionOf describes a session: its identifier and actor, its service, its instants, its recipe and its trigger.

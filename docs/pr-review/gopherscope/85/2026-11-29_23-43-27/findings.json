@@ -1,0 +1,46 @@
+{
+  "pr": {
+    "numero": 85,
+    "titulo": "BE-F5-001: exemplar do trace nas métricas e trace da requisição no log",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/85",
+    "base": "develop",
+    "head": "feat/BE-F5-001"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Atributo de log do exemplar não valida o trace_id",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (RFC-0017 §5 R6)",
+      "area": "integrations/otel/logs.go:42",
+      "descricao": "O atributo gopherscope.finding.exemplar.trace_id leva o Value cru do primeiro exemplar quando Label == trace_id, mesmo que TraceIDFromHex o rejeite (ex.: 'xyz'). Está conforme RFC-0017 §5 R6 (que não exige validade), mas o log pode carregar um valor que a métrica descartou.",
+      "impacto": "Nenhum quebra; apenas inconsistência possível entre log e métrica para exemplar inválido.",
+      "como_reproduzir": "Finding com Exemplars [{Label:trace_id,Value:xyz}] gera o atributo no log e métrica cai no span da sessão.",
+      "exemplo_correcao": "Nenhuma obrigatória. Se o owner quiser, registrar em RFC-0017 §10.1 que o log não valida; ou validar com trace.TraceIDFromHex antes de emitir.",
+      "testes_regressao": "TestLogExemplarTraceID com Value inválido, afirmando a decisão tomada.",
+      "validacao": "Leitura de logs.go:42 e RFC-0017 §5 R6; não há teste do log com valor inválido."
+    },
+    {
+      "id": "B2",
+      "titulo": "Teste não cobre trace_id todo zero nem maiúsculas",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual",
+      "area": "integrations/otel/exemplar_test.go:98-118",
+      "descricao": "TestFindingBadExemplarFallsBack só usa 'xyz'. A documentação afirma 'não todos zeros'; essa afirmação depende de TraceIDFromHex e não tem teste próprio.",
+      "impacto": "Regressão de comportamento numa troca de versão do OTel passaria despercebida.",
+      "como_reproduzir": "Substituir o caso por 32 zeros: não há teste que o exerça.",
+      "exemplo_correcao": "Tornar o teste tabular com 'xyz', 32 zeros e valor curto.",
+      "testes_regressao": "Mesmo teste tabular.",
+      "validacao": "go doc trace.TraceIDFromHex e leitura do teste."
+    }
+  ],
+  "discarded": []
+}

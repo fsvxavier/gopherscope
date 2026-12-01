@@ -149,7 +149,7 @@ func TestWithoutTrustProxy(t *testing.T) {
 		{false, internalPrefix + "/", http.StatusNotFound},
 	} {
 		base := startStack(t, testToken, tc.trust)
-		req, err := http.NewRequest(http.MethodPost, base+"/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"2s"}`))
+		req, err := http.NewRequest(http.MethodPost, base+"/sessions", strings.NewReader(`{"recipe":"cpu-high","window":"1s"}`))
 		if err != nil {
 			t.Fatal(err)
 		}
