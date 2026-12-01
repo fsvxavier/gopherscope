@@ -1,0 +1,65 @@
+{
+  "pr": {
+    "numero": 92,
+    "titulo": "BE-F5-005: examples/otel-demo dispara os 22 códigos",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/92",
+    "base": "develop",
+    "head": "feat/BE-F5-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Faixa da fatia do site de churn difere entre README e comentário do código",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Consistência de números (foco da rodada 2)",
+      "area": "examples/otel-demo/demo.go:75-76 · examples/otel-demo/README.md:53",
+      "descricao": "O comentário de mem.churn_share diz que a fatia do site mediu de 0,069 a 0,112; os três README (alterados no commit 47af2fa) dizem de 0,07 a 0,12. 0,112 arredonda para 0,11, não 0,12. O RFC-0017 §10.1 traz ainda a faixa 0,087 a 0,110 depois da correção. Não localizei no acervo a medição que dá 0,12.",
+      "impacto": "Só documentação: três números para a mesma grandeza. Não muda o comportamento nem o limiar (0,05, bem abaixo de qualquer valor citado).",
+      "como_reproduzir": "grep -n '0,12\\|0.12\\|0.112' examples/otel-demo/README*.md examples/otel-demo/demo.go",
+      "exemplo_correcao": "Ou citar 0,11 nos README, ou registrar no §10.1 a medição que chegou a 0,12 e alinhar o comentário de demo.go.",
+      "testes_regressao": "Nenhum; é texto.",
+      "validacao": "Leitura do diff d83eadb..47af2fa e de demo.go. Não medi a fatia do site nesta rodada, só a fração retida."
+    },
+    {
+      "id": "B2",
+      "titulo": "loadsFor depende de Window e de warmup por convenção, e cancel não vai em defer",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "go-context-lifecycle",
+      "area": "examples/otel-demo/demo.go:36 · 78-82 · 214-219 · 227",
+      "descricao": "loadsFor (1900 ms) é um valor solto: a sessão heap-churn tem Window de 2 s e warmup 0, e a margem de 100 ms vale só enquanto Run começar a janela logo após criar o contexto (o WithTimeout conta de antes dos goroutines e do warmup). O cancel() é chamado de forma explícita depois de s.Run, não por defer; um panic em s.Run deixaria o timer e as cargas até o prazo. O padrão já existia com WithCancel antes do diff, então não é regressão. Não há vazamento no caminho normal: cancel() sempre roda após Run (com erro ou não), wg.Wait() espera as cargas e o WithTimeout libera o timer.",
+      "impacto": "Latente: uma sessão nova com loadsFor e warmup diferentes de zero que esqueça de somar o warmup, ou um Run lento para iniciar, reduz a margem de 100 ms sem aviso. Nenhuma execução das 10 + 14 desta rodada falhou.",
+      "como_reproduzir": "Não dispara nas configs atuais.",
+      "exemplo_correcao": "Derivar loadsFor de sess.recipe.Window (por exemplo Window - 100ms) ou validar loadsFor < Window na montagem das sessões; trocar para defer cancel() com chamada explícita adicional (cancel é idempotente) antes de wg.Wait().",
+      "testes_regressao": "Teste da tabela demoSessions que confira loadsFor == 0 ou loadsFor < recipe.Window.",
+      "validacao": "Leitura de demo.go:190-227 contra .claude/skills/go-context-lifecycle (regra 4: cancel via defer onde é criado). Sem vazamento no fluxo normal confirmado por TestDemoNoGoroutineAfterSession verde 10 vezes."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "A1 da rodada 1 persiste",
+      "area": "examples/otel-demo/demo.go:78-82",
+      "motivo": "Refutado por medição: 14 execuções isoladas da sessão heap-churn com mem.churn_retained_ratio aberto para 1 deram fração retida de 0 a 0,0028 (limiar 0,05); a causa (carga rodando durante o GC do segundo retrato) foi removida, não o limiar."
+    },
+    {
+      "id": "D2",
+      "titulo": "TestRecordReport não prova o fluxo de main com -otlp",
+      "area": "examples/otel-demo/example_test.go:19-43",
+      "motivo": "Já declarado em §10.1 como fora do teste (precisa de coletor); o caminho de -record é coberto (cpu.busy_loop, report.json e report.html)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Teste de goroutines com after > before esconderia vazamento",
+      "area": "examples/otel-demo/demo_test.go:70",
+      "motivo": "Um vazamento líquido ainda eleva a contagem acima da anterior; só a saída de goroutine pré-existente passa a ser tolerada, o que é o caso do B2 da rodada 1."
+    }
+  ]
+}
