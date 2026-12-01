@@ -45,12 +45,13 @@ func run(ctx context.Context) {
 	wg.Wait()
 }
 
-// fixed is the corrected version: a pool of two workers, one for each processor, so no goroutine waits for a processor for long.
+// fixed is the corrected version: a pool of GOMAXPROCS-1 workers, so one processor is left free for the goroutines of the session and
+// of the runtime, which would otherwise wait for a processor that two workers never give up (RFC-0008 §10.1, BE-F5-013 ramo A).
 func fixed(ctx context.Context) {
 	prev := runtime.GOMAXPROCS(procs)
 	defer runtime.GOMAXPROCS(prev)
 	var wg sync.WaitGroup
-	for i := 0; i < procs; i++ {
+	for i := 0; i < procs-1; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

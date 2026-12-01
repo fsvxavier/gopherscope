@@ -300,3 +300,107 @@ func TestQuantileClamps(t *testing.T) {
 		t.Errorf("Quantile on counts short of N = %v; want the maximum 7ms", got)
 	}
 }
+
+// TestQuantileNotAboveMax: a quantile never passes the largest sample. A single 1.0017 s sample falls in the bucket up to 10 s, and
+// the quantile must still be its own maximum, not the bound of the bucket (BE-F5-013, item 3).
+func TestQuantileNotAboveMax(t *testing.T) {
+	t.Parallel()
+	var h Histogram
+	h.add(1001683904 * time.Nanosecond)
+	for _, q := range []float64{0, 0.5, 0.99, 1} {
+		if got := h.Quantile(q); got > h.Max {
+			t.Errorf("Quantile(%v) = %v; want at most Max %v", q, got, h.Max)
+		}
+	}
+}
+
+// TestTopRunnable covers the table of the runnable waits (BE-F5-013): a wait that ends in running is charged to the stack of the
+// transition that made the goroutine runnable; one that starts from waiting takes the stack of the block that ends there; a wait with
+// no stack, with only runtime frames, or of the runtime, stays in the histogram and out of the table.
+func TestTopRunnable(t *testing.T) {
+	t.Parallel()
+	user := exptrace.MakeStack([]exptrace.StackFrame{{Func: "example.com/app.F", File: "a.go", Line: 3}})
+	rt := exptrace.MakeStack([]exptrace.StackFrame{{Func: "runtime.gopark", File: "p.go", Line: 1}})
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1000
+	a.goroutine(1, exptrace.GoRunning, exptrace.GoRunnable, 10, "preempted", user)
+	a.goroutine(1, exptrace.GoRunnable, exptrace.GoRunning, 30, "", exptrace.Stack{})
+	a.goroutine(2, exptrace.GoRunning, exptrace.GoWaiting, 40, "sync", user)
+	a.goroutine(2, exptrace.GoWaiting, exptrace.GoRunnable, 60, "", exptrace.Stack{})
+	a.goroutine(2, exptrace.GoRunnable, exptrace.GoRunning, 70, "", exptrace.Stack{})
+	a.goroutine(3, exptrace.GoNotExist, exptrace.GoRunnable, 100, "", exptrace.Stack{})
+	a.goroutine(3, exptrace.GoRunnable, exptrace.GoRunning, 150, "", exptrace.Stack{})
+	a.goroutine(4, exptrace.GoRunning, exptrace.GoRunnable, 200, "preempted", rt)
+	a.goroutine(4, exptrace.GoRunnable, exptrace.GoRunning, 230, "", exptrace.Stack{})
+	a.goroutine(5, exptrace.GoRunning, exptrace.GoRunnable, 300, "system goroutine wait", user)
+	a.goroutine(5, exptrace.GoRunnable, exptrace.GoRunning, 340, "", exptrace.Stack{})
+	// A runtime block with a user stack that wakes up: the reason comes from the block, so the runtime filter drops it.
+	a.goroutine(6, exptrace.GoRunning, exptrace.GoWaiting, 400, "system goroutine wait", user)
+	a.goroutine(6, exptrace.GoWaiting, exptrace.GoRunnable, 420, "", exptrace.Stack{})
+	a.goroutine(6, exptrace.GoRunnable, exptrace.GoRunning, 430, "", exptrace.Stack{})
+	s := a.summary()
+	if s.RunnableWait.N != 6 || s.RunnableWait.Total != 160 {
+		t.Errorf("RunnableWait N=%d Total=%v; want 6 waits totalling 160ns, the ones with no stack included", s.RunnableWait.N, s.RunnableWait.Total)
+	}
+	if len(s.TopRunnable) != 2 {
+		t.Fatalf("TopRunnable = %+v; want 2 entries: the program's two waits with a user stack", s.TopRunnable)
+	}
+	if w := s.TopRunnable[0]; w.Reason != "preempted" || w.Total != 20 || w.Count != 1 || len(w.Stack) != 1 || w.Stack[0].Function != "example.com/app.F" {
+		t.Errorf("TopRunnable[0] = %+v; want the preempted wait of 20ns with the user stack", w)
+	}
+	if w := s.TopRunnable[1]; w.Reason != "sync" || w.Total != 10 || w.Count != 1 || len(w.Stack) != 1 || w.Stack[0].Function != "example.com/app.F" {
+		t.Errorf("TopRunnable[1] = %+v; want the wait of 10ns from the block, with the blocked stack and reason", w)
+	}
+	if len(s.TopWaits) != 1 || s.TopWaits[0].Reason != "sync" {
+		t.Errorf("TopWaits = %+v; want only the blocked wait sync, unchanged", s.TopWaits)
+	}
+}
+
+// runnableOnce makes goroutine id ready at start with a stack of fn and running again after d, so that the wait lands in the table of
+// the runnable waits under that stack.
+func runnableOnce(a *accumulator, id exptrace.GoID, fn string, start exptrace.Time, d time.Duration) {
+	st := exptrace.MakeStack([]exptrace.StackFrame{{Func: fn, File: "f.go", Line: 1}})
+	a.goroutine(id, exptrace.GoRunning, exptrace.GoRunnable, start, "preempted", st)
+	a.goroutine(id, exptrace.GoRunnable, exptrace.GoRunning, start+exptrace.Time(d), "", exptrace.Stack{})
+}
+
+// TestRunnableTableBounded fills the table of the runnable waits past its cap (RFC-0008 §3, §5 R5): it stays within maxEntries, the
+// longest wait survives the pruning, the evictions are counted, and the Warning says so in words of its own, apart from the blocked table.
+func TestRunnableTableBounded(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1<<40
+	const total = maxEntries + 10
+	for i := range total {
+		runnableOnce(&a, 1, fmt.Sprintf("example.com/app.F%d", i), exptrace.Time(i)*1000, time.Duration(i+1))
+	}
+	if len(a.runWaits) > maxEntries {
+		t.Errorf("len(runWaits) = %d; want <= %d", len(a.runWaits), maxEntries)
+	}
+	if a.evictedRun == 0 || a.evicted != 0 {
+		t.Errorf("evictedRun = %d, evicted = %d; want the runnable evictions counted and the blocked table untouched", a.evictedRun, a.evicted)
+	}
+	s := a.summary()
+	if !strings.Contains(s.Warning, "runnable wait entries evicted") {
+		t.Errorf("Warning = %q; want it to say that runnable wait entries were evicted", s.Warning)
+	}
+	if len(s.TopRunnable) != topWaitCount || s.TopRunnable[0].Stack[0].Function != fmt.Sprintf("example.com/app.F%d", total-1) {
+		t.Errorf("TopRunnable has %d entries, first %+v; want %d, the longest wait first", len(s.TopRunnable), s.TopRunnable[0], topWaitCount)
+	}
+}
+
+// TestTopRunnableRuntimeBeforeCut: the waits of the runtime leave the table before the cut of topWaitCount, so 25 runtime-only waits,
+// each longer than the program's, do not push the program's wait out of TopRunnable (RFC-0008 §10.1, 2026-12-01).
+func TestTopRunnableRuntimeBeforeCut(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	a.seen, a.first, a.last = true, 0, 1<<40
+	for i := range topWaitCount + 5 {
+		runnableOnce(&a, exptrace.GoID(i), fmt.Sprintf("runtime.worker%d", i), exptrace.Time(i)*1000, 500*time.Nanosecond)
+	}
+	runnableOnce(&a, 99, "main.work", 1<<20, 5*time.Nanosecond)
+	s := a.summary()
+	if len(s.TopRunnable) != 1 || s.TopRunnable[0].Stack[0].Function != "main.work" {
+		t.Fatalf("TopRunnable = %+v; want only main.work, the runtime-only waits left out before the cut", s.TopRunnable)
+	}
+}

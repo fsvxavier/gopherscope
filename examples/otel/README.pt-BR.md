@@ -90,6 +90,9 @@ endpoint, os achados são impressos do mesmo jeito, o erro da exportação vai p
 máximo cinco segundos pelo último lote; um lote que não sai a tempo se perde. Depois que a stack sobe, o Loki pode levar cerca de 100
 segundos para responder 200 em `/ready`, então espere por ele antes de olhar os logs.
 
+Para ver os 22 códigos do catálogo com carga real, em onze sessões enviadas do mesmo jeito, rode o exemplo
+[otel-demo](../otel-demo/README.pt-BR.md) (RFC-0017 §5 R9).
+
 ## Saída esperada
 
 As primeiras linhas da execução são os spans da sessão, na ordem em que o exportador os grava: o passo de coleta, o passo de análise e o span

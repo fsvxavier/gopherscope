@@ -1,0 +1,27 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "rt.gc_latency",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Garbage collection takes 25% of the trace time",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.defect",
+        "package": "main",
+        "file": "main.go",
+        "line": 47
+
+$ sed -n '47p' main.go
+			keep = make([]byte, 512) // gopherscope:expect rt.gc_latency
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "gc_time_share",
+          "metric": "gc_assist_share",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep 'rt\.gc_latency' || true
+
+$ ./problem-rt-gc-latency
+rt.gc_latency main.defect main.go:47
+
+$ ./problem-rt-gc-latency -fixed
+

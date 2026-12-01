@@ -1,0 +1,143 @@
+{
+  "uid": "gopherscope-overview",
+  "title": "GopherScope overview",
+  "description": "Sessions, denials, durations, findings and skipped steps of GopherScope (RFC-0017 R2).",
+  "tags": ["gopherscope"],
+  "schemaVersion": 42,
+  "editable": true,
+  "timezone": "browser",
+  "time": {"from": "now-6h", "to": "now"},
+  "templating": {
+    "list": [
+      {"name": "DS_PROMETHEUS", "label": "Prometheus", "type": "datasource", "query": "prometheus", "multi": false, "includeAll": false, "hide": 0},
+      {"name": "DS_LOKI", "label": "Loki", "type": "datasource", "query": "loki", "multi": false, "includeAll": false, "hide": 0},
+      {"name": "DS_TEMPO", "label": "Tempo", "type": "datasource", "query": "tempo", "multi": false, "includeAll": false, "hide": 0},
+      {
+        "name": "service",
+        "label": "Service",
+        "type": "query",
+        "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+        "query": "label_values(gopherscope_sessions_total, job)",
+        "definition": "label_values(gopherscope_sessions_total, job)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".+",
+        "current": {"text": "All", "value": "$__all"},
+        "options": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1, "title": "O1 Sessions by state", "type": "stat",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (gopherscope_session_state) (gopherscope_sessions_total{job=~\"$service\"})"}
+      ]
+    },
+    {
+      "id": 2, "title": "O1 Sessions by state over time", "type": "timeseries",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 0},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (gopherscope_session_state) (increase(gopherscope_sessions_total{job=~\"$service\"}[$__rate_interval]))"}
+      ]
+    },
+    {
+      "id": 3, "title": "O2 Sessions by recipe and trigger", "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 6},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (gopherscope_recipe, gopherscope_trigger) (gopherscope_sessions_total{job=~\"$service\"})"}
+      ]
+    },
+    {
+      "id": 4, "title": "O3 Denied requests by reason", "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 6},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (gopherscope_denied_reason) (gopherscope_denied_total{job=~\"$service\"})"}
+      ]
+    },
+    {
+      "id": 5, "title": "O4 Session duration p50 and p95", "type": "timeseries",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 12},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "histogram_quantile(0.5, sum by (le, gopherscope_recipe) (rate(gopherscope_session_duration_seconds_bucket{job=~\"$service\"}[$__rate_interval])))"},
+        {"refId": "B", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "histogram_quantile(0.95, sum by (le, gopherscope_recipe) (rate(gopherscope_session_duration_seconds_bucket{job=~\"$service\"}[$__rate_interval])))"}
+      ]
+    },
+    {
+      "id": 6, "title": "O5 Findings by severity", "type": "stat",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (gopherscope_finding_severity) (gopherscope_findings_total{job=~\"$service\"})"}
+      ]
+    },
+    {
+      "id": 7, "title": "O6 Findings by area", "type": "bargauge",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 18},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (area) (label_replace(gopherscope_findings_total{job=~\"$service\"}, \"area\", \"$1\", \"gopherscope_finding_code\", \"([a-z]+)\\\\..*\"))"}
+      ]
+    },
+    {
+      "id": 8, "title": "O7 Findings by code", "type": "table",
+      "description": "One row per finding code. The links open the dashboard of each area.",
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 24},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "links": [
+        {"title": "CPU findings", "url": "/d/gopherscope-cpu", "targetBlank": false},
+        {"title": "Memory findings", "url": "/d/gopherscope-mem", "targetBlank": false},
+        {"title": "Concurrency findings", "url": "/d/gopherscope-conc", "targetBlank": false},
+        {"title": "I/O findings", "url": "/d/gopherscope-io", "targetBlank": false},
+        {"title": "Runtime findings", "url": "/d/gopherscope-rt", "targetBlank": false}
+      ],
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "sum by (gopherscope_finding_code, gopherscope_finding_severity) (gopherscope_findings_total{job=~\"$service\"})"}
+      ]
+    },
+    {
+      "id": 9, "title": "O8 Step duration p95", "type": "timeseries",
+      "gridPos": {"h": 6, "w": 24, "x": 0, "y": 32},
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+         "expr": "histogram_quantile(0.95, sum by (le, span_name, gopherscope_profile_kind) (rate(traces_span_metrics_duration_seconds_bucket{span_name=~\"gopherscope.collect|gopherscope.analyze\"}[$__rate_interval])))"}
+      ]
+    },
+    {
+      "id": 10, "title": "O9 Skipped steps", "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 0, "y": 38},
+      "datasource": {"type": "tempo", "uid": "${DS_TEMPO}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "tempo", "uid": "${DS_TEMPO}"}, "queryType": "traceql", "limit": 50,
+         "query": "{ name = \"gopherscope.collect\" && span.gopherscope.step.skipped != nil }"}
+      ]
+    },
+    {
+      "id": 11, "title": "O10 Recent findings", "type": "table",
+      "gridPos": {"h": 6, "w": 12, "x": 12, "y": 38},
+      "datasource": {"type": "loki", "uid": "${DS_LOKI}"},
+      "targets": [
+        {"refId": "A", "datasource": {"type": "loki", "uid": "${DS_LOKI}"}, "queryType": "range",
+         "expr": "{service_name=~\"$service\"} | gopherscope_finding_code != \"\""}
+      ]
+    }
+  ]
+}

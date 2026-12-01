@@ -1,0 +1,24 @@
+{
+  "uid": "gopherscope-bad-uid",
+  "title": "Fixture: fixed datasource uid (T8, fails T2 only)",
+  "templating": {
+    "list": [
+      {"name": "DS_PROMETHEUS", "type": "datasource", "query": "prometheus"}
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "O1 fixed uid",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "${DS_PROMETHEUS}"},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {"type": "prometheus", "uid": "prometheus"},
+          "expr": "sum(gopherscope_sessions_total)"
+        }
+      ]
+    }
+  ]
+}

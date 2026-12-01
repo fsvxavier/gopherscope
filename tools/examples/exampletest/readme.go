@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -101,8 +102,8 @@ func markerRegexes(line string) (*regexp.Regexp, *regexp.Regexp, error) {
 }
 
 // RunReadme runs the verifiable blocks of the README of the example in the current directory (go test runs there). It builds the example
-// once, replaces ./<name> in each block by the binary, runs the block with sh -e in the example directory, and fails when a block exits
-// with an error or its output does not match the regex. With RecordEnv set, it also writes output/commands.txt with the real output.
+// once, only when a block runs it, replaces ./<name> in each block by the binary, runs the block with sh -e in the example directory, and
+// fails when a block exits with an error or its output does not match the regex. With RecordEnv set, it also writes output/commands.txt with the real output.
 func RunReadme(t *testing.T) {
 	t.Helper()
 	dir, err := os.Getwd()
@@ -122,8 +123,11 @@ func RunReadme(t *testing.T) {
 		t.Fatalf("RunReadme: README without verifiable blocks")
 	}
 	bin := filepath.Join(t.TempDir(), name)
-	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
-		t.Fatalf("RunReadme: go build: %v\n%s", err, out)
+	// The build is skipped when no block runs the binary: a README that only reads output/ does not pay for linking the example.
+	if slices.ContainsFunc(cmds, func(c Command) bool { return strings.Contains(c.Script, "./"+name) }) {
+		if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
+			t.Fatalf("RunReadme: go build: %v\n%s", err, out)
+		}
 	}
 	var rec bytes.Buffer
 	for _, c := range cmds {
