@@ -7,9 +7,14 @@ package dashboards
 import (
 	"encoding/json"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -112,12 +117,31 @@ type dsRef struct {
 
 // panel is a panel of the dashboard; a row holds its panels in Panels.
 type panel struct {
-	Title      string   `json:"title"`
-	Type       string   `json:"type"`
-	Datasource *dsRef   `json:"datasource"`
-	Targets    []target `json:"targets"`
-	Links      []link   `json:"links"`
-	Panels     []panel  `json:"panels"`
+	Title       string      `json:"title"`
+	Type        string      `json:"type"`
+	Datasource  *dsRef      `json:"datasource"`
+	Targets     []target    `json:"targets"`
+	Links       []link      `json:"links"`
+	Panels      []panel     `json:"panels"`
+	FieldConfig fieldConfig `json:"fieldConfig"`
+}
+
+// fieldConfig is the part of a panel's fieldConfig that T4 and R4 read: the unit and decimals of the panel, and the overrides whose
+// properties carry the links of the L1 columns.
+type fieldConfig struct {
+	Defaults struct {
+		Unit     string `json:"unit"`
+		Decimals *int   `json:"decimals"`
+	} `json:"defaults"`
+	Overrides []struct {
+		Matcher struct {
+			Options string `json:"options"`
+		} `json:"matcher"`
+		Properties []struct {
+			ID    string          `json:"id"`
+			Value json.RawMessage `json:"value"`
+		} `json:"properties"`
+	} `json:"overrides"`
 }
 
 // target is a query of a panel. Expr holds PromQL and LogQL; Query holds TraceQL.
@@ -583,6 +607,303 @@ func TestNegative(t *testing.T) {
 	for _, p := range names {
 		if !strings.Contains(p, "bad-name.json") {
 			t.Errorf("T3 reprovou fora de bad-name.json: %s", p)
+		}
+	}
+}
+
+// reportCatalog and evidenceFile are the two sources that T4 reads: the catalog of F9 and the closed list of RFC-0014 R14. The test reads
+// them itself, not through the generator, so a generator that misses a code cannot pass the check.
+const (
+	reportCatalog = "../../report/catalog/en-US.json"
+	evidenceFile  = "../../integrations/otel/evidence_names.go"
+)
+
+// evidencePair is one pair of the closed list of RFC-0014 R14 (evidence_names.go): the finding code, the evidence metric, its unit and
+// whether the literal sets Threshold.
+type evidencePair struct {
+	code, metric, unit string
+	threshold          bool
+}
+
+// gaugeSpec is the oracle of RFC-0017 R3 for one unit of evidence: the gauge of RFC-0014 §3, the unit of its M3 panel and its decimals.
+// A ratio shows "none" with four decimals, never percentunit, because DER-01 gives growth_ratio no ceiling of 1.
+type gaugeSpec struct {
+	metric, unit string
+	decimals     int
+}
+
+// wantGauge maps each unit of the evidence list to its gauge (RFC-0017 R3, RFC-0014 §3).
+var wantGauge = map[string]gaugeSpec{
+	"nanoseconds": {"gopherscope_finding_evidence_duration_seconds", "s", 0},
+	"bytes":       {"gopherscope_finding_evidence_size_bytes", "bytes", 0},
+	"count":       {"gopherscope_finding_evidence_count", "none", 0},
+	"ratio":       {"gopherscope_finding_evidence_ratio", "none", 4},
+}
+
+// m3Gauge captures the gauge of an M3 expression: max by (...) (<gauge>{...}).
+var m3Gauge = regexp.MustCompile(`^max by \([^)]*\) \((gopherscope_finding_evidence_[a-z_]+)\{`)
+
+// areaFile returns the file of the area of a code (RFC-0017 I4): the prefix before the first dot names the dashboard.
+func areaFile(code string) string {
+	area, _, _ := strings.Cut(code, ".")
+	return "gopherscope-" + area + ".json"
+}
+
+// catalogCodes returns the codes of RFC-0017 F9 read from report/catalog/en-US.json: the keys without "/" and without "messages" (22).
+func catalogCodes(t *testing.T) []string {
+	t.Helper()
+	raw, err := os.ReadFile(reportCatalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cat map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &cat); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for k := range cat {
+		if k != "messages" && !strings.Contains(k, "/") {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// basicString returns the text of a string literal of the evidence list and fails the test on any other expression.
+func basicString(t *testing.T, e ast.Expr) string {
+	t.Helper()
+	b, ok := e.(*ast.BasicLit)
+	if !ok {
+		t.Fatalf("evidência com campo que não é texto literal")
+	}
+	s, err := strconv.Unquote(b.Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// evidenceList reads the pairs of evidenceNames from integrations/otel/evidence_names.go with go/parser (RFC-0017 R3, RFC-0014 R14).
+func evidenceList(t *testing.T) []evidencePair {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), evidenceFile, nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []evidencePair
+	ast.Inspect(f, func(n ast.Node) bool {
+		vs, ok := n.(*ast.ValueSpec)
+		if !ok || len(vs.Names) != 1 || vs.Names[0].Name != "evidenceNames" {
+			return true
+		}
+		if len(vs.Values) != 1 {
+			t.Fatal("evidenceNames sem valor único")
+		}
+		lit, ok := vs.Values[0].(*ast.CompositeLit)
+		if !ok {
+			t.Fatal("evidenceNames não é um literal")
+		}
+		for _, el := range lit.Elts {
+			e, ok := el.(*ast.CompositeLit)
+			if !ok || len(e.Elts) != 4 {
+				t.Fatal("elemento de evidenceNames fora do formato (código, métrica, unidade, limiar)")
+			}
+			id, _ := e.Elts[3].(*ast.Ident)
+			out = append(out, evidencePair{
+				code:      basicString(t, e.Elts[0]),
+				metric:    basicString(t, e.Elts[1]),
+				unit:      basicString(t, e.Elts[2]),
+				threshold: id != nil && id.Name == "true",
+			})
+		}
+		return false
+	})
+	if len(out) == 0 {
+		t.Fatal("evidenceNames sem pares")
+	}
+	return out
+}
+
+// dashboardByFile returns the dashboard of a file of the folder, and fails the test when the file is missing.
+func dashboardByFile(t *testing.T, ds []dashboard, file string) dashboard {
+	t.Helper()
+	for _, d := range ds {
+		if d.file == file {
+			return d
+		}
+	}
+	t.Fatalf("dashboard %s ausente de %s", file, dashboardFolder)
+	return dashboard{}
+}
+
+// rowPanels returns the panels under the row titled code: the panels after it, up to the next row, because the rows of the area files
+// are not collapsed (RFC-0017 R3). It reports false when the row is missing.
+func rowPanels(d dashboard, code string) ([]panel, bool) {
+	var out []panel
+	found := false
+	for _, p := range d.Panels {
+		if p.Type == "row" {
+			if found {
+				break
+			}
+			found = p.Title == code
+			continue
+		}
+		if found {
+			out = append(out, p)
+		}
+	}
+	return out, found
+}
+
+// filtersCode reports whether every target of the panel selects the code by gopherscope_finding_code (RFC-0017 R3).
+func filtersCode(p panel, code string) bool {
+	if len(p.Targets) == 0 {
+		return false
+	}
+	for _, tg := range p.Targets {
+		if !strings.Contains(tg.Expr, `gopherscope_finding_code="`+code+`"`) {
+			return false
+		}
+	}
+	return true
+}
+
+// targetExpr returns the expression of a panel with one target, and "" for any other shape.
+func targetExpr(p panel) string {
+	if len(p.Targets) != 1 {
+		return ""
+	}
+	return p.Targets[0].Expr
+}
+
+// TestEveryCodeHasPanels checks RFC-0017 T4 (I3, R3): for each code of F9, its row in the dashboard of its area has M1, M2 and L1
+// filtering gopherscope_finding_code, and M3 exactly when the code has a pair in the list of RFC-0014 R14.
+func TestEveryCodeHasPanels(t *testing.T) {
+	ds := loadFolder(t, dashboardFolder)
+	pairs := evidenceList(t)
+	for _, code := range catalogCodes(t) {
+		d := dashboardByFile(t, ds, areaFile(code))
+		ps, ok := rowPanels(d, code)
+		if !ok {
+			t.Errorf("%s: sem row com o código em %s", code, d.file)
+			continue
+		}
+		var m1, m2, l1 bool
+		m3 := 0
+		for _, p := range ps {
+			switch {
+			case strings.HasPrefix(p.Title, "M1 "):
+				m1 = m1 || filtersCode(p, code)
+			case strings.HasPrefix(p.Title, "M2 "):
+				m2 = m2 || filtersCode(p, code)
+			case strings.HasPrefix(p.Title, "L1 "):
+				l1 = l1 || filtersCode(p, code)
+			case strings.HasPrefix(p.Title, "M3 "):
+				m3++
+			}
+		}
+		if !m1 || !m2 || !l1 {
+			t.Errorf("%s: faltam painéis M1 (%t), M2 (%t) ou L1 (%t) filtrando o código", code, m1, m2, l1)
+		}
+		hasPair := false
+		for _, p := range pairs {
+			hasPair = hasPair || p.code == code
+		}
+		if hasPair && m3 == 0 {
+			t.Errorf("%s: tem par em RFC-0014 R14 e nenhum painel M3", code)
+		}
+		if !hasPair && m3 > 0 {
+			t.Errorf("%s: sem par em RFC-0014 R14 e com %d painel(is) M3", code, m3)
+		}
+	}
+}
+
+// TestEvidencePanel checks RFC-0017 T4 and R3 (M3): the M3 panels of each code are the gauges of its pairs, one per gauge, with the unit
+// of the pair (ratio as "none" with four decimals, never percentunit) and the series split by evidence role, so the threshold series
+// only comes from the pairs whose literal sets Threshold (RFC-0014 R14 regra 5).
+func TestEvidencePanel(t *testing.T) {
+	ds := loadFolder(t, dashboardFolder)
+	pairs := evidenceList(t)
+	for _, code := range catalogCodes(t) {
+		d := dashboardByFile(t, ds, areaFile(code))
+		ps, ok := rowPanels(d, code)
+		if !ok {
+			t.Errorf("%s: sem row", code)
+			continue
+		}
+		want := map[string]gaugeSpec{}
+		for _, p := range pairs {
+			if p.code != code {
+				continue
+			}
+			w, known := wantGauge[p.unit]
+			if !known {
+				t.Errorf("%s: unidade %q sem gauge em RFC-0014 §3", code, p.unit)
+				continue
+			}
+			want[w.metric] = w
+		}
+		seen := map[string]panel{}
+		for _, p := range ps {
+			if !strings.HasPrefix(p.Title, "M3 ") {
+				continue
+			}
+			expr := targetExpr(p)
+			m := m3Gauge.FindStringSubmatch(expr)
+			if m == nil {
+				t.Errorf("%s: painel M3 %q sem consulta max by de gauge de evidência", code, p.Title)
+				continue
+			}
+			if _, dup := seen[m[1]]; dup {
+				t.Errorf("%s: gauge %s repetido em painéis M3", code, m[1])
+			}
+			seen[m[1]] = p
+			if !strings.Contains(expr, `gopherscope_finding_code="`+code+`"`) || !strings.Contains(expr, "gopherscope_evidence_role") {
+				t.Errorf("%s: M3 %s sem filtro do código ou sem a separação por papel (série threshold)", code, m[1])
+			}
+		}
+		if len(seen) != len(want) {
+			t.Errorf("%s: %d painéis M3 para %d gauges de pares", code, len(seen), len(want))
+		}
+		for metric, w := range want {
+			p, ok := seen[metric]
+			if !ok {
+				t.Errorf("%s: falta o painel M3 do gauge %s", code, metric)
+				continue
+			}
+			if p.FieldConfig.Defaults.Unit != w.unit {
+				t.Errorf("%s: M3 %s com unidade %q, pede %q (RFC-0017 R3)", code, metric, p.FieldConfig.Defaults.Unit, w.unit)
+			}
+			if w.decimals > 0 && (p.FieldConfig.Defaults.Decimals == nil || *p.FieldConfig.Defaults.Decimals != w.decimals) {
+				t.Errorf("%s: M3 %s sem %d casas decimais (RFC-0017 R3)", code, metric, w.decimals)
+			}
+		}
+	}
+}
+
+// TestL1Links checks RFC-0017 R4 and T2 on each L1 panel: the trace_id and the exemplar trace id columns link to the Explore of
+// ${DS_TEMPO}, so the link never names a datasource outside the three variables.
+func TestL1Links(t *testing.T) {
+	for _, d := range loadFolder(t, dashboardFolder) {
+		for _, p := range flatPanels(d.Panels) {
+			if !strings.HasPrefix(p.Title, "L1 ") {
+				continue
+			}
+			linked := map[string]bool{}
+			for _, o := range p.FieldConfig.Overrides {
+				for _, prop := range o.Properties {
+					if prop.ID == "links" && strings.Contains(string(prop.Value), "${DS_TEMPO}") {
+						linked[o.Matcher.Options] = true
+					}
+				}
+			}
+			for _, column := range []string{"trace_id", "gopherscope_finding_exemplar_trace_id"} {
+				if !linked[column] {
+					t.Errorf("%s painel %s: coluna %s sem link para ${DS_TEMPO} (RFC-0017 R4)", d.file, p.Title, column)
+				}
+			}
 		}
 	}
 }
