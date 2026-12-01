@@ -1,0 +1,70 @@
+{
+  "pr": {
+    "numero": 91,
+    "titulo": "BE-F5-004: examples/otel envia OTLP",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/91",
+    "base": "develop",
+    "head": "feat/BE-F5-004"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Shutdown dos provedores sem prazo e exportação síncrona com retry de 1 min: -otlp com endpoint mudo trava por mais de 2 min",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão: provedores não encerrados / endpoint inacessível",
+      "area": "examples/otel/main.go:49-70 · examples/otel/main.go:150",
+      "descricao": "tel.shutdown(context.Background()) não tem prazo, os exportadores OTLP usam o retry padrão (até 1 min por lote) e o tracer usa WithSyncer, então cada span que termina dentro da sessão exporta na hora e bloqueia pelo retry. Porta fechada (127.0.0.1:1) sai em 2,1 s com exit 1; endpoint que não responde (10.255.255.1:4318) não saiu em 120 s (morto por timeout, exit 124, 15 min de CPU dos spinners).",
+      "impacto": "Quem roda ./otel -otlp contra um coletor fora do ar (firewall, host errado) fica com o processo preso por minutos, com os spinners queimando CPU.",
+      "como_reproduzir": "go build -o otel . && time ./otel -otlp 10.255.255.1:4318 (antes do commit de correção)",
+      "exemplo_correcao": "exportTimeout = 500ms com WithTimeout e WithRetry(RetryConfig{}) nos três exportadores; context.WithTimeout(5s) no shutdown. Aplicado no commit desta revisão: endpoint mudo sai em 5,1 s (exit 1), porta fechada em 2,1 s (exit 1).",
+      "testes_regressao": "TestOTLPUnreachable (casos refused e silent, prazo 10 s). Vermelho antes da correção (estourou os 30 s do go test), verde depois.",
+      "validacao": "Medido com binário real e com o teste: refused 2,1 s; silent 5,07 s; antes, >120 s."
+    },
+    {
+      "id": "B1",
+      "titulo": "Falha de exportação descarta o relatório: findings não são impressos e o exit é 1",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão: shutdown",
+      "area": "examples/otel/main.go:150-155 · examples/otel/main.go:172-176",
+      "descricao": "Se o shutdown falha e runErr é nil, runScenario devolve nil e o erro; main sai sem imprimir os achados, embora a análise tenha terminado.",
+      "impacto": "Com coletor fora do ar o usuário perde o resultado da análise, só por causa da telemetria. Comportamento herdado do desenho da tarefa, sem teste que o proíba.",
+      "como_reproduzir": "./otel -otlp 127.0.0.1:1 -> sem linhas de findings, exit 1",
+      "exemplo_correcao": "Em main, registrar o erro de exportação em stderr e ainda imprimir os achados (devolver r e err juntos). Decisão do owner: não alterado aqui.",
+      "testes_regressao": "Ajustar TestOTLPUnreachable para exigir report não nulo, se o owner decidir.",
+      "validacao": "Saída medida com -otlp 127.0.0.1:1: stdout vazio, exit 1."
+    },
+    {
+      "id": "B2",
+      "titulo": "Suíte do examples/otel com 23,8 s sob -race, perto do limite de 30 s",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "AGENTS.md §2 (-timeout 30s)",
+      "area": "examples/otel/example_test.go:60-100",
+      "descricao": "Os testes novos somam cerca de 9 s (TestOTLPMode 2,3 s; TestOTLPUnreachable 7,2 s) sobre o TestReadmeCommands de 11 s, que já existia. Sessões não rodam em paralelo (session already running), então não dá para paralelizar.",
+      "impacto": "Máquina de CI lenta pode estourar o -timeout 30s e dar falha intermitente.",
+      "como_reproduzir": "cd examples/otel && go test -race -timeout 30s ./... -count=1 -v",
+      "exemplo_correcao": "Reduzir a janela do cenário nos testes de falha, ou unir os casos refused e silent; ou acompanhar no CI.",
+      "testes_regressao": "Medir de novo no CI.",
+      "validacao": "23,8 s medidos (18,9 s antes da correção do prazo)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Opção sem TLS e assinaturas dos exportadores",
+      "area": "examples/otel/main.go:49-68",
+      "motivo": "go doc na versão do go.mod confirma WithEndpoint (host:porta, sem esquema) e WithInsecure nos três pacotes; uso correto."
+    },
+    {
+      "id": "D2",
+      "titulo": "go.mod raiz ou integrations/otel alterados",
+      "area": "go.mod",
+      "motivo": "git diff origin/develop...HEAD não toca nenhum dos dois; SDK e exportadores só em examples/otel (ADR-0016)."
+    }
+  ]
+}
