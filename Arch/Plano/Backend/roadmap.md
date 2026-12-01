@@ -26,9 +26,9 @@ declarados na tabela de §5.
 | F2 HTTP e relatório | sessão assíncrona, rotas, segurança, página HTML em três idiomas, adaptadores de gin, echo, fiber e fasthttp, exemplos de servidor | BE-F2-001 … BE-F2-013 | 24 | **v0.2.0** |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, flame graph, trace com três detectores, CLI de análise, integração com OpenTelemetry | BE-F3-001 … BE-F3-011 | 21,5 | **v0.3.0** |
 | F4 Maturidade | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões, API e esquema congelados | BE-F4-001 … BE-F4-008 | 13 | API congelada, sem tag |
-| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana com teste estático e ao vivo, investigação do p99 do trace, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz, p99 de `rt.sched_latency` só com as esperas do programa, publicação | BE-F5-001 … BE-F5-014 | 23 | **v1.0.0** |
+| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana com teste estático e ao vivo, investigação do p99 do trace, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz, p99 de `rt.sched_latency` só com as esperas do programa, publicação | BE-F5-001 … BE-F5-014 | 23,5 | **v1.0.0** |
 
-Total: 74 tarefas, 133 pessoas-dia. As estimativas não têm histórico de execução por trás.
+Total: 74 tarefas, 133,5 pessoas-dia. As estimativas não têm histórico de execução por trás.
 
 ## 3. Épicos por fase
 

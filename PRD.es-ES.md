@@ -120,7 +120,7 @@ Diagnóstico embebido: entre el visor que no concluye nada y la plataforma que e
 | F4 Madurez | comparación, extensión, disparo automático, recolección remota, costo medido, calibración, matriz de versiones de Go, API y esquema congelados | — (API congelada, sin etiqueta) |
 | F5 Dashboards y v1.0 | hallazgo ligado al trace, evidencia como métrica, stack local de observabilidad, demostración de los 22 códigos, dashboards de Grafana, investigación del p99 del trace, ejemplos de los tres códigos de trace, ubicación de `rt.sched_latency` corregida en la raíz, p99 de `rt.sched_latency` solo con las esperas del programa, publicación | MS-04, v1.0.0 |
 
-74 tareas, 133 personas-día estimadas, sin historial de ejecución detrás. Fuente: `Arch/Plano/Backend/next_steps.md` (encabezado) y `Arch/Plano/Backend/roadmap.md` §2, §5.
+74 tareas, 133,5 personas-día estimadas, sin historial de ejecución detrás. Fuente: `Arch/Plano/Backend/next_steps.md` (encabezado) y `Arch/Plano/Backend/roadmap.md` §2, §5.
 
 ## 12. Métricas de éxito
 
