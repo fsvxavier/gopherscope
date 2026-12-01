@@ -1,80 +1,52 @@
 //go:build live
 
-// File demo_live_test.go runs the two commands that send telemetry to the stack: T13, the command of the README of examples/otel
-// (bin/examples/otel -otlp 127.0.0.1:4318), and T14, examples/otel-demo with the same flag, which must show the 22 codes in the panels
-// with real data (RFC-0017 §9 T13 and T14). The binaries are the ones make examples builds, so no go run compiles in the timeout.
+// File demo_live_test.go checks in the backends the two commands that send telemetry to the stack: T13, the command of the README of
+// examples/otel (job unknown_service:otel, since it sets no service.name), and T14, examples/otel-demo (job otel-demo), where each of the 22
+// codes has a value above zero in M2 and each has its M3 evidence, with the threshold when its pair has one (RFC-0017 §9 T13 and T14). The
+// commands run in cmd/up, before the tests, so the tests only read the backends.
 
 package dashboards
 
 import (
 	"context"
 	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"strings"
 	"testing"
-	"time"
 
 	"github.com/fsvxavier/gopherscope/report"
+	"github.com/fsvxavier/gopherscope/tests/live/dashboards/feed"
+	"github.com/fsvxavier/gopherscope/tests/live/pkg/stack"
 )
 
-// runDemo runs the binary bin with -otlp to the collector and fails the test when it does not exit 0. Its output is kept for the message.
-func runDemo(t *testing.T, bin string) {
-	t.Helper()
-	abs, err := filepath.Abs(bin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(abs); err != nil {
-		t.Fatalf("falta o binário %s: rode make examples antes de make live: %v", bin, err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, abs, "-otlp", otlpEndpoint).CombinedOutput()
-	if err != nil {
-		t.Fatalf("%s -otlp %s: %v\n%s", bin, otlpEndpoint, err, tail(out))
-	}
-}
-
-// tail returns the last lines of out, for the message of a failed command.
-func tail(out []byte) string {
-	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
-	if len(lines) > 20 {
-		lines = lines[len(lines)-20:]
-	}
-	return strings.Join(lines, "\n")
-}
-
-// TestReadmeCommands checks T13: the command that the README of examples/otel gives to send telemetry exits 0 against the stack.
+// TestReadmeCommands checks T13: the command of the README of examples/otel sent its sessions to the stack. Its exit code is checked by
+// cmd/up, which fails the run when the command does not exit 0.
 func TestReadmeCommands(t *testing.T) {
 	skipWithoutStack(t)
-	runDemo(t, "../../../bin/examples/otel")
+	ctx, cancel := context.WithTimeout(context.Background(), deadline)
+	defer cancel()
+	err := stack.Poll(ctx, func() (bool, error) {
+		s, err := client.PromQuery(ctx, `sum(gopherscope_sessions_total{job="unknown_service:otel"})`)
+		return err == nil && len(s) > 0 && s[0].Value > 0, err
+	})
+	if err != nil {
+		t.Fatalf("T13: o comando do README não enviou sessões ao Prometheus: %v", err)
+	}
 }
 
-// TestDemoRealData checks T14: examples/otel-demo exits 0 against the stack, every one of the 22 codes has a value above zero in M2
-// with the service.name of the example (job otel-demo), and each code has its M3 evidence, with the threshold when its pair has one.
+// TestDemoRealData checks T14: every one of the 22 codes has a value above zero in M2 for job otel-demo, each has M3 evidence with a value,
+// and the codes whose pairs have a threshold have the threshold series (RFC-0014 R14 regra 5).
 func TestDemoRealData(t *testing.T) {
 	skipWithoutStack(t)
-	runDemo(t, "../../../bin/examples/otel-demo")
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), deadline)
 	defer cancel()
 	var missingM2, missingM3, missingTh []string
-	codes := report.Codes()
-	for _, code := range codes {
-		err := poll(ctx, func() (bool, error) {
-			s, err := client.PromQuery(ctx, fmt.Sprintf(`sum by (gopherscope_finding_code) (gopherscope_findings_total{job="otel-demo",gopherscope_finding_code=%q})`, code))
-			return err == nil && len(s) > 0 && s[0].Value > 0, err
-		})
-		if err != nil {
+	// M2 is read once: cmd/up sent the demo before the tests, so a wait here would only spend the deadline of the M3 checks.
+	for _, code := range report.Codes() {
+		s, err := client.PromQuery(ctx, fmt.Sprintf(`sum by (gopherscope_finding_code) (gopherscope_findings_total{job="otel-demo",gopherscope_finding_code=%q})`, code))
+		if err != nil || len(s) == 0 || s[0].Value <= 0 {
 			missingM2 = append(missingM2, code)
 		}
 	}
-	for _, code := range codes {
-		threshold := false
-		for _, e := range pairsOf(code) {
-			threshold = threshold || e.threshold
-		}
+	for _, code := range report.Codes() {
 		roles, err := client.PromQuery(ctx, fmt.Sprintf(`count by (gopherscope_evidence_role) ({__name__=~"gopherscope_finding_evidence_.+",job="otel-demo",gopherscope_finding_code=%q})`, code))
 		if err != nil {
 			t.Fatalf("T14 M3 %s: %v", code, err)
@@ -85,6 +57,10 @@ func TestDemoRealData(t *testing.T) {
 		}
 		if !has["value"] {
 			missingM3 = append(missingM3, code)
+		}
+		threshold := false
+		for _, e := range feed.PairsOf(code) {
+			threshold = threshold || e.Threshold
 		}
 		if threshold && !has["threshold"] {
 			missingTh = append(missingTh, code)

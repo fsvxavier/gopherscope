@@ -230,3 +230,67 @@ func (c *Client) PromQuery(ctx context.Context, expr string) ([]Sample, error) {
 	}
 	return res, nil
 }
+
+// Poll calls check every second until it returns true, the deadline of ctx ends, or check returns an error. It is how the live tests wait
+// for an ingestion: a repeated query with a deadline, never a fixed sleep (RFC-0017 §9 T9 to T14, AGENTS.md §2).
+func Poll(ctx context.Context, check func() (bool, error)) error {
+	for {
+		ok, err := check()
+		if err != nil {
+			return err
+		}
+		if ok {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("prazo esgotado: %w", ctx.Err())
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+// Reachable returns nil when the Loki of the stack answers /ready within 2 seconds; the tests use it to skip without a stack (ADR-0022
+// item 8) instead of failing on a refused connection.
+func (c *Client) Reachable(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	status, err := c.LokiReady(ctx)
+	if err != nil {
+		return err
+	}
+	if status != http.StatusOK {
+		return fmt.Errorf("loki /ready: status %d", status)
+	}
+	return nil
+}
+
+// PromRangePoints returns the number of points that GET /api/v1/query_range of expr has in the last ten minutes with the given step. A
+// rate panel has points only after its second sample, so the feed waits on it before the tests start (RFC-0017 §9 T11).
+func (c *Client) PromRangePoints(ctx context.Context, expr string, step time.Duration) (int, error) {
+	now := time.Now()
+	q := url.Values{}
+	q.Set("query", expr)
+	q.Set("start", fmt.Sprint(now.Add(-10*time.Minute).Unix()))
+	q.Set("end", fmt.Sprint(now.Unix()))
+	q.Set("step", fmt.Sprint(int(step.Seconds())))
+	status, body, err := c.get(ctx, PromURL+"/api/v1/query_range?"+q.Encode())
+	if err != nil {
+		return 0, err
+	}
+	var out struct {
+		Data struct {
+			Result []struct {
+				Values [][2]json.RawMessage `json:"values"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &out); err != nil || status != http.StatusOK {
+		return 0, fmt.Errorf("prometheus range %q: status %d: %s", expr, status, body)
+	}
+	n := 0
+	for _, r := range out.Data.Result {
+		n += len(r.Values)
+	}
+	return n, nil
+}
