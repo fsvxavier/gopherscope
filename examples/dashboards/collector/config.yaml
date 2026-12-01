@@ -11,6 +11,9 @@ connectors:
   spanmetrics:
     histogram:
       unit: s
+    # Default is 60s (spanmetricsconnector README v0.166.0; RFC-0017 §10.1 2026-12-01): with a 60s flush the rate panels
+    # never had two samples in their window. 15s equals the Prometheus scrape_interval.
+    metrics_flush_interval: 15s
     dimensions:
       - name: gopherscope.profile.kind
 

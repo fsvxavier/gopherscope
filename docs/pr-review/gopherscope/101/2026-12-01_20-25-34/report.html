@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #101</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #101</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/101</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #101</h1>
+      <span class="meta"
+        >BE-F5-008: provar ao vivo que cada painel recebe dados &nbsp;|&nbsp; merge: feat/BE-F5-008 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">1</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">2</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">6</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">5</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>1</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>2</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>6</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-12-01 20:25:34 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 101, "titulo": "BE-F5-008: provar ao vivo que cada painel recebe dados", "url": "https://github.com/fsvxavier/gopherscope/pull/101", "base": "develop", "head": "feat/BE-F5-008"};
+      const ITEMS = [{"id": "A1", "titulo": "`make live` (job de CI com LIVE_REQUIRED=1) passou a incluir os testes de dashboards e o teste de pkg/stack, que falham ou estouram o alarme sem a receita live-dashboards", "severidade": "Alto", "prioridade": "P1", "estado": "Confirmado", "origem": "Foco Makefile / aceite da tarefa (`make live` verde)", "area": "Makefile:31 · .github/workflows/ci.yml:128-129 · tests/live/dashboards/main_live_test.go:22-32 · tests/live/pkg/stack/stack_live_test.go:16-35", "descricao": "O alvo `live` roda `go test -tags=live -p 1 ./...` em tests/live, e `./...` agora alcança `./dashboards/` e `./pkg/stack/`. Os testes de `dashboards` só leem backends que a receita `live-dashboards` sobe; sem ela, `skipWithoutStack` pula, e com `LIVE_REQUIRED=1` faz `t.Fatal`. O job `live` do CI roda exatamente `LIVE_REQUIRED=1 make live`. Além disso `TestUpDownComposeFile` sobe a stack real dentro do alarme de 30 s, com o mesmo projeto fixo `gs-f5-008-live` e as mesmas portas de `live-dashboards`. A tarefa pedia o alvo `live` (verificação: `make live` ok; `LIVE_REQUIRED=1 DOCKER_HOST=unix:///nonexistent make live` falha), e a RFC-0017 §9 T13 chama `make examples` de pré-requisito de `make live`; a implementação criou `live-dashboards` (registrado em §10.1) mas não separou os dois.", "impacto": "O job `live` do CI falha no merge: seis testes de `dashboards` com `LIVE_REQUIRED=1: Docker indisponível ou stack fora do ar`, e `TestUpDownComposeFile` sobe a stack em 25,0 s de 30 s (sem folga; em máquina mais lenta vira `panic: test timed out`, deixando containers). Localmente, `make live` com Docker perde 25 s e pode colidir com uma stack de `live-dashboards` em uso (mesmo projeto, mesmas portas).", "como_reproduzir": "cd tests/live && LIVE_REQUIRED=1 go test -count=1 -tags=live -race -timeout 30s ./dashboards/  (FAIL: TestReadmeCommands, TestDemoRealData, TestFeedSynthetic, TestBackendNames, TestExemplarLinksTrace, TestEveryPanelHasData). E: go test -count=1 -tags=live -race -timeout 30s -run TestUpDownComposeFile ./pkg/stack/  (ok 25.024s, sobe a stack inteira).", "exemplo_correcao": "Makefile, alvo live: excluir os pacotes que só rodam sob live-dashboards:\n-\tcd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 ./...\n+\tcd tests/live && go test -v -count=1 -tags=live -race -timeout 30s -p 1 $$(go list -tags=live ./... | grep -v -e /dashboards -e /pkg/stack)\nE em tests/live/pkg/stack/stack_live_test.go: remover o teste (a stack é provada por live-dashboards) ou exigir uma variável que só a receita define.", "testes_regressao": "No CI, um passo que rode `LIVE_REQUIRED=1 make live` num runner com Docker (já existe) deve ficar verde; localmente: `LIVE_REQUIRED=1 make live` sem nenhuma stack no ar passa, e `go list -tags=live ./... | grep -c dashboards` não aparece na linha do go test.", "validacao": "Reproduzido nesta revisão: a execução direta de `./dashboards/` com LIVE_REQUIRED=1 e sem stack falhou nos seis testes; o teste de pkg/stack passou em 25,0 s (stack real subida). O job de CI (ci.yml:128-129) roda `make live` com LIVE_REQUIRED=1."}, {"id": "M1", "titulo": "Falha de `stack.Up` por prazo deixa a stack no ar, e `cmd/up` sai com 2 (pular), então a receita não roda `cmd/down`", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "Foco trap/limpeza da receita", "area": "tests/live/pkg/stack/stack.go:48-52 · tests/live/dashboards/cmd/up/main.go:51-58 · Makefile:50", "descricao": "Em `Up`, quando `dc.Up` falha, a limpeza chama `dc.Down(ctx, ...)` com o mesmo `ctx` da subida. Se a falha é o próprio prazo (cmd/up usa 300 s), `ctx` já venceu e o `Down` falha em silêncio (erro descartado). `cmd/up` trata qualquer erro de `Up` como 'sem Docker' e devolve `exitSkipped` (2) quando não há LIVE_REQUIRED, e a receita só roda `cmd/down` quando `u != 2` (Makefile:50). Resultado: containers órfãos e os testes 'pulam' em vez de falhar, mesmo com Docker funcionando.", "impacto": "Containers `gs-f5-008-live-*` e portas 3000/3100/3200/4318/9090 ocupadas depois de uma subida lenta ou de um erro parcial, e falha real de infraestrutura contada como pulo (verde). Com LIVE_REQUIRED=1 o caminho é o de falha (exit 1) e `cmd/down` roda, então o efeito se limita à execução local sem a variável.", "como_reproduzir": "Chamar stack.Up com context.WithTimeout de 15 s sobre examples/dashboards/compose.yaml: retorna `network list: ... context deadline exceeded` e `docker ps` mostra 5 containers gs-f5-008-live-* ainda no ar (medido nesta revisão; removidos com bin/live-dashboards/down).", "exemplo_correcao": "stack.go: usar um contexto próprio na limpeza:\n-\t\t_ = dc.Down(ctx, compose.RemoveOrphans(true), compose.RemoveVolumes(true))\n+\t\tdctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)\n+\t\t_ = dc.Down(dctx, compose.RemoveOrphans(true), compose.RemoveVolumes(true))\n+\t\tcancel()\nMakefile: rodar `$$d/down` também quando u=2 (ele é idempotente e não falha sem projeto), ou fazer cmd/up devolver 2 só quando o daemon do Docker não responde.", "testes_regressao": "Teste ao vivo que sobe com prazo curto e confere por `docker ps` (via cliente de pkg/stack) que nenhum container do projeto sobrou; teste de tabela em cmd/up para o código de saída por tipo de erro, se a decisão for separar 'sem daemon' de 'falha da stack'.", "validacao": "Reproduzido com um programa descartável (removido): erro de prazo e 5 containers vivos depois. A limpeza com contexto vencido é leitura direta de stack.go:49."}, {"id": "M2", "titulo": "Prazo de 20 s por teste não cabe, somado, no alarme de 30 s do pacote: o `go test` pode abortar com panic e perder a mensagem com os alvos vazios", "severidade": "Médio", "prioridade": "P2", "estado": "Latente", "origem": "Foco testes (repetição de até 20 s, pacote < 30 s)", "area": "tests/live/dashboards/feed_live_test.go:21 · tests/live/dashboards/panels_live_test.go:63-110 · tests/live/dashboards/demo_live_test.go:35-80", "descricao": "Cada teste cria `context.WithTimeout(ctx, deadline)` com `deadline = 20 s` fixo e independente do que os outros já gastaram. O pacote roda `-timeout 30s`, e a ordem alfabética é demo, feed, panels. Se um teste anterior gastar o seu prazo (por exemplo `TestDemoRealData` a 20 s numa falha real), o `TestEveryPanelHasData` nunca completa o seu: o runtime encerra com `panic: test timed out after 30s` e a mensagem final com os alvos vazios (o ponto do desenho) não é impressa.", "impacto": "Numa falha real ou numa stack lenta o diagnóstico (uid e título do painel) some e aparece só o dump de goroutines. No verde o pacote leva 2 a 13 s (run 3 desta revisão: 13,2 s, com T11 em 11 s e 12 tentativas), então hoje há folga; ela depende da sorte da primeira consulta.", "como_reproduzir": "Fazer dois testes consecutivos esgotarem os 20 s (por exemplo apontar M2 de T14 para um nome inexistente e O3 para `gopherscope_denied`): o segundo é interrompido pelo alarme de 30 s. Não reproduzido nesta revisão (análise do código e das medições).", "exemplo_correcao": "Em main_live_test.go, um helper que respeita o alarme do pacote:\nfunc pollCtx(t *testing.T) (context.Context, context.CancelFunc) {\n\td := deadline\n\tif dl, ok := t.Deadline(); ok { if left := time.Until(dl) - 2*time.Second; left < d { d = left } }\n\treturn context.WithTimeout(context.Background(), d)\n}\ne usar `pollCtx(t)` nos seis testes.", "testes_regressao": "Teste de unidade do helper (sem tag) com `t.Deadline` simulado por função injetada, ou um teste ao vivo de prova negativa (O3 sem `_total`) que confira que a mensagem com o uid do painel aparece dentro de 30 s.", "validacao": "Leitura dos três arquivos e do Makefile (-timeout 30s). O run 3 mostrou T11 em 11 s (3 alvos vazios na primeira consulta, dado na tentativa 12): o consumo do prazo é real."}, {"id": "B1", "titulo": "`cmd/feed` só registra a falha ao gravar o arquivo de pronto, e a receita espera por ele sem limite", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco feed contínuo (arquivo de pronto) e receita", "area": "tests/live/dashboards/cmd/feed/main.go:38-43 · Makefile:56", "descricao": "Se `os.WriteFile(*ready, ...)` falha, o `Ready` apenas imprime o erro e o feed segue enviando. O laço `until [ -s $$d/ready ] || ! kill -0 $$fp` só termina quando o arquivo existe ou o feed morre; nenhum dos dois acontece.", "impacto": "A receita fica em laço infinito com a stack no ar (só Ctrl-C resolve, e o trap então limpa). Improvável (diretório bin/live-dashboards criado pela própria receita), mas o custo é um job pendurado.", "como_reproduzir": "Tornar bin/live-dashboards somente leitura depois de `mkdir -p` (ou apontar -ready para um caminho inválido) e rodar a receita.", "exemplo_correcao": "No Ready, em caso de erro: registrar e chamar `stop()` (cancela o contexto) e devolver código 1 de `run`; ou limitar o laço da receita ao ReadyTimeout (por exemplo `n=0; until ... || [ $$n -ge 260 ]; do sleep 1; n=$$((n+1)); done`).", "testes_regressao": "Teste de `run` com `-ready` num diretório inexistente: espera código 1 em poucos segundos (exige tornar o endpoint configurável, ver B5).", "validacao": "Leitura do código; não executado."}, {"id": "B2", "titulo": "A mensagem final de T11 pode trocar o motivo real por 'context deadline exceeded' nos alvos da última passada", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco testes (mensagem final com os alvos vazios)", "area": "tests/live/dashboards/panels_live_test.go:88-110", "descricao": "`fails` é zerado a cada passada e a passada final roda com o contexto que vence no meio dela: os alvos ainda não consultados voltam como `status 0, erro context deadline exceeded`, e a razão 'sem linha' (o diagnóstico útil) fica só em `firstPass` (que é impresso apenas quando tudo passa).", "impacto": "Na falha, a lista de alvos vazios é correta (todos os pendentes aparecem com uid e título), mas parte deles traz o erro de contexto no lugar de 'sem linha' ou 'valor 0'.", "como_reproduzir": "Tornar vários alvos vazios de modo que a última passada seja cortada pelos 20 s.", "exemplo_correcao": "Guardar o motivo mais recente que não seja erro de contexto por alvo (`lastReason[check]`) e imprimir esse; ou imprimir também `firstPass` na falha.", "testes_regressao": "Teste do laço com um `check.run` injetável que devolve vazio e contexto vencido, conferindo o texto final.", "validacao": "Leitura do código; a lista de nomes foi conferida, o texto do motivo não foi reproduzido."}, {"id": "B3", "titulo": "A regra depguard do OpenTelemetry vale para todo o satélite, não só para dashboards/feed", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco isolamento (AGENTS §3, depguard)", "area": "tests/live/.golangci.yml:12-26", "descricao": "O prefixo `go.opentelemetry.io/otel` entrou na lista `allow` da regra `satellite`, que cobre `**/*.go`. Qualquer pacote de tests/live passa a poder importar a API e o SDK do OTel, inclusive os exportadores OTLP/HTTP (cliente HTTP para o coletor), quando só `dashboards/feed` precisa deles. O módulo `compose` e o cliente HTTP dos backends ficam isolados em pkg/stack (verificado: nenhum import de `net/http` nos arquivos novos fora de pkg/stack; `net/http` em idle_live_test.go e slowsrv/main.go já existia).", "impacto": "Isolamento do AGENTS §3 mais fraco que o necessário; sem efeito hoje. Avaliação: o OTel no feed é aceitável (é o produto sob teste, não infraestrutura de terceiros), mas o escopo deveria ser o do feed.", "como_reproduzir": "Importar go.opentelemetry.io/otel em tests/live/pkg/stack/client.go: o lint passa.", "exemplo_correcao": "Voltar a allow sem otel e acrescentar uma regra com `files: [\"!**/dashboards/feed/**\", \"!**/dashboards/cmd/**\"]` negando `go.opentelemetry.io/otel` (mesmo padrão de infra-only-pkg), mais a permissão só nos arquivos do feed.", "testes_regressao": "`make lint` com um import de OTel temporário em pkg/stack deve falhar.", "validacao": "Leitura do .golangci.yml; `make lint` limpo (0 issues nos quatro módulos)."}, {"id": "B4", "titulo": "RFC-0017 §4.2 marca `code_function_name`, `code_file_path` e `code_line_number` como conferidos, mas nenhum teste nem a saída de §10.1 os cobre", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco RFC §4.2 sem [não verificado] bate com a saída dos backends", "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:111 · tests/live/dashboards/feed_live_test.go:108", "descricao": "T10 confere cinco chaves de metadado do Loki; a linha de §4.2 diz 'conferido' para o conjunto com os três nomes `code_*`, e a saída registrada em §10.1 também só lista cinco. O feed sintético não leva Location, então só a demonstração (otel-demo) os emite. Conferi à mão contra a stack no ar nesta revisão: `{service_name=\"otel-demo\"}` devolve `code_file_path`, `code_function_name`, `code_line_number`. Os nomes estão certos; falta o teste. O mesmo vale para os rótulos `gopherscope_evidence_metric` e `_role` (T14 cobre só `_role`).", "impacto": "Se a conversão de nomes do Loki mudar numa versão futura, a documentação mostraria consulta com nome errado sem teste que avise (ADR-0016 item 15).", "como_reproduzir": "Remover `code_function_name` de uma consulta: nenhum teste falha.", "exemplo_correcao": "Em TestDemoRealData, depois do M3, consultar `{service_name=\"otel-demo\"} | gopherscope_finding_code=\"cpu.hot_path\"` e exigir as chaves `code_function_name`, `code_file_path` e `code_line_number` em `Metadata`.", "testes_regressao": "O próprio teste acima, rodando em `make live-dashboards`.", "validacao": "Verificação manual contra o Loki da stack do run 3 desta revisão (chaves listadas)."}, {"id": "B5", "titulo": "`feed.Run` não tem teste sem Docker: o endpoint OTLP é constante, e a lista de evidências é cópia sem teste de deriva", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco feed contínuo (contexto, shutdown, ReadyTimeout)", "area": "tests/live/dashboards/feed/feed.go:38,256-310 · tests/live/dashboards/feed/feed_test.go", "descricao": "O comportamento pedido (encerrar ao cancelar o contexto, desligar os provedores com contexto próprio, devolver erro no ReadyTimeout, criar o pronto só com todos os gates) foi lido no código e funciona nas três rodadas ao vivo (receita encerrou o feed com SIGTERM; nenhum processo ficou), mas nenhum teste de unidade o cobre. Tentei um teste com contexto já cancelado: `Run` devolve `context canceled` (os exportadores recusam o contexto vencido), então o caminho 'retorna nil ao parar' só é alcançável com o contexto vivo e o coletor em `127.0.0.1:4318`, constante que um teste hermético não deve usar (enviaria dado a um coletor real do desenvolvedor). `evidenceList` é cópia de integrations/otel/evidence_names.go; `TestEvidenceCodesAreCatalogCodes` confere só os códigos, não os pares.", "impacto": "Regressão em shutdown, ReadyTimeout ou nos gates só aparece no ciclo de 3,5 min do `live-dashboards`.", "como_reproduzir": "Remover o `defer` de Shutdown de feed.go: nenhum teste sem Docker falha.", "exemplo_correcao": "Tornar o endpoint um campo de `Options` (padrão OTLPEndpoint) e testar `Run` com `httptest` como coletor falso (ReadyTimeout curto devolve erro com os gates abertos; cancelamento devolve nil e fecha as conexões). Para a lista, um teste que compare `evidenceList` com `integrations/otel` (o módulo já é dependência do satélite).", "testes_regressao": "Os dois testes acima, sem tag, no pacote feed.", "validacao": "Execução do teste experimental (descartado) e leitura de feed.go."}, {"id": "B6", "titulo": "T12 confere o trace de `GET /x`, mas não afirma o do 'trace da sessão'; a causa do atraso de O1 e O4 na primeira consulta segue sem medida", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco testes / RFC §9 T12", "area": "tests/live/dashboards/feed_live_test.go:143-209 · Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md:301", "descricao": "RFC-0017 T12 pede 200 do Tempo 'para esse trace e para o da sessão'. O teste só consulta o de `GET /x`; como as sessões do feed levam `Parent: parent`, os spans de sessão estão no mesmo trace, então a exigência é atendida na prática, mas sem asserção explícita. Em T11, no run 3, três alvos (O1 A, O4 A e B) vieram vazios na primeira consulta e passaram na tentativa 12 (cerca de 11 s); §10.1 admite que a causa não foi medida e a repetição de 20 s a cobre.", "impacto": "A repetição pode mascarar uma janela de rate que demora a ter pontos (comportamento visível ao usuário nos primeiros segundos do painel), e o teste passa mesmo assim.", "como_reproduzir": "Rodar `make -o examples live-dashboards` e ler o t.Logf de T11 (aparece em parte das rodadas).", "exemplo_correcao": "Em T12, buscar também `{ name = \"gopherscope.session\" && resource.service.name = \"...\" }` e exigir que o trace id seja o mesmo (ou 200 do Tempo para ele). Para o atraso, medir com `query_range` de 5 s como feito para O8 e registrar em §10.1.", "testes_regressao": "A asserção acima em TestExemplarLinksTrace.", "validacao": "Leitura do teste e do log do run 3: 'T11: 3 alvo(s) sem dado na primeira consulta, com dado depois de 12 tentativa(s)'."}];
+      const DISCARDED = [{"id": "D1", "titulo": "Trap da receita não derruba a stack em INT/TERM", "area": "Makefile:36-58", "motivo": "Refutado: `trap cleanup EXIT; trap 'exit 130' INT TERM` leva o EXIT a parar o feed e rodar cmd/down; a RFC §10.1 registra a medição do SIGINT. Os comandos são POSIX (`[ ]`, `until`, `kill -0`, `wait`, `$$!`); nada de bashismo. Três rodadas desta revisão terminaram com 0 containers gs-f5 e 0 processos feed/up."}, {"id": "D2", "titulo": "Caminho sem Docker sai com erro ou chama cmd/down", "area": "Makefile:36-58", "motivo": "Refutado: `DOCKER_HOST=unix:///nonexistent make -o examples live-dashboards` saiu 0 com seis SKIP e motivo; com LIVE_REQUIRED=1 saiu com erro (make Error 1)."}, {"id": "D3", "titulo": "Dado sintético com nome de cliente ou de serviço real", "area": "tests/live/dashboards/feed/feed.go:35", "motivo": "Refutado: service.name é `gopherscope-dashboards-live` e `otel-demo`; nenhum nome real."}, {"id": "D4", "titulo": "Espera fixa (time.Sleep) e `go run` dentro do teste", "area": "tests/live/dashboards", "motivo": "Refutado: grep sem `time.Sleep` e sem `go run` nos testes; a espera é `stack.Poll`, e T13/T14 usam os binários de make examples (executados por cmd/up)."}, {"id": "D5", "titulo": "`metrics_flush_interval: 15s` sem fonte ou quebrando TestStackSettings", "area": "examples/dashboards/collector/config.yaml:14-16", "motivo": "Refutado: a fonte (README do spanmetricsconnector v0.166.0, padrão 60 s) e a validação da imagem estão em §10.1; `go test -race -timeout 30s ./tools/dashboards/...` passa e a stack subiu três vezes com a configuração."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>
