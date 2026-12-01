@@ -51,8 +51,9 @@ func TestSchedDispara(t *testing.T) {
 			t.Errorf("evidence[%d] = %s; want %s", i, f.Evidence[i].Metric, m)
 		}
 	}
-	if f.Evidence[0].Value != float64(100*time.Millisecond) || f.Evidence[3].Value != 4 {
-		t.Errorf("p99 = %v, gomaxprocs = %v; want 100 ms and 4", f.Evidence[0].Value, f.Evidence[3].Value)
+	// The bucket of the p99 ends at 100 ms, but the largest sample of hist is 40 ms: the quantile is capped at Max (BE-F5-013, item 3).
+	if f.Evidence[0].Value != float64(40*time.Millisecond) || f.Evidence[3].Value != 4 {
+		t.Errorf("p99 = %v, gomaxprocs = %v; want 40 ms (the maximum) and 4", f.Evidence[0].Value, f.Evidence[3].Value)
 	}
 }
 
@@ -87,34 +88,66 @@ func TestSchedFewSamples(t *testing.T) {
 	}
 }
 
-// TestSchedLocation: the location is the user frame of the longest wait that has one; the attribution is nearest.
+// schedUser is the user code of the synthetic summaries: the functions under example.com/app/.
+func schedUser(fn string) bool { return strings.HasPrefix(fn, "example.com/app/") }
+
+// TestSchedLocation: the location is the user frame of the longest runnable wait that has one, read from TopRunnable and not from the
+// blocked waits; the attribution is the user's and the confidence is the catalog's (BE-F5-013, RFC-0008 §10.1). The blocked wait of
+// TopWaits, which is longer, does not move the location.
 func TestSchedLocation(t *testing.T) {
 	s := schedSummary(hist(0, 0, 0, 0, 0, 100, 0))
 	s.RunnableWait.Counts[4] = 0
 	s.RunnableWait.Counts[5] = 100
-	s.TopWaits = []tracex.Wait{
-		{Reason: "sleep", Total: 5 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/a.F", File: "a.go", Line: 3}}},
-		{Reason: "sync", Total: 2 * time.Second, Stack: []tracex.Frame{{Function: "runtime.gopark", File: "p.go", Line: 1},
+	s.TopRunnable = []tracex.Wait{
+		{Reason: "preempted", Total: 5 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/a.F", File: "a.go", Line: 3}}},
+		{Reason: "preempted", Total: 2 * time.Second, Stack: []tracex.Frame{{Function: "runtime.gopark", File: "p.go", Line: 1},
 			{Function: "example.com/app/b.G", File: "b.go", Line: 9}}},
 	}
-	user := func(fn string) bool { return len(fn) > 0 && fn[:len("example.com/app/")] == "example.com/app/" }
-	fs, err := schedFindings(s, user, detector.DefaultThresholds())
+	s.TopWaits = []tracex.Wait{{Reason: "sleep", Total: 50 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/h.H", File: "h.go", Line: 2}}}}
+	fs, err := schedFindings(s, schedUser, detector.DefaultThresholds())
 	if err != nil || len(fs) != 1 {
 		t.Fatalf("schedFindings = %v, %v; want one finding", fs, err)
 	}
-	if fs[0].Location.Function != "example.com/app/a.F" || fs[0].Attribution != report.AttributionNearest {
-		t.Errorf("location = %+v, attribution %s; want a.F, nearest", fs[0].Location, fs[0].Attribution)
+	want := report.Location{Function: "example.com/app/a.F", Package: "example.com/app/a", File: "a.go", Line: 3}
+	if fs[0].Location != want || fs[0].Attribution != report.AttributionUser || fs[0].Confidence != report.ConfidenceMedium {
+		t.Errorf("location %+v, attribution %s, confidence %s; want %+v, user, medium", fs[0].Location, fs[0].Attribution, fs[0].Confidence, want)
 	}
-	if fs[0].Confidence != report.ConfidenceLow || !strings.Contains(fs[0].Evidence[0].Note, "approximate") {
-		t.Errorf("proxy location: confidence %s, note %q; want low, with the note that the location is approximate", fs[0].Confidence, fs[0].Evidence[0].Note)
+	if strings.Contains(fs[0].Evidence[0].Note, "approximate") {
+		t.Errorf("note = %q; the location is no longer a proxy, so the note must not say so", fs[0].Evidence[0].Note)
 	}
 }
 
-// TestSchedNoUserWait: when no wait has a user frame, the location is absent and the attribution is user, the exception of
+// TestSchedLocationSums: the location is the function whose runnable waits add up to the most time, not the one with the single longest
+// wait; inside it, the line is the one with the longest wait. A tie goes to the name that sorts first.
+func TestSchedLocationSums(t *testing.T) {
+	s := schedSummary(hist(0, 0, 0, 0, 0, 100, 0))
+	s.TopRunnable = []tracex.Wait{
+		{Reason: "preempted", Total: 5 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/y.Y", File: "y.go", Line: 1}}},
+		{Reason: "preempted", Total: 4 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/x.X", File: "x.go", Line: 7}}},
+		{Reason: "preempted", Total: 2 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/x.X", File: "x.go", Line: 8}}},
+	}
+	fs, err := schedFindings(s, schedUser, detector.DefaultThresholds())
+	if err != nil || len(fs) != 1 {
+		t.Fatalf("schedFindings = %v, %v; want one finding", fs, err)
+	}
+	if got := fs[0].Location; got.Function != "example.com/app/x.X" || got.Line != 7 {
+		t.Errorf("location = %s:%d; want x.X at line 7, whose waits add up to 6 s against 5 s of y.Y", got.Function, got.Line)
+	}
+	s.TopRunnable = []tracex.Wait{
+		{Reason: "preempted", Total: 5 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/y.Y", File: "y.go", Line: 1}}},
+		{Reason: "preempted", Total: 5 * time.Second, Stack: []tracex.Frame{{Function: "example.com/app/x.X", File: "x.go", Line: 7}}},
+	}
+	fs, _ = schedFindings(s, schedUser, detector.DefaultThresholds())
+	if got := fs[0].Location.Function; got != "example.com/app/x.X" {
+		t.Errorf("tie: location = %s; want x.X, the name that sorts first", got)
+	}
+}
+
+// TestSchedNoUserWait: when no runnable wait has a user frame, the location is absent and the attribution is user, the exception of
 // RFC-0008 §10.1 (the problem belongs to the process); a session without a trace gives no finding.
 func TestSchedNoUserWait(t *testing.T) {
 	s := schedSummary(hist(0, 0, 0, 0, 0, 100, 0))
-	s.TopWaits = []tracex.Wait{{Reason: "sleep", Total: time.Second, Stack: []tracex.Frame{{Function: "time.Sleep", File: "t.go", Line: 1}}}}
+	s.TopRunnable = []tracex.Wait{{Reason: "preempted", Total: time.Second, Stack: []tracex.Frame{{Function: "time.Sleep", File: "t.go", Line: 1}}}}
 	fs, err := schedFindings(s, func(string) bool { return false }, detector.DefaultThresholds())
 	if err != nil || len(fs) != 1 || fs[0].Location != (report.Location{}) {
 		t.Fatalf("no user wait: %+v, %v; want one finding without location", fs, err)

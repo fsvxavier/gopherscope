@@ -1,0 +1,29 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "rt.sched_latency",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Ready goroutines wait 907 ms for a processor",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.churn",
+        "package": "main",
+        "file": "example.com/gopherscope-examples/problem-rt-sched-latency/main.go",
+        "line": 36
+
+$ sed -n '36p' main.go
+			s = s*6364136223846793005 + 1442695040888963407
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "runnable_wait_p99",
+          "metric": "runnable_wait_p50",
+          "metric": "runnable_wait_max",
+          "metric": "gomaxprocs",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep 'rt\.sched_latency' || true
+
+$ ./problem-rt-sched-latency
+rt.sched_latency main.churn main.go:36
+
+$ ./problem-rt-sched-latency -fixed
+
