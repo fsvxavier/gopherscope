@@ -364,7 +364,7 @@ func dashboard(area string, cs []string, byCode map[string][]evidence) map[strin
 
 // render returns the five area files, keyed by file name and with their bytes. A code gives one row in the dashboard of its area;
 // the evidence pairs give its M3 panels. It fails when a code has no area or an area outside areaTitles, or when a pair has a unit
-// without gauge.
+// without gauge or a code outside the catalog.
 func render(cs []string, pairs []evidence) (map[string][]byte, error) {
 	byArea := map[string][]string{}
 	for _, c := range cs {
@@ -377,8 +377,15 @@ func render(cs []string, pairs []evidence) (map[string][]byte, error) {
 		}
 		byArea[area] = append(byArea[area], c)
 	}
+	inCatalog := map[string]bool{}
+	for _, c := range cs {
+		inCatalog[c] = true
+	}
 	byCode := map[string][]evidence{}
 	for _, p := range pairs {
+		if !inCatalog[p.code] {
+			return nil, fmt.Errorf("par %s/%s de evidence_names.go com código fora do catálogo", p.code, p.metric)
+		}
 		if _, known := gauges[p.unit]; !known {
 			return nil, fmt.Errorf("unidade %q de %s/%s sem gauge (RFC-0014 §3)", p.unit, p.code, p.metric)
 		}

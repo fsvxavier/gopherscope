@@ -140,6 +140,7 @@ func TestRenderErrors(t *testing.T) {
 		{"código sem área", []string{"cpu"}, nil},
 		{"área desconhecida", []string{"foo.x"}, nil},
 		{"unidade sem gauge", []string{"cpu.x"}, []evidence{{"cpu.x", "m", "furlongs", false}}},
+		{"código fora do catálogo", []string{"cpu.x"}, []evidence{{"cpu.y", "m", "s", false}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
