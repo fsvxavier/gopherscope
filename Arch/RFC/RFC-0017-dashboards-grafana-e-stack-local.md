@@ -279,6 +279,7 @@ Ao vivo, em `tests/live/dashboards`, com a tag `live`:
 
 ### 10.1 Revisões registradas
 
+- **2026-12-01 — Revisão do PR #94 (BE-F5-006).** A variável `service` usa All = `.+`, porque o Loki recusa `{service_name=~".*"}` (matcher compatível com vazio); `examples/otel-demo` não define `service.name` e o painel O8 (`traces_span_metrics_*`, rótulo `service_name`) não filtra por `$service`: os dois ficam para a BE-F5-008, que consome o valor ao vivo.
 - **2026-12-01 — BE-F5-006: teste estático dos dashboards e overview conferidos (T1, T2, T3, T5, T8).**
   - **Esquema aceito (R1 e §3).** O overview usa o modelo clássico do Grafana 13.3.2, com `schemaVersion` 42. O valor vem do bundle do frontend da própria imagem `grafana/grafana:13.3.2` (`public/build/18631.*.js`: `schemaVersion:42` no modelo padrão e `schemaVersion=e.schemaVersion??0` na carga). Sem `schemaVersion`, a API `GET /api/dashboards/uid/gopherscope-overview` devolveu o arquivo sem migrar; com 42 devolveu `provisioned: true`, `schemaVersion: 42` e 11 painéis. `[não verificado: migração até a versão final no navegador; 42 foi medido no bundle, não numa migração]`.
   - **Nomes (§4.2, T3).** `tools/dashboards/names.go` deriva o conjunto de `integrations/otel/catalog.go` (constantes, por `go/parser`) e de `metrics.go` (tipo e unidade de cada instrumento). Desvio: o tipo e a unidade vêm de `metrics.go`, não só de `catalog.go`. Os nomes de `traces_span_metrics_*` e os rótulos do conector ficam na lista fechada de `names.go`.
