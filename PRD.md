@@ -118,9 +118,9 @@ Embedded diagnosis: between the viewer that concludes nothing and the platform t
 | F2 HTTP and report | page in all frameworks | MS-02, v0.2.0 |
 | F3 Export, trace, CLI, and OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
 | F4 Maturity | comparison, extension, automatic trigger, remote collection, measured cost, calibration, Go version matrix, frozen API and schema | — (API frozen, no tag) |
-| F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, examples of the three trace codes, location of `rt.sched_latency` fixed at the root, publication | MS-04, v1.0.0 |
+| F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, examples of the three trace codes, location of `rt.sched_latency` fixed at the root, p99 of `rt.sched_latency` with the program's waits only, publication | MS-04, v1.0.0 |
 
-73 tasks, 131 person-days estimated, with no execution history behind them. Source: `Arch/Plano/Backend/next_steps.md` (header) and `Arch/Plano/Backend/roadmap.md` §2, §5.
+74 tasks, 133.5 person-days estimated, with no execution history behind them. Source: `Arch/Plano/Backend/next_steps.md` (header) and `Arch/Plano/Backend/roadmap.md` §2, §5.
 
 ## 12. Success metrics
 
