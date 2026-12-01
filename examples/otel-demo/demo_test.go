@@ -32,7 +32,7 @@ type demoExpectation struct {
 }
 
 // demoResult is what the demonstration produced in one run: the reports of its sessions, the first error, and the sessions whose goroutines
-// did not return to their count before the session.
+// ended above their count before the session.
 type demoResult struct {
 	reports  []*report.Report
 	sessions int
@@ -66,7 +66,8 @@ func demoRunOnce() demoResult {
 		defer func() { demoRes.after = demoReadRates() }()
 		demoRes.reports, demoRes.err = runDemo("en-US", "", io.Discard, func(session string, before, after int) {
 			demoRes.sessions++
-			if after != before {
+			// A goroutine that existed before the session and ended during it lowers the count; that is not a leak.
+			if after > before {
 				demoRes.leaks = append(demoRes.leaks, fmt.Sprintf("%s: %d goroutines before the session, %d after", session, before, after))
 			}
 		})
@@ -183,7 +184,7 @@ func TestDemoCodes(t *testing.T) {
 }
 
 // TestDemoNoGoroutineAfterSession checks that the goroutines of every session of the demonstration are gone when the session ends (RFC-0017
-// §5 R9, item 1): the count of goroutines after each session equals the count before it, with no exception.
+// §5 R9, item 1): the count of goroutines after each session is not above the count before it, with no exception.
 func TestDemoNoGoroutineAfterSession(t *testing.T) {
 	res := demoRunOnce()
 	if res.err != nil {

@@ -33,7 +33,9 @@ type demoSession struct {
 	thresholds detector.Thresholds
 	mutex      bool
 	warmup     time.Duration
-	loads      []demoLoad
+	// loadsFor, when not zero, ends the loads that long after they start instead of when the window ends.
+	loadsFor time.Duration
+	loads    []demoLoad
 }
 
 // demoSessions lists the sessions in the order they run. The trace codes are split in two sessions because rt.sched_latency and
@@ -73,7 +75,11 @@ func demoSessions() []demoSession {
 			// mem.churn_share 0.05: read_all and string_concat stay in the total of the window, so the share of the churn site measured
 			// 0.069 to 0.112 against the default 0.10 (RFC-0017 §10.1, 2026-11-30).
 			thresholds: detector.Thresholds{"mem.readall_min_bytes": 8 << 20, "mem.concat_min_objects": 1e4, "mem.churn_share": 0.05},
-			loads:      []demoLoad{demoAllocChurn, demoStringConcat, demoReadAll},
+			// The loads end 100 ms before the window does, so no slice of the churn site is allocated during the GC of the second heap
+			// snapshot: one allocated there counts as in use, and the retained fraction of the site reached 0.093 against
+			// mem.churn_retained_ratio 0.05; with the loads stopped it stayed at 0.0037 or less (RFC-0017 §10.1, 2026-12-01).
+			loadsFor: 1900 * time.Millisecond,
+			loads:    []demoLoad{demoAllocChurn, demoStringConcat, demoReadAll},
 		},
 		{
 			name: "heap-leak",
@@ -205,7 +211,12 @@ func runDemoSession(sess demoSession, lang, endpoint string, w io.Writer) (*repo
 		defer runtime.SetMutexProfileFraction(prev)
 	}
 	ctx, span := otelscope.NewTracerProvider(tel.tp).Tracer("example").Start(context.Background(), "GET /demo/"+sess.name)
-	ctx, cancel := context.WithCancel(ctx)
+	var cancel context.CancelFunc
+	if sess.loadsFor > 0 {
+		ctx, cancel = context.WithTimeout(ctx, sess.warmup+sess.loadsFor)
+	} else {
+		ctx, cancel = context.WithCancel(ctx)
+	}
 	var wg sync.WaitGroup
 	for _, load := range sess.loads {
 		wg.Add(1)
