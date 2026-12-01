@@ -57,7 +57,7 @@ instantánea del heap cuenta como en uso, y con las cargas en marcha la fracció
 `mem.churn_retained_ratio` 0,05, que queda en su valor predeterminado. `conc.parallel_min_util` es mayor porque la carga de GC de la misma sesión cuenta en el uso de los procesadores: el
 uso midió de 0,27 a 0,30. Con `conc.stuck_min_minutes` en 0, `conc.deadlock` prueba solo la forma del problema (RFC-0006 §10.1).
 `cpu.gc_pressure`, `rt.gc_latency` y `conc.thread_creation` son del proceso entero y no tienen línea, y `rt.sched_latency` apunta a la
-espera más cercana del programa, con confianza baja.
+función del programa que más esperó un procesador, y la prueba no compara la línea.
 
 ## Leer el informe
 

@@ -334,9 +334,13 @@ func TestTopRunnable(t *testing.T) {
 	a.goroutine(4, exptrace.GoRunnable, exptrace.GoRunning, 230, "", exptrace.Stack{})
 	a.goroutine(5, exptrace.GoRunning, exptrace.GoRunnable, 300, "system goroutine wait", user)
 	a.goroutine(5, exptrace.GoRunnable, exptrace.GoRunning, 340, "", exptrace.Stack{})
+	// A runtime block with a user stack that wakes up: the reason comes from the block, so the runtime filter drops it.
+	a.goroutine(6, exptrace.GoRunning, exptrace.GoWaiting, 400, "system goroutine wait", user)
+	a.goroutine(6, exptrace.GoWaiting, exptrace.GoRunnable, 420, "", exptrace.Stack{})
+	a.goroutine(6, exptrace.GoRunnable, exptrace.GoRunning, 430, "", exptrace.Stack{})
 	s := a.summary()
-	if s.RunnableWait.N != 5 || s.RunnableWait.Total != 150 {
-		t.Errorf("RunnableWait N=%d Total=%v; want 5 waits totalling 150ns, the ones with no stack included", s.RunnableWait.N, s.RunnableWait.Total)
+	if s.RunnableWait.N != 6 || s.RunnableWait.Total != 160 {
+		t.Errorf("RunnableWait N=%d Total=%v; want 6 waits totalling 160ns, the ones with no stack included", s.RunnableWait.N, s.RunnableWait.Total)
 	}
 	if len(s.TopRunnable) != 2 {
 		t.Fatalf("TopRunnable = %+v; want 2 entries: the program's two waits with a user stack", s.TopRunnable)
@@ -344,8 +348,8 @@ func TestTopRunnable(t *testing.T) {
 	if w := s.TopRunnable[0]; w.Reason != "preempted" || w.Total != 20 || w.Count != 1 || len(w.Stack) != 1 || w.Stack[0].Function != "example.com/app.F" {
 		t.Errorf("TopRunnable[0] = %+v; want the preempted wait of 20ns with the user stack", w)
 	}
-	if w := s.TopRunnable[1]; w.Reason != "" || w.Total != 10 || w.Count != 1 || len(w.Stack) != 1 || w.Stack[0].Function != "example.com/app.F" {
-		t.Errorf("TopRunnable[1] = %+v; want the wait of 10ns from the block, with the blocked stack", w)
+	if w := s.TopRunnable[1]; w.Reason != "sync" || w.Total != 10 || w.Count != 1 || len(w.Stack) != 1 || w.Stack[0].Function != "example.com/app.F" {
+		t.Errorf("TopRunnable[1] = %+v; want the wait of 10ns from the block, with the blocked stack and reason", w)
 	}
 	if len(s.TopWaits) != 1 || s.TopWaits[0].Reason != "sync" {
 		t.Errorf("TopWaits = %+v; want only the blocked wait sync, unchanged", s.TopWaits)

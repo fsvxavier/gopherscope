@@ -297,7 +297,8 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 	// The ready stack is read before the block that ends here is closed below, because a Waiting -> Runnable transition has none.
 	if to == exptrace.GoRunnable {
 		if len(a.runnableFrom) < maxEntries {
-			a.runnableFrom[id] = readyWait{start: t, reason: reason, stack: a.readyStack(id, from, stack)}
+			frames, why := a.readyStack(id, from, reason, stack)
+			a.runnableFrom[id] = readyWait{start: t, reason: why, stack: frames}
 		} else {
 			a.droppedRunnable++
 		}
@@ -374,16 +375,17 @@ func (a *accumulator) wait(reason string, stack exptrace.Stack) *Wait {
 	return tableWait(a.waits, &a.evicted, reason, copyFrames(stack))
 }
 
-// readyStack returns the stack of a goroutine that becomes runnable. A transition from waiting has none, so the stack of the block
-// that ends there is taken: it is still open when this is called (RFC-0008 §10.1, BE-F5-013). Other transitions carry their own.
-func (a *accumulator) readyStack(id exptrace.GoID, from exptrace.GoState, stack exptrace.Stack) []Frame {
+// readyStack returns the stack and the reason of a goroutine that becomes runnable. A transition from waiting has neither, so the
+// stack and the reason of the block that ends there are taken: the block is still open when this is called, and its reason lets the
+// filter of runtimeWait drop a runtime block that wakes up (RFC-0008 §10.1, BE-F5-013). Other transitions carry their own.
+func (a *accumulator) readyStack(id exptrace.GoID, from exptrace.GoState, reason string, stack exptrace.Stack) ([]Frame, string) {
 	if from == exptrace.GoWaiting {
 		if o, ok := a.open[id]; ok {
-			return o.w.Stack
+			return o.w.Stack, o.w.Reason
 		}
-		return nil
+		return nil, reason
 	}
-	return copyFrames(stack)
+	return copyFrames(stack), reason
 }
 
 // addRunnable adds the d of one runnable wait to the table of the runnable waits, by reason and stack. A wait with no stack, or with
