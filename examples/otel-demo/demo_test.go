@@ -142,8 +142,8 @@ func demoFound(reports []*report.Report, e demoExpectation) bool {
 			if demoProcessWide[e.code] && f.Location.File == "" {
 				return true
 			}
-			// rt.sched_latency is attributed by nearest wait (AttributionNearest, ConfidenceLow, detector/rt/sched.go): the finding names a
-			// frame of this package in a demo*.go file, and the test does not compare its line.
+			// rt.sched_latency names the user function with the most runnable wait (detector/rt/sched.go, RFC-0008 §10.1 of 2026-12-01):
+			// the finding names a frame of this package in a demo*.go file, and the test does not compare its line, a preemption point.
 			if e.code == "rt.sched_latency" && strings.HasPrefix(filepath.Base(f.Location.File), "demo") && strings.Contains(f.Location.Function, "demo") {
 				return true
 			}

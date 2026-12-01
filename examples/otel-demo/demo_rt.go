@@ -10,7 +10,6 @@ import (
 	"runtime/debug"
 	"sync"
 	"sync/atomic"
-	"time"
 )
 
 // demoLatencyLive returns 1<<16 pointers to 64-byte objects: the live set that each collection of demoGCLatency has to mark.
@@ -42,13 +41,10 @@ func demoGCLatency(ctx context.Context, done func()) {
 }
 
 // demoSchedProcs is the GOMAXPROCS of demoSchedLatency and demoSchedWorkers the number of goroutines that compete for it
-// (internal/testprog/oversub, RFC-0008 §9 T5). demoSchedGroups is how many goroutines wait on the same line, and
-// demoSchedTick how long each of their waits lasts.
+// (internal/testprog/oversub, RFC-0008 §9 T5).
 const (
 	demoSchedProcs   = 2
 	demoSchedWorkers = 64
-	demoSchedGroups  = 16
-	demoSchedTick    = 100 * time.Millisecond
 )
 
 // demoSchedSink keeps the result of the work alive; the workers of demoSchedLatency write it.
@@ -64,46 +60,21 @@ func demoSchedSpin() uint64 {
 }
 
 // demoSchedLatency runs demoSchedWorkers goroutines of CPU work until ctx ends, on demoSchedProcs processors, so each one waits for its
-// turn many times (internal/testprog/oversub). The workers are split in demoSchedGroups groups, each started and watched by
-// demoSchedGroup. GOMAXPROCS is put back when the load ends.
-//
-// The groups are the one change from the sample: rt.sched_latency points to the longest blocked wait of the program that has a user frame
-// (detector/rt/sched.go, RFC-0008 §10.1), and the session itself waits in Run for the whole window. Waits on the same line add up, so the
-// groups that wait on one line outweigh that single wait (RFC-0017 §10.1, 2026-11-30). A goroutine blocked since before the trace counts
-// only from a point inside the window, so each group blocks again every demoSchedTick instead of once.
+// turn many times (internal/testprog/oversub). rt.sched_latency places the problem on the function of the load, which is the user code
+// with the most ready wait (detector/rt/sched.go, RFC-0008 §5 R2, BE-F5-013). GOMAXPROCS is put back when the load ends.
 func demoSchedLatency(ctx context.Context, done func()) {
 	defer done()
 	prev := runtime.GOMAXPROCS(demoSchedProcs)
 	defer runtime.GOMAXPROCS(prev)
 	var wg sync.WaitGroup
-	for range demoSchedGroups {
+	for range demoSchedWorkers {
 		wg.Add(1)
-		go demoSchedGroup(ctx, wg.Done)
-	}
-	wg.Wait()
-}
-
-// demoSchedGroup starts demoSchedWorkers/demoSchedGroups workers of CPU work, waits on a ticker of demoSchedTick until ctx ends, and then
-// waits for the workers. The wait on the ticker is the line the report points to.
-func demoSchedGroup(ctx context.Context, done func()) {
-	defer done()
-	var wg sync.WaitGroup
-	for range demoSchedWorkers / demoSchedGroups {
-		wg.Add(1)
-		go func() {
+		go func() { // gopherscope:expect rt.sched_latency
 			defer wg.Done()
 			for ctx.Err() == nil {
 				atomic.StoreUint64(&demoSchedSink, demoSchedSpin())
 			}
 		}()
-	}
-	tick := time.NewTicker(demoSchedTick)
-	defer tick.Stop()
-	for ctx.Err() == nil {
-		select { // gopherscope:expect rt.sched_latency
-		case <-ctx.Done():
-		case <-tick.C:
-		}
 	}
 	wg.Wait()
 }

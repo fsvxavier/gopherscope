@@ -171,7 +171,7 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
   - o caminho de módulo `example.com/gopherscope-examples/<nome>`;
   - o `replace` para a raiz;
   - a diretiva `go` igual à do raiz;
-  - a existência de um `problem-*` para cada um dos 22 códigos de `report.Codes()`, a partir da BE-F5-012, com a exceção de `rt.sched_latency` (lista `schedExceptions`, citada como BE-F5-013 na seção 10.1).
+  - a existência de um `problem-*` para cada um dos 22 códigos de `report.Codes()`, a partir da BE-F5-012, sem exceção desde a BE-F5-013 (seção 10.1 de 2026-12-01).
 - **T2 — README.** As seções de R2 existem e estão na ordem.
 - **T3 — Invariantes.** O `example_test.go` de cada exemplo cobre R4 (a) a (e), no que se aplica a ele.
 - **T4 — Comandos.** Os blocos `<!-- verify -->` rodam e casam com a regex (R6).
@@ -186,7 +186,7 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
 ## 10. Abertos
 
 - Formato de exportação em `output/` na F3 (CSV, DOCX, PDF): cada tarefa de exportador da F3 regrava `output/` dos exemplos. Dono: owner, ao abrir a F3.
-- Exemplo de `rt.sched_latency`: pendente. A correção na raiz (RFC-0008 §5 R2, quadro mais frequente das esperas prontas em `tracex`) saiu na BE-F5-013 (PR #96); a exceção de `schedExceptions` cita a BE-F5-013 até o exemplo existir. Dono: owner (decisão de 2026-12-01, seção 10.1).
+- Exemplo de `rt.sched_latency`: feito na BE-F5-013 (`examples/problem-rt-sched-latency`, seção 10.1 de 2026-12-01). A exceção de `schedExceptions` saiu; T1 cobre os 22 códigos.
 - Exemplo de gorilla/mux (lacuna da BE-F2-006): fora desta linha de base. Dono: owner.
 
 ### 10.1 Revisões registradas
@@ -234,3 +234,4 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
 
 - **2026-11-27 — correção do `auth-prefix` após o achado M1 da revisão do PR #54 (corrige o item (1) da entrada BE-F2-011, rodada 1, acima).** (1) O exemplo volta a montar com `s.HandlerAt("/internal/gs")`, sem `http.StripPrefix`, e o `README` perde o parágrafo do contorno. (2) O item (1) acima afirmava que, sem `WithTrustProxy`, o `Location` sai relativo e não quebra o link. Isso deixa de valer: com `HandlerAt` a montagem é o prefixo padrão, então o `Location` sai como `/internal/gs/sessions/<id>`, que o proxy não publica e responde 404 pelo proxy. Com `WithTrustProxy`, o `Location` segue sob `/svc/gs/` e responde 200. O teste `TestWithoutTrustProxy` confere os dois casos. (3) Os itens (2) e (3) da entrada acima não mudam. (4) `output/` foi regravado por `make examples-record EXAMPLE=auth-prefix`: a porta, o id da sessão e os frames de runtime do perfil mudam a cada execução; os achados não mudam (o exemplo não planta problema), e não há caminho de `/home` nem de `/mnt`.
 - **2026-11-29 (ADR-0026, vigente desde o aceite do ADR-0026 em 2026-11-29).** `examples/dashboards` é exemplo de configuração, não módulo Go: não tem `go.mod`, `main.go`, `example_test.go` nem `output/`, e por isso fica fora de §3 (conteúdo obrigatório), I4 e R5. O README dele não segue as seções de R2: segue as de RFC-0017 §5 R4 e §7, nos três idiomas. O gate de R7 (`make examples`) não o descobre, porque só olha pastas com `go.mod`, e quem prova a pasta é o teste estático `tools/dashboards` e o teste ao vivo de RFC-0017 §9. Os demais exemplos não mudam.
+- **2026-12-01 — BE-F5-013: exemplo `problem-rt-sched-latency` e fim da exceção de `rt.sched_latency`.** Criado `examples/problem-rt-sched-latency` (go.mod, go.sum, main.go, example_test.go, README em três idiomas, `output/` e `output-fixed/` por `-record`), na forma de §3. O defeito são 64 goroutines de CPU em GOMAXPROCS 2 (cobaia `oversub`); a correção usa GOMAXPROCS-1 trabalhadores (ramo A da BE-F5-013, RFC-0008 §10.1, 2026-12-01). O local do defeito é `main.churn`, linha 36. `tools/examples/layout_test.go`: a lista `schedExceptions` sai, e T1 passa a exigir os 22 códigos sem exceção. Passam: `TestAllProblemCodes`, `TestProblemFound`, `TestFixedClean` e `TestReadmeCommands` do exemplo. Medição com a máquina livre (10 de 10 para o par de testes e para `TestLiveOversub`) e em contêiner com CPU limitada (RFC-0008 §10.1, 2026-12-01).

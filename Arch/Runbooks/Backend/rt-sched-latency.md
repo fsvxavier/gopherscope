@@ -15,6 +15,7 @@ Latência que não aparece em nenhum perfil pprof: a goroutine não está bloque
 1. Confira `GOMAXPROCS` contra o limite de CPU do contêiner: valor acima do limite causa estrangulamento.
 2. Veja se há `cpu.busy_loop` ou trabalho de CPU longo que não cede o processador.
 3. Confira se há mais goroutines de CPU intensiva que processadores.
+4. Se o local aponta uma função que ocupa o processador e não quem espera, leia RFC-0008 §10.1 (2026-12-01): o p99 conta também as esperas de goroutines do runtime e da coleta do trace, e o local vem só das esperas com quadro de usuário. Com GOMAXPROCS saturado pela carga, o achado pode apontar a carga mesmo quando quem espera é outra goroutine.
 
 ## 4. Mitigação imediata
 

@@ -126,16 +126,9 @@ func TestReadmeSections(t *testing.T) {
 	}
 }
 
-// schedExceptions lists the codes that have no problem-* folder yet, each with the task that owes it. rt.sched_latency waits for the
-// example of BE-F5-013, which the correction of its location in the root (RFC-0008 §5 R2) needs first; the test fails when the folder
-// appears, so the entry is removed in the same change.
-var schedExceptions = map[string]string{
-	"rt.sched_latency": "BE-F5-013",
-}
-
 // TestAllProblemCodes (T1, RFC-0016 §9) checks that each of the 22 codes of report.Codes() has its problem-* example folder under
-// examples/, and that the folder names are the codes with "." and "_" changed to "-" (R1), except the codes of schedExceptions. An
-// exception whose folder exists is an error, so the list cannot keep a code that is already covered.
+// examples/, and that the folder names are the codes with "." and "_" changed to "-" (R1). No code is excepted: rt.sched_latency has
+// its folder since BE-F5-013.
 func TestAllProblemCodes(t *testing.T) {
 	codes := report.Codes()
 	if len(codes) != 22 {
@@ -145,12 +138,6 @@ func TestAllProblemCodes(t *testing.T) {
 		name := "problem-" + strings.NewReplacer(".", "-", "_", "-").Replace(c)
 		t.Run(name, func(t *testing.T) {
 			_, err := os.Stat(filepath.Join("..", "..", "examples", name, "go.mod"))
-			if why, ok := schedExceptions[c]; ok {
-				if err == nil {
-					t.Fatalf("%s has its folder: remove it from schedExceptions (%s)", c, why)
-				}
-				return
-			}
 			if err != nil {
 				t.Fatalf("no example folder for %s (ADR-0021 item 2, RFC-0016 §9 T1): %v", c, err)
 			}

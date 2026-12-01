@@ -54,8 +54,8 @@ Nessa sessão as cargas param 100 ms antes do fim da janela: uma fatia alocada d
 com as cargas rodando a fração retida do site chegou a 0,17 contra `mem.churn_retained_ratio` 0,05, que fica no padrão.
 `conc.parallel_min_util` é maior porque a carga de GC da mesma sessão conta no uso dos processadores: o uso mediu de 0,27 a 0,30. Com
 `conc.stuck_min_minutes` em 0, `conc.deadlock` prova só a forma do problema (RFC-0006 §10.1). `cpu.gc_pressure`, `rt.gc_latency` e
-`conc.thread_creation` são do processo inteiro e não têm linha, e `rt.sched_latency` aponta a espera mais próxima do programa, com confiança
-baixa.
+`conc.thread_creation` são do processo inteiro e não têm linha, e `rt.sched_latency` aponta a função do programa
+que mais esperou por processador, e o teste não compara a linha.
 
 ## Ler o relatório
 

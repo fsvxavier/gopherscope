@@ -1,13 +1,16 @@
 // File sched.go holds the rule rt.sched_latency (RFC-0008 §5 R2): the wait of the goroutines that are ready and wait for a processor.
-// The problem belongs to the process; the location is the user frame of the longest wait that has one, with attribution nearest and
-// low confidence (ADR-0005, PRJ-04 §6). The summary keeps no stack of the runnable waits, so this location is a proxy (RFC-0008 §10.1).
+// The problem belongs to the process; the location is the user function whose runnable waits add up to the most time, read from the
+// stacks of TopRunnable, with the attribution of the user and the confidence of the catalog (ADR-0005, PRJ-04 §6; RFC-0008 §10.1,
+// BE-F5-013). The blocked waits of TopWaits do not place the problem: they are the wait that the program chose, not the ready one.
 
 package rt
 
 import (
 	"context"
 	"fmt"
-	"strings"
+	"maps"
+	"slices"
+	"time"
 
 	"github.com/fsvxavier/gopherscope/analysis"
 	"github.com/fsvxavier/gopherscope/detector"
@@ -61,22 +64,40 @@ func schedFindings(s *tracex.Summary, user func(string) bool, t detector.Thresho
 		Code: "rt.sched_latency", Severity: report.SeverityMedium, Confidence: report.ConfidenceMedium,
 		Profile: string(report.KindTrace), Runbook: "rt-sched-latency", Attribution: report.AttributionUser, Evidence: ev,
 	}
-	// Without a user frame the problem has no site: user attribution and no location, as cpu.gc_pressure (RFC-0008 §10.1).
-	if loc, ok := waitLocation(s, user); ok {
-		// The summary keeps no stack of the runnable waits, so the location is the proxy of §10.1: low confidence and a note.
-		f.Location, f.Attribution, f.Confidence = loc, report.AttributionNearest, report.ConfidenceLow
-		ev[0].Note = strings.TrimSpace(ev[0].Note + " approximate location: longest blocked wait of the program, not a runnable wait")
+	// Without a user frame in any runnable wait the problem has no site: user attribution and no location, as cpu.gc_pressure
+	// (RFC-0008 §10.1). With one, the location is the user function with the most runnable time, and its confidence is the catalog's.
+	if loc, ok := runnableLocation(s, user); ok {
+		f.Location = loc
 	}
 	return []report.Finding{f}, nil
 }
 
-// waitLocation returns the location of the longest wait of the program whose stack has a user frame (RFC-0008 §10.1, 2026-11-27:
-// the summary keeps the stacks of the blocked waits only). TopWaits is sorted by Total, so the first one found is the longest.
-func waitLocation(s *tracex.Summary, user func(string) bool) (report.Location, bool) {
-	for _, w := range s.TopWaits {
-		if f, ok := userFrame(w.Stack, user); ok {
-			return location(f), true
+// runnableLocation returns the location of R2 (RFC-0008 §10.1, BE-F5-013): the user function whose runnable waits in TopRunnable add
+// up to the most time, and the line of its longest wait. TopRunnable is sorted by Total, so the first wait of a function is its longest.
+// Example: y.Y with one wait of 5 s and x.X with waits of 4 s and 2 s give x.X, at the line of the 4 s wait, because 6 s is more than 5 s.
+// A tie goes to the name that sorts first, so that the location is the same on every run.
+func runnableLocation(s *tracex.Summary, user func(string) bool) (report.Location, bool) {
+	sum := map[string]time.Duration{}
+	first := map[string]tracex.Frame{}
+	for _, w := range s.TopRunnable {
+		f, ok := userFrame(w.Stack, user)
+		if !ok {
+			continue
+		}
+		if _, seen := first[f.Function]; !seen {
+			first[f.Function] = f
+		}
+		sum[f.Function] += w.Total
+	}
+	var best string
+	var most time.Duration
+	for _, fn := range slices.Sorted(maps.Keys(first)) {
+		if sum[fn] > most {
+			best, most = fn, sum[fn]
 		}
 	}
-	return report.Location{}, false
+	if best == "" {
+		return report.Location{}, false
+	}
+	return location(first[best]), true
 }

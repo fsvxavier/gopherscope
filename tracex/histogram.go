@@ -26,9 +26,10 @@ type Histogram struct {
 	N       int64
 }
 
-// Quantile returns the upper bound of the bucket in which the cumulative count reaches q*N, with q clamped to [0, 1]. A quantile
-// that falls in the overflow bucket returns Max. An empty histogram returns 0. Example: with 50 samples up to 1 ms and 49 up to
-// 10 ms, Quantile(0.5) is 1 ms, because the first bucket already holds 50 of the 100 samples.
+// Quantile returns the upper bound of the bucket in which the cumulative count reaches q*N, with q clamped to [0, 1], and never more
+// than Max: a bound above the largest sample is the bucket's, not the trace's (BE-F5-013 §10.1). A quantile that falls in the
+// overflow bucket returns Max. An empty histogram returns 0. Example: with 50 samples up to 1 ms and 49 up to 10 ms, Quantile(0.5)
+// is 1 ms, because the first bucket already holds 50 of the 100 samples; one sample of 1.0017 s gives Quantile(0.99) 1.0017 s.
 func (h Histogram) Quantile(q float64) time.Duration {
 	if h.N == 0 {
 		return 0
@@ -40,7 +41,7 @@ func (h Histogram) Quantile(q float64) time.Duration {
 		cum += c
 		if cum >= target {
 			if i < len(h.Buckets) {
-				return h.Buckets[i]
+				return min(h.Buckets[i], h.Max)
 			}
 			return h.Max
 		}
