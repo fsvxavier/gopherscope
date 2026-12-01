@@ -226,8 +226,8 @@ func checkShape(d dashboard) []string {
 			bad = append(bad, fmt.Sprintf("%s: variável %s com query %q, pede %q", d.file, w.name, q, w.query))
 		}
 	}
-	if v, ok := findVariable(d, "service"); ok && (!v.Multi || !v.IncludeAll || v.AllValue != ".*") {
-		bad = append(bad, d.file+": variável service precisa ser múltipla, com All valendo .*")
+	if v, ok := findVariable(d, "service"); ok && (!v.Multi || !v.IncludeAll || v.AllValue != ".+") {
+		bad = append(bad, d.file+": variável service precisa ser múltipla, com All valendo .+ (Loki recusa seletor só com .*)")
 	}
 	return bad
 }
