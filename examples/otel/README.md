@@ -85,8 +85,10 @@ docker compose -f ../dashboards/compose.yaml up -d
 docker compose -f ../dashboards/compose.yaml down -v
 ```
 
-With `-otlp` the output keeps only the findings. `-record` ignores `-otlp`. After the stack starts, Loki can take about 100 seconds to answer
-200 on `/ready`, so wait for it before you look at the logs.
+With `-otlp` the output keeps only the findings. `-record` ignores `-otlp`. If an export fails, for example because no collector listens on
+the endpoint, the findings are still printed, the export error goes to the standard error, and the exit status is 1. The shutdown waits at
+most five seconds for the last batch; a batch that does not leave in time is lost. After the stack starts, Loki can take about 100 seconds
+to answer 200 on `/ready`, so wait for it before you look at the logs.
 
 ## Expected output
 
