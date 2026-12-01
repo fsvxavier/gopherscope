@@ -121,7 +121,7 @@ Colunas do esqueleto:
 | BE-F5-002 | Gravar o valor da evidência como métrica no `integrations/otel` | BE-F5-001 | — | RFC-0014 §3, §5 R14, §9 T13, T14, §10.1; DER-01 §1; DER-02 §3 | 1,5 |
 | BE-F5-003 | Montar a stack local de observabilidade em `examples/dashboards` | BE-F5-002 | — | ADR-0026 itens 3, 4, 6, 9; RFC-0017 §4.4, §5 R7, §7, §9 T6, T7 | 1,5 |
 | BE-F5-004 | Enviar a telemetria do `examples/otel` por OTLP | BE-F5-003 | — | ADR-0026 item 3; RFC-0017 §4.1, §5 R8; RFC-0016 §5 R5 | 1 |
-| BE-F5-005 | Disparar os 22 códigos com o modo `-demo` do `examples/otel` | BE-F5-004 | — | RFC-0017 §4.1, §5 R9; RFC-0016 §3 I4; ADR-0021 itens 4, 5; ADR-0006 | 2 |
+| BE-F5-005 | Disparar os 22 códigos com o exemplo `examples/otel-demo` | BE-F5-004 | — | RFC-0017 §4.1, §5 R9; RFC-0016 §3 I4; ADR-0021 itens 4, 5; ADR-0006 | 2 |
 | BE-F5-006 | Criar o teste estático dos dashboards e o dashboard de visão geral | BE-F5-005 | — | ADR-0026 itens 1, 2, 7; RFC-0017 §4.2, §5 R1, R2, R4, §9 T1, T2, T3, T5, T8 | 1,5 |
 | BE-F5-007 | Gerar os dashboards de área com um painel por código de problema | BE-F5-006 | — | ADR-0026 item 1; RFC-0017 §5 R3, R4, §5.1, §9 T4; RFC-0014 §5 R14; PRJ-04 §3 | 2 |
 | BE-F5-008 | Provar ao vivo que cada painel recebe dados | BE-F5-007 | — | ADR-0026 item 8; ADR-0022; RFC-0017 §5 R9, §9 T9 a T14 | 2 |

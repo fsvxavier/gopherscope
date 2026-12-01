@@ -90,6 +90,9 @@ the endpoint, the findings are still printed, the export error goes to the stand
 most five seconds for the last batch; a batch that does not leave in time is lost. After the stack starts, Loki can take about 100 seconds
 to answer 200 on `/ready`, so wait for it before you look at the logs.
 
+To see the 22 codes of the catalogue with real loads, in eleven sessions sent the same way, run the example
+[otel-demo](../otel-demo/README.md) (RFC-0017 §5 R9).
+
 ## Expected output
 
 The first lines of the run are the spans of the session, in the order the exporter writes them: the collect step, the analyze step and the
