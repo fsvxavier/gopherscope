@@ -1,6 +1,4 @@
-//go:build demo
-
-// File demo_test.go holds the invariants of the -demo mode of examples/otel (RFC-0017 §5 R9, §9): each of the 22 codes of the catalogue is
+// File demo_test.go holds the invariants of the demonstration of examples/otel-demo (RFC-0017 §5 R9, §9, §10.1): each of the 22 codes of the catalogue is
 // found on the line that its marker names, and no goroutine of the demonstration outlives its session. The sessions run once and both
 // tests read their result, so the package stays within the budget of go test with -race.
 
@@ -45,7 +43,8 @@ var (
 	demoRes  demoResult
 )
 
-// demoRunOnce runs runDemo the first time it is called and returns the same result afterwards.
+// demoRunOnce runs runDemo the first time it is called and returns the same result afterwards. The tests that read it do not call
+// t.Parallel: the sessions profile the whole process, and a test running beside them would enter their profiles.
 func demoRunOnce() demoResult {
 	demoOnce.Do(func() {
 		demoRes.reports, demoRes.err = runDemo("en-US", "", io.Discard, func(session string, before, after int) {
@@ -108,9 +107,6 @@ func demoExpectations(t *testing.T) []demoExpectation {
 	}
 	return out
 }
-
-// The tag demo keeps these tests out of the default run: the sessions take about twenty-five seconds, and the package budget is thirty with -race
-// (RFC-0017 §5 R9, §10.1). Run them with: go test -race -timeout 30s -tags demo -run TestDemo ./...
 
 // demoProcessWide lists the codes whose finding is process-wide: it has no file and no line, because the rule reads the whole process
 // (RFC-0004 §5 R4 for cpu.gc_pressure, and RFC-0016 §9 T3 for the problem examples, which count these codes too). For them the test checks

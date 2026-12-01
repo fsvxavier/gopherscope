@@ -1,4 +1,4 @@
-// File demo_cpu.go holds the CPU loads of the -demo mode (RFC-0017 §5 R9): one function per code, copied from the problem-cpu-* examples
+// File demo_cpu.go holds the CPU loads of the demonstration (RFC-0017 §5 R9): one function per code, copied from the problem-cpu-* examples
 // (RFC-0016 §3) because the planted defect must stay in package main (ADR-0021 item 4, RFC-0016 I4). Each load runs until its context ends.
 // The line with the marker is the one that the finding must point to.
 

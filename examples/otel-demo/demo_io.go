@@ -1,4 +1,4 @@
-// File demo_io.go holds the I/O loads of the -demo mode (RFC-0017 §5 R9): one function per code, copied from the problem-io-* examples
+// File demo_io.go holds the I/O loads of the demonstration (RFC-0017 §5 R9): one function per code, copied from the problem-io-* examples
 // (RFC-0016 §3, ADR-0021 item 5). The database is the in-process driver of pkg/sqltest and the server is httptest, as in those examples. The
 // defect stays in package main (ADR-0021 item 4). Each load runs until its context ends and releases what it kept before it returns.
 

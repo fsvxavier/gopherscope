@@ -136,20 +136,6 @@ func TestReportInvariants(t *testing.T) {
 	}
 }
 
-// TestDemoFlag checks that -demo does not combine with -record: the demonstration writes telemetry, and -record writes none (RFC-0017 §5 R9,
-// item 4).
-func TestDemoFlag(t *testing.T) {
-	if err := checkFlags(true, "output"); err == nil {
-		t.Fatal("-demo with -record was accepted")
-	}
-	if err := checkFlags(true, ""); err != nil {
-		t.Fatal(err)
-	}
-	if err := checkFlags(false, "output"); err != nil {
-		t.Fatal(err)
-	}
-}
-
 // TestReadmeCommands runs the verifiable commands of README.md.
 func TestReadmeCommands(t *testing.T) {
 	exampletest.RunReadme(t)

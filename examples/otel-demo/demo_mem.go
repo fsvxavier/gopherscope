@@ -1,4 +1,4 @@
-// File demo_mem.go holds the memory loads of the -demo mode (RFC-0017 §5 R9): one function per code, copied from the problem-mem-* examples
+// File demo_mem.go holds the memory loads of the demonstration (RFC-0017 §5 R9): one function per code, copied from the problem-mem-* examples
 // (RFC-0016 §3) because the planted defect must stay in package main (ADR-0021 item 4, RFC-0016 I4). Each load runs until its context ends,
 // releases what it kept before it returns, and carries the marker on the line that the finding must point to.
 

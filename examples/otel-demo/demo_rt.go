@@ -1,4 +1,4 @@
-// File demo_rt.go holds the runtime loads of the -demo mode (RFC-0017 §5 R9): rt.gc_latency and rt.sched_latency, copied from the samples of
+// File demo_rt.go holds the runtime loads of the demonstration (RFC-0017 §5 R9): rt.gc_latency and rt.sched_latency, copied from the samples of
 // internal/testprog/gcheavy and oversub (RFC-0008 §9 T4 and T5), because those codes have no problem-* example and the planted defect must
 // stay in package main (ADR-0021 item 4). Each load runs until its context ends and puts back what it changed.
 
@@ -76,7 +76,7 @@ func demoSchedLatency(ctx context.Context, done func()) {
 	prev := runtime.GOMAXPROCS(demoSchedProcs)
 	defer runtime.GOMAXPROCS(prev)
 	var wg sync.WaitGroup
-	for i := 0; i < demoSchedGroups; i++ {
+	for range demoSchedGroups {
 		wg.Add(1)
 		go demoSchedGroup(ctx, wg.Done)
 	}
@@ -88,7 +88,7 @@ func demoSchedLatency(ctx context.Context, done func()) {
 func demoSchedGroup(ctx context.Context, done func()) {
 	defer done()
 	var wg sync.WaitGroup
-	for i := 0; i < demoSchedWorkers/demoSchedGroups; i++ {
+	for range demoSchedWorkers / demoSchedGroups {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()

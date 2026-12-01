@@ -1,4 +1,4 @@
-// File demo.go holds the -demo mode of examples/otel (RFC-0017 §5 R9): one session of the library for each recipe, in sequence, each under a
+// File demo.go holds the demonstration of examples/otel-demo (RFC-0017 §5 R9, §10.1): one session of the library for each recipe, in sequence, each under a
 // request span, with the loads of its area running during its window and waited for before the session ends. The loads themselves are in
 // the demo_<área>.go files.
 
@@ -46,19 +46,23 @@ func demoSessions() []demoSession {
 	heapPair := []report.Kind{report.KindHeap}
 	return []demoSession{
 		{
-			name:   "cpu-hot",
-			recipe: collector.Recipe{Name: "demo-cpu-hot", Window: 2 * time.Second, Kinds: cpuKinds},
+			name: "cpu-hot",
+			// One second here, in cpu-logging and in block, so that the test binary of the example fits in 30 s with -race; alloc keeps two,
+			// because with one cpu.gc_pressure missed once in six runs (RFC-0017 §10.1, 2026-12-01).
+			recipe: collector.Recipe{Name: "demo-cpu-hot", Window: time.Second, Kinds: cpuKinds},
 			loads:  []demoLoad{demoBusyLoop, demoHotPath, demoNPlusOne},
 		},
 		{
 			name:   "cpu-logging",
-			recipe: collector.Recipe{Name: "demo-cpu-logging", Window: 2 * time.Second, Kinds: cpuKinds},
+			recipe: collector.Recipe{Name: "demo-cpu-logging", Window: time.Second, Kinds: cpuKinds},
 			loads:  []demoLoad{demoLogging, demoSerialize},
 		},
 		{
 			name:   "alloc",
 			recipe: collector.Recipe{Name: "demo-alloc", Window: 2 * time.Second, Kinds: allocKinds},
-			loads:  []demoLoad{demoGCPressure, demoRegexCompile},
+			// cpu.gc_share 0.20: the GC share of the session measured 0.264 to 0.311 against the default 0.25 (RFC-0017 §10.1, 2026-12-01).
+			thresholds: detector.Thresholds{"cpu.gc_share": 0.20},
+			loads:      []demoLoad{demoGCPressure, demoRegexCompile},
 		},
 		{
 			name: "heap-churn",
@@ -114,7 +118,7 @@ func demoSessions() []demoSession {
 		{
 			name: "block",
 			recipe: collector.Recipe{
-				Name: "demo-block", Window: 2 * time.Second,
+				Name: "demo-block", Window: time.Second,
 				Kinds: []report.Kind{report.KindBlock, report.KindMutex},
 				Pair:  []report.Kind{report.KindBlock, report.KindMutex}, PairGap: time.Second,
 			},

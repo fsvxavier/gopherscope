@@ -157,42 +157,15 @@ func runScenario(lang, endpoint string, w io.Writer) (*report.Report, error) {
 	return r, errors.Join(runErr, tel.shutdown(sctx))
 }
 
-// checkFlags rejects -demo with -record: the demonstration writes its telemetry, and -record writes none (RFC-0017 §5 R9, item 4).
-func checkFlags(demo bool, record string) error {
-	if demo && record != "" {
-		return errors.New("-demo cannot be combined with -record: -demo writes its telemetry, -record writes none")
-	}
-	return nil
-}
-
 func main() {
 	record := flag.String("record", "", "write report.json into this directory and exit; the telemetry is not written")
 	lang := flag.String("lang", "en-US", "language of the text: en-US or pt-BR")
 	otlp := flag.String("otlp", "", "send the telemetry by OTLP/HTTP without TLS to this host:port, for example 127.0.0.1:4318, instead of the standard output; -record ignores it")
-	demo := flag.Bool("demo", false, "run the demonstration: one session per recipe, with loads that produce the 22 codes of the catalogue (RFC-0017 §5 R9); not with -record")
 	flag.Parse()
-	if err := checkFlags(*demo, *record); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
-	}
 	endpoint := *otlp
 	var w io.Writer = os.Stdout
 	if *record != "" {
 		w, endpoint = io.Discard, ""
-	}
-	if *demo {
-		reports, err := runDemo(*lang, endpoint, w, nil)
-		for _, r := range reports {
-			for _, f := range r.Findings {
-				fmt.Printf("%s %s\n", f.Code, exampletest.Where(f))
-			}
-		}
-		if err != nil {
-			// As in the standard run: the findings come first, and the export error still makes the run fail.
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		return
 	}
 	r, err := runScenario(*lang, endpoint, w)
 	if err != nil {
