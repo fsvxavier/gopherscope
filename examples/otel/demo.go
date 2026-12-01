@@ -123,10 +123,13 @@ func demoSessions() []demoSession {
 		},
 		{
 			name: "trace",
-			// One second: the trace of the GC load takes about six seconds to read under -race with a window of two, and both rules of the
+			// One second: under -race the session took 7.9 s with a window of two and 4.1 s to 4.4 s with one, and both rules of the
 			// session judge a share, not a duration (RFC-0017 §10.1, 2026-11-30).
 			recipe: collector.Recipe{Name: "demo-trace", TraceWindow: time.Second, Kinds: []report.Kind{report.KindTrace}},
-			loads:  []demoLoad{demoGCLatency, demoLowParallelism},
+			// conc.parallel_min_util 0.40: with the GC load in the same session the use of the processors measured 0.27 to 0.30 against the
+			// default 0.30, strict, and the binary without -race missed the code (RFC-0017 §10.1, 2026-11-30).
+			thresholds: detector.Thresholds{"conc.parallel_min_util": 0.40},
+			loads:      []demoLoad{demoGCLatency, demoLowParallelism},
 		},
 		{
 			name:   "trace-sched",
