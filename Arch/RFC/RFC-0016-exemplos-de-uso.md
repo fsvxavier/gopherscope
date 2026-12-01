@@ -171,7 +171,7 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
   - o caminho de módulo `example.com/gopherscope-examples/<nome>`;
   - o `replace` para a raiz;
   - a diretiva `go` igual à do raiz;
-  - a existência de um `problem-*` para cada um dos 19 códigos de ADR-0021 item 2, a partir da BE-F1-018.
+  - a existência de um `problem-*` para cada um dos 22 códigos de `report.Codes()`, a partir da BE-F5-012, com a exceção de `rt.sched_latency` (lista `schedExceptions`, citada como BE-F5-013 na seção 10.1).
 - **T2 — README.** As seções de R2 existem e estão na ordem.
 - **T3 — Invariantes.** O `example_test.go` de cada exemplo cobre R4 (a) a (e), no que se aplica a ele.
 - **T4 — Comandos.** Os blocos `<!-- verify -->` rodam e casam com a regex (R6).
@@ -186,10 +186,17 @@ Não se aplica. O exemplo `otel` (F3) é regido por RFC-0014.
 ## 10. Abertos
 
 - Formato de exportação em `output/` na F3 (CSV, DOCX, PDF): cada tarefa de exportador da F3 regrava `output/` dos exemplos. Dono: owner, ao abrir a F3.
-- Exemplos dos três códigos de trace: F3, com RFC-0008. Dono: owner, ao abrir a F3.
+- Exemplo de `rt.sched_latency`: pendente. A correção na raiz (RFC-0008 §5 R2, quadro mais frequente das esperas prontas em `tracex`) saiu na BE-F5-013 (PR #96); a exceção de `schedExceptions` cita a BE-F5-013 até o exemplo existir. Dono: owner (decisão de 2026-12-01, seção 10.1).
 - Exemplo de gorilla/mux (lacuna da BE-F2-006): fora desta linha de base. Dono: owner.
 
 ### 10.1 Revisões registradas
+
+- **2026-12-01 — BE-F5-012: exemplos dos códigos de trace (parada medida e decisão do owner).** Fecha o furo da F3 (§10) para `conc.low_parallelism` e `rt.gc_latency`; `rt.sched_latency` fica pendente.
+  - **(1) Parada em `rt.sched_latency`.** O local sai em `main.scenario` (a linha de `s.Run`, a espera da própria sessão) e não na carga: 8 de 8 execuções do defeito (5 com `-race`, 3 sem), em processos separados. O `-fixed` disparou o mesmo achado em 1 de 2 execuções. Evidência: `runnable_wait_p99` 1 s contra limiar de 10 ms, `p50` 1 µs, `attribution nearest`, `confidence low`. A causa está em `detector/rt/sched.go`, que usa o proxy de `TopWaits` (RFC-0008 §10.1, BE-F3-007). Pelo §5 R2 da RFC-0008, o local deve ser o quadro mais frequente das esperas prontas.
+  - **(2) Decisão do owner (2026-12-01).** A correção sai na raiz, na BE-F5-013 (PR #96): `tracex` guarda as pilhas das esperas prontas, e o detector usa o quadro mais frequente. Enquanto isso, `rt.sched_latency` não tem `problem-*` e fica na lista `schedExceptions` de `tools/examples/layout_test.go`, que reprova quando a pasta aparece.
+  - **(3) O que a BE-F5-012 entregou.** `problem-conc-low-parallelism` e `problem-rt-gc-latency`, com `-fixed`, `example_test.go`, README em três idiomas, `output/` e `output-fixed/`. Medidos em processos separados, `-race`, 10 execuções por modo: `conc.low_parallelism` 10 de 10 em `main.work main.go:60` (utilização 0,1387 contra 0,30; `wait_share` 0,8728 contra 0,50); `rt.gc_latency` 10 de 10 em `main.defect main.go:47` (`gc_time_share` 0,3105 contra 0,10; `gc_assist_share` 0,2717 contra 0,05). Os dois `-fixed` sem achado em 10 de 10.
+  - **(4) Ajuste medido em `rt.gc_latency`.** Com `allocs` antes do trace na receita, o local ficou instável e nunca chegou ao laço: saiu na construção do conjunto vivo (`main.build main.go:32`) ou em `(process)` (revisão do PR #97: 1 de 3 e 2 de 3 execuções); com o trace antes, sai no laço (`main.defect main.go:47`). A receita usa `Kinds: {trace, allocs}`. Nenhum limiar foi alterado (ADR-0013).
+  - **(5) `layout_test.go`.** `TestAllProblemCodes` passou a percorrer `report.Codes()` (22 códigos), com a exceção de `rt.sched_latency` descrita em (2).
 
 - **2026-11-27 — correção fora da fila `fix/examples-traceable` (decisões do owner).** Quatro registros, sem mudar regra de R2 a R6 nem limiar (ADR-0013 intacto).
   - **(1) Rota com defeito nos exemplos de servidor.** Os oito exemplos de servidor (`chi`, `echo`, `echov4`, `fasthttp`, `fiber`, `fiberv2`, `gin`, `nethttp`) ganham uma rota de aplicação `GET /slug?name=` com um defeito plantado: `compileSlug` compila a expressão `regexp.MustCompile` em cada requisição (`cpu.regex_compile`, RFC-0004 §5 R3). Escolha única para todos: o detector é só de CPU, a receita `cpu-high` basta, o limiar `regex_share` (2%) é baixo e estável com a pilha HTTP em volta, e a função fica no pacote `main` do exemplo (I4). O `-fixed` compila a expressão uma vez, no pacote (`matchSlug`). A expressão do exemplo tem alternativas e repetição (`^[a-z][a-z0-9]*(?:-[a-z0-9]+){0,3}-(?:v[0-9]+|rc[0-9]+|beta|alpha)$`): a versão mais simples dava parcela de 2% a 6% em `echov4`, perto do limiar, e falhava às vezes; com a expressão atual a parcela medida fica entre 14% e 17% nos três exemplos medidos (`nethttp`, `echov4`, `fiberv2`, duas medições cada). A gravação roda quatro clientes que chamam a rota durante toda a janela de 2 s; o teste roda o mesmo caminho (`runSession`).

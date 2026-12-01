@@ -135,7 +135,7 @@ These are syntheses of the `Arch/` corpus: each statement points to its source, 
 2. [`Arch/ADR/README.md`](Arch/ADR/README.md): the decisions, all accepted by the owner on 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): what was verified in the research and what was left unverified.
 4. [`AGENTS.md`](AGENTS.md): how to execute the Plan.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, queue of 72 tasks, and one execution file per task in `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, queue of 73 tasks, and one execution file per task in `Tarefas/`.
 
 Phases: F0 Foundation → F1 Collection and detectors (v0.1.0) → F2 HTTP and report (v0.2.0) → F3 Export, trace, CLI, and OpenTelemetry (v0.3.0) → F4 Maturity (v1.0.0).
 

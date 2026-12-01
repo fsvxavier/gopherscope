@@ -135,7 +135,7 @@ Son síntesis del acervo: cada afirmación apunta a su fuente, y la fuente preva
 2. [`Arch/ADR/README.md`](Arch/ADR/README.md): las decisiones, todas aceptadas por el owner el 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): lo que se verificó en la investigación y lo que quedó sin verificar.
 4. [`AGENTS.md`](AGENTS.md): cómo ejecutar el Plan.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, cola de 72 tareas y un archivo de ejecución por tarea en `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, cola de 73 tareas y un archivo de ejecución por tarea en `Tarefas/`.
 
 Fases: F0 Fundación → F1 Recolección y detectores (v0.1.0) → F2 HTTP e informe (v0.2.0) → F3 Exportación, trace, CLI y OpenTelemetry (v0.3.0) → F4 Madurez (v1.0.0).
 
