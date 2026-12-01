@@ -38,8 +38,10 @@ const (
 // last one. ProcBusy is the time that the processors spent running a goroutine, added over all of them. Procs is GOMAXPROCS as the
 // trace recorded it. GCRanges holds the collection cycles, the stop-the-world pauses and the assists (Range.Assist), in trace order.
 // TopWaits holds the longest waits of the program, with their reason and stack; the waits of the runtime itself (system goroutines
-// and the collector) are left out, because RFC-0008 §5 R3 looks for a synchronization point of the user. When the read stops early,
-// Partial is true; Warning says why, and says also when a table was full.
+// and the collector) are left out, because RFC-0008 §5 R3 looks for a synchronization point of the user. TopRunnable holds the longest
+// waits of the goroutines that were ready and waited for a processor, by reason and stack; the runtime's are left out, and so are the
+// waits whose stack has only runtime frames. A wait with no stack counts in RunnableWait only (RFC-0008 §10.1, BE-F5-013). When the
+// read stops early, Partial is true; Warning says why, and says also when a table was full.
 type Summary struct {
 	Duration     time.Duration
 	Procs        int
@@ -47,6 +49,7 @@ type Summary struct {
 	RunnableWait Histogram
 	GCRanges     []Range
 	TopWaits     []Wait
+	TopRunnable  []Wait
 	EventsRead   int
 	BytesRead    int64
 	Partial      bool
@@ -199,8 +202,16 @@ type rangeKey struct {
 	scope exptrace.ResourceID
 }
 
+// readyWait is a goroutine that is runnable now: when it became so, its stack (the one of the transition, or of the block that ends
+// there), and the reason of the transition.
+type readyWait struct {
+	start  exptrace.Time
+	reason string
+	stack  []Frame
+}
+
 // accumulator folds the events of one trace into the summary. Its tables are bounded by maxEntries: it keeps counters, a histogram,
-// the GC ranges and the wait table, and nothing else about the events.
+// the GC ranges, the wait tables of the blocked and the runnable goroutines, and nothing else about the events.
 type accumulator struct {
 	events       int
 	first, last  exptrace.Time
@@ -209,14 +220,16 @@ type accumulator struct {
 	procsSeen    map[exptrace.ProcID]bool
 	procStart    map[exptrace.ProcID]exptrace.Time
 	procBusy     time.Duration
-	runnableFrom map[exptrace.GoID]exptrace.Time
+	runnableFrom map[exptrace.GoID]readyWait
 	runnable     Histogram
 	open         map[exptrace.GoID]openWait
 	waits        map[string]*Wait
+	runWaits     map[string]*Wait
 	openRanges   map[rangeKey]exptrace.Time
 	gc           []Range
-	// droppedOpen, droppedRunnable and droppedGC count what a full table refused; evicted counts the waits pruneWaits removed.
-	droppedOpen, droppedRunnable, droppedGC, evicted int
+	// droppedOpen, droppedRunnable and droppedGC count what a full table refused; evicted and evictedRun count the entries
+	// pruneTable removed from the blocked and the runnable tables.
+	droppedOpen, droppedRunnable, droppedGC, evicted, evictedRun int
 }
 
 // add folds one event into the accumulator.
@@ -278,19 +291,22 @@ func (a *accumulator) proc(id exptrace.ProcID, from, to exptrace.ProcState, t ex
 // finds its table full is not tracked, and is counted.
 func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t exptrace.Time, reason string, stack exptrace.Stack) {
 	if a.runnableFrom == nil {
-		a.runnableFrom = map[exptrace.GoID]exptrace.Time{}
+		a.runnableFrom = map[exptrace.GoID]readyWait{}
 		a.open = map[exptrace.GoID]openWait{}
 	}
+	// The ready stack is read before the block that ends here is closed below, because a Waiting -> Runnable transition has none.
 	if to == exptrace.GoRunnable {
 		if len(a.runnableFrom) < maxEntries {
-			a.runnableFrom[id] = t
+			a.runnableFrom[id] = readyWait{start: t, reason: reason, stack: a.readyStack(id, from, stack)}
 		} else {
 			a.droppedRunnable++
 		}
 	}
 	if to == exptrace.GoRunning {
 		if s, ok := a.runnableFrom[id]; ok {
-			a.runnable.add(t.Sub(s))
+			d := t.Sub(s.start)
+			a.runnable.add(d)
+			a.addRunnable(s.reason, s.stack, d)
 			delete(a.runnableFrom, id)
 		}
 	}
@@ -350,47 +366,94 @@ func runtimeWait(reason string) bool {
 }
 
 // wait returns the Wait of a block: the entry of its reason and stack, created on the first block with that pair. When the table is
-// full, the shortest half is evicted first (see pruneWaits), and the time that an evicted wait still accrues is lost.
+// full, the shortest half is evicted first (see pruneTable), and the time that an evicted wait still accrues is lost.
 func (a *accumulator) wait(reason string, stack exptrace.Stack) *Wait {
 	if a.waits == nil {
 		a.waits = map[string]*Wait{}
 	}
-	frames := copyFrames(stack)
+	return tableWait(a.waits, &a.evicted, reason, copyFrames(stack))
+}
+
+// readyStack returns the stack of a goroutine that becomes runnable. A transition from waiting has none, so the stack of the block
+// that ends there is taken: it is still open when this is called (RFC-0008 §10.1, BE-F5-013). Other transitions carry their own.
+func (a *accumulator) readyStack(id exptrace.GoID, from exptrace.GoState, stack exptrace.Stack) []Frame {
+	if from == exptrace.GoWaiting {
+		if o, ok := a.open[id]; ok {
+			return o.w.Stack
+		}
+		return nil
+	}
+	return copyFrames(stack)
+}
+
+// addRunnable adds the d of one runnable wait to the table of the runnable waits, by reason and stack. A wait with no stack, or with
+// only runtime frames, is left out: those are the runtime's own waits, and the table is for the program (RFC-0008 §5 R2).
+func (a *accumulator) addRunnable(reason string, frames []Frame, d time.Duration) {
+	if len(frames) == 0 || runtimeWait(reason) || runtimeOnly(frames) {
+		return
+	}
+	if a.runWaits == nil {
+		a.runWaits = map[string]*Wait{}
+	}
+	w := tableWait(a.runWaits, &a.evictedRun, reason, frames)
+	w.Total += d
+	w.Count++
+}
+
+// tableWait returns the entry of reason and frames in tbl, created on the first use of that pair. When tbl is full, its shortest half
+// is evicted first, and the count of the evicted entries is added to evicted.
+func tableWait(tbl map[string]*Wait, evicted *int, reason string, frames []Frame) *Wait {
 	key := waitKey(reason, frames)
-	if w, ok := a.waits[key]; ok {
+	if w, ok := tbl[key]; ok {
 		return w
 	}
-	if len(a.waits) >= maxEntries {
-		a.pruneWaits(maxEntries / 2)
+	if len(tbl) >= maxEntries {
+		*evicted += pruneTable(tbl, maxEntries/2)
 	}
 	w := &Wait{Reason: reason, Stack: frames}
-	a.waits[key] = w
+	tbl[key] = w
 	return w
 }
 
-// pruneWaits keeps the keep waits with the largest totals and drops the others, counting them in evicted.
-func (a *accumulator) pruneWaits(keep int) {
-	keys := a.sortedWaitKeys()
-	for _, k := range keys[min(keep, len(keys)):] {
-		delete(a.waits, k)
-		a.evicted++
+// pruneTable keeps the keep waits of tbl with the largest totals, drops the others and returns how many it dropped.
+func pruneTable(tbl map[string]*Wait, keep int) int {
+	keys := sortedKeys(tbl)
+	drop := keys[min(keep, len(keys)):]
+	for _, k := range drop {
+		delete(tbl, k)
 	}
+	return len(drop)
 }
 
-// sortedWaitKeys returns the keys of the waits, the longest total first. Equal totals are ordered by key, which begins with the reason
-// and then the stack, so that the order is the same on every run.
+// sortedWaitKeys returns the keys of the blocked waits, the longest total first (see sortedKeys).
 func (a *accumulator) sortedWaitKeys() []string {
-	keys := make([]string, 0, len(a.waits))
-	for k := range a.waits {
+	return sortedKeys(a.waits)
+}
+
+// sortedKeys returns the keys of tbl, the longest total first. Equal totals are ordered by key, which begins with the reason and then
+// the stack, so that the order is the same on every run.
+func sortedKeys(tbl map[string]*Wait) []string {
+	keys := make([]string, 0, len(tbl))
+	for k := range tbl {
 		keys = append(keys, k)
 	}
 	slices.SortFunc(keys, func(x, y string) int {
-		if c := cmp.Compare(a.waits[y].Total, a.waits[x].Total); c != 0 {
+		if c := cmp.Compare(tbl[y].Total, tbl[x].Total); c != 0 {
 			return c
 		}
 		return strings.Compare(x, y)
 	})
 	return keys
+}
+
+// runtimeOnly reports whether every frame of stack is the runtime's own code (runtime.*), so that the wait is not the program's.
+func runtimeOnly(stack []Frame) bool {
+	for _, f := range stack {
+		if !strings.HasPrefix(f.Function, "runtime.") {
+			return false
+		}
+	}
+	return true
 }
 
 // warnings describes the tables that were full: what they dropped or evicted, so that the summary does not pass for complete.
@@ -407,6 +470,9 @@ func (a *accumulator) warnings() []string {
 	}
 	if a.evicted > 0 {
 		out = append(out, fmt.Sprintf("%d wait entries evicted: the table of %d is full", a.evicted, maxEntries))
+	}
+	if a.evictedRun > 0 {
+		out = append(out, fmt.Sprintf("%d runnable wait entries evicted: the table of %d is full", a.evictedRun, maxEntries))
 	}
 	return out
 }
@@ -437,6 +503,13 @@ func (a *accumulator) summary() *Summary {
 			if len(s.TopWaits) == topWaitCount {
 				break
 			}
+		}
+	}
+	// The runtime's waits were left out when they were added, so the cut below takes only the program's.
+	for _, k := range sortedKeys(a.runWaits) {
+		s.TopRunnable = append(s.TopRunnable, *a.runWaits[k])
+		if len(s.TopRunnable) == topWaitCount {
+			break
 		}
 	}
 	s.Warning = joinWarnings(a.warnings()...)
