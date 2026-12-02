@@ -207,3 +207,40 @@ Nenhuma fixture `.pprof` gravada chega a 1 MB. Foram medidas duas entradas, que 
 | `gcheavy.trace` (go1.27) | 1,80 MB | 72,7 a 79,7 (mediana 76) | 22,6 a 24,8 |
 
 O `analysis.Load` não parseia trace: guarda os bytes para o `tracex` (`analysis/bundle.go`), então o custo do trace é o do `tracex` acima. Um `.pprof` gravado de 1 MB ou mais continua faltando nas fixtures; o perfil sintético cobre o parser, não uma gravação real.
+
+### 7.4 p99 de `uso-trace` medido de novo com deriva controlada (BE-F5-010, 2026-12-01)
+
+A tarefa BE-F5-010 mediu de novo o p99 de `uso-trace`, sob a decisão do owner de 2026-11-29 (seção 7.1). Método: cada segmento dura 90 s, e não 120 s, para que cinco rodadas de duas fases caibam no limite de 600 s de um comando do shell. Uma rodada roda `-interleave -phases uso-cpu,uso-trace -duration 90s`: base, `uso-cpu`, base, `uso-trace`, base, a 300 requisições por segundo e 16 trabalhadores (seção 2.2). Cada fase é lida contra a linha de base logo antes dela. A deriva da rodada é a variação do p99 da linha de base do início ao fim da rodada (`drift_p99_pct`); acima de 5% a rodada é descartada e repetida (`discarded`). Cada segmento tem cerca de 27 000 requisições, que é a amostra do seu p99 (`requests` no JSON). Nada mais rodou durante a medição.
+
+Tentativas: cinco, e as cinco foram aceitas; nenhuma foi descartada. Arquivos: `docs/overhead/uso-trace-r1.json` a `uso-trace-r5.json`, cada um com o seu `.md`.
+
+| Rodada | Deriva do p99 (%) | Δ p99 `uso-trace` (%) | Δ p99 `uso-cpu` (%) | CPU por sessão `uso-trace` (ms) | CPU por sessão `uso-cpu` (ms) |
+|---|---:|---:|---:|---:|---:|
+| r1 | 0,69 | −0,1 | −1,3 | −354 | 187 |
+| r2 | 3,94 | −0,0 | −3,3 | −43 | 23 |
+| r3 | 0,68 | +2,2 | −1,6 | 55 | 648 |
+| r4 | 3,22 | −1,1 | +0,1 | 224 | 671 |
+| r5 | 1,85 | +3,0 | +0,0 | 136 | −16 |
+
+- **p99 de `uso-trace`:** Δ por rodada de −1,1% a +3,0%, mediana −0,0%. A mediana das rodadas, pelo `-merge` (mediana do p99 sem e com sessão), é 1,63 ms sem e 1,66 ms com: **+1,9%**, abaixo do limite candidato de 10%.
+- **CPU por sessão de `uso-trace`:** mínimo −354 ms (r1), máximo +224 ms (r4), mediana +55 ms. **`uso-cpu`:** mínimo −16 ms (r5), máximo +671 ms (r4), mediana +187 ms. Δ de CPU de `uso-trace` por rodada de −0,8 a +0,5 pontos, mediana +0,0 pontos.
+- **Por que a CPU por sessão é ruidosa:** ela subtrai da CPU de uma fase a CPU da linha de base vizinha. O ruído dessa diferença é de cerca de um ponto de um núcleo, e o custo de uma sessão é de 0,1 a 0,3 ponto, então a estimativa pode dar negativa. Este método não resolve a CPU por sessão; o perfil abaixo dá o custo.
+- **Sessões:** o log de cada sessão dá 5,07 a 5,09 s de duração para `uso-trace` (10 sessões) e 30,01 a 30,03 s para `uso-cpu` (10 sessões), sem atípico.
+
+**Perfis (rodada de diagnóstico, fora das cinco rodadas):** `-phases uso-trace -profile`, base, sessão, base, 90 s cada, com os perfis de CPU e de bloqueio de cada segmento.
+
+- CPU do processo nos 90 s: 13,1 s de amostras sem sessão e 12,8 s com ela.
+- A CPU da sessão está em `main.pacedLoop` (190 ms de CPU, cerca de 95 ms por sessão), toda em `Scope.Run`, `analysis.Bundle.readTrace`, `tracex.Summarize` e `detector.Run`. Nenhum quadro de `collector.collectTrace` ou de `runtime/trace` aparece acima do limiar do perfil.
+- A diferença entre os perfis com e sem sessão (`-diff_base`) não move nenhuma função mais de 0,5% do total, nos dois sinais: é ruído.
+- Perfil de bloqueio: 84% a 85% do tempo bloqueado, nos três segmentos, é `runtime.chanrecv2` dos trabalhadores de carga esperando os seus ticks. Nenhum evento da sessão se destaca.
+
+**Hipóteses, com o perfil:**
+
+- **H1, custo do runtime com o trace ligado:** não confirmada. Nenhum quadro de evento de trace do runtime fica acima do limiar, e a CPU das goroutines de requisição não muda além do ruído. A resolução deste perfil é de cerca de 0,5% de um núcleo.
+- **H2, custo da biblioteca (buffer, cópia, análise):** a CPU da sessão está na análise (`tracex` e detectores), cerca de 95 ms por sessão, e não na cópia do buffer. Ela não aparece como mudança de p99 além do ruído (mediana +1,9%). Não foi alterada: o custo é pequeno, não há ganho de p99 para medir, e `collector/` e `tracex/` não foram tocados. Se o owner quiser menos CPU por sessão, a análise do `tracex` é o lugar a olhar.
+
+**Valor atípico da BE-F4-008 (2 719 ms por sessão em `uso-trace` r1).** Não reproduzido: em dez sessões de `uso-trace` nestas rodadas, a CPU por sessão fica dentro do ruído do método, e a duração de cada sessão é de 5,07 a 5,09 s. **Causa desconhecida**; fica declarado aqui sem causa, como o critério permite.
+
+**Também não reproduzido:** os +32,3% de `uso-trace` na r3 da seção 7.1. Em cinco rodadas com deriva controlada, o maior Δ de p99 de uma rodada é +3,0%.
+
+**Veredito:** a mediana do Δ p99 de `uso-trace` é +1,9%, dentro do limite candidato de 10%, com deriva controlada (5 rodadas, 0 descartadas; a maior deriva aceita é 3,94%). A causa da variação do p99 não foi encontrada além do ruído; o custo de CPU por sessão é a análise de trace da biblioteca (cerca de 95 ms por sessão), e o runtime não foi confirmado como causa.

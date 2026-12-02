@@ -207,3 +207,40 @@ No recorded `.pprof` fixture reaches 1 MB. Two inputs were measured, and they ar
 | `gcheavy.trace` (go1.27) | 1.80 MB | 72.7 to 79.7 (median 76) | 22.6 to 24.8 |
 
 `analysis.Load` does not parse a trace: it keeps the bytes for `tracex` (`analysis/bundle.go`), so the trace cost is the `tracex` cost above. A recorded `.pprof` of 1 MB or more is still missing from the fixtures; the synthetic profile covers the parser, not a real recording.
+
+### 7.4 p99 of `uso-trace` measured again with drift control (BE-F5-010, 2026-12-01)
+
+Task BE-F5-010 measured the p99 of `uso-trace` again, under the owner's decision of 2026-11-29 (section 7.1). Method: each segment lasts 90 s, not 120 s, so five rounds of two phases fit under the 600 s cap of one shell command. A round runs `-interleave -phases uso-cpu,uso-trace -duration 90s`: base, `uso-cpu`, base, `uso-trace`, base, at 300 requests per second and 16 workers (section 2.2). Each phase is read against the baseline just before it. The drift of a round is the change of the baseline p99 from its first baseline to its last (`drift_p99_pct`); a round above 5% is discarded and repeated (`discarded`). Each segment has about 27 000 requests, which is the sample of its p99 (`requests` in the JSON). Nothing else ran during the measurement.
+
+Attempts: five, and the five were accepted; none was discarded. Files: `docs/overhead/uso-trace-r1.json` to `uso-trace-r5.json`, each with its `.md`.
+
+| Round | Drift of p99 (%) | Δ p99 `uso-trace` (%) | Δ p99 `uso-cpu` (%) | CPU per session `uso-trace` (ms) | CPU per session `uso-cpu` (ms) |
+|---|---:|---:|---:|---:|---:|
+| r1 | 0.69 | −0.1 | −1.3 | −354 | 187 |
+| r2 | 3.94 | −0.0 | −3.3 | −43 | 23 |
+| r3 | 0.68 | +2.2 | −1.6 | 55 | 648 |
+| r4 | 3.22 | −1.1 | +0.1 | 224 | 671 |
+| r5 | 1.85 | +3.0 | +0.0 | 136 | −16 |
+
+- **p99 of `uso-trace`:** Δ per round from −1.1% to +3.0%, median −0.0%. The median of the rounds, by `-merge` (median of the p99 without and with session), is 1.63 ms without and 1.66 ms with: **+1.9%**, below the candidate limit of 10%.
+- **CPU per session of `uso-trace`:** minimum −354 ms (r1), maximum +224 ms (r4), median +55 ms. **`uso-cpu`:** minimum −16 ms (r5), maximum +671 ms (r4), median +187 ms. Δ CPU of `uso-trace` per round from −0.8 to +0.5 points, median +0.0 points.
+- **Why the CPU per session is noisy:** it subtracts from the CPU of a phase the CPU of its adjacent baseline. The noise of that difference is about one point of a core, and the cost of a session is 0.1 to 0.3 points, so the estimate can be negative. This method does not resolve the CPU per session; the profile below gives the cost.
+- **Sessions:** the log of each session gives 5.07 to 5.09 s of wall time for `uso-trace` (10 sessions) and 30.01 to 30.03 s for `uso-cpu` (10 sessions), with no outlier.
+
+**Profiles (diagnostic run, outside the five rounds):** `-phases uso-trace -profile`, base, session, base, 90 s each, with the CPU and block profiles of each segment.
+
+- Process CPU over the 90 s: 13.1 s of samples without the session and 12.8 s with it.
+- The session's CPU is in `main.pacedLoop` (190 ms of CPU, about 95 ms per session), all of it in `Scope.Run`, `analysis.Bundle.readTrace`, `tracex.Summarize` and `detector.Run`. No frame of `collector.collectTrace` or of `runtime/trace` is above the profile's threshold.
+- The difference between the profiles with and without the session (`-diff_base`) moves no function by more than 0.5% of the total, in both signs: that is noise.
+- Block profile: 84% to 85% of the blocked time, in all three segments, is `runtime.chanrecv2` of the load workers waiting for their ticks. No event of the session stands out.
+
+**Hypotheses, with the profile:**
+
+- **H1, cost of the runtime with the trace enabled:** not confirmed. No runtime trace frame is above the threshold, and the CPU of the request goroutines does not change beyond noise. The resolution of this profile is about 0.5% of a core.
+- **H2, cost of the library (buffer, copy, analysis):** the session's CPU is in the analysis (`tracex` and detectors), about 95 ms per session, and not in the copy of the buffer. It does not show as a p99 change beyond noise (median +1.9%). It was not changed: the cost is small, there is no p99 gain to measure, and `collector/` and `tracex/` were not touched. If the owner wants a lower CPU per session, the analysis of `tracex` is the place to look.
+
+**Atypical value of BE-F4-008 (2 719 ms per session in `uso-trace` r1).** Not reproduced: in ten sessions of `uso-trace` in these rounds, the CPU per session stays within the noise of the method, and the wall time of each session is 5.07 to 5.09 s. **Cause not known**; it is declared here without a cause, as the criterion allows.
+
+**Also not reproduced:** the +32.3% of `uso-trace` in r3 of section 7.1. In five rounds with drift control, the largest Δ p99 of a round is +3.0%.
+
+**Verdict:** the median Δ p99 of `uso-trace` is +1.9%, within the candidate limit of 10%, with drift controlled (5 rounds, 0 discarded; the largest drift accepted is 3.94%). The cause of the p99 change is not found beyond noise; the CPU cost of a session is the library's trace analysis (about 95 ms per session), and the runtime is not confirmed as the cause.
