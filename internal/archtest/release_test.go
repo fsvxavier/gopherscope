@@ -207,6 +207,10 @@ func TestNoProposedADR(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Without the §1 heading proposedRows finds nothing, so the gate would pass in silence.
+	if !strings.Contains(string(data), "\n## 1.") {
+		t.Fatal(`Arch/ADR/README.md sem a seção "## 1."; o índice dos ADRs não foi conferido`)
+	}
 	for _, l := range proposedRows(string(data)) {
 		t.Errorf("ADR proposto no índice: %s", strings.TrimSpace(l))
 	}
