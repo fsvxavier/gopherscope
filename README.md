@@ -4,7 +4,7 @@
 
 GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is in progress: 11 of its 14 tasks are concluded. The open ones are BE-F5-010 (p99 of the trace), BE-F5-014 (p99 of `rt.sched_latency`) and BE-F5-011 (publication), listed in [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). The release waits for those tasks and for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is in progress: 12 of its 15 tasks are concluded. The open ones are BE-F5-014 (p99 of `rt.sched_latency`), BE-F5-015 (CPU cost of the trace summary) and BE-F5-011 (publication), listed in [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). The release waits for those tasks and for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Installation
 
@@ -143,7 +143,7 @@ These are syntheses of the `Arch/` corpus: each statement points to its source, 
 2. [`Arch/ADR/README.md`](Arch/ADR/README.md): the decisions, all accepted by the owner on 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): what was verified in the research and what was left unverified.
 4. [`AGENTS.md`](AGENTS.md): how to execute the Plan.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, queue of 74 tasks, and one execution file per task in `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, queue of 75 tasks, and one execution file per task in `Tarefas/`.
 
 Phases: F0 Foundation → F1 Collection and detectors (v0.1.0) → F2 HTTP and report (v0.2.0) → F3 Export, trace, CLI, and OpenTelemetry (v0.3.0) → F4 Maturity → F5 Dashboards and v1.0 (v1.0.0, in progress).
 
