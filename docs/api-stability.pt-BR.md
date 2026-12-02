@@ -5,6 +5,8 @@
 > **Estado: confirmada pelo owner em 2026-11-29.** A seção 2 é a promessa de compatibilidade da v1.0.0 (BE-F4-008, lacuna 1). A
 > licença é Apache-2.0 e o caminho do módulo é `github.com/fsvxavier/gopherscope`; o owner confirmou os dois na mesma data
 > (lacuna 3). A tag `v1.0.0` é criada pelo owner, depois dos passos de release da seção 5 e das tarefas abertas de `Arch/Plano/Backend/next_steps.md`.
+>
+> Fontes: `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, linha de status e lacunas 1 e 3 (owner, 2026-11-29). As mesmas duas confirmações (licença e caminho do módulo) também constam em `Arch/RFC/RFC-0001-fundacao-do-modulo.md` §10.1 (2026-11-25).
 
 ## 1. O que é API pública
 
@@ -94,3 +96,7 @@ novo não deve depender deles sem abrir uma issue.
 | `render/html` (auxiliares) | `ScriptSource`, `StyleSource`, `T`, `Langs`, `IndexData`, `LimitsInfo`, `RecipeInfo`, `SessionRow`, `TopRow` | Recursos e modelos de visão da página HTML; o layout da página também fica fora da promessa. |
 | `report` (auxiliares) | `Codes`, `Key`, `Lookup`, `Message`, `RenderText`, `FormatBytes`, `FormatCount`, `FormatDuration`, `FormatPercent`, `FormatValue`, `FileName`, `Localize`, `Rates` | Auxiliares de apresentação do relatório; os textos que produzem seguem o item 6 da seção 2. |
 | `detector` (registro) | `Register`, `DeclareSymbols`, `DeclareThreshold`, `Declared`, `CatalogNames`, `Symbols`, `Default`, `Merge`, `NotEvaluable` | Registro global dos detectores, usado por `examples/custom-detector`; o contrato ainda está sendo definido. |
+
+Fonte desta seção: a decisão do owner de 2026-11-29, registrada na linha de status de `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, que deixa os símbolos auxiliares fora da promessa. Os identificadores acima são os de `api/*.txt`.
+
+Dentro da promessa, mesmo sendo auxiliares: `Event.Parent`, `ActorFrom` e `WithActor`, e os helpers de disparo do pacote raiz (`WithTrigger` e o tipo `Trigger`). Eles não estão na tabela acima, então a seção 2 vale para eles integralmente. Fonte: a mesma linha de status da BE-F4-008 (owner, 2026-11-29) e `api/gopherscope.txt`.
