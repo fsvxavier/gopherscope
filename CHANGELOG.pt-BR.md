@@ -25,8 +25,8 @@ A versão 1.0.0 ainda não foi publicada, e a F5 (dashboards e v1.0) não está 
     módulo `integrations/otel`.
   - F4 (maturidade): comparação entre perfis, extensão por detectores próprios, disparo automático, coleta remota, custo medido
     (`docs/overhead.pt-BR.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.pt-BR.md`).
-  - F5 (dashboards e v1.0, em andamento; 10 de 14 tarefas concluídas até 2026-12-01): o trace ligado aos achados nas métricas e nos logs do `integrations/otel`; o valor da evidência como métrica; a stack local em `examples/dashboards` (ADR-0026); exportação OTLP a partir de `examples/otel` (`-otlp`); `examples/otel-demo` com os 22 códigos; seis dashboards do Grafana gerados do catálogo, um de visão geral e um por área; a prova ao vivo dos dashboards (`make live-dashboards`); `examples/problem-*` dos três códigos de trace, para que cada um dos 22 códigos tenha exemplo; o local de `rt.sched_latency` pela pilha das esperas prontas.
-  - F5 ainda aberta: a documentação dos dashboards em três idiomas (BE-F5-009, PR aberto em 2026-12-01), o p99 do trace (BE-F5-010), o p99 de `rt.sched_latency` sem as esperas prontas do runtime (BE-F5-014) e a publicação da v1.0.0 (BE-F5-011).
+  - F5 (dashboards e v1.0, em andamento; 11 de 14 tarefas concluídas até 2026-12-01): o trace ligado aos achados nas métricas e nos logs do `integrations/otel`; o valor da evidência como métrica; a stack local em `examples/dashboards` (ADR-0026); exportação OTLP a partir de `examples/otel` (`-otlp`); `examples/otel-demo` com os 22 códigos; a documentação da stack e dos dashboards em três idiomas (`examples/dashboards/README.pt-BR.md`); seis dashboards do Grafana gerados do catálogo, um de visão geral e um por área; a prova ao vivo dos dashboards (`make live-dashboards`); `examples/problem-*` dos três códigos de trace, para que cada um dos 22 códigos tenha exemplo; o local de `rt.sched_latency` pela pilha das esperas prontas.
+  - F5 ainda aberta: o p99 do trace (BE-F5-010), o p99 de `rt.sched_latency` sem as esperas prontas do runtime (BE-F5-014) e a publicação da v1.0.0 (BE-F5-011).
 
 ### Mudanças incompatíveis desde a v0.3.0
 

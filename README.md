@@ -4,7 +4,7 @@
 
 GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is in progress: 10 of its 14 tasks are concluded. The open ones are BE-F5-009 (documentation of the dashboards), BE-F5-010 (p99 of the trace), BE-F5-014 (p99 of `rt.sched_latency`) and BE-F5-011 (publication), listed in [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). The release waits for those tasks and for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is in progress: 11 of its 14 tasks are concluded. The open ones are BE-F5-010 (p99 of the trace), BE-F5-014 (p99 of `rt.sched_latency`) and BE-F5-011 (publication), listed in [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). The release waits for those tasks and for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Installation
 
@@ -91,7 +91,7 @@ The `integrations/otel` module (package `otelscope`, which uses only the OpenTel
 
 - [`examples/dashboards`](examples/dashboards) is a local stack (OpenTelemetry Collector, Prometheus, Loki, Tempo, and Grafana, in `compose.yaml`) with six Grafana dashboards generated from the problem catalog: an overview and one per area (ADR-0026, RFC-0017).
 - [`examples/otel-demo`](examples/otel-demo/README.md) runs the 22 codes with real loads and sends their telemetry to OpenTelemetry, on the standard output or by OTLP/HTTP.
-- `make live-dashboards` runs the stack with Docker and checks that the panels receive data. The documentation of the dashboards in three languages is still open (BE-F5-009).
+- `make live-dashboards` runs the stack with Docker and checks that the panels receive data. The stack and the dashboards are documented in [`examples/dashboards/README.md`](examples/dashboards/README.md).
 
 ## Licence
 
