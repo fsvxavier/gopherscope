@@ -2,7 +2,7 @@
 
 [English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
 
-**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-12-01 (F5 em andamento: dashboards, achados ligados ao trace; p99 do trace ainda aberto)
+**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-12-02 (F5: dashboards, achados ligados ao trace e p99 do trace medido na BE-F5-010, mediana +1,9%; só a BE-F5-011, a publicação, está aberta)
 
 Este documento é o mapa da arquitetura para quem vai construir a biblioteca: o que existe, como as
 partes se ligam e qual ADR ou RFC fixa cada ponto. É uma **síntese** de PRJ-05, dos ADRs e dos

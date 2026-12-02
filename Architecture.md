@@ -2,7 +2,7 @@
 
 [English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
 
-**Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-12-01 (F5 in progress: dashboards, trace-linked findings; trace p99 still open)
+**Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-12-02 (F5: dashboards, trace-linked findings, and trace p99 measured in BE-F5-010, median +1.9%; only BE-F5-011, the publication, is open)
 
 This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a bug in the documentation archive (`Arch/`). What the product must do is in `PRD.md`.
 
