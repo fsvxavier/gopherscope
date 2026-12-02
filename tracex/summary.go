@@ -226,7 +226,8 @@ type accumulator struct {
 	open         map[exptrace.GoID]openWait
 	waits        map[string]*Wait
 	runWaits     map[string]*Wait
-	keyBuf       []byte // the key of the wait in progress, reused by tableWait (BE-F5-015)
+	keyBuf       []byte  // the key of the wait in progress, reused by tableWait (BE-F5-015)
+	scratch      []Frame // the frames of the block in progress, reused by wait; a table keeps a copy (BE-F5-015)
 	openRanges   map[rangeKey]exptrace.Time
 	gc           []Range
 	// droppedOpen, droppedRunnable and droppedGC count what a full table refused; evicted and evictedRun count the entries
@@ -501,7 +502,8 @@ func (a *accumulator) wait(reason string, stack exptrace.Stack) *Wait {
 	if a.waits == nil {
 		a.waits = map[string]*Wait{}
 	}
-	return tableWait(a.waits, &a.evicted, &a.keyBuf, reason, copyFrames(stack))
+	a.scratch = fillFrames(a.scratch[:0], stack)
+	return tableWait(a.waits, &a.evicted, &a.keyBuf, reason, a.scratch)
 }
 
 // readyStack returns the stack and the reason of a goroutine that becomes runnable. A transition from waiting has neither, so the
@@ -533,7 +535,8 @@ func (a *accumulator) addRunnable(reason string, frames []Frame, d time.Duration
 
 // tableWait returns the entry of reason and frames in tbl, created on the first use of that pair. When tbl is full, its shortest half
 // is evicted first, and the count of the evicted entries is added to evicted. The key is built in *buf, which the caller reuses: a
-// string is made from it only for an entry that is new, so a wait that is already in the table costs no allocation for its key.
+// string is made from it only for an entry that is new, so a wait that is already in the table costs no allocation for its key. The
+// frames are cloned for an entry that is new, so the caller may pass a scratch slice; an empty stack stays nil, as it was before.
 func tableWait(tbl map[string]*Wait, evicted *int, buf *[]byte, reason string, frames []Frame) *Wait {
 	*buf = appendWaitKey((*buf)[:0], reason, frames)
 	if w, ok := tbl[string(*buf)]; ok {
@@ -543,7 +546,11 @@ func tableWait(tbl map[string]*Wait, evicted *int, buf *[]byte, reason string, f
 	if len(tbl) >= maxEntries {
 		*evicted += pruneTable(tbl, maxEntries/2)
 	}
-	w := &Wait{Reason: reason, Stack: frames}
+	var stack []Frame
+	if len(frames) > 0 {
+		stack = slices.Clone(frames)
+	}
+	w := &Wait{Reason: reason, Stack: stack}
 	tbl[key] = w
 	return w
 }
@@ -664,14 +671,18 @@ func (a *accumulator) summary() *Summary {
 
 // copyFrames copies at most maxStackFrames frames of st into a slice of its own, so that no table of the trace is kept.
 func copyFrames(st exptrace.Stack) []Frame {
-	var out []Frame
+	return fillFrames(nil, st)
+}
+
+// fillFrames appends to dst at most maxStackFrames frames of st, and returns the extended slice (BE-F5-015: wait fills a scratch slice).
+func fillFrames(dst []Frame, st exptrace.Stack) []Frame {
 	for f := range st.Frames() {
-		if len(out) == maxStackFrames {
+		if len(dst) == maxStackFrames {
 			break
 		}
-		out = append(out, Frame{Function: f.Func, File: f.File, Line: int(f.Line)})
+		dst = append(dst, Frame{Function: f.Func, File: f.File, Line: int(f.Line)})
 	}
-	return out
+	return dst
 }
 
 // appendWaitKey appends to dst the key of a wait, which identifies it by its reason and its stack so that the same blocking point adds
