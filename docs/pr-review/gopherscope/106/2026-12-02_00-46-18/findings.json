@@ -1,0 +1,65 @@
+{
+  "pr": {
+    "numero": 106,
+    "titulo": "docs: exceção HTTP de tests/live/pkg/stack no AGENTS.md e decisões de 2026-11-29 em api-stability",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/106",
+    "base": "develop",
+    "head": "docs/agents-api-stability"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "\"helpers de disparo\" nomeados como WithTrigger e Trigger sem que a fonte os nomeie",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência de fonte (foco do pedido)",
+      "area": "docs/api-stability.md:104 · docs/api-stability.pt-BR.md:104 · docs/api-stability.es-ES.md:104",
+      "descricao": "A linha de status de BE-F4-008 diz apenas \"Event.Parent, ActorFrom/WithActor e helpers de disparo ficam dentro\". Não há nome de símbolo para os helpers. Os docs afirmavam, como fato com fonte, que são `WithTrigger` e o tipo `Trigger`. Em api/gopherscope.txt esses dois existem no pacote raiz (WithTrigger(t Trigger) Option, linha 34; type Trigger struct, linha 86), e a leitura é plausível, mas é inferência do implementador: o pacote report também tem um `Trigger` (string, com TriggerAuto/CLI/Manual) e Event.Trigger é campo.",
+      "impacto": "Promessa de compatibilidade (semver) atribuída ao owner com nomes que ele não escreveu. Efeito prático nulo hoje, porque nenhum desses símbolos está na tabela da seção 6 e a seção 2 já os cobre; o risco é de rastreabilidade (ADR-0015).",
+      "como_reproduzir": "grep -n 'disparo' Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md (linha 5) e comparar com o parágrafo final de cada docs/api-stability*.md.",
+      "exemplo_correcao": "Corrigido nesta rodada nos três idiomas: 'os \"helpers de disparo\" (a fonte não os nomeia; no pacote raiz, api/gopherscope.txt traz WithTrigger e o tipo Trigger)'.",
+      "testes_regressao": "Não há teste para texto de doc; a revisão confere fonte a fonte. make acervo-check segue verde.",
+      "validacao": "Leitura de BE-F4-008 linha 5 e de api/gopherscope.txt linhas 34, 49, 86, 474, 647-651, 857. Corrigido por este revisor."
+    },
+    {
+      "id": "B2",
+      "titulo": "AGENTS.md: \"único HTTP externo\" convive agora com a exceção de tests/live/pkg/stack",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "conferência de coerência do AGENTS.md",
+      "area": "AGENTS.md:64",
+      "descricao": "A frase seguinte à exceção mantém \"o único HTTP externo é o do gopherscope collect\". O stack faz HTTP só em testes, para backends locais subidos pelo teste, então não contradiz de fato, mas a leitura literal pode confundir. A exceção também não cita que r6 isenta examples/ (archtest_test.go:469), o que já era assim antes do PR.",
+      "impacto": "Ambiguidade de leitura; nenhuma regra quebrada.",
+      "como_reproduzir": "Ler AGENTS.md:64 inteiro.",
+      "exemplo_correcao": "Opcional: trocar \"o único HTTP externo\" por \"o único HTTP externo da biblioteca e do CLI\". Não aplicado: decisão de redação do owner.",
+      "testes_regressao": "Não se aplica.",
+      "validacao": "Leitura de AGENTS.md:64 e de internal/archtest/archtest_test.go:450-492."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Divergência de data 2026-11-25 x 2026-11-29 (licença e módulo)",
+      "area": "docs/api-stability*.md:5-9",
+      "motivo": "Não é erro. Fato: RFC-0001 §10.1 (linha 130) registra em 2026-11-25 o owner confirmando o caminho do módulo e a Apache-2.0 já presente no LICENSE; BE-F4-008 (status, linha 5) registra em 2026-11-29 a confirmação do owner de promessa, Apache-2.0 e caminho no fechamento da API. São dois eventos distintos. O texto do PR diz 2026-11-29 como estado e cita 2026-11-25 como registro no RFC, o que confere. Ressalva do acervo: a lacuna 3 de BE-F4-008 (linha 28) ainda fala em lacuna aberta, texto anterior à confirmação; o RFC-0001 linha 119 a marca resolvida em 2026-11-25. Não é defeito do PR."
+    },
+    {
+      "id": "D2",
+      "titulo": "Fonte da exceção em AGENTS.md:64",
+      "area": "AGENTS.md:64",
+      "motivo": "Confere: RFC-0017 §10.1 linha 347 (2026-12-01) registra o wrapper tests/live/pkg/stack/ como único HTTP dos testes ao vivo dos dashboards (BE-F5-008); checkHTTPClient (internal/archtest/archtest_test.go:450-492) emite r6 e isenta tests/live/pkg/stack/. Mudança mínima e correta."
+    },
+    {
+      "id": "D3",
+      "titulo": "Paridade e naturalidade nos três idiomas",
+      "area": "docs/api-stability*.md",
+      "motivo": "Os três blocos (fontes no cabeçalho, fonte da seção 6, itens dentro da promessa) têm o mesmo conteúdo, nomes e datas. pt-BR e es-ES naturais; \"helpers\" mantido em es-ES como anglicismo técnico usual, aceitável."
+    }
+  ]
+}

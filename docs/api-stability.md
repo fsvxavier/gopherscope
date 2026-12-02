@@ -98,4 +98,4 @@ not depend on them without opening an issue.
 
 Source of this section: the owner's decision of 2026-11-29, recorded in the status line of `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, which lists the auxiliary symbols as outside the promise. The identifiers above are the ones in `api/*.txt`.
 
-Inside the promise, although auxiliary: `Event.Parent`, `ActorFrom` and `WithActor`, and the trigger helpers of the root package (`WithTrigger` and the `Trigger` type). They are not in the table above, so section 2 applies to them in full. Source: the same status line of BE-F4-008 (owner, 2026-11-29) and `api/gopherscope.txt`.
+Inside the promise, although auxiliary: `Event.Parent`, `ActorFrom` and `WithActor`, and the "trigger helpers" (the source does not name them; in the root package, `api/gopherscope.txt` has `WithTrigger` and the `Trigger` type). They are not in the table above, so section 2 applies to them in full. Source: the same status line of BE-F4-008 (owner, 2026-11-29) and `api/gopherscope.txt`.

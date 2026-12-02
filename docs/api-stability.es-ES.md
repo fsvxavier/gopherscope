@@ -100,4 +100,4 @@ y el código nuevo no debe depender de ellos sin abrir una issue.
 
 Fuente de esta sección: la decisión del owner del 2026-11-29, registrada en la línea de estado de `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, que deja los símbolos auxiliares fuera de la promesa. Los identificadores de arriba son los de `api/*.txt`.
 
-Dentro de la promesa, aunque sean auxiliares: `Event.Parent`, `ActorFrom` y `WithActor`, y los helpers de disparo del paquete raíz (`WithTrigger` y el tipo `Trigger`). No están en la tabla de arriba, así que la sección 2 les aplica por completo. Fuente: la misma línea de estado de BE-F4-008 (owner, 2026-11-29) y `api/gopherscope.txt`.
+Dentro de la promesa, aunque sean auxiliares: `Event.Parent`, `ActorFrom` y `WithActor`, y los "helpers de disparo" (la fuente no los nombra; en el paquete raíz, `api/gopherscope.txt` trae `WithTrigger` y el tipo `Trigger`). No están en la tabla de arriba, así que la sección 2 les aplica por completo. Fuente: la misma línea de estado de BE-F4-008 (owner, 2026-11-29) y `api/gopherscope.txt`.
