@@ -230,6 +230,49 @@ type accumulator struct {
 	// droppedOpen, droppedRunnable and droppedGC count what a full table refused; evicted and evictedRun count the entries
 	// pruneTable removed from the blocked and the runnable tables.
 	droppedOpen, droppedRunnable, droppedGC, evicted, evictedRun int
+	// runtimeSet holds the goroutines of the runtime and of the trace reader (systemEntry), and pending the runnable waits of the goroutines
+	// that began with no stack and are not classified yet (RFC-0008 §10.1, BE-F5-014). Both are bounded by maxEntries: pendingWaits
+	// counts the waits held in pending. droppedRuntime counts the runtime goroutines the set refused, droppedPending the goroutines
+	// that found the pending table full, and countedNow the pending waits counted at once because the table of waits was full.
+	runtimeSet                                               map[exptrace.GoID]struct{}
+	pending                                                  map[exptrace.GoID][]time.Duration
+	pendingWaits, droppedRuntime, countedNow, droppedPending int
+}
+
+// profStackDepth is the depth of the stacks that the runtime keeps for the trace: debug.profstackdepth, 128 by default. The runtime
+// keeps the frames from the leaf, so a deeper stack loses its root (RFC-0008 §10.1, BE-F5-014, Lacuna (e)).
+const profStackDepth = 128
+
+// systemEntry reports whether fn, the function that a goroutine starts from, makes it a goroutine of the runtime or of the trace reader:
+// runtime/trace.* and runtime.*, except the five functions that the runtime runs for the user (RFC-0008 §10.1, BE-F5-014). The
+// internal/trace tool of Go keeps only runtime.main as its exception; runtime.isSystemGoroutine of Go 1.27.4 also keeps corostart and
+// handleAsyncEvent, and runFinalizers and runCleanups are the user's there, so they are the user's here too.
+func systemEntry(fn string) bool {
+	if strings.HasPrefix(fn, "runtime/trace.") {
+		return true
+	}
+	if !strings.HasPrefix(fn, "runtime.") {
+		return false
+	}
+	switch fn {
+	case "runtime.main", "runtime.corostart", "runtime.handleAsyncEvent", "runtime.runFinalizers", "runtime.runCleanups":
+		return false
+	}
+	return true
+}
+
+// rootOf returns the root of st, its last frame, and whether st classifies a goroutine: it has frames and fewer than profStackDepth of
+// them. The whole stack is read, not the copy of maxStackFrames, so the root of a deep stack is not the copy's last frame (BE-F5-014).
+func rootOf(st exptrace.Stack) (string, bool) {
+	var root string
+	n := 0
+	for f := range st.Frames() {
+		if n++; n == profStackDepth {
+			return "", false
+		}
+		root = f.Func
+	}
+	return root, n > 0
 }
 
 // add folds one event into the accumulator.
@@ -293,6 +336,13 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 	if a.runnableFrom == nil {
 		a.runnableFrom = map[exptrace.GoID]readyWait{}
 		a.open = map[exptrace.GoID]openWait{}
+		a.runtimeSet = map[exptrace.GoID]struct{}{}
+		a.pending = map[exptrace.GoID][]time.Duration{}
+	}
+	// A stack that classifies the goroutine comes first, so that the wait that ends in this transition is judged by it.
+	root, classified := rootOf(stack)
+	if to != exptrace.GoNotExist && classified {
+		a.classify(id, root)
 	}
 	// The ready stack is read before the block that ends here is closed below, because a Waiting -> Runnable transition has none.
 	if to == exptrace.GoRunnable {
@@ -305,9 +355,7 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 	}
 	if to == exptrace.GoRunning {
 		if s, ok := a.runnableFrom[id]; ok {
-			d := t.Sub(s.start)
-			a.runnable.add(d)
-			a.addRunnable(s.reason, s.stack, d)
+			a.readyEnded(id, s, t.Sub(s.start))
 			delete(a.runnableFrom, id)
 		}
 	}
@@ -325,10 +373,86 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 			delete(a.open, id)
 		}
 	}
+	// A goroutine that starts with no stack waits for the stack that classifies it: its runnable waits are pending until then.
+	if from == exptrace.GoUndetermined && !classified && to != exptrace.GoNotExist {
+		a.openPending(id)
+	}
 	if to == exptrace.GoNotExist {
 		delete(a.runnableFrom, id)
 		delete(a.open, id)
+		delete(a.runtimeSet, id)
+		a.flush(id)
 	}
+}
+
+// classify applies the stack that classifies goroutine id (RFC-0008 §10.1, BE-F5-014). A root of the runtime puts the goroutine in the
+// set and drops its pending waits, because they are the runtime's; a full set counts them instead. Any other root makes the goroutine
+// the program's: its pending waits go to the histogram now, and the goroutine leaves the set.
+func (a *accumulator) classify(id exptrace.GoID, root string) {
+	if !systemEntry(root) {
+		delete(a.runtimeSet, id)
+		a.flush(id)
+		return
+	}
+	if _, ok := a.runtimeSet[id]; !ok {
+		if len(a.runtimeSet) >= maxEntries {
+			a.droppedRuntime++
+			a.flush(id)
+			return
+		}
+		a.runtimeSet[id] = struct{}{}
+	}
+	a.discard(id)
+}
+
+// readyEnded accounts the ready wait d of goroutine id, which ends in running. A goroutine of the runtime is not counted. A goroutine
+// with pending waits keeps this one (it has no stack yet, so it cannot reach TopRunnable), or counts it at once when the table is full.
+// The others count as they always did, and the runnable waits with a stack also go to the table of the runnable waits.
+func (a *accumulator) readyEnded(id exptrace.GoID, s readyWait, d time.Duration) {
+	if _, ok := a.runtimeSet[id]; ok {
+		return
+	}
+	if _, ok := a.pending[id]; ok {
+		if a.pendingWaits < maxEntries {
+			a.pending[id] = append(a.pending[id], d)
+			a.pendingWaits++
+			return
+		}
+		a.countedNow++
+		a.runnable.add(d)
+		return
+	}
+	a.runnable.add(d)
+	a.addRunnable(s.reason, s.stack, d)
+}
+
+// openPending opens the pending entry of goroutine id, which began with no stack. A full table refuses the goroutine, which then counts
+// its waits at once.
+func (a *accumulator) openPending(id exptrace.GoID) {
+	if _, ok := a.pending[id]; ok {
+		return
+	}
+	if len(a.pending) >= maxEntries {
+		a.droppedPending++
+		return
+	}
+	a.pending[id] = nil
+}
+
+// flush adds the pending waits of goroutine id to the histogram and removes its entry: the goroutine is the program's, or it ended, or
+// it is no longer tracked.
+func (a *accumulator) flush(id exptrace.GoID) {
+	for _, d := range a.pending[id] {
+		a.runnable.add(d)
+	}
+	a.pendingWaits -= len(a.pending[id])
+	delete(a.pending, id)
+}
+
+// discard removes the pending waits of goroutine id without counting them: they are the runtime's.
+func (a *accumulator) discard(id exptrace.GoID) {
+	a.pendingWaits -= len(a.pending[id])
+	delete(a.pending, id)
 }
 
 // endRange closes the range opened with the same name and scope. Only the GC ranges that gcRange keeps are stored.
@@ -467,6 +591,15 @@ func (a *accumulator) warnings() []string {
 	if a.droppedRunnable > 0 {
 		out = append(out, fmt.Sprintf("%d runnable goroutines not tracked: the table of %d is full", a.droppedRunnable, maxEntries))
 	}
+	if a.droppedRuntime > 0 {
+		out = append(out, fmt.Sprintf("%d runtime goroutines not tracked: the set of %d is full, their waits are counted", a.droppedRuntime, maxEntries))
+	}
+	if a.droppedPending > 0 {
+		out = append(out, fmt.Sprintf("%d goroutines not kept pending: the table of %d is full, their waits are counted at once", a.droppedPending, maxEntries))
+	}
+	if a.countedNow > 0 {
+		out = append(out, fmt.Sprintf("%d pending waits counted at once: the table of %d waits is full", a.countedNow, maxEntries))
+	}
 	if a.droppedGC > 0 {
 		out = append(out, fmt.Sprintf("%d GC ranges not kept: the table of %d is full", a.droppedGC, maxEntries))
 	}
@@ -481,6 +614,10 @@ func (a *accumulator) warnings() []string {
 
 // summary closes the intervals that are still open at the end of the trace and returns the summary.
 func (a *accumulator) summary() *Summary {
+	// The waits still pending at the end of the trace are the program's: nothing classified their goroutines (BE-F5-014, G10).
+	for id := range a.pending {
+		a.flush(id)
+	}
 	s := &Summary{EventsRead: a.events, RunnableWait: a.runnable, GCRanges: a.gc}
 	busy := a.procBusy
 	if a.seen {

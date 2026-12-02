@@ -50,8 +50,13 @@ func TestFixedClean(t *testing.T) {
 	for _, f := range got.Findings {
 		t.Logf("finding with -fixed %s %s", f.Code, exampletest.Where(f))
 	}
-	if exampletest.FindingsIn(got, "rt.sched_latency", "main.go") != 0 {
-		t.Fatalf("rt.sched_latency in main.go with -fixed: %+v", got.Findings)
+	if n := exampletest.CountCode(got, "rt.sched_latency"); n != 0 {
+		t.Fatalf("rt.sched_latency with -fixed, in %d findings: %+v", n, got.Findings)
+	}
+	for _, n := range got.NotEvaluated {
+		if n.Code == "rt.sched_latency" {
+			t.Fatalf("rt.sched_latency not evaluated with -fixed: %s", n.Reason)
+		}
 	}
 	for _, f := range got.Findings {
 		if f.Severity == report.SeverityHigh || f.Severity == report.SeverityCritical {

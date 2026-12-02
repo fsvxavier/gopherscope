@@ -39,8 +39,10 @@ func (schedLatency) Detect(_ context.Context, b *analysis.Bundle, t detector.Thr
 	return schedFindings(s, originUser(b), t)
 }
 
-// schedFindings applies R2 to s. The rule reports when the 99th percentile of the wait passes rt.sched_p99, a strict comparison. With
-// fewer waits than rt.sched_min_samples the percentile is not judged, and the error is the not-evaluated reason of the rule.
+// schedFindings applies R2 to s. The histogram holds the ready waits of the program's goroutines only (RFC-0008 §10.1, BE-F5-014): the
+// runtime's own goroutines and the trace reader's are left out, and so are the waits of a goroutine the trace never gave a stack. The
+// rule reports when the 99th percentile of the wait passes rt.sched_p99, a strict comparison. With fewer waits than rt.sched_min_samples
+// the percentile is not judged, and the error is the not-evaluated reason of the rule.
 // The evidence is the p99 first, then p50, the maximum and GOMAXPROCS. user tells the user code for the location.
 // Example: a p99 of 25 ms against a threshold of 10 ms reports, with p50 1 ms and the maximum 40 ms; a p99 of exactly 10 ms does not.
 func schedFindings(s *tracex.Summary, user func(string) bool, t detector.Thresholds) ([]report.Finding, error) {

@@ -62,9 +62,15 @@ func TestRecorded(t *testing.T) {
 						t.Fatalf("location %s:%d; quer %s:%d", got[0].Location.File, got[0].Location.Line, file, line)
 					}
 				}
-				fixed, _, err := detector.Run(t.Context(), detector.Default(), recordedBundle(t, ver, c.prog+"-fixed.trace"), detector.DefaultThresholds())
+				fixed, notEval, err := detector.Run(t.Context(), detector.Default(), recordedBundle(t, ver, c.prog+"-fixed.trace"), detector.DefaultThresholds())
 				if err != nil {
 					t.Fatal(err)
+				}
+				// The corrected sample must be judged, not skipped: a rule left out of the findings by not_evaluated proves nothing (BE-F5-014).
+				for _, n := range notEval {
+					if n.Code == c.code {
+						t.Fatalf("%s not evaluated on the corrected sample: %s", c.code, n.Reason)
+					}
 				}
 				testprog.AssertNoFinding(t, fixed, c.code)
 			})

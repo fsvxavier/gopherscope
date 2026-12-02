@@ -50,36 +50,36 @@
       "evidence": [
         {
           "metric": "runnable_wait_p99",
-          "value": 907344512,
+          "value": 825629312,
           "unit": "nanoseconds",
           "threshold": 10000000,
-          "window_ns": 2196691201
+          "window_ns": 2214793217
         },
         {
           "metric": "runnable_wait_p50",
           "value": 1000,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2196691201
+          "window_ns": 2214793217
         },
         {
           "metric": "runnable_wait_max",
-          "value": 907344512,
+          "value": 825629312,
           "unit": "nanoseconds",
           "threshold": 0,
-          "window_ns": 2196691201
+          "window_ns": 2214793217
         },
         {
           "metric": "gomaxprocs",
           "value": 2,
           "unit": "count",
           "threshold": 0,
-          "window_ns": 2196691201
+          "window_ns": 2214793217
         }
       ],
       "stack": null,
-      "title": "Ready goroutines wait 907 ms for a processor",
-      "why": "Probably the process has ready goroutines that wait 907 ms for a processor (p99). It may be a load peak with more ready goroutines than processors. This latency shows in no blocking profile: the goroutine is neither blocked nor running.",
+      "title": "Ready goroutines wait 826 ms for a processor",
+      "why": "Probably the process has ready goroutines that wait 826 ms for a processor (p99). It may be a load peak with more ready goroutines than processors. This latency shows in no blocking profile: the goroutine is neither blocked nor running.",
       "fix": "Set GOMAXPROCS to the real CPU limit, cap the concurrency of heavy work and move that work to its own queue. Location: main.churn (main.go:36).",
       "runbook": "rt-sched-latency"
     }
