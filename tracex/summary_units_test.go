@@ -207,6 +207,28 @@ func TestAddWaitPrunes(t *testing.T) {
 	}
 }
 
+// TestPruneTableKeepsLargest: pruneTable keeps the waits with the largest totals and, among equal totals, the ones whose key sorts first;
+// it drops the rest and returns how many it dropped. TestAddWaitPrunes cannot show it: the longest wait of that test is inserted after the
+// last pruning, so a table that kept the shortest half would pass it (found in the review of BE-F5-015).
+func TestPruneTableKeepsLargest(t *testing.T) {
+	t.Parallel()
+	tbl := map[string]*waitEntry{}
+	for key, total := range map[string]time.Duration{"a": 5, "b": 9, "c": 5, "d": 1, "e": 5, "f": 7} {
+		tbl[key] = &waitEntry{Wait: Wait{Reason: key, Total: total}, key: key}
+	}
+	if got := pruneTable(tbl, 3); got != 3 {
+		t.Errorf("pruneTable dropped %d; want 3", got)
+	}
+	var kept []string
+	for k := range tbl {
+		kept = append(kept, k)
+	}
+	slices.Sort(kept)
+	if want := []string{"a", "b", "f"}; !slices.Equal(kept, want) {
+		t.Errorf("kept %v; want %v (totals 9, 7, and the first key of the three waits of 5)", kept, want)
+	}
+}
+
 // TestOpenWaitsBounded: goroutines blocked beyond the table are not tracked and are counted, and the summary warns about them.
 func TestOpenWaitsBounded(t *testing.T) {
 	t.Parallel()
