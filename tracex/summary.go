@@ -232,7 +232,7 @@ type accumulator struct {
 	droppedOpen, droppedRunnable, droppedGC, evicted, evictedRun int
 	// runtimeSet holds the goroutines of the runtime and of the trace reader (systemEntry), and pending the runnable waits of the goroutines
 	// that began with no stack and are not classified yet (RFC-0008 §10.1, BE-F5-014). Both are bounded by maxEntries: pendingWaits
-	// counts the waits held in pending. droppedRuntime counts the runtime goroutines the set refused, droppedPending the goroutines
+	// counts the waits held in pending. droppedRuntime counts the transitions of runtime goroutines the set refused (per transition, not per goroutine), droppedPending the goroutines
 	// that found the pending table full, and countedNow the pending waits counted at once because the table of waits was full.
 	runtimeSet                                               map[exptrace.GoID]struct{}
 	pending                                                  map[exptrace.GoID][]time.Duration
@@ -595,7 +595,7 @@ func (a *accumulator) warnings() []string {
 		out = append(out, fmt.Sprintf("%d runnable goroutines not tracked: the table of %d is full", a.droppedRunnable, maxEntries))
 	}
 	if a.droppedRuntime > 0 {
-		out = append(out, fmt.Sprintf("%d runtime goroutines not tracked: the set of %d is full, their waits are counted", a.droppedRuntime, maxEntries))
+		out = append(out, fmt.Sprintf("%d runtime goroutine transitions not tracked: the set of %d is full, their waits are counted", a.droppedRuntime, maxEntries))
 	}
 	if a.droppedPending > 0 {
 		out = append(out, fmt.Sprintf("%d goroutines not kept pending: the table of %d is full, their waits are counted at once", a.droppedPending, maxEntries))

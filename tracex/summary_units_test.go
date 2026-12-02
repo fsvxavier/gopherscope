@@ -634,7 +634,7 @@ func TestGoroutineTableBounded(t *testing.T) {
 		if len(a.runtimeSet) != maxEntries || a.droppedRuntime != 10 || s.RunnableWait.N != 10 {
 			t.Errorf("set=%d dropped=%d N=%d; want set %d, 10 dropped and their 10 waits counted", len(a.runtimeSet), a.droppedRuntime, s.RunnableWait.N, maxEntries)
 		}
-		if !strings.Contains(s.Warning, "10 runtime goroutines not tracked") {
+		if !strings.Contains(s.Warning, "10 runtime goroutine transitions not tracked") {
 			t.Errorf("Warning = %q; want the count of the runtime goroutines not tracked", s.Warning)
 		}
 	})
