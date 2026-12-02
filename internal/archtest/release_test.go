@@ -140,6 +140,79 @@ func TestNoTODOInPublicDocs(t *testing.T) {
 	}
 }
 
+// v1Header is the header of the 1.0.0 section of a CHANGELOG: the release has no date yet, so the status is the one of each
+// language ("unreleased", "não publicada", "no publicada") or an ISO date.
+var v1Header = regexp.MustCompile(`(?m)^## \[1\.0\.0\] - (unreleased|não publicada|no publicada|\d{4}-\d{2}-\d{2})$`)
+
+// openF5 is the wording that says F5 is still open, in the three languages; the 1.0.0 section must not carry it once BE-F5-011 is in.
+var openF5 = regexp.MustCompile(`(?i)F5 still open|F5 ainda aberta|F5 aún abierta|in progress|em andamento|en curso`)
+
+// checkV1Section returns the problem with the 1.0.0 section of a CHANGELOG, or "" when the section is complete (BE-F5-011, Passo 1).
+func checkV1Section(doc string) string {
+	loc := v1Header.FindStringIndex(doc)
+	if loc == nil {
+		return "sem cabeçalho '## [1.0.0] - unreleased' (ou data ISO)"
+	}
+	sec := doc[loc[0]:]
+	if p := strings.Index(sec[1:], "\n## ["); p >= 0 {
+		sec = sec[:p+1] // stops at the next version, so 0.3.0 cannot satisfy the check
+	}
+	for _, f := range []string{"F4", "F5"} {
+		if !strings.Contains(sec, f) {
+			return "a seção 1.0.0 não cita " + f
+		}
+	}
+	if m := openF5.FindString(sec); m != "" {
+		return "a seção 1.0.0 ainda diz que a F5 está aberta: " + m
+	}
+	return ""
+}
+
+// TestChangelogHasV1WithF5 checks that the 1.0.0 section of each CHANGELOG (EN, PT, ES) cites F4 and F5 and no longer says F5 is open.
+func TestChangelogHasV1WithF5(t *testing.T) {
+	for _, f := range []string{"CHANGELOG.md", "CHANGELOG.pt-BR.md", "CHANGELOG.es-ES.md"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if msg := checkV1Section(string(data)); msg != "" {
+			t.Errorf("%s: %s", f, msg)
+		}
+	}
+}
+
+// proposedADR is the status of an ADR that is not accepted yet; the v1.0.0 is cut with every ADR accepted (ADR-0026 item 10).
+const proposedADR = "🟡 Proposto"
+
+// proposedRows returns the lines of an ADR index that still carry the proposed status.
+func proposedRows(index string) []string {
+	var out []string
+	for _, l := range strings.Split(index, "\n") {
+		if strings.Contains(l, proposedADR) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// TestNoProposedADR checks that the ADR index (Arch/ADR/README.md, §1) has no ADR with status "🟡 Proposto".
+func TestNoProposedADR(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "Arch", "ADR", "README.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range proposedRows(string(data)) {
+		t.Errorf("ADR proposto no índice: %s", strings.TrimSpace(l))
+	}
+}
+
+// TestNoProposedADRDetects is the negative proof of TestNoProposedADR: a synthetic row with the proposed status is reported.
+func TestNoProposedADRDetects(t *testing.T) {
+	if got := proposedRows("| [ADR-0099](x.md) | título | 🟡 Proposto |\n| [ADR-0001](y.md) | título | ✅ Aceito |"); len(got) != 1 {
+		t.Fatalf("proposedRows encontrou %d linhas; quer 1", len(got))
+	}
+}
+
 // readLines returns the non-empty lines of a file.
 func readLines(t *testing.T, path string) []string {
 	t.Helper()
