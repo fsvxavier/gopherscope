@@ -1,0 +1,116 @@
+{
+  "pr": {
+    "numero": 105,
+    "titulo": "BE-F5-010: p99 do trace investigado",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/105",
+    "base": "develop",
+    "head": "feat/BE-F5-010"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Perfis e logs de sessão que sustentam H1/H2 e o atípico não estão versionados",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão: afirmação de causa sem perfil; Aceite: método e dados versionados",
+      "area": "docs/overhead.md §7.4 (Profiles, Hypotheses, Sessions) · Arch/RFC/RFC-0008-execution-trace.md §10.1",
+      "descricao": "Os números de 95 ms por sessão, 13,1 s contra 12,8 s de CPU, 0,5% do diff e 84-85% de chanrecv2 vêm da rodada de diagnóstico com -profile, e a duração de sessão de 5,07 a 5,09 s vem do log stderr. Nenhum desses arquivos está em docs/overhead/ (só os 5 JSON e .md). O revisor não pôde conferir nenhum desses números.",
+      "impacto": "A hipótese H1 ('não confirmada') e H2 ficam não reproduzíveis a partir do repositório; o aceite pede perfil e dados versionados.",
+      "como_reproduzir": "ls docs/overhead: só uso-trace-r1..r5.json/.md; grep por .pprof não acha perfil da rodada de diagnóstico.",
+      "exemplo_correcao": "Gravar docs/overhead/uso-trace-diag.txt com a saída de go tool pprof -top e -diff_base dos perfis, e o log das 20 sessões (ou os .pprof, se pequenos).",
+      "testes_regressao": "make acervo-check continua verde; sem teste de código.",
+      "validacao": "Leitura do diretório e do diff do PR; os números do doc são coerentes entre si e com os JSON, mas os de perfil ficam sem conferência."
+    },
+    {
+      "id": "M2",
+      "titulo": "A queda de +32,3% para +1,9% não é atribuída a método ou a máquina, e não houve rodada de controle",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Pergunta (a) do pedido",
+      "area": "docs/overhead.md §7.4 (Also not reproduced) · Arch/Projeto/PRJ-09_OPERACAO_E_CUSTO_DE_COLETA.md §2",
+      "descricao": "A §7.1 antiga tinha deriva de +43% e +67% (r1, r2) e o +32,3% da r3 estava com deriva de -5% medida só entre início e fim do lote, com uma base única, o que não vê excursão no meio. As cinco rodadas novas têm deriva de 0,68 a 3,94% e a base vizinha de cada fase. Sem rodada com o método antigo hoje, não se separa método de estado da máquina. O texto dizia só 'não reproduzido', sem dizer isso.",
+      "impacto": "O leitor pode entender que a ordem alternada 'resolveu' o +32%. O que está provado é que, com deriva controlada, o p99 não passa de +3,0% em 10 sessões de trace. Piso de detecção: a base varia 1 a 4% entre segmentos da mesma rodada.",
+      "como_reproduzir": "Comparar bases da r4: 1,650 (uso-cpu) e 1,684 ms (uso-trace); deriva r2 3,94%.",
+      "exemplo_correcao": "Corrigido pelo revisor: frase nos três idiomas dizendo que não houve rodada de controle e que a diferença pode vir do método ou do estado da máquina. Opcional: uma rodada com -interleave=false para fechar.",
+      "testes_regressao": "Não se aplica; make doc-check e acervo-check verdes.",
+      "validacao": "Dados de uso-trace-r1..r5.json e da §7.1 conferidos por script. Rodada de controle não rodada (fora do pedido de remedir)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Teste de TestDriftRejected cobre só markDrift; a fiação em measure e merge não era testada",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Pergunta (c)",
+      "area": "tools/overhead/main_test.go:60-75 · tools/overhead/main.go measure",
+      "descricao": "Se measure deixasse de preencher BaselineStart (i==0) ou de chamar markDrift, nenhum teste falharia (o smoke não confere deriva). TestMergeSkipsDiscarded cobre o merge.",
+      "impacto": "Regressão silenciosa: deriva sempre 0 ou +Inf, rodadas ruins contadas.",
+      "como_reproduzir": "Remover markDrift(&res) em measure: a suíte do PR continua verde.",
+      "exemplo_correcao": "Corrigido pelo revisor: TestMeasureInterleaved, TestDriftEdges e TestCPUPerSessionMS.",
+      "testes_regressao": "go test -race -timeout 30s ./tools/overhead/... -count=1 -> ok.",
+      "validacao": "Prova negativa: driftLimit=100 faz TestDriftRejected falhar; remover o continue de Discarded em merge faz TestMergeSkipsDiscarded falhar (revertido)."
+    },
+    {
+      "id": "B2",
+      "titulo": "Status 'Concluída' gravado no arquivo da tarefa antes da revisão; Passo 7 e PLANO_STATUS pendentes",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "AGENTS.md §5 (quem marca é o orquestrador depois da revisão)",
+      "area": "Arch/Plano/Backend/Tarefas/F5/BE-F5-010.md:3",
+      "descricao": "A linha de status diz Concluída, mas a revisão é desta rodada, o Passo 7 está desmarcado e PLANO_STATUS.md não tem a linha.",
+      "impacto": "Estado do Plano à frente da revisão; sem efeito no código.",
+      "como_reproduzir": "grep BE-F5-010 PLANO_STATUS.md retorna 0.",
+      "exemplo_correcao": "O orquestrador confirma o status e acrescenta a linha em PLANO_STATUS.md depois do veredito.",
+      "testes_regressao": "check_tarefas.py verde.",
+      "validacao": "Leitura do arquivo e do PLANO_STATUS.md."
+    },
+    {
+      "id": "B3",
+      "titulo": "SetBlockProfileRate fica ligado depois de measure e o log por sessão roda dentro da fase medida",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Leitura do diff",
+      "area": "tools/overhead/main.go measure (SetBlockProfileRate) · pacedLoop (log.Printf)",
+      "descricao": "Só com -profile, a taxa de bloqueio não é devolvida a 0; o log.Printf de cada sessão ocorre no fim da sessão, dentro da fase. Efeito desprezível (uma linha a cada 5 a 30 s) e a ferramenta é um processo de vida curta; as cinco rodadas não usam -profile.",
+      "impacto": "Nenhum nas rodadas medidas.",
+      "como_reproduzir": "Ler o código.",
+      "exemplo_correcao": "defer runtime.SetBlockProfileRate(0) quando cfg.profile != \"\".",
+      "testes_regressao": "Não necessário.",
+      "validacao": "Leitura do código; rodadas sem -profile conforme o doc e o comando em §7.4."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Mediana por rodada (-0,0%) contra +1,9% do -merge",
+      "area": "docs/overhead*.md §7.4",
+      "motivo": "O doc dá as duas leituras e diz qual é cada uma; a tarefa pede o -merge (Verificação); ambas ficam muito abaixo de 10%."
+    },
+    {
+      "id": "D2",
+      "titulo": "27 000 requisições por fase seriam poucas para o p99",
+      "area": "uso-trace-r*.json",
+      "motivo": "Cerca de 270 amostras na cauda; requests está em baseline e with_session de cada fase e em baseline_start e baseline_end; as 10 sessões de trace cobrem cerca de 11% das requisições."
+    },
+    {
+      "id": "D3",
+      "titulo": "Deriva calculada diferente da tarefa",
+      "area": "tools/overhead/main.go markDrift",
+      "motivo": "É |p99 fim / p99 início - 1| * 100 entre a primeira e a última base, descarte acima de 5%, como o bloco de next_steps/F5.md."
+    },
+    {
+      "id": "D4",
+      "titulo": "Passo 5 pulado",
+      "area": "collector/, tracex/",
+      "motivo": "O perfil mostra a CPU na análise (readTrace, Summarize, detector.Run), sem efeito de p99 além do ruído; a tarefa manda mudar código só se o perfil apontar custo que importe, e a decisão ficou com o owner no doc. Aceitável, condicionada a M1."
+    }
+  ]
+}
