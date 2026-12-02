@@ -237,7 +237,7 @@ Tentativas: cinco, e as cinco foram aceitas; nenhuma foi descartada. Arquivos: `
 **Hipóteses, com o perfil:**
 
 - **H1, custo do runtime com o trace ligado:** não confirmada. Nenhum quadro de evento de trace do runtime fica acima do limiar, e a CPU das goroutines de requisição não muda além do ruído. A resolução deste perfil é de cerca de 0,5% de um núcleo.
-- **H2, custo da biblioteca (buffer, cópia, análise):** a CPU da sessão está na análise (`tracex` e detectores), cerca de 95 ms por sessão, e não na cópia do buffer. Ela não aparece como mudança de p99 além do ruído (mediana +1,9%). Não foi alterada: o custo é pequeno, não há ganho de p99 para medir, e `collector/` e `tracex/` não foram tocados. Se o owner quiser menos CPU por sessão, a análise do `tracex` é o lugar a olhar.
+- **H2, custo da biblioteca (buffer, cópia, análise):** a CPU da sessão está na análise (`tracex` e detectores), cerca de 95 ms por sessão, e não na cópia do buffer. Ela não aparece como mudança de p99 além do ruído (mediana +1,9%). Não foi alterada: o custo é pequeno, não há ganho de p99 a quantificar, e `collector/` e `tracex/` não foram tocados. Se o owner quiser menos CPU por sessão, a análise do `tracex` é o lugar a olhar.
 
 **Valor atípico da BE-F4-008 (2 719 ms por sessão em `uso-trace` r1).** Não reproduzido: em dez sessões de `uso-trace` nestas rodadas, a CPU por sessão fica dentro do ruído do método, e a duração de cada sessão é de 5,07 a 5,09 s. **Causa desconhecida**; fica declarado aqui sem causa, como o critério permite.
 
