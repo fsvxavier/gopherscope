@@ -528,6 +528,37 @@ func TestRunnableWaitProgramOnly(t *testing.T) {
 	}
 }
 
+// TestRuntimeGoroutineLeavesSet: a runtime goroutine leaves the set when it ends (GoNotExist), so the set holds no entry after the
+// trace (RFC-0008 §10.1, BE-F5-014, G13).
+func TestRuntimeGoroutineLeavesSet(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	feed(&a, []gEvt{
+		{18, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.bgsweep"}},
+		{18, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+		{18, exptrace.GoRunning, exptrace.GoNotExist, 10, "", nil}})
+	if len(a.runtimeSet) != 0 {
+		t.Errorf("runtimeSet holds %d goroutines after GoNotExist; want none", len(a.runtimeSet))
+	}
+}
+
+// TestRuntimeGoroutineStacklessStatus: a runtime goroutine that shows a stackless status again, in a new generation, does not open a
+// pending entry: it is still the runtime's, and its waits are left out (RFC-0008 §10.1, BE-F5-014).
+func TestRuntimeGoroutineStacklessStatus(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	feed(&a, []gEvt{
+		{19, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.bgsweep"}},
+		{19, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+		{19, exptrace.GoUndetermined, exptrace.GoRunnable, 10, "", nil},
+		{19, exptrace.GoRunnable, exptrace.GoRunning, 20, "", nil}})
+	s := a.summary()
+	if len(a.pending) != 0 || a.droppedPending != 0 || s.RunnableWait.N != 0 {
+		t.Errorf("pending=%d droppedPending=%d N=%d; want no pending entry and no wait counted for the runtime goroutine",
+			len(a.pending), a.droppedPending, s.RunnableWait.N)
+	}
+}
+
 // TestSystemEntry: the identity of a goroutine by its entry function (RFC-0008 §10.1, BE-F5-014): the runtime and the trace reader are
 // the runtime's, except the five functions that the runtime runs for the user.
 func TestSystemEntry(t *testing.T) {

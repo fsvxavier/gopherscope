@@ -429,6 +429,9 @@ func (a *accumulator) readyEnded(id exptrace.GoID, s readyWait, d time.Duration)
 // openPending opens the pending entry of goroutine id, which began with no stack. A full table refuses the goroutine, which then counts
 // its waits at once.
 func (a *accumulator) openPending(id exptrace.GoID) {
+	if _, ok := a.runtimeSet[id]; ok {
+		return // a runtime goroutine that shows a stackless status again is still the runtime's
+	}
 	if _, ok := a.pending[id]; ok {
 		return
 	}
