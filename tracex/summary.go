@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -225,6 +226,7 @@ type accumulator struct {
 	open         map[exptrace.GoID]openWait
 	waits        map[string]*Wait
 	runWaits     map[string]*Wait
+	keyBuf       []byte // the key of the wait in progress, reused by tableWait (BE-F5-015)
 	openRanges   map[rangeKey]exptrace.Time
 	gc           []Range
 	// droppedOpen, droppedRunnable and droppedGC count what a full table refused; evicted and evictedRun count the entries
@@ -499,7 +501,7 @@ func (a *accumulator) wait(reason string, stack exptrace.Stack) *Wait {
 	if a.waits == nil {
 		a.waits = map[string]*Wait{}
 	}
-	return tableWait(a.waits, &a.evicted, reason, copyFrames(stack))
+	return tableWait(a.waits, &a.evicted, &a.keyBuf, reason, copyFrames(stack))
 }
 
 // readyStack returns the stack and the reason of a goroutine that becomes runnable. A transition from waiting has neither, so the
@@ -524,18 +526,20 @@ func (a *accumulator) addRunnable(reason string, frames []Frame, d time.Duration
 	if a.runWaits == nil {
 		a.runWaits = map[string]*Wait{}
 	}
-	w := tableWait(a.runWaits, &a.evictedRun, reason, frames)
+	w := tableWait(a.runWaits, &a.evictedRun, &a.keyBuf, reason, frames)
 	w.Total += d
 	w.Count++
 }
 
 // tableWait returns the entry of reason and frames in tbl, created on the first use of that pair. When tbl is full, its shortest half
-// is evicted first, and the count of the evicted entries is added to evicted.
-func tableWait(tbl map[string]*Wait, evicted *int, reason string, frames []Frame) *Wait {
-	key := waitKey(reason, frames)
-	if w, ok := tbl[key]; ok {
+// is evicted first, and the count of the evicted entries is added to evicted. The key is built in *buf, which the caller reuses: a
+// string is made from it only for an entry that is new, so a wait that is already in the table costs no allocation for its key.
+func tableWait(tbl map[string]*Wait, evicted *int, buf *[]byte, reason string, frames []Frame) *Wait {
+	*buf = appendWaitKey((*buf)[:0], reason, frames)
+	if w, ok := tbl[string(*buf)]; ok {
 		return w
 	}
+	key := string(*buf)
 	if len(tbl) >= maxEntries {
 		*evicted += pruneTable(tbl, maxEntries/2)
 	}
@@ -670,16 +674,19 @@ func copyFrames(st exptrace.Stack) []Frame {
 	return out
 }
 
-// waitKey identifies a wait by its reason and its stack, so that the same blocking point adds to the same entry.
-func waitKey(reason string, stack []Frame) string {
-	var b strings.Builder
-	b.WriteString(reason)
-	for _, f := range stack {
-		b.WriteByte(0)
-		b.WriteString(f.Function)
-		b.WriteByte(0)
-		b.WriteString(f.File)
-		fmt.Fprintf(&b, ":%d", f.Line)
+// appendWaitKey appends to dst the key of a wait, which identifies it by its reason and its stack so that the same blocking point adds
+// to the same entry: the reason, then for each frame a zero byte, the function, a zero byte, the file and the line after a colon. The
+// bytes are the ones fmt wrote before BE-F5-015. They matter: sortedKeys breaks ties of totals by key and pruneTable evicts by the same
+// order, so a different key would change TopWaits and TopRunnable, not only their order.
+func appendWaitKey(dst []byte, reason string, frames []Frame) []byte {
+	dst = append(dst, reason...)
+	for _, f := range frames {
+		dst = append(dst, 0)
+		dst = append(dst, f.Function...)
+		dst = append(dst, 0)
+		dst = append(dst, f.File...)
+		dst = append(dst, ':')
+		dst = strconv.AppendInt(dst, int64(f.Line), 10)
 	}
-	return b.String()
+	return dst
 }

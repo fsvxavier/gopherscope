@@ -196,7 +196,7 @@ func TestAddWaitPrunes(t *testing.T) {
 	if len(a.waits) > maxEntries {
 		t.Errorf("len(waits) = %d; want <= %d", len(a.waits), maxEntries)
 	}
-	if _, ok := a.waits[waitKey(fmt.Sprintf("r%d", total-1), nil)]; !ok {
+	if _, ok := a.waits[refWaitKey(fmt.Sprintf("r%d", total-1), nil)]; !ok {
 		t.Error("the longest wait was pruned")
 	}
 	if a.evicted == 0 {

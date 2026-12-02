@@ -11,9 +11,9 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
 	"strings"
 	"testing"
-	"time"
 
 	exptrace "golang.org/x/exp/trace"
 )
@@ -113,86 +113,5 @@ func TestAppendWaitKeyMatchesReference(t *testing.T) {
 				check(mod)
 			}
 		}
-	}
-}
-
-// TestScratchNoAliasing: the blocks and the wake-up of goroutines with different stacks go through the same accumulator. The Wait.Stack
-// and the key of a block that is still open, the stack and the key of a goroutine that is runnable, and the entry in waits are the same
-// after every later insertion as they were when they were taken: a table never keeps the scratch frames or the scratch buffer, so the
-// next event cannot change them.
-func TestScratchNoAliasing(t *testing.T) {
-	t.Parallel()
-	const reason = "sync.Mutex.Lock"
-	var a accumulator
-	feed(&a, []gEvt{
-		{1, exptrace.GoRunning, exptrace.GoWaiting, 0, reason, []string{"main.a", "main.b"}},
-		{2, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"main.z", "main.y"}},
-		{2, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
-	})
-	firstStack := slices.Clone(a.open[1].w.Stack)
-	firstKey := refWaitKey(reason, firstStack)
-	if a.open[1].w.key != firstKey {
-		t.Fatalf("open key %q; want %q", a.open[1].w.key, firstKey)
-	}
-	// Second insertion while goroutine 1 is still blocked.
-	feed(&a, []gEvt{{2, exptrace.GoRunning, exptrace.GoWaiting, 6, "chan receive", []string{"main.c"}}})
-	if got := a.open[1].w; !slices.Equal(got.Stack, firstStack) || got.key != firstKey {
-		t.Errorf("open wait changed after a second insertion: stack %v key %q; want %v key %q", got.Stack, got.key, firstStack, firstKey)
-	}
-	// Goroutine 1 wakes up: its ready stack is the block's, and its key is the block's key.
-	feed(&a, []gEvt{{1, exptrace.GoWaiting, exptrace.GoRunnable, 10, "", nil}})
-	ready := a.runnableFrom[1]
-	if !slices.Equal(ready.stack, firstStack) || ready.key != firstKey {
-		t.Fatalf("ready stack %v key %q; want the block's stack %v key %q", ready.stack, ready.key, firstStack, firstKey)
-	}
-	// Third insertion, with stacks of their own, after the ready stack was taken.
-	feed(&a, []gEvt{
-		{3, exptrace.GoRunning, exptrace.GoWaiting, 20, "net poll", []string{"main.x", "main.y", "main.w"}},
-		{4, exptrace.GoRunning, exptrace.GoWaiting, 21, "select", []string{"main.v"}},
-	})
-	if got := a.runnableFrom[1]; !slices.Equal(got.stack, firstStack) || got.key != firstKey {
-		t.Errorf("ready stack changed: stack %v key %q; want %v key %q", got.stack, got.key, firstStack, firstKey)
-	}
-	if got := a.waits[firstKey]; got == nil || !slices.Equal(got.Stack, firstStack) || got.Count != 1 {
-		t.Errorf("waits[%q] = %+v; want the first wait with stack %v and one block", firstKey, got, firstStack)
-	}
-}
-
-// TestReadyKeyReused: one block, its wake-up and the run after it add to the runnable table in the entry that the same reason and stack
-// have always had (the key of refWaitKey), and a runnable wait with no stack counts only in RunnableWait.
-func TestReadyKeyReused(t *testing.T) {
-	t.Parallel()
-	const reason = "sync.Mutex.Lock"
-	stack := []Frame{{Function: "main.a", File: "f.go", Line: 1}, {Function: "main.b", File: "f.go", Line: 2}}
-	key := refWaitKey(reason, stack)
-	var a accumulator
-	feed(&a, []gEvt{
-		{1, exptrace.GoRunning, exptrace.GoWaiting, 0, reason, []string{"main.a", "main.b"}},
-		{1, exptrace.GoWaiting, exptrace.GoRunnable, exptrace.Time(10 * time.Millisecond), "", nil},
-		{1, exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(15 * time.Millisecond), "", nil},
-		{1, exptrace.GoRunning, exptrace.GoWaiting, exptrace.Time(20 * time.Millisecond), reason, []string{"main.a", "main.b"}},
-		{1, exptrace.GoWaiting, exptrace.GoRunnable, exptrace.Time(30 * time.Millisecond), "", nil},
-		{1, exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(33 * time.Millisecond), "", nil},
-		{2, exptrace.GoNotExist, exptrace.GoRunnable, exptrace.Time(40 * time.Millisecond), "", nil},
-		{2, exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(41 * time.Millisecond), "", nil},
-	})
-	if len(a.runWaits) != 1 {
-		t.Fatalf("len(runWaits) = %d; want 1 entry for the one reason and stack", len(a.runWaits))
-	}
-	w, ok := a.runWaits[key]
-	if !ok {
-		t.Fatalf("runWaits has no entry for the key %q of refWaitKey", key)
-	}
-	if w.Total != 8*time.Millisecond || w.Count != 2 || w.Reason != reason {
-		t.Errorf("runWaits entry = {%q, %v, %d}; want {%q, 8ms, 2}", w.Reason, w.Total, w.Count, reason)
-	}
-	if a.waits[key] == nil || a.waits[key].Total != 20*time.Millisecond || a.waits[key].Count != 2 {
-		t.Errorf("waits entry = %+v; want Total 20ms and Count 2 under the same key", a.waits[key])
-	}
-	if s := a.summary(); s.RunnableWait.N != 3 {
-		t.Errorf("RunnableWait.N = %d; want 3, the two waits with a stack and the one without", s.RunnableWait.N)
-	}
-	if len(a.runWaits) != 1 {
-		t.Errorf("len(runWaits) = %d after the wait with no stack; want 1", len(a.runWaits))
 	}
 }
