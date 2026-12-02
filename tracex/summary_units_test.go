@@ -704,8 +704,10 @@ var update = flag.Bool("update", false, "rewrite the golden summaries of TestSum
 
 // TestSummaryGolden compares the whole Summary of each recorded trace, as JSON, with its golden file under testdata/golden (BE-F5-015).
 // The traces are the Go 1.26 and 1.27 fixtures of tracex that are not damaged (hotpath and mutex-hot) and the recorded traces of
-// detector/rt for the same versions. The JSON keeps the order of TopWaits, TopRunnable and GCRanges, so a change in the order or in the
-// bytes of a stack shows up here. Run with -update only to regenerate the goldens on purpose.
+// detector/rt for the same versions. It catches a change in the content or in the order of TopWaits, TopRunnable and GCRanges, and
+// in the sort of the waits by total. It does not catch a change in the bytes of a key that keeps the same order: the bytes of appendWaitKey
+// are checked by TestAppendWaitKeyMatchesReference, and the use of the key by TestScratchNoAliasing and TestReadyKeyReused. Run with
+// -update only to regenerate the goldens on purpose.
 func TestSummaryGolden(t *testing.T) {
 	type fixture struct{ ver, name, path string }
 	var fixtures []fixture
@@ -720,9 +722,6 @@ func TestSummaryGolden(t *testing.T) {
 		for _, p := range recs {
 			fixtures = append(fixtures, fixture{ver, filepath.Base(p), p})
 		}
-	}
-	if err := os.MkdirAll(filepath.Join("testdata", "golden"), 0o755); err != nil {
-		t.Fatal(err)
 	}
 	for _, f := range fixtures {
 		t.Run(f.ver+"/"+f.name, func(t *testing.T) {
@@ -741,6 +740,9 @@ func TestSummaryGolden(t *testing.T) {
 			got = append(got, '\n')
 			golden := filepath.Join("testdata", "golden", f.ver+"-"+strings.TrimSuffix(f.name, ".trace")+".json")
 			if *update {
+				if err := os.MkdirAll(filepath.Dir(golden), 0o755); err != nil {
+					t.Fatal(err)
+				}
 				if err := os.WriteFile(golden, got, 0o644); err != nil {
 					t.Fatal(err)
 				}
