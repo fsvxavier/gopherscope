@@ -38,20 +38,33 @@ Compile os binários dos exemplos a partir da raiz do repositório. Eles vão pa
 make examples
 ```
 
-Envie uma sessão de CPU de `examples/otel` e, depois, a demonstração de `examples/otel-demo`, que cobre os 22 códigos de achado, para o
-coletor:
-
-<!-- verify expect="" -->
-```sh
-bin/examples/otel -otlp 127.0.0.1:4318
-```
+Envie a demonstração de `examples/otel-demo`, que roda os 22 códigos de achado, para o coletor:
 
 <!-- verify expect="" -->
 ```sh
 bin/examples/otel-demo -otlp 127.0.0.1:4318
 ```
 
-Os dois comandos saem com 0 contra a stack no ar (RFC-0017 T13 e T14).
+O exemplo `examples/otel` envia uma sessão única de CPU com a mesma flag `-otlp`. Os dois comandos rodam contra a stack acima.
+
+## Teste ao vivo (para quem mantém)
+
+Esta seção é do teste ao vivo do repositório, não para usar a stack. `make live-dashboards` compila os programas de teste, sobe uma stack
+separada com o projeto Compose `gs-f5-008-live` (não mexe na stack que você subiu à mão), mantém um feed sintético rodando, roda os testes
+contra os backends e remove a stack. Precisa do Docker e de `make examples`. Sem Docker, os testes pulam com o motivo; com
+`LIVE_REQUIRED=1`, o alvo falha.
+
+<!-- verify expect="" -->
+```sh
+make live-dashboards
+```
+
+Ctrl-C e SIGTERM passam pelo trap da receita, que para o feed e remove a stack. Só um kill -9 deixa a stack no host. Nesse caso, remova-a
+com:
+
+```sh
+docker compose -p gs-f5-008-live -f examples/dashboards/compose.yaml down -v
+```
 
 ## Importar em outro Grafana
 
@@ -97,12 +110,13 @@ datasources:
   `derivedFields` da fonte Loki casa o rótulo `trace_id` e o liga ao Tempo.
 - Tempo: a chave `tracesToLogsV2` da fonte Tempo liga um trace aos logs com o mesmo ID de trace.
 
-O salto do registro de log para o trace depende da correspondência por rótulo do `derivedFields`, e quem confere isso contra a stack ao
-vivo é a BE-F5-008. Antes de contar com ele no seu Grafana, abra um achado e confirme que o link abre o trace.
+O teste ao vivo da BE-F5-008 confere os nomes da tabela abaixo, mas não confirma a correspondência por rótulo do `derivedFields`. Antes de
+contar com o salto do registro de log para o trace no seu Grafana, abra um achado e confirme que o link abre o trace.
 
 ## Nomes por backend
 
-São os nomes que os backends mostram, conferidos contra a saída deles na BE-F5-008 (RFC-0017 §10.1, 2026-12-01).
+São os nomes que os backends mostram. Foram conferidos contra a saída deles pelos testes ao vivo T9 a T14 em 2026-12-01 (RFC-0017 §4.2 e
+§10.1).
 
 | Backend | Nome | O que é |
 |---|---|---|
@@ -121,8 +135,8 @@ São os nomes que os backends mostram, conferidos contra a saída deles na BE-F5
 
 - A stack é local. As portas são fixas (3000, 3100, 3200, 4317, 4318 e 9090), então duas stacks no mesmo host colidem.
 - No WSL2, o Loki leva de 20 a 100 segundos para ficar pronto, e `up --wait` não espera por ele.
-- Os painéis de taxa precisam de pelo menos duas amostras na janela, então podem ficar vazios nos primeiros minutos depois da primeira
-  telemetria.
+- O coletor descarrega as métricas de span a cada 15 segundos, e não a cada 60 (o padrão do conector). Os painéis de taxa precisam de duas
+  amostras na janela, e com descarga de 60 segundos a janela quase nunca tinha duas.
 - As métricas de span vêm do coletor, e não da aplicação.
 - A stack não tem TLS nem autenticação.
 - Os títulos dos painéis ficam em inglês nos três README.

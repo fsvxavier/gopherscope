@@ -1,12 +1,13 @@
 // File readme_test.go checks the three READMEs of examples/dashboards (English, Portuguese and Spanish): they have the same sections and
-// the same code blocks, byte for byte; the verifiable commands are the ones the live test runs (RFC-0017 T13 and T14); and the first
-// section warns that the stack is for local use only (RFC-0017 §7).
+// the same code blocks, byte for byte; the verifiable commands are the ones the live test runs (RFC-0017 T13 and T14), read from the
+// repository; and the first section warns that the stack is for local use only (RFC-0017 §7).
 
 package dashboards
 
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -27,23 +28,60 @@ var readmeVariants = []struct {
 	{"README.es-ES.md", "Solo uso local"},
 }
 
-// liveCommands are the verifiable commands of the READMEs, which are the ones the live test runs (RFC-0017 T13 and T14). They are copied
-// from branch feat/BE-F5-008, not merged yet: tests/live/dashboards/cmd/up/main.go:65 and :84 run bin/examples/otel and
-// bin/examples/otel-demo with -otlp, and tests/live/dashboards/feed/feed.go:38 sets OTLPEndpoint to 127.0.0.1:4318. After the merge of
-// BE-F5-008, read the list from that source instead of copying it.
-var liveCommands = []string{
-	"bin/examples/otel -otlp 127.0.0.1:4318",
-	"bin/examples/otel-demo -otlp 127.0.0.1:4318",
+// Patterns that read the live test's sources: the binaries that cmd/up runs, the endpoint that feed sends to, and the target of the Makefile.
+var (
+	liveBinRE    = regexp.MustCompile(`"\.\./\.\./bin/examples/([a-z-]+)"`)
+	liveEndpRE   = regexp.MustCompile(`(?m)^const OTLPEndpoint = "([^"]+)"`)
+	liveTargetRE = regexp.MustCompile(`(?m)^live-dashboards:`)
+)
+
+// liveSource holds the commands of the live test, read from the repository: commands are the ones a README may mark as verifiable,
+// and required are the ones every README must mark.
+type liveSource struct {
+	commands []string
+	required []string
 }
 
-// readREADME returns the content of one README and fails the test when it cannot be read.
-func readREADME(t *testing.T, file string) string {
+// readText returns the content of one file of the repository, relative to this package, and fails the test when it cannot be read.
+func readText(t *testing.T, path string) string {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(readmeDir, file))
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return string(data)
+}
+
+// readLiveSource derives the live commands from tests/live/dashboards/cmd/up/main.go (the binaries), feed/feed.go (the endpoint) and the
+// Makefile (the live-dashboards target). Each source must yield its match, or the test fails; an empty match would pass vacuously.
+func readLiveSource(t *testing.T) liveSource {
+	t.Helper()
+	up := readText(t, "../../tests/live/dashboards/cmd/up/main.go")
+	feed := readText(t, "../../tests/live/dashboards/feed/feed.go")
+	mk := readText(t, "../../Makefile")
+	ep := liveEndpRE.FindStringSubmatch(feed)
+	if ep == nil {
+		t.Fatal("feed/feed.go: const OTLPEndpoint not found")
+	}
+	if !liveTargetRE.MatchString(mk) {
+		t.Fatal("Makefile: target live-dashboards not found")
+	}
+	bins := liveBinRE.FindAllStringSubmatch(up, -1)
+	if len(bins) == 0 {
+		t.Fatal("cmd/up/main.go: no bin/examples binary found")
+	}
+	src := liveSource{commands: []string{"make live-dashboards"}}
+	for _, m := range bins {
+		src.commands = append(src.commands, "bin/examples/"+m[1]+" -otlp "+ep[1])
+	}
+	// The demonstration is the command a user runs (RFC-0017 T14; BE-F5-005 entry of §10.1 maps examples/otel -demo to otel-demo).
+	src.required = []string{"make live-dashboards", "bin/examples/otel-demo -otlp " + ep[1]}
+	for _, want := range src.required {
+		if !slices.Contains(src.commands, want) {
+			t.Fatalf("the live test does not run %q", want)
+		}
+	}
+	return src
 }
 
 // sectionCount counts the level-2 headings ("## ") of a README.
@@ -101,12 +139,14 @@ func fencedBlocks(text string) []string {
 // TestReadmeParity checks that the three READMEs have the same number of sections and the same code blocks, byte for byte and in the
 // same order, so that a command differs in no language (RFC-0017 §5 R4).
 func TestReadmeParity(t *testing.T) {
-	base := readREADME(t, readmeVariants[0].file)
+	t.Parallel()
+	base := readText(t, filepath.Join(readmeDir, readmeVariants[0].file))
 	wantSections := sectionCount(base)
 	wantBlocks := fencedBlocks(base)
 	for _, v := range readmeVariants {
 		t.Run(v.file, func(t *testing.T) {
-			text := readREADME(t, v.file)
+			t.Parallel()
+			text := readText(t, filepath.Join(readmeDir, v.file))
 			if got := sectionCount(text); got != wantSections {
 				t.Errorf("%d sections, want %d as in README.md", got, wantSections)
 			}
@@ -124,24 +164,27 @@ func TestReadmeParity(t *testing.T) {
 }
 
 // TestReadmeCommandsMatchLive checks both ways that the verifiable blocks (marked with `<!-- verify ... -->`, read by
-// exampletest.ParseCommands) are the commands of the live test: every marked command is in liveCommands, and every command of
-// liveCommands is marked in each README (RFC-0017 T13 and T14).
+// exampletest.ParseCommands) are the commands of the live test, read from its sources: every marked command is one the live test runs,
+// and every required command is marked in each README (RFC-0017 T13 and T14).
 func TestReadmeCommandsMatchLive(t *testing.T) {
+	t.Parallel()
+	src := readLiveSource(t)
 	for _, v := range readmeVariants {
 		t.Run(v.file, func(t *testing.T) {
-			cmds, err := exampletest.ParseCommands([]byte(readREADME(t, v.file)))
+			t.Parallel()
+			cmds, err := exampletest.ParseCommands([]byte(readText(t, filepath.Join(readmeDir, v.file))))
 			if err != nil {
 				t.Fatal(err)
 			}
 			marked := map[string]bool{}
 			for _, c := range cmds {
 				script := strings.TrimSpace(c.Script)
-				if !slices.Contains(liveCommands, script) {
+				if !slices.Contains(src.commands, script) {
 					t.Errorf("line %d: %q is not a command of the live test", c.Line, script)
 				}
 				marked[script] = true
 			}
-			for _, want := range liveCommands {
+			for _, want := range src.required {
 				if !marked[want] {
 					t.Errorf("no verifiable block runs %q", want)
 				}
@@ -153,9 +196,11 @@ func TestReadmeCommandsMatchLive(t *testing.T) {
 // TestReadmeLocalWarning checks that the first section of each README warns that the stack is for local use only: the ports are bound
 // to 127.0.0.1 and there is no credential (RFC-0017 §7).
 func TestReadmeLocalWarning(t *testing.T) {
+	t.Parallel()
 	for _, v := range readmeVariants {
 		t.Run(v.file, func(t *testing.T) {
-			if !strings.Contains(firstSection(readREADME(t, v.file)), v.warning) {
+			t.Parallel()
+			if !strings.Contains(firstSection(readText(t, filepath.Join(readmeDir, v.file))), v.warning) {
 				t.Errorf("the first section lacks the warning %q", v.warning)
 			}
 		})
