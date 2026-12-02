@@ -1,6 +1,7 @@
 // File readme_test.go checks the three READMEs of examples/dashboards (English, Portuguese and Spanish): they have the same sections and
 // the same code blocks, byte for byte; the verifiable commands are the ones the live test runs (RFC-0017 T13 and T14), read from the
-// repository; and the first section warns that the stack is for local use only (RFC-0017 §7).
+// repository; the first section warns that the stack is for local use only (RFC-0017 §7); and the ports named in Limits are the ones
+// that compose.yaml publishes on 127.0.0.1.
 
 package dashboards
 
@@ -202,6 +203,47 @@ func TestReadmeLocalWarning(t *testing.T) {
 			t.Parallel()
 			if !strings.Contains(firstSection(readText(t, filepath.Join(readmeDir, v.file))), v.warning) {
 				t.Errorf("the first section lacks the warning %q", v.warning)
+			}
+		})
+	}
+}
+
+// loopbackPortRE matches the host port of a port that compose.yaml publishes on 127.0.0.1.
+var loopbackPortRE = regexp.MustCompile(`"127\.0\.0\.1:(\d+):\d+`)
+
+// fourDigitRE matches a four-digit port number in a sentence of a README.
+var fourDigitRE = regexp.MustCompile(`\b\d{4}\b`)
+
+// limitsPorts returns the port numbers named in the first bullet of the last section of a README, which is Limits in all three.
+func limitsPorts(text string) []string {
+	last := text[strings.LastIndex(text, "\n## ")+1:]
+	for _, l := range strings.Split(last, "\n") {
+		if strings.HasPrefix(l, "- ") {
+			return fourDigitRE.FindAllString(l, -1)
+		}
+	}
+	return nil
+}
+
+// TestReadmePortsMatchCompose checks that the fixed ports named in the Limits section of each README are the host ports that
+// compose.yaml publishes, so that a port changed in one file and not in the other fails the test.
+func TestReadmePortsMatchCompose(t *testing.T) {
+	t.Parallel()
+	var want []string
+	for _, m := range loopbackPortRE.FindAllStringSubmatch(readText(t, composeFile), -1) {
+		want = append(want, m[1])
+	}
+	if len(want) == 0 {
+		t.Fatal("compose.yaml: no port published on 127.0.0.1")
+	}
+	slices.Sort(want)
+	for _, v := range readmeVariants {
+		t.Run(v.file, func(t *testing.T) {
+			t.Parallel()
+			got := limitsPorts(readText(t, filepath.Join(readmeDir, v.file)))
+			slices.Sort(got)
+			if !slices.Equal(got, want) {
+				t.Errorf("ports %v in Limits, want %v as published in compose.yaml", got, want)
 			}
 		})
 	}

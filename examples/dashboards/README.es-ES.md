@@ -7,7 +7,7 @@ y la muestra en seis dashboards. La stack también enlaza un hallazgo con su tra
 
 ## Solo uso local
 
-Esta stack es solo para uso local. Todos los puertos están fijados a `127.0.0.1`, no hay credenciales, y Grafana deja que usuarios
+Esta stack es solo para uso local. Todos los puertos están vinculados a `127.0.0.1`, no hay credenciales, y Grafana deja que usuarios
 anónimos vean los dashboards. No publiques estos puertos, y no uses este archivo tal como está en un servidor compartido.
 
 ## Levantar la stack
@@ -47,19 +47,21 @@ bin/examples/otel-demo -otlp 127.0.0.1:4318
 
 El ejemplo `examples/otel` envía una sola sesión de CPU con la misma opción `-otlp`. Los dos comandos se ejecutan contra la stack de arriba.
 
-## Prueba en vivo (para quien mantiene)
+## Prueba en vivo (para mantenedores)
 
 Esta sección es de la prueba en vivo del repositorio, no para usar la stack. `make live-dashboards` compila los programas de prueba, levanta
-una stack aparte con el proyecto Compose `gs-f5-008-live` (no toca la stack que levantaste a mano), mantiene un feed sintético en
+una stack aparte con el proyecto Compose `gs-f5-008-live`, mantiene un feed sintético en
 marcha, ejecuta las pruebas contra los backends y elimina la stack. Necesita Docker y `make examples`. Sin Docker, las pruebas se omiten
 con el motivo; con `LIVE_REQUIRED=1`, el objetivo falla.
+
+La stack de la prueba publica los mismos puertos fijos que la stack que levantaste a mano, así que detén antes esa stack con el comando `docker compose -f examples/dashboards/compose.yaml down -v` de *Levantar la stack*. Si sigue en marcha, el objetivo falla con `Bind for 127.0.0.1:9090 failed: port is already allocated`.
 
 <!-- verify expect="" -->
 ```sh
 make live-dashboards
 ```
 
-Ctrl-C y SIGTERM pasan por el trap de la receta, que detiene el feed y elimina la stack. Solo un kill -9 deja la stack en el host. En ese
+Ctrl-C y SIGTERM pasan por el trap del objetivo de `make`, que detiene el feed y elimina la stack. Solo un kill -9 deja la stack en el host. En ese
 caso, elimínala con:
 
 ```sh
@@ -107,7 +109,7 @@ datasources:
 - Prometheus: el contador `gopherscope_findings_total` lleva un exemplar con el `trace_id` de la solicitud que produjo el hallazgo. La
   clave `exemplarTraceIdDestinations` de la fuente Prometheus convierte ese valor en un enlace a Tempo.
 - Loki: el registro de log del hallazgo lleva `gopherscope_finding_exemplar_trace_id` y `trace_id` como metadatos estructurados. La clave
-  `derivedFields` de la fuente Loki compara la etiqueta `trace_id` y la enlaza con Tempo.
+  `derivedFields` de la fuente Loki hace coincidir la etiqueta `trace_id` y la enlaza con Tempo.
 - Tempo: la clave `tracesToLogsV2` de la fuente Tempo enlaza un trace con los logs del mismo ID de trace.
 
 La prueba en vivo de BE-F5-008 confirma los nombres de la tabla de abajo, pero no confirma la coincidencia por etiqueta de `derivedFields`.
@@ -115,7 +117,7 @@ Antes de confiar en el salto del registro de log al trace en tu Grafana, abre un
 
 ## Nombres por backend
 
-Son los nombres que muestran los backends. Se conferieron contra su salida en las pruebas en vivo T9 a T14 el 2026-12-01 (RFC-0017 §4.2
+Son los nombres que muestran los backends. Se comprobaron contra su salida en las pruebas en vivo T9 a T14 el 2026-12-01 (RFC-0017 §4.2
 y §10.1).
 
 | Backend | Nombre | Qué es |
@@ -133,10 +135,10 @@ y §10.1).
 
 ## Límites
 
-- La stack es local. Los puertos son fijos (3000, 3100, 3200, 4317, 4318 y 9090), así que dos stacks en el mismo host colisionan.
+- La stack es local. Los puertos son fijos (3000, 3100, 3200, 4317, 4318 y 9090), así que dos stacks en el mismo host entran en conflicto, y `make live-dashboards` entra en conflicto con la stack que levantaste a mano.
 - En WSL2, Loki tarda de 20 a 100 segundos en estar listo, y `up --wait` no espera por él.
-- El collector descarga las métricas de span cada 15 segundos, y no cada 60 (el valor por defecto del conector). Los paneles de tasa
-  necesitan al menos dos muestras en su ventana, y con una descarga de 60 segundos la ventana casi nunca tenía dos.
+- El collector exporta las métricas de span cada 15 segundos, y no cada 60 (el valor por defecto del conector). Los paneles de tasa
+  necesitan al menos dos muestras en su ventana, y con una exportación de 60 segundos la ventana casi nunca tenía dos.
 - Las métricas de span vienen del collector, y no de la aplicación.
 - La stack no tiene TLS ni autenticación.
 - Los títulos de los paneles quedan en inglés en los tres README.

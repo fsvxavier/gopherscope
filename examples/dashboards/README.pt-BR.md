@@ -7,7 +7,7 @@ mostra em seis dashboards. A stack também liga um achado ao seu trace e ao seu 
 
 ## Uso somente local
 
-Esta stack é de uso somente local. Todas as portas estão presas a `127.0.0.1`, não há credencial, e o Grafana deixa usuários anônimos
+Esta stack é de uso somente local. Todas as portas estão vinculadas a `127.0.0.1`, não há credencial, e o Grafana deixa usuários anônimos
 verem os dashboards. Não publique estas portas, e não use este arquivo como está em um servidor compartilhado.
 
 ## Subir a stack
@@ -50,16 +50,18 @@ O exemplo `examples/otel` envia uma sessão única de CPU com a mesma flag `-otl
 ## Teste ao vivo (para quem mantém)
 
 Esta seção é do teste ao vivo do repositório, não para usar a stack. `make live-dashboards` compila os programas de teste, sobe uma stack
-separada com o projeto Compose `gs-f5-008-live` (não mexe na stack que você subiu à mão), mantém um feed sintético rodando, roda os testes
+separada com o projeto Compose `gs-f5-008-live`, mantém um feed sintético rodando, roda os testes
 contra os backends e remove a stack. Precisa do Docker e de `make examples`. Sem Docker, os testes pulam com o motivo; com
 `LIVE_REQUIRED=1`, o alvo falha.
+
+A stack do teste publica as mesmas portas fixas da stack que você subiu à mão, então pare essa stack antes, com o comando `docker compose -f examples/dashboards/compose.yaml down -v` de *Subir a stack*. Se ela ainda estiver de pé, o alvo falha com `Bind for 127.0.0.1:9090 failed: port is already allocated`.
 
 <!-- verify expect="" -->
 ```sh
 make live-dashboards
 ```
 
-Ctrl-C e SIGTERM passam pelo trap da receita, que para o feed e remove a stack. Só um kill -9 deixa a stack no host. Nesse caso, remova-a
+Ctrl-C e SIGTERM passam pelo trap do alvo do `make`, que para o feed e remove a stack. Só um kill -9 deixa a stack no host. Nesse caso, remova-a
 com:
 
 ```sh
@@ -133,10 +135,10 @@ São os nomes que os backends mostram. Foram conferidos contra a saída deles pe
 
 ## Limites
 
-- A stack é local. As portas são fixas (3000, 3100, 3200, 4317, 4318 e 9090), então duas stacks no mesmo host colidem.
+- A stack é local. As portas são fixas (3000, 3100, 3200, 4317, 4318 e 9090), então duas stacks no mesmo host colidem, e `make live-dashboards` colide com a stack que você subiu à mão.
 - No WSL2, o Loki leva de 20 a 100 segundos para ficar pronto, e `up --wait` não espera por ele.
-- O coletor descarrega as métricas de span a cada 15 segundos, e não a cada 60 (o padrão do conector). Os painéis de taxa precisam de duas
-  amostras na janela, e com descarga de 60 segundos a janela quase nunca tinha duas.
+- O coletor exporta as métricas de span a cada 15 segundos, e não a cada 60 (o padrão do conector). Os painéis de taxa precisam de duas
+  amostras na janela, e com exportação de 60 segundos a janela quase nunca tinha duas.
 - As métricas de span vêm do coletor, e não da aplicação.
 - A stack não tem TLS nem autenticação.
 - Os títulos dos painéis ficam em inglês nos três README.

@@ -50,9 +50,11 @@ The example `examples/otel` sends a single CPU session with the same `-otlp` fla
 ## Live test (for maintainers)
 
 This section is for the live test of the repository, not for using the stack. `make live-dashboards` builds the test programs, starts a
-separate stack with the Compose project `gs-f5-008-live` (it does not touch the stack you started by hand), keeps a synthetic feed running,
+separate stack with the Compose project `gs-f5-008-live`, keeps a synthetic feed running,
 runs the tests against the backends, and removes the stack. It needs Docker and `make examples`. Without Docker, the tests skip with the
 reason; with `LIVE_REQUIRED=1`, the target fails instead.
+
+The live stack publishes the same fixed ports as the stack you started by hand, so stop that stack first with `docker compose -f examples/dashboards/compose.yaml down -v`, the command of *Start the stack*. If it is still running, the target fails with `Bind for 127.0.0.1:9090 failed: port is already allocated`.
 
 <!-- verify expect="" -->
 ```sh
@@ -133,7 +135,7 @@ These are the names that the backends show. They were checked against their outp
 
 ## Limits
 
-- The stack is local. Its ports are fixed (3000, 3100, 3200, 4317, 4318 and 9090), so two stacks on the same host collide.
+- The stack is local. Its ports are fixed (3000, 3100, 3200, 4317, 4318 and 9090), so two stacks on the same host collide, and `make live-dashboards` collides with the stack you started by hand.
 - Loki takes 20 to 100 seconds to become ready on WSL2, and `up --wait` does not wait for it.
 - The collector flushes the span metrics every 15 seconds, not every 60 seconds (the default of the connector). The rate panels need two
   samples in their window, and with a 60-second flush the window almost never had two.
