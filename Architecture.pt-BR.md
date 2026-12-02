@@ -2,7 +2,7 @@
 
 [English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
 
-**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-11-25 (texto humanizado, mutation testing, documentação do código)
+**Versão:** 0.1 (proposta) · **Data:** 2026-11-22 · **Revisão:** 2026-12-01 (F5 em andamento: dashboards, achados ligados ao trace; p99 do trace ainda aberto)
 
 Este documento é o mapa da arquitetura para quem vai construir a biblioteca: o que existe, como as
 partes se ligam e qual ADR ou RFC fixa cada ponto. É uma **síntese** de PRJ-05, dos ADRs e dos
@@ -26,6 +26,7 @@ fazer está em `PRD.pt-BR.md`.
 - **CSV e DOCX** com a biblioteca padrão; **PDF** em módulo separado (ADR-0010).
 - **Fechado por padrão** (ADR-0011). **Go 1.26** no mínimo (ADR-0012). **Limiares configuráveis** (ADR-0013).
 - **Texto humanizado:** cada problema vira texto em linguagem simples (o quê, onde, quanto custa, por que importa, o que fazer), por catálogo determinístico com números formatados por idioma (RFC-0015).
+- **Observabilidade:** o módulo OpenTelemetry liga cada achado ao trace e grava o valor da evidência como métrica (RFC-0014). Seis dashboards do Grafana, gerados do catálogo, e uma stack local em `examples/dashboards` (ADR-0026, RFC-0017).
 
 ## 2. Contexto do sistema (C4 nível 1)
 
@@ -44,7 +45,7 @@ Detalhe em `Arch/Diagramas/c4/c4-1-contexto.md`.
 
 ## 3. Organização do repositório
 
-A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` e `integrations/otel` como módulos separados, `cmd/gopherscope`, `internal/testprog` e `tools/` (ferramentas de desenvolvimento). O catálogo de texto humanizado fica em `report/` (RFC-0015).
+A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` e `integrations/otel` como módulos separados, `cmd/gopherscope`, `internal/testprog` e `tools/` (ferramentas de desenvolvimento). O catálogo de texto humanizado fica em `report/` (RFC-0015). A stack local de observabilidade e os dashboards do Grafana ficam em `examples/dashboards`, que é um exemplo de configuração e não um módulo Go (ADR-0026).
 
 ## 4. Pipeline
 
@@ -93,7 +94,7 @@ Fechado por padrão, autorização fornecida pelo serviço, limites de frequênc
 
 ## 10. Operação
 
-Nenhum custo sem sessão ativa; perfis caros com aviso; uma sessão por vez; disparo automático opcional na F4 (PRJ-09). O custo foi medido em `docs/overhead.pt-BR.md`, seção 7.1: o aumento de CPU por fase ficou abaixo do limite de 5 pontos do PRJ-09 §2 nas três rodadas, lido em pontos de um núcleo, como decidiu o owner em 2026-11-29. O limite candidato de 10% no p99 não é cumprido pelo trace (`uso-trace`, rodada r3, +32,3%); o owner mandou esse item para a tarefa BE-F5-010, antes da v1.0.0.
+Nenhum custo sem sessão ativa; perfis caros com aviso; uma sessão por vez; disparo automático opcional na F4 (PRJ-09). O custo foi medido em `docs/overhead.pt-BR.md`, seção 7.1: o aumento de CPU por fase ficou abaixo do limite de 5 pontos do PRJ-09 §2 nas três rodadas, lido em pontos de um núcleo, como decidiu o owner em 2026-11-29. O limite candidato de 10% no p99 não é cumprido pelo trace (`uso-trace`, rodada r3, +32,3%); o owner mandou esse item para a tarefa BE-F5-010, antes da v1.0.0. Em 2026-12-01 essa tarefa ainda estava aberta.
 
 ## 11. Qualidade
 
@@ -106,6 +107,7 @@ Três camadas de teste por detector: perfil sintético, perfil gravado e program
 | Forma do produto | ADR-0001 | RFC-0001, RFC-0013 |
 | Módulos e frameworks | ADR-0002, ADR-0017 | RFC-0009, RFC-0001 |
 | OpenTelemetry | ADR-0016 | RFC-0014 |
+| Dashboards e stack local | ADR-0026 | RFC-0017 |
 | Processo dos agentes | ADR-0015 | — |
 | Leitura de perfis | ADR-0003 | RFC-0003 |
 | Detecção | ADR-0004, ADR-0013 | RFC-0004 a RFC-0008 |

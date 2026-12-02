@@ -154,7 +154,7 @@ Notas:
 
 ## 7. Mediciones cerradas en BE-F4-008 (puerta de la v1.0.0)
 
-Son los tres puntos que estaban abiertos en la sección 6 y en [NEXT_STEPS.es-ES.md](../NEXT_STEPS.es-ES.md) §3. Datos brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Misma máquina de la sección 1; el proceso corrió solo, sin otra suite.
+Son los tres puntos que estaban abiertos en la sección 6. La tarea BE-F4-008 los midió ([Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md](../Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md)). Datos brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Misma máquina de la sección 1; el proceso corrió solo, sin otra suite.
 
 ### 7.1 Costo de uso real (fases `uso-cpu` y `uso-trace` de `tools/overhead`)
 
