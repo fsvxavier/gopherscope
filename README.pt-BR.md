@@ -8,7 +8,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. A fase F5 (dashboards e v1.0) está em andamento: 11 das suas 14 tarefas estão concluídas. As abertas são BE-F5-010 (p99 do trace), BE-F5-014 (p99 de `rt.sched_latency`) e BE-F5-011 (publicação), listadas em [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). O release depende dessas tarefas e do owner, que cria as tags na ordem de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. A fase F5 (dashboards e v1.0) está em andamento: 11 das suas 15 tarefas estão concluídas. As abertas são BE-F5-010 (p99 do trace), BE-F5-014 (p99 de `rt.sched_latency`), BE-F5-015 (custo de CPU do resumo do trace) e BE-F5-011 (publicação), listadas em [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). O release depende dessas tarefas e do owner, que cria as tags na ordem de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalação
 
@@ -155,7 +155,7 @@ São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se di
 2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as decisões, todas aceitas pelo owner em 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
 4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 74 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 75 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
 
 Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade → F5 Dashboards e v1.0 (v1.0.0, em andamento).
 
