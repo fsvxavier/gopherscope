@@ -522,6 +522,7 @@ func measure(cfg config) (result, error) {
 	l.run(min(warmup, cfg.duration))
 	if cfg.profile != "" {
 		runtime.SetBlockProfileRate(blockRate)
+		defer runtime.SetBlockProfileRate(0) // the block profile is off again when measure returns (BE-F5-010)
 	}
 	var base measurement
 	for i, seg := range segmentOrder(cfg.phases, cfg.interleave) {
