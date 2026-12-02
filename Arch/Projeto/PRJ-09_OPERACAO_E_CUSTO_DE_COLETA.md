@@ -33,6 +33,8 @@ Colunas medidas: **Δ CPU** é a CPU do processo com sessão menos a CPU sem ses
 
 **Custo de análise por megabyte:** medido em 2026-11-29 (`docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`, `docs/overhead.md` §7.3): perfil pprof sintético de 1,28 MB em ~370 ms por análise; traces gravados de 1,39 MB (~125 ms de `tracex.Summarize`) e 1,80 MB (~76 ms). O `.pprof` gravado de 1 MB ou mais continua sem fixture.
 
+**Nota de 2026-12-02 (BE-F5-015) sobre o custo de análise por megabyte:** o `tracex.Summarize` ficou mais barato sem mudar o resumo (mesmos bytes de chave, golden de 16 traces sem diferença). Mediana de três execuções de 20 s, sem `-test.memprofilerate` no perfil de CPU: o trace de 1,39 MB (`serial.trace`) passou de 328,0 ms para 149,3 ms por operação (−54,5%), e o de 1,80 MB (`gcheavy.trace`), de 98,76 ms para 73,69 ms (−25,4%); as alocações caíram 92,3% e 94,4%. Os números de 2026-11-29 acima valem como registro histórico. O método e a correção estão em `docs/overhead.md` §7.5. A parcela de custo que sobra no `tracex` é a decodificação do leitor experimental (ADR-0007).
+
 ## 3. Limites de segurança (padrões)
 
 | Limite | Padrão | Fonte |

@@ -245,3 +245,31 @@ Attempts: five, and the five were accepted; none was discarded.
 **Also not reproduced:** the +32.3% of `uso-trace` in r3 of section 7.1. In five rounds with drift control, the largest Δ p99 of a round is +3.0%. The rounds were not run with the old method, so this section does not separate the method from the state of the machine.
 
 **Verdict:** the median Δ p99 of `uso-trace` is +1.9%, within the candidate limit of 10%, with drift controlled (5 rounds, 0 discarded; the largest drift accepted is 3.94%). The cause of the p99 change is not found beyond noise; the CPU cost of a session is the library's trace analysis (about 95 ms per session), and the runtime is not confirmed as the cause at this resolution.
+
+### 7.5 Cost of the trace analysis: `tracex.Summarize` (BE-F5-015, 2026-12-02)
+
+Task BE-F5-015 reduced the CPU of `tracex.Summarize` without changing its result. Before, the wait tables built their key with `fmt` into a new string at every block and every wake-up, and copied the stack at every block even when the wait was already in the table. Now the key is written with `strconv.AppendInt` into a buffer that the accumulator reuses; a string is made only for a new entry; a wake-up from a block finds its entry by the key kept from that block; and the stack is copied only for a new entry. The key has the same bytes as before, so the order of `TopWaits` and `TopRunnable` does not change. `Summarize` returns the same `Summary` for the 16 recorded traces of Go 1.26 and 1.27 (golden test `TestSummaryGolden`, files in `tracex/testdata/golden/`). No exported identifier changed.
+
+**Method, corrected on 2026-12-02 by the owner's decision.** The share P of the wait keys in the CPU is (cumulative `tracex.tableWait` + cumulative `tracex.copyFrames`) divided by cumulative `tracex.summarize`, from a CPU profile of the baseline commit `2e2b2af`, run without `-test.memprofilerate`: three runs of 20 s per benchmark, about 2 400 to 3 000 samples per run at 100 Hz. The share A of allocations is the same ratio in `alloc_objects`, from a memory profile with `-test.memprofilerate=1`, whose counts are exact. The first measurement put the memory profiler in the same run as the CPU profile; its cost then fell in `mallocgc` under `waitKey` and `tableWait`, which inflated P to 93.5% (Summarize), 97.1% (serial) and 85.4% (gcheavy). That measurement is not used for the goals. Benchmarks: `go test -run '^$' -bench -benchmem -count=10 -timeout 20m ./tracex`, compared with the pinned `benchstat`, on the same machine (Intel i7-10750H, 8 threads), with no other load.
+
+| Benchmark | P, three runs (%) | P median (%) | A (%) |
+|---|---|---:|---:|
+| `BenchmarkSummarize` | 51.2; 50.7; 49.9 | 50.7 | 96.9 |
+| `BenchmarkSummarizeMegabyte/serial.trace` | 58.8; 60.3; 60.5 | 60.3 | 99.9 |
+| `BenchmarkSummarizeMegabyte/gcheavy.trace` | 21.0; 19.8; 19.9 | 19.9 | 95.4 |
+
+**Goals, fixed on the medians:** with P of 20% or more, sec/op falls at least P/2 (Summarize: at least 25.4%; serial: at least 30.2%); with P below 20% (gcheavy), a drop with p < 0.05 is enough. allocs/op falls at least A/2 (Summarize at least 48.5%; serial at least 49.9%; gcheavy at least 47.7%).
+
+**Result (benchstat, `-count=10`, base `2e2b2af` against the change; p = 0.000 in all comparisons):**
+
+| Benchmark | sec/op before | sec/op after | Δ sec/op | allocs/op before | allocs/op after | Δ allocs/op | Δ B/op |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Summarize` | 9.307 ms | 6.549 ms | −29.6% | 44 613 | 5 298 | −88.1% | −77.5% |
+| `serial.trace` | 328.0 ms | 149.3 ms | −54.5% | 1 348 700 | 103 400 | −92.3% | −89.9% |
+| `gcheavy.trace` | 98.76 ms | 73.69 ms | −25.4% | 177 484 | 9 874 | −94.4% | −69.3% |
+
+All goals are met: sec/op of Summarize (−29.6%, against at least −25.4%), of serial (−54.5%, against at least −30.2%) and of gcheavy (−25.4%, with p = 0.000); allocs/op of the three benchmarks. The benchstat file is `docs/overhead/summarize-benchstat.txt`; the raw runs are `summarize-base.txt` and `summarize-novo.txt`. The benchstat was read before the medians of P were computed; the verdict holds in either order, because the gcheavy result (−25.4%) passes under both branches of the rule (P/2 is about 10%) and the Summarize margin is about 4 points.
+
+**Limit:** most of the remaining CPU is the decoding of `golang.org/x/exp/trace` (`ReadEvent`, about 40% of the new profile, ADR-0007). It is not changed here.
+
+**Boundary and independent check (review of PR #109, 2026-12-02).** (i) The P of gcheavy (19.9% above) sits on the 20% boundary: the reviewer measured 20.0% on the same base commit, in one run of 20 s. The goal holds under both regimes (P/2 is about 10%, and a drop with p < 0.05 is required), so the verdict does not depend on which side of 20% the value falls. (ii) Independent benchstat of the reviewer (`-count=10`, runs interleaved, idle machine): sec/op of Summarize 7.840 ms to 4.931 ms (−37.1%), serial 256.1 ms to 123.5 ms (−51.8%), gcheavy 85.96 ms to 71.61 ms (−16.7%), p = 0.000; allocs/op and B/op identical to the table above. sec/op varies between rounds (base ±12 to 18%), so the two measurements give the range: Summarize −29.6% to −37.1%, serial −51.8% to −54.5%, gcheavy −16.7% to −25.4%. The allocation figures are the same in both. Source: `docs/pr-review/gopherscope/109/2026-12-02_13-51-28/report.md`.

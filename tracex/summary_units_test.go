@@ -7,9 +7,13 @@ package tracex
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -192,7 +196,7 @@ func TestAddWaitPrunes(t *testing.T) {
 	if len(a.waits) > maxEntries {
 		t.Errorf("len(waits) = %d; want <= %d", len(a.waits), maxEntries)
 	}
-	if _, ok := a.waits[waitKey(fmt.Sprintf("r%d", total-1), nil)]; !ok {
+	if _, ok := a.waits[refWaitKey(fmt.Sprintf("r%d", total-1), nil)]; !ok {
 		t.Error("the longest wait was pruned")
 	}
 	if a.evicted == 0 {
@@ -200,6 +204,28 @@ func TestAddWaitPrunes(t *testing.T) {
 	}
 	if w := a.summary().Warning; !strings.Contains(w, "evicted") {
 		t.Errorf("Warning = %q; want it to say that entries were evicted", w)
+	}
+}
+
+// TestPruneTableKeepsLargest: pruneTable keeps the waits with the largest totals and, among equal totals, the ones whose key sorts first;
+// it drops the rest and returns how many it dropped. TestAddWaitPrunes cannot show it: the longest wait of that test is inserted after the
+// last pruning, so a table that kept the shortest half would pass it (found in the review of BE-F5-015).
+func TestPruneTableKeepsLargest(t *testing.T) {
+	t.Parallel()
+	tbl := map[string]*waitEntry{}
+	for key, total := range map[string]time.Duration{"a": 5, "b": 9, "c": 5, "d": 1, "e": 5, "f": 7} {
+		tbl[key] = &waitEntry{Wait: Wait{Reason: key, Total: total}, key: key}
+	}
+	if got := pruneTable(tbl, 3); got != 3 {
+		t.Errorf("pruneTable dropped %d; want 3", got)
+	}
+	var kept []string
+	for k := range tbl {
+		kept = append(kept, k)
+	}
+	slices.Sort(kept)
+	if want := []string{"a", "b", "f"}; !slices.Equal(kept, want) {
+		t.Errorf("kept %v; want %v (totals 9, 7, and the first key of the three waits of 5)", kept, want)
 	}
 }
 
@@ -670,4 +696,65 @@ func TestGoroutineTableBounded(t *testing.T) {
 			t.Errorf("Warning = %q; want the goroutines not kept pending", s.Warning)
 		}
 	})
+}
+
+// update rewrites the golden summaries of TestSummaryGolden from the code as it is. It is set only when the summary changes on purpose,
+// and the change then goes in the PR with its reason (RFC-0008 §10.1, BE-F5-015).
+var update = flag.Bool("update", false, "rewrite the golden summaries of TestSummaryGolden")
+
+// TestSummaryGolden compares the whole Summary of each recorded trace, as JSON, with its golden file under testdata/golden (BE-F5-015).
+// The traces are the Go 1.26 and 1.27 fixtures of tracex that are not damaged (hotpath and mutex-hot) and the recorded traces of
+// detector/rt for the same versions. It catches a change in the content or in the order of TopWaits, TopRunnable and GCRanges, and
+// in the sort of the waits by total. It does not catch a change in the bytes of a key that keeps the same order: the bytes of appendWaitKey
+// are checked by TestAppendWaitKeyMatchesReference, and the use of the key by TestScratchNoAliasing and TestReadyKeyReused. Run with
+// -update only to regenerate the goldens on purpose.
+func TestSummaryGolden(t *testing.T) {
+	type fixture struct{ ver, name, path string }
+	var fixtures []fixture
+	for _, ver := range []string{"go1.26", "go1.27"} {
+		for _, name := range []string{"hotpath.trace", "mutex-hot.trace"} {
+			fixtures = append(fixtures, fixture{ver, name, filepath.Join("testdata", ver, name)})
+		}
+		recs, err := filepath.Glob(filepath.Join("..", "detector", "rt", "testdata", "recorded", ver, "*.trace"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range recs {
+			fixtures = append(fixtures, fixture{ver, filepath.Base(p), p})
+		}
+	}
+	for _, f := range fixtures {
+		t.Run(f.ver+"/"+f.name, func(t *testing.T) {
+			data, err := os.ReadFile(f.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := Summarize(context.Background(), bytes.NewReader(data))
+			if err != nil {
+				t.Fatalf("Summarize(%s): %v", f.path, err)
+			}
+			got, err := json.MarshalIndent(s, "", "  ")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, '\n')
+			golden := filepath.Join("testdata", "golden", f.ver+"-"+strings.TrimSuffix(f.name, ".trace")+".json")
+			if *update {
+				if err := os.MkdirAll(filepath.Dir(golden), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(golden, got, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatalf("golden %s: %v (run with -update once, on purpose)", golden, err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Errorf("Summarize(%s) differs from %s", f.path, golden)
+			}
+		})
+	}
 }

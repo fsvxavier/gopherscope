@@ -8,7 +8,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. A fase F5 (dashboards e v1.0) está em andamento: 13 das suas 15 tarefas estão concluídas. As abertas são BE-F5-015 (custo de CPU do resumo do trace) e BE-F5-011 (publicação), listadas em [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). O release depende dessas tarefas e do owner, que cria as tags na ordem de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. A fase F5 (dashboards e v1.0) está em andamento: 14 das suas 15 tarefas estão concluídas. A aberta é a BE-F5-011 (publicação), listada em [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). O release depende dessas tarefas e do owner, que cria as tags na ordem de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalação
 
