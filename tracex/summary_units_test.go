@@ -561,6 +561,24 @@ func TestRuntimeGoroutineStacklessStatus(t *testing.T) {
 	}
 }
 
+// TestPendingKeptOnSecondStacklessStatus: a pending goroutine that shows a stackless status again keeps its entry and its waits, and the
+// waits are counted at the end of the trace, because nothing classified the goroutine (RFC-0008 §10.1, BE-F5-014).
+func TestPendingKeptOnSecondStacklessStatus(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	feed(&a, []gEvt{
+		{30, exptrace.GoUndetermined, exptrace.GoRunnable, 0, "", nil},
+		{30, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+		{30, exptrace.GoUndetermined, exptrace.GoRunnable, 10, "", nil},
+		{30, exptrace.GoRunnable, exptrace.GoRunning, 20, "", nil}})
+	pending, waits := len(a.pending), a.pendingWaits // before summary, which flushes the pending entries
+	s := a.summary()
+	if pending != 1 || waits != 2 || a.droppedPending != 0 || s.RunnableWait.N != 2 {
+		t.Errorf("pending=%d waits=%d droppedPending=%d N=%d; want 1 entry with 2 waits, none dropped, N=2",
+			pending, waits, a.droppedPending, s.RunnableWait.N)
+	}
+}
+
 // TestSystemEntry: the identity of a goroutine by its entry function (RFC-0008 §10.1, BE-F5-014): the runtime and the trace reader are
 // the runtime's, except the five functions that the runtime runs for the user.
 func TestSystemEntry(t *testing.T) {
