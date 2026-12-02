@@ -89,7 +89,7 @@ Details in [`docs/export.md`](docs/export.md). The `gopherscope analyze` CLI ana
 
 The `integrations/otel` module (package `otelscope`, which uses only the OpenTelemetry API) links each finding to the trace, in the metrics and in the logs, and records the value of the evidence as a metric ([`docs/opentelemetry.md`](docs/opentelemetry.md); RFC-0014).
 
-- [`examples/dashboards`](examples/dashboards) is a local stack (OpenTelemetry Collector, Prometheus, Loki, Tempo, and Grafana, in `compose.yaml`) with six Grafana dashboards generated from the problem catalogue: an overview and one per area (ADR-0026, RFC-0017).
+- [`examples/dashboards`](examples/dashboards) is a local stack (OpenTelemetry Collector, Prometheus, Loki, Tempo, and Grafana, in `compose.yaml`) with six Grafana dashboards generated from the problem catalog: an overview and one per area (ADR-0026, RFC-0017).
 - [`examples/otel-demo`](examples/otel-demo/README.md) runs the 22 codes with real loads and sends their telemetry to OpenTelemetry, on the standard output or by OTLP/HTTP.
 - `make live-dashboards` runs the stack with Docker and checks that the panels receive data. The documentation of the dashboards in three languages is still open (BE-F5-009).
 

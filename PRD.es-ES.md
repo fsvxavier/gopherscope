@@ -118,7 +118,7 @@ Diagnóstico embebido: entre el visor que no concluye nada y la plataforma que e
 | F2 HTTP e informe | página en todos los frameworks | MS-02, v0.2.0 |
 | F3 Exportación, trace, CLI y OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
 | F4 Madurez | comparación, extensión, disparo automático, recolección remota, costo medido, calibración, matriz de versiones de Go, API y esquema congelados | — (API congelada, sin etiqueta) |
-| F5 Dashboards y v1.0 | hallazgo ligado al trace, evidencia como métrica, stack local de observabilidad, demostración de los 22 códigos, dashboards de Grafana, investigación del p99 del trace, ejemplos de los tres códigos de trace, ubicación de `rt.sched_latency` corregida en la raíz, p99 de `rt.sched_latency` solo con las esperas del programa, publicación | MS-04, v1.0.0 (en curso) |
+| F5 Dashboards y v1.0 | hallazgo ligado al trace, evidencia como métrica, pila local de observabilidad, demostración de los 22 códigos, dashboards de Grafana, investigación del p99 del trace, ejemplos de los tres códigos de trace, ubicación de `rt.sched_latency` corregida en la raíz, p99 de `rt.sched_latency` solo con las esperas del programa, publicación | MS-04, v1.0.0 (en curso) |
 
 74 tareas, 133,5 personas-día estimadas. El 2026-12-01, 70 de las 74 tareas están completadas: todas las de F0 a F4 y 10 de las 14 de F5. Las abiertas son BE-F5-009 (con el PR abierto), BE-F5-010, BE-F5-014 y BE-F5-011, que publica la v1.0.0. Fuente: `Arch/Plano/Backend/next_steps.md` (encabezado), `Arch/Plano/Backend/roadmap.md` §2, §5 y `PLANO_STATUS.md`.
 
