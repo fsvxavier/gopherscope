@@ -447,6 +447,8 @@ func checkImport(rel, first string, isRootModule bool, modPath, imp string) []st
 }
 
 // checkHTTPClient applies the outbound-HTTP half of r6: no non-test file outside cmd/gopherscope/pkg/httpclient uses http.Client, http.Get, http.Post or http.DefaultClient.
+// The live tests have their own wrappers under tests/live/pkg/ (ADR-0022; AGENTS.md §3): there the HTTP client of the backends of the
+// dashboards stack is allowed, as the driver of the database is (BE-F5-008, tests/live/pkg/stack).
 func checkHTTPClient(t *testing.T, root string) []string {
 	t.Helper()
 	var out []string
@@ -465,7 +467,7 @@ func checkHTTPClient(t *testing.T, root string) []string {
 			return nil
 		}
 		rel := relTo(root, path)
-		if strings.HasPrefix(rel, "cmd/gopherscope/pkg/httpclient/") || strings.HasPrefix(rel, "examples/") {
+		if strings.HasPrefix(rel, "cmd/gopherscope/pkg/httpclient/") || strings.HasPrefix(rel, "tests/live/pkg/") || strings.HasPrefix(rel, "examples/") {
 			return nil
 		}
 		fset := token.NewFileSet()
