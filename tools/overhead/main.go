@@ -473,21 +473,19 @@ func profiled(cfg config, name string, fn func() (measurement, error)) (measurem
 	if err != nil {
 		return measurement{}, err
 	}
-	defer f.Close()
 	if err := pprof.StartCPUProfile(f); err != nil {
+		_ = f.Close()
 		return measurement{}, err
 	}
 	m, err := fn()
 	pprof.StopCPUProfile()
-	bf, err2 := os.Create(cfg.profile + "-" + name + ".block.pprof")
-	if err2 != nil {
-		return m, err2
+	err = errors.Join(err, f.Close())
+	bf, berr := os.Create(cfg.profile + "-" + name + ".block.pprof")
+	if berr != nil {
+		return m, errors.Join(err, berr)
 	}
-	defer bf.Close()
-	if werr := pprof.Lookup("block").WriteTo(bf, 0); werr != nil && err == nil {
-		err = werr
-	}
-	return m, err
+	werr := pprof.Lookup("block").WriteTo(bf, 0)
+	return m, errors.Join(werr, bf.Close())
 }
 
 // medianFloat returns the median of vals, without changing their order; 0 for no values.
