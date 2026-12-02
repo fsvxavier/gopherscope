@@ -184,11 +184,17 @@ func TestChangelogHasV1WithF5(t *testing.T) {
 // proposedADR is the status of an ADR that is not accepted yet; the v1.0.0 is cut with every ADR accepted (ADR-0026 item 10).
 const proposedADR = "🟡 Proposto"
 
-// proposedRows returns the lines of an ADR index that still carry the proposed status.
+// proposedRows returns the table rows of section "## 1." of an ADR index (up to the next "## " heading) that still carry the proposed status.
+// Prose elsewhere in the file, such as §2, may cite the label without being an index row, so it is not reported.
 func proposedRows(index string) []string {
 	var out []string
+	inIndex := false
 	for _, l := range strings.Split(index, "\n") {
-		if strings.Contains(l, proposedADR) {
+		if strings.HasPrefix(l, "## ") {
+			inIndex = strings.HasPrefix(l, "## 1.")
+			continue
+		}
+		if inIndex && strings.HasPrefix(l, "|") && strings.Contains(l, proposedADR) {
 			out = append(out, l)
 		}
 	}
@@ -208,8 +214,16 @@ func TestNoProposedADR(t *testing.T) {
 
 // TestNoProposedADRDetects is the negative proof of TestNoProposedADR: a synthetic row with the proposed status is reported.
 func TestNoProposedADRDetects(t *testing.T) {
-	if got := proposedRows("| [ADR-0099](x.md) | título | 🟡 Proposto |\n| [ADR-0001](y.md) | título | ✅ Aceito |"); len(got) != 1 {
+	if got := proposedRows("## 1. Índice\n\n| [ADR-0099](x.md) | título | 🟡 Proposto |\n| [ADR-0001](y.md) | título | ✅ Aceito |"); len(got) != 1 {
 		t.Fatalf("proposedRows encontrou %d linhas; quer 1", len(got))
+	}
+}
+
+// TestNoProposedADRIgnoresProseOutsideIndex checks that the proposed label outside the §1 table (prose in §2) is not reported.
+func TestNoProposedADRIgnoresProseOutsideIndex(t *testing.T) {
+	doc := "## 1. Índice\n\n| [ADR-0001](x.md) | título | ✅ Aceito |\n\n## 2. Decisões\n\nTexto citando 🟡 Proposto fora da tabela.\n"
+	if got := proposedRows(doc); len(got) != 0 {
+		t.Fatalf("proposedRows reportou %d linhas fora da §1; quer 0", len(got))
 	}
 }
 
