@@ -15,7 +15,6 @@ import (
 	"go/token"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -92,16 +91,6 @@ func readEvidenceList(t *testing.T) []evidenceListEntry {
 	return out
 }
 
-// evidenceGoMinor is the go1.X form of the running toolchain, the form of the recorded file names (make record).
-func evidenceGoMinor(t *testing.T) string {
-	t.Helper()
-	parts := strings.Split(strings.TrimPrefix(runtime.Version(), "go"), ".")
-	if len(parts) < 2 {
-		t.Skipf("versão do Go sem a forma go1.X: %s", runtime.Version())
-	}
-	return "go" + parts[0] + "." + parts[1]
-}
-
 // evidenceDirs are the testdata directories of the detectors whose recorded dumps the list test reads (make record writes them there).
 var evidenceDirs = []string{
 	filepath.Join("..", "..", "detector", "conc", "testdata"),
@@ -174,65 +163,40 @@ func threadcreateSynthetic() analysis.Input {
 // emission is one pair the detectors emitted, with whether any of its evidence carried a non-zero Threshold.
 type emission struct{ threshold bool }
 
-// emitted runs the default detectors, with the default thresholds and with every threshold at 0, on the recorded profiles of the running
-// Go minor (one bundle per program), on the recorded traces of the same minor (one bundle per trace, GOMAXPROCS 8, as the rt tests) and on
-// the synthetic threadcreate profile (GOMAXPROCS 8), and returns the pairs (code, metric, unit) they emitted.
+// evidenceFile is one entry of MANIFEST.json as the list test reads it.
+type evidenceFile struct{ File, Prog, Kind, Go, Unavailable string }
+
+// manifestMinors returns the go1.X forms of the available entries of the manifest, sorted: the minors the list is checked against.
+func manifestMinors(files []evidenceFile) []string {
+	set := map[string]bool{}
+	for _, f := range files {
+		if p := strings.SplitN(f.Go, ".", 3); f.Unavailable == "" && len(p) >= 2 {
+			set[p[0]+"."+p[1]] = true
+		}
+	}
+	return sortedKeys(set)
+}
+
+// emitted runs the default detectors, with the default thresholds and with every threshold at 0, on the recorded profiles of every Go minor
+// of the manifest (one bundle per program and minor), on the recorded traces of each minor (one bundle per trace, GOMAXPROCS 8, as the rt
+// tests) and on the synthetic threadcreate profile (GOMAXPROCS 8), and returns the pairs (code, metric, unit) they emitted. The list is one
+// for every version, so it is checked against the union of the minors: go1.27 emits what go1.26 cannot (goroutineleak).
 func emitted(t *testing.T) map[[3]string]emission {
 	t.Helper()
-	gv := evidenceGoMinor(t)
 	raw, err := os.ReadFile(filepath.Join("..", "testprog", "MANIFEST.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	var m struct {
-		Files []struct{ File, Prog, Kind, Go string }
+		Files []evidenceFile
 	}
 	if err := json.Unmarshal(raw, &m); err != nil {
 		t.Fatal(err)
 	}
-	// have holds the recorded profile names of the running Go minor: a glob of the module tree is slow on some checkouts.
-	have := map[string]bool{}
-	progs := map[string]bool{}
-	traces := map[string]string{}
-	for _, f := range m.Files {
-		if !strings.HasPrefix(f.Go, gv+".") {
-			continue
-		}
-		name := f.Prog
-		if strings.HasPrefix(f.Kind, "fixed.") || strings.HasSuffix(f.Kind, ".fixed") {
-			name += ".fixed"
-		}
-		switch f.Kind {
-		case "trace", "trace.fixed":
-			traces[name] = filepath.Join("..", "..", f.File)
-			continue
-		}
-		have[filepath.Base(f.File)] = true
-		progs[name] = true
-	}
 	opts := analysis.Options{MainModule: "github.com/fsvxavier/gopherscope"}
 	var bundles []*analysis.Bundle
-	for _, name := range sortedKeys(progs) {
-		in := recordedInputs(t, name, gv, have)
-		if len(in) == 0 {
-			continue
-		}
-		b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour, GoVersion: gv}, opts)
-		if err != nil {
-			t.Fatalf("analysis.Load(%s): %v", name, err)
-		}
-		bundles = append(bundles, b)
-	}
-	for _, name := range sortedKeys(traces) {
-		data, err := os.ReadFile(traces[name])
-		if err != nil {
-			t.Fatalf("trace %s: %v", name, err)
-		}
-		b, err := analysis.Load([]analysis.Input{{Kind: report.KindTrace, Name: "trace", Data: data}}, analysis.Meta{GOMAXPROCS: 8}, opts)
-		if err != nil {
-			t.Fatalf("analysis.Load(trace %s): %v", name, err)
-		}
-		bundles = append(bundles, b)
+	for _, gv := range manifestMinors(m.Files) {
+		bundles = append(bundles, minorBundles(t, m.Files, gv, opts)...)
 	}
 	b, err := analysis.Load([]analysis.Input{threadcreateSynthetic()}, analysis.Meta{Uptime: time.Hour, GOMAXPROCS: 8}, opts)
 	if err != nil {
@@ -263,6 +227,56 @@ func emitted(t *testing.T) map[[3]string]emission {
 		}
 	}
 	return out
+}
+
+// minorBundles loads the bundles of one Go minor gv: the recorded profiles of each program, with the instants of the calibration and of the
+// goroutine pair, and the recorded traces. An unavailable entry has no file, so it is skipped, as the other manifest readers skip it (ADR-0008 §5).
+func minorBundles(t *testing.T, files []evidenceFile, gv string, opts analysis.Options) []*analysis.Bundle {
+	t.Helper()
+	// have holds the recorded profile names of gv: a glob of the module tree is slow on some checkouts.
+	have := map[string]bool{}
+	progs := map[string]bool{}
+	traces := map[string]string{}
+	for _, f := range files {
+		if !strings.HasPrefix(f.Go, gv+".") || f.Unavailable != "" {
+			continue
+		}
+		name := f.Prog
+		if strings.HasPrefix(f.Kind, "fixed.") || strings.HasSuffix(f.Kind, ".fixed") {
+			name += ".fixed"
+		}
+		switch f.Kind {
+		case "trace", "trace.fixed":
+			traces[name] = filepath.Join("..", "..", f.File)
+			continue
+		}
+		have[filepath.Base(f.File)] = true
+		progs[name] = true
+	}
+	var bundles []*analysis.Bundle
+	for _, name := range sortedKeys(progs) {
+		in := recordedInputs(t, name, gv, have)
+		if len(in) == 0 {
+			continue
+		}
+		b, err := analysis.Load(in, analysis.Meta{Uptime: time.Hour, GoVersion: gv}, opts)
+		if err != nil {
+			t.Fatalf("analysis.Load(%s): %v", name, err)
+		}
+		bundles = append(bundles, b)
+	}
+	for _, name := range sortedKeys(traces) {
+		data, err := os.ReadFile(traces[name])
+		if err != nil {
+			t.Fatalf("trace %s: %v", name, err)
+		}
+		b, err := analysis.Load([]analysis.Input{{Kind: report.KindTrace, Name: "trace", Data: data}}, analysis.Meta{GOMAXPROCS: 8}, opts)
+		if err != nil {
+			t.Fatalf("analysis.Load(trace %s): %v", name, err)
+		}
+		bundles = append(bundles, b)
+	}
+	return bundles
 }
 
 // sortedKeys returns the keys of m in order, so that the runs are the same each time.
