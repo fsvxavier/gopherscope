@@ -420,7 +420,8 @@ type gEvt struct {
 func frames(names ...string) []exptrace.StackFrame {
 	out := make([]exptrace.StackFrame, len(names))
 	for i, n := range names {
-		out[i] = exptrace.StackFrame{Func: n, File: "f.go", Line: uint64(i + 1)}
+		// MakeStack identifies frames by PC: without a PC of their own every frame would collapse into the last one's function.
+		out[i] = exptrace.StackFrame{PC: uint64(i + 1), Func: n, File: "f.go", Line: uint64(i + 1)}
 	}
 	return out
 }
@@ -552,10 +553,11 @@ func TestRuntimeGoroutineStacklessStatus(t *testing.T) {
 		{19, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
 		{19, exptrace.GoUndetermined, exptrace.GoRunnable, 10, "", nil},
 		{19, exptrace.GoRunnable, exptrace.GoRunning, 20, "", nil}})
+	pending := len(a.pending) // before summary, which flushes the pending entries
 	s := a.summary()
-	if len(a.pending) != 0 || a.droppedPending != 0 || s.RunnableWait.N != 0 {
+	if pending != 0 || a.droppedPending != 0 || s.RunnableWait.N != 0 {
 		t.Errorf("pending=%d droppedPending=%d N=%d; want no pending entry and no wait counted for the runtime goroutine",
-			len(a.pending), a.droppedPending, s.RunnableWait.N)
+			pending, a.droppedPending, s.RunnableWait.N)
 	}
 }
 
