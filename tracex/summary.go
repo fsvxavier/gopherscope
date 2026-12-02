@@ -194,7 +194,14 @@ func (l *limitReader) Read(p []byte) (int, error) {
 // when the goroutine blocks, so no stack is kept per goroutine.
 type openWait struct {
 	start exptrace.Time
-	w     *Wait
+	w     *waitEntry
+}
+
+// waitEntry is an entry of the wait tables: the Wait, and the key that names it in its table. The key lets the wake-up of a goroutine
+// find its runnable entry without building the key again (BE-F5-015).
+type waitEntry struct {
+	Wait
+	key string
 }
 
 // rangeKey names an open range: its name and the resource it is scoped to.
@@ -209,6 +216,9 @@ type readyWait struct {
 	start  exptrace.Time
 	reason string
 	stack  []Frame
+	// key is the key of the block that this wake-up ends, when keyed is set: a wake-up from a block has it, the others build theirs.
+	key   string
+	keyed bool
 }
 
 // accumulator folds the events of one trace into the summary. Its tables are bounded by maxEntries: it keeps counters, a histogram,
@@ -224,8 +234,8 @@ type accumulator struct {
 	runnableFrom map[exptrace.GoID]readyWait
 	runnable     Histogram
 	open         map[exptrace.GoID]openWait
-	waits        map[string]*Wait
-	runWaits     map[string]*Wait
+	waits        map[string]*waitEntry
+	runWaits     map[string]*waitEntry
 	keyBuf       []byte  // the key of the wait in progress, reused by tableWait (BE-F5-015)
 	scratch      []Frame // the frames of the block in progress, reused by wait; a table keeps a copy (BE-F5-015)
 	openRanges   map[rangeKey]exptrace.Time
@@ -350,8 +360,9 @@ func (a *accumulator) goroutine(id exptrace.GoID, from, to exptrace.GoState, t e
 	// The ready stack is read before the block that ends here is closed below, because a Waiting -> Runnable transition has none.
 	if to == exptrace.GoRunnable {
 		if len(a.runnableFrom) < maxEntries {
-			frames, why := a.readyStack(id, from, reason, stack)
-			a.runnableFrom[id] = readyWait{start: t, reason: why, stack: frames}
+			rw := a.readyStack(id, from, reason, stack)
+			rw.start = t
+			a.runnableFrom[id] = rw
 		} else {
 			a.droppedRunnable++
 		}
@@ -426,7 +437,7 @@ func (a *accumulator) readyEnded(id exptrace.GoID, s readyWait, d time.Duration)
 		return
 	}
 	a.runnable.add(d)
-	a.addRunnable(s.reason, s.stack, d)
+	a.addRunnable(s, d)
 }
 
 // openPending opens the pending entry of goroutine id, which began with no stack. A full table refuses the goroutine, which then counts
@@ -496,53 +507,68 @@ func runtimeWait(reason string) bool {
 	return strings.HasPrefix(reason, "system goroutine") || strings.HasPrefix(reason, "GC ")
 }
 
-// wait returns the Wait of a block: the entry of its reason and stack, created on the first block with that pair. When the table is
+// wait returns the entry of a block: the entry of its reason and stack, created on the first block with that pair. When the table is
 // full, the shortest half is evicted first (see pruneTable), and the time that an evicted wait still accrues is lost.
-func (a *accumulator) wait(reason string, stack exptrace.Stack) *Wait {
+func (a *accumulator) wait(reason string, stack exptrace.Stack) *waitEntry {
 	if a.waits == nil {
-		a.waits = map[string]*Wait{}
+		a.waits = map[string]*waitEntry{}
 	}
 	a.scratch = fillFrames(a.scratch[:0], stack)
 	return tableWait(a.waits, &a.evicted, &a.keyBuf, reason, a.scratch)
 }
 
-// readyStack returns the stack and the reason of a goroutine that becomes runnable. A transition from waiting has neither, so the
-// stack and the reason of the block that ends there are taken: the block is still open when this is called, and its reason lets the
-// filter of runtimeWait drop a runtime block that wakes up (RFC-0008 §10.1, BE-F5-013). Other transitions carry their own.
-func (a *accumulator) readyStack(id exptrace.GoID, from exptrace.GoState, reason string, stack exptrace.Stack) ([]Frame, string) {
+// readyStack returns what a goroutine that becomes runnable carries: its stack and its reason. A transition from waiting has neither,
+// so the stack, the reason and the key of the block that ends there are taken: the block is still open when this is called, and its
+// reason lets the filter of runtimeWait drop a runtime block that wakes up (RFC-0008 §10.1, BE-F5-013). Other transitions carry their
+// own stack, copied, because it must outlive the event (BE-F5-015).
+func (a *accumulator) readyStack(id exptrace.GoID, from exptrace.GoState, reason string, stack exptrace.Stack) readyWait {
 	if from == exptrace.GoWaiting {
 		if o, ok := a.open[id]; ok {
-			return o.w.Stack, o.w.Reason
+			return readyWait{reason: o.w.Reason, stack: o.w.Stack, key: o.w.key, keyed: true}
 		}
-		return nil, reason
+		return readyWait{reason: reason}
 	}
-	return copyFrames(stack), reason
+	return readyWait{reason: reason, stack: copyFrames(stack)}
 }
 
 // addRunnable adds the d of one runnable wait to the table of the runnable waits, by reason and stack. A wait with no stack, or with
-// only runtime frames, is left out: those are the runtime's own waits, and the table is for the program (RFC-0008 §5 R2).
-func (a *accumulator) addRunnable(reason string, frames []Frame, d time.Duration) {
-	if len(frames) == 0 || runtimeWait(reason) || runtimeOnly(frames) {
+// only runtime frames, is left out: those are the runtime's own waits, and the table is for the program (RFC-0008 §5 R2). A wake-up from
+// a block finds its entry by the key of that block, so it builds no key; the others build theirs in the scratch buffer (BE-F5-015).
+func (a *accumulator) addRunnable(s readyWait, d time.Duration) {
+	if len(s.stack) == 0 || runtimeWait(s.reason) || runtimeOnly(s.stack) {
 		return
 	}
 	if a.runWaits == nil {
-		a.runWaits = map[string]*Wait{}
+		a.runWaits = map[string]*waitEntry{}
 	}
-	w := tableWait(a.runWaits, &a.evictedRun, &a.keyBuf, reason, frames)
+	var w *waitEntry
+	if s.keyed {
+		w = tableEntry(a.runWaits, &a.evictedRun, s.key, s.reason, s.stack)
+	} else {
+		w = tableWait(a.runWaits, &a.evictedRun, &a.keyBuf, s.reason, s.stack)
+	}
 	w.Total += d
 	w.Count++
 }
 
-// tableWait returns the entry of reason and frames in tbl, created on the first use of that pair. When tbl is full, its shortest half
-// is evicted first, and the count of the evicted entries is added to evicted. The key is built in *buf, which the caller reuses: a
-// string is made from it only for an entry that is new, so a wait that is already in the table costs no allocation for its key. The
-// frames are cloned for an entry that is new, so the caller may pass a scratch slice; an empty stack stays nil, as it was before.
-func tableWait(tbl map[string]*Wait, evicted *int, buf *[]byte, reason string, frames []Frame) *Wait {
+// tableWait returns the entry of reason and frames in tbl, created on the first use of that pair. The key is built in *buf, which the
+// caller reuses: a string is made from it only for an entry that is new, so a wait that is already in the table costs no allocation
+// for its key.
+func tableWait(tbl map[string]*waitEntry, evicted *int, buf *[]byte, reason string, frames []Frame) *waitEntry {
 	*buf = appendWaitKey((*buf)[:0], reason, frames)
 	if w, ok := tbl[string(*buf)]; ok {
 		return w
 	}
-	key := string(*buf)
+	return tableEntry(tbl, evicted, string(*buf), reason, frames)
+}
+
+// tableEntry returns the entry of key in tbl, created when it is not there. When tbl is full, its shortest half is evicted first, and
+// the count of the evicted entries is added to evicted. The frames are cloned for an entry that is new, so the caller may pass a scratch
+// slice; an empty stack stays nil, as it was before.
+func tableEntry(tbl map[string]*waitEntry, evicted *int, key, reason string, frames []Frame) *waitEntry {
+	if w, ok := tbl[key]; ok {
+		return w
+	}
 	if len(tbl) >= maxEntries {
 		*evicted += pruneTable(tbl, maxEntries/2)
 	}
@@ -550,13 +576,13 @@ func tableWait(tbl map[string]*Wait, evicted *int, buf *[]byte, reason string, f
 	if len(frames) > 0 {
 		stack = slices.Clone(frames)
 	}
-	w := &Wait{Reason: reason, Stack: stack}
+	w := &waitEntry{Wait: Wait{Reason: reason, Stack: stack}, key: key}
 	tbl[key] = w
 	return w
 }
 
 // pruneTable keeps the keep waits of tbl with the largest totals, drops the others and returns how many it dropped.
-func pruneTable(tbl map[string]*Wait, keep int) int {
+func pruneTable(tbl map[string]*waitEntry, keep int) int {
 	keys := sortedKeys(tbl)
 	drop := keys[min(keep, len(keys)):]
 	for _, k := range drop {
@@ -572,7 +598,7 @@ func (a *accumulator) sortedWaitKeys() []string {
 
 // sortedKeys returns the keys of tbl, the longest total first. Equal totals are ordered by key, which begins with the reason and then
 // the stack, so that the order is the same on every run.
-func sortedKeys(tbl map[string]*Wait) []string {
+func sortedKeys(tbl map[string]*waitEntry) []string {
 	keys := make([]string, 0, len(tbl))
 	for k := range tbl {
 		keys = append(keys, k)
@@ -652,7 +678,7 @@ func (a *accumulator) summary() *Summary {
 	}
 	for _, k := range a.sortedWaitKeys() {
 		if w := a.waits[k]; !runtimeWait(w.Reason) {
-			s.TopWaits = append(s.TopWaits, *w)
+			s.TopWaits = append(s.TopWaits, w.Wait)
 			if len(s.TopWaits) == topWaitCount {
 				break
 			}
@@ -660,7 +686,7 @@ func (a *accumulator) summary() *Summary {
 	}
 	// The runtime's waits were left out when they were added, so the cut below takes only the program's.
 	for _, k := range sortedKeys(a.runWaits) {
-		s.TopRunnable = append(s.TopRunnable, *a.runWaits[k])
+		s.TopRunnable = append(s.TopRunnable, a.runWaits[k].Wait)
 		if len(s.TopRunnable) == topWaitCount {
 			break
 		}
