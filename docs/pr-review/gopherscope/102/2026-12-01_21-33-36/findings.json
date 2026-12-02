@@ -1,0 +1,74 @@
+{
+  "pr": {
+    "numero": 102,
+    "titulo": "fix(archtest): r6 aceita o cliente HTTP do wrapper tests/live/pkg/",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/102",
+    "base": "develop",
+    "head": "fix/archtest-live-http"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "A exceção HTTP em tests/live/pkg/ não tem base no ADR-0022 nem no AGENTS.md §3, que continuam dizendo que o único HTTP externo é o do `gopherscope collect`",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: coerência com ADR-0017 §11, ADR-0022 e AGENTS.md §3",
+      "area": "internal/archtest/archtest_test.go:449-451 · internal/archtest/archtest_test.go:470 · Arch/ADR/backend/ADR-0022-testes-ao-vivo-com-container.md (itens 3 e 12) · AGENTS.md:64",
+      "descricao": "O comentário novo cita 'ADR-0022; AGENTS.md §3' como fundamento. O ADR-0022 só autoriza dois wrappers em tests/live/pkg/: `pgdb` (driver pgx, item 3) e `ctr` (harness de container); o item 12 diz que r6 vale no satélite e que `pgx` só entra por `pkg/`. Nada ali menciona um cliente HTTP, nem o wrapper `stack`. O AGENTS.md §3 diz que 'o único HTTP externo é o do `gopherscope collect`, que passa pelo wrapper `cmd/gopherscope/pkg/httpclient`' e manda abrir ADR para qualquer infraestrutura nova. A forma (HTTP externo só por wrapper em `pkg/`) é coerente com ADR-0017 §11, mas a exceção é concedida a um wrapper que nenhum ADR descreve, e a citação do comentário não confere com o texto dos documentos.",
+      "impacto": "O teste de arquitetura passa a ser mais permissivo do que o acervo documenta; o próximo revisor lê ADR-0022 e AGENTS.md §3 e conclui que o teste está errado. Não quebra comportamento.",
+      "como_reproduzir": "grep -n 'HTTP' Arch/ADR/backend/ADR-0022-testes-ao-vivo-com-container.md (nenhum item sobre cliente HTTP em tests/live/pkg/); sed -n 64p AGENTS.md.",
+      "exemplo_correcao": "Registrar a decisão sem editar ADR aceito: entrada em RFC-0017 §10.1 (ou novo ADR que complemente o ADR-0022) dizendo que `tests/live/pkg/stack` é o wrapper do cliente HTTP dos backends da stack, e ajustar o comentário para citar essa entrada em vez de 'ADR-0022; AGENTS.md §3'. Atualizar a frase de AGENTS.md §3 sobre o único HTTP externo.",
+      "testes_regressao": "Nenhum teste novo; o TestLiveHTTPWrapper desta rodada já cobre o comportamento.",
+      "validacao": "Leitura de ADR-0022 (itens 3, 5 e 12), ADR-0017 §11 e AGENTS.md:64."
+    },
+    {
+      "id": "B1",
+      "titulo": "O prefixo `tests/live/pkg/` é mais largo do que o necessário; basta `tests/live/pkg/stack/`",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: a exceção é estreita o bastante?",
+      "area": "internal/archtest/archtest_test.go:470",
+      "descricao": "Hoje só `tests/live/pkg/stack/client.go` usa `net/http` (Client, NewRequestWithContext). Os outros dois wrappers, `ctr` e `pgdb`, não deveriam abrir HTTP: o `ctr` sobe container e o `pgdb` abre `database/sql`. A exceção por prefixo deixa um futuro `tests/live/pkg/qualquer` abrir um `http.Client` sem passar pela revisão. A exceção irmã, `cmd/gopherscope/pkg/httpclient/`, nomeia o pacote exato.",
+      "impacto": "Regra mais frouxa do que o caso real; sem efeito hoje.",
+      "como_reproduzir": "Criar tests/live/pkg/ctr/x.go com `var _ = &http.Client{}`: o checkHTTPClient não reclama.",
+      "exemplo_correcao": "-strings.HasPrefix(rel, \"tests/live/pkg/\")\n+strings.HasPrefix(rel, \"tests/live/pkg/stack/\")",
+      "testes_regressao": "O TestLiveHTTPWrapper e a fixture r6_live_http (commit 2cd85eb) já provam o wrapper `stack` aceito e `tests/live/leak` reprovado; ao estreitar, acrescentar `tests/live/pkg/ctr/x.go` à fixture como violação.",
+      "validacao": "grep em tests/live: só `pkg/stack/client.go` e o `idle_live_test.go` (arquivo _test, que a regra já ignora) usam net/http."
+    },
+    {
+      "id": "B2",
+      "titulo": "A mensagem da violação HTTP ainda diz 'fora de cmd/gopherscope/pkg/httpclient'",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: clareza do diagnóstico",
+      "area": "internal/archtest/archtest_test.go:493 · internal/archtest/archtest_test.go:449",
+      "descricao": "Com a exceção nova há dois lugares permitidos, mas a mensagem (`usa http.Client fora de cmd/gopherscope/pkg/httpclient`) e a primeira linha do godoc citam só um. Quem violar em tests/live/leak lê uma mensagem que não menciona o wrapper de lá.",
+      "impacto": "Diagnóstico impreciso; nenhum efeito sobre o resultado.",
+      "como_reproduzir": "go test ./internal/archtest/ -run TestLiveHTTPWrapper com a exceção removida mostra a mensagem.",
+      "exemplo_correcao": "\"... fora de cmd/gopherscope/pkg/httpclient e de tests/live/pkg/\"",
+      "testes_regressao": "Nenhum; as fixtures conferem só o prefixo `r6: <caminho>`.",
+      "validacao": "Saída da prova negativa desta rodada: 'r6: tests/live/pkg/stack/client.go usa http.Client fora de cmd/gopherscope/pkg/httpclient'."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "A exceção deixaria passar http.Client em tests/live fora de pkg/",
+      "area": "internal/archtest/archtest_test.go:470",
+      "motivo": "Refutado: o prefixo exige `tests/live/pkg/`; a fixture r6_live_http (tests/live/leak) é reprovada e o TestLiveHTTPWrapper prova isso. Removendo a exceção, o mesmo teste falha no wrapper, então ele distingue os dois lados."
+    },
+    {
+      "id": "D2",
+      "titulo": "checkHTTPClient não alcança satélite",
+      "area": "internal/archtest/archtest_test.go:452",
+      "motivo": "Refutado: ele caminha a raiz inteira (exceto testdata, vendor e pastas ocultas) e o caminho relativo de tests/live/... aparece na violação."
+    }
+  ]
+}
