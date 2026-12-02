@@ -16,6 +16,7 @@ Latência que não aparece em nenhum perfil pprof: a goroutine não está bloque
 2. Veja se há `cpu.busy_loop` ou trabalho de CPU longo que não cede o processador.
 3. Confira se há mais goroutines de CPU intensiva que processadores.
 4. Se o local aponta uma função que ocupa o processador e não quem espera, leia RFC-0008 §10.1 (2026-12-01 e a entrada de implementação de BE-F5-014): o p99 não conta mais as esperas de goroutines do runtime e do leitor do trace, e o local vem só das esperas com quadro de usuário. Ainda assim, com GOMAXPROCS saturado pela carga, o achado pode apontar a carga quando quem espera é outra goroutine do programa, ou da própria biblioteca (que continua contando: O1, decidido pelo owner em 2026-12-01).
+5. Limitação conhecida (RFC-0008 §10.1, decisão do owner de 2026-12-02): com cota de CPU baixa (1 ou 2 CPUs), o local pode apontar a função que cria as goroutines em vez da que espera, em cerca de 15% das execuções medidas. Se o local cair numa função que só dispara goroutines, olhe as goroutines que ela cria.
 
 ## 4. Mitigação imediata
 
