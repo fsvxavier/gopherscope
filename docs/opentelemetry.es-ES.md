@@ -100,6 +100,8 @@ El contador `gopherscope.findings` apunta cada problema a un trace cuando hay un
 
 El contador de sesiones y la duración de la sesión usan solo las reglas 2 y 3. El SDK guarda un exemplar solo desde un contexto muestreado, que es su filtro predeterminado de exemplares. El exemplar lleva el `trace_id` y no lleva `span_id`, porque el módulo no tiene el span de la solicitud. La aplicación puede configurar otro filtro de exemplares en el SDK; el módulo no lo cambia.
 
+Los dashboards que leen esos enlaces, y la stack local que los ejecuta, están en [`examples/dashboards`](../examples/dashboards/README.es-ES.md).
+
 ## Lo que no se hace
 
 - Exportación de perfiles por la señal de profiles de OpenTelemetry. La señal está en alfa (PRJ-12 V16) y depende del disparador del ADR-0016; los perfiles siguen saliendo por la ruta `profiles/{kind}`.

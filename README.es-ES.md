@@ -4,7 +4,7 @@
 
 GopherScope es una **biblioteca Go que lee los perfiles de pprof del propio proceso y devuelve una lista de problemas, cada uno con la función y la línea de su código, la evidencia y la corrección sugerida**. Se monta en una línea en `net/http`, chi, gin, echo, fiber y fasthttp, muestra el resultado en una página HTML y exporta en CSV, DOCX y PDF. Una CLI del mismo código analiza archivos de perfil ya recolectados.
 
-> **Estado: v1.0.0, no publicada.** Las fases F0 a F4 están completadas en el código. La fase F5 (dashboards y v1.0) está en curso: 10 de sus 14 tareas están completadas. Las abiertas son BE-F5-009 (documentación de los dashboards), BE-F5-010 (p99 del trace), BE-F5-014 (p99 de `rt.sched_latency`) y BE-F5-011 (publicación), listadas en [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). La publicación depende de esas tareas y del owner, que crea las etiquetas en el orden de [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) §5. El 2026-11-29 el owner confirmó la promesa de compatibilidad, la licencia (Apache-2.0) y la ruta del módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) y [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, no publicada.** Las fases F0 a F4 están completadas en el código. La fase F5 (dashboards y v1.0) está en curso: 11 de sus 14 tareas están completadas. Las abiertas son BE-F5-010 (p99 del trace), BE-F5-014 (p99 de `rt.sched_latency`) y BE-F5-011 (publicación), listadas en [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). La publicación depende de esas tareas y del owner, que crea las etiquetas en el orden de [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) §5. El 2026-11-29 el owner confirmó la promesa de compatibilidad, la licencia (Apache-2.0) y la ruta del módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) y [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalación
 
@@ -83,7 +83,7 @@ Guías: [`docs/integration.es-ES.md`](docs/integration.es-ES.md) (montaje en cad
 | DOCX | `GET /sessions/{id}/report.docx` | predeterminado; solo biblioteca estándar |
 | PDF | `GET /sessions/{id}/report.pdf` | con `gopherscope.WithExporter(pdf.New())` |
 
-Detalles en [`docs/export.es-ES.md`](docs/export.es-ES.md). La CLI `gopherscope analyze` analiza perfiles ya descargados, en JSON, HTML, CSV, DOCX o PDF, con códigos de salida para pipeline (`--fail-on`); véase [`docs/cli.es-ES.md`](docs/cli.es-ES.md). La integración con OpenTelemetry está en [`docs/opentelemetry.es-ES.md`](docs/opentelemetry.es-ES.md).
+Detalles en [`docs/export.es-ES.md`](docs/export.es-ES.md). La CLI `gopherscope analyze` analiza perfiles ya descargados, en JSON, HTML, CSV, DOCX o PDF, con códigos de salida para pipeline (`--fail-on`); véase [`docs/cli.es-ES.md`](docs/cli.es-ES.md). La integración con OpenTelemetry está en [`docs/opentelemetry.es-ES.md`](docs/opentelemetry.es-ES.md), y la stack local con sus seis dashboards está en [`examples/dashboards`](examples/dashboards/README.es-ES.md).
 
 ## Observabilidad y dashboards
 
@@ -91,7 +91,7 @@ El módulo `integrations/otel` (paquete `otelscope`, que usa solo la API de Open
 
 - [`examples/dashboards`](examples/dashboards) es una pila local (OpenTelemetry Collector, Prometheus, Loki, Tempo y Grafana, en `compose.yaml`) con seis dashboards de Grafana generados desde el catálogo de problemas: uno de visión general y uno por área (ADR-0026, RFC-0017).
 - [`examples/otel-demo`](examples/otel-demo/README.es-ES.md) ejecuta los 22 códigos con cargas reales y envía su telemetría a OpenTelemetry, a la salida estándar o por OTLP/HTTP.
-- `make live-dashboards` levanta la pila con Docker y comprueba que los paneles reciben datos. La documentación de los dashboards en tres idiomas sigue abierta (BE-F5-009).
+- `make live-dashboards` levanta la pila con Docker y comprueba que los paneles reciben datos. La pila y los dashboards están documentados en [`examples/dashboards/README.es-ES.md`](examples/dashboards/README.es-ES.md).
 
 ## Licencia
 
