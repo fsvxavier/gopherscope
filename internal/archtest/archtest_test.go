@@ -617,6 +617,24 @@ func TestSatelliteSwept(t *testing.T) {
 	t.Errorf("r6 não alcançou o satélite tests/live")
 }
 
+// TestLiveHTTPWrapper proves the HTTP half of r6 in the satellite tests/live: the fixture r6_live_http has an http.Client in
+// tests/live/pkg/stack (allowed, a wrapper) and another in tests/live/leak (outside pkg/), so only the second may be reported.
+func TestLiveHTTPWrapper(t *testing.T) {
+	t.Parallel()
+	var leak bool
+	for _, line := range checkRules(t, filepath.Join("testdata", "r6_live_http")) {
+		switch {
+		case strings.HasPrefix(line, "r6: tests/live/leak"):
+			leak = true
+		case strings.Contains(line, "tests/live/pkg/"):
+			t.Errorf("wrapper tests/live/pkg/ reprovado: %s", line)
+		}
+	}
+	if !leak {
+		t.Errorf("r6 não reprovou o http.Client de tests/live/leak, fora de pkg/")
+	}
+}
+
 // TestNoOTelInRoot is the explicit check of ADR-0016 for BE-F3-009: the root module imports no go.opentelemetry.io package, so the
 // events of WithObserver are the only bridge to OpenTelemetry. The rule r2 of checkRules reports it; this test names the case.
 func TestNoOTelInRoot(t *testing.T) {
