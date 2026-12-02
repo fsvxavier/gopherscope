@@ -446,9 +446,8 @@ func checkImport(rel, first string, isRootModule bool, modPath, imp string) []st
 	return out
 }
 
-// checkHTTPClient applies the outbound-HTTP half of r6: no non-test file outside cmd/gopherscope/pkg/httpclient uses http.Client, http.Get, http.Post or http.DefaultClient.
-// The live tests have their own wrappers under tests/live/pkg/ (ADR-0022; AGENTS.md §3): there the HTTP client of the backends of the
-// dashboards stack is allowed, as the driver of the database is (BE-F5-008, tests/live/pkg/stack).
+// checkHTTPClient applies the outbound-HTTP half of r6: no non-test file outside cmd/gopherscope/pkg/httpclient and tests/live/pkg/stack uses http.Client, http.Get, http.Post or http.DefaultClient.
+// tests/live/pkg/stack is the only HTTP of the live dashboard tests (BE-F5-008), in the form of ADR-0017 §11 and ADR-0022 (RFC-0017 §10.1, 2026-12-01).
 func checkHTTPClient(t *testing.T, root string) []string {
 	t.Helper()
 	var out []string
@@ -467,7 +466,7 @@ func checkHTTPClient(t *testing.T, root string) []string {
 			return nil
 		}
 		rel := relTo(root, path)
-		if strings.HasPrefix(rel, "cmd/gopherscope/pkg/httpclient/") || strings.HasPrefix(rel, "tests/live/pkg/") || strings.HasPrefix(rel, "examples/") {
+		if strings.HasPrefix(rel, "cmd/gopherscope/pkg/httpclient/") || strings.HasPrefix(rel, "tests/live/pkg/stack/") || strings.HasPrefix(rel, "examples/") {
 			return nil
 		}
 		fset := token.NewFileSet()
@@ -490,7 +489,7 @@ func checkHTTPClient(t *testing.T, root string) []string {
 			}
 			switch sel.Sel.Name {
 			case "Client", "Get", "Post", "DefaultClient":
-				out = append(out, "r6: "+rel+" usa "+local+"."+sel.Sel.Name+" fora de cmd/gopherscope/pkg/httpclient")
+				out = append(out, "r6: "+rel+" usa "+local+"."+sel.Sel.Name+" fora dos wrappers cmd/gopherscope/pkg/httpclient e tests/live/pkg/stack")
 			}
 			return true
 		})
