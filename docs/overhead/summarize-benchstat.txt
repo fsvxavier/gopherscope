@@ -1,0 +1,31 @@
+goos: linux
+goarch: amd64
+pkg: github.com/fsvxavier/gopherscope/tracex
+cpu: Intel(R) Core(TM) i7-10750H CPU @ 2.60GHz
+                                  │ docs/overhead/summarize-base.txt │  docs/overhead/summarize-novo.txt   │
+                                  │              sec/op              │   sec/op     vs base                │
+Summarize-8                                             9.307m ± 12%   6.549m ± 9%  -29.64% (p=0.000 n=10)
+SummarizeMegabyte/serial.trace-8                        328.0m ± 18%   149.3m ± 9%  -54.49% (p=0.000 n=10)
+SummarizeMegabyte/gcheavy.trace-8                       98.76m ± 17%   73.69m ± 3%  -25.38% (p=0.000 n=10)
+geomean                                                 67.05m         41.61m       -37.95%
+
+                                  │ docs/overhead/summarize-base.txt │    docs/overhead/summarize-novo.txt     │
+                                  │               B/s                │      B/s        vs base                 │
+Summarize-8                                            7.234Mi ± 10%   10.281Mi ± 10%   +42.12% (p=0.000 n=10)
+SummarizeMegabyte/serial.trace-8                       4.048Mi ± 22%    8.893Mi ± 10%  +119.67% (p=0.000 n=10)
+SummarizeMegabyte/gcheavy.trace-8                      17.40Mi ± 14%    23.33Mi ±  3%   +34.03% (p=0.000 n=10)
+geomean                                                7.988Mi          12.87Mi         +61.14%
+
+                                  │ docs/overhead/summarize-base.txt │   docs/overhead/summarize-novo.txt   │
+                                  │               B/op               │     B/op      vs base                │
+Summarize-8                                            3969.9Ki ± 0%   892.3Ki ± 0%  -77.52% (p=0.000 n=10)
+SummarizeMegabyte/serial.trace-8                       181.36Mi ± 0%   18.37Mi ± 0%  -89.87% (p=0.000 n=10)
+SummarizeMegabyte/gcheavy.trace-8                      19.219Mi ± 0%   5.899Mi ± 0%  -69.30% (p=0.000 n=10)
+geomean                                                 23.82Mi        4.554Mi       -80.88%
+
+                                  │ docs/overhead/summarize-base.txt │  docs/overhead/summarize-novo.txt   │
+                                  │            allocs/op             │  allocs/op   vs base                │
+Summarize-8                                             44.613k ± 0%   5.298k ± 0%  -88.12% (p=0.000 n=10)
+SummarizeMegabyte/serial.trace-8                        1348.7k ± 0%   103.4k ± 0%  -92.33% (p=0.000 n=10)
+SummarizeMegabyte/gcheavy.trace-8                      177.484k ± 0%   9.874k ± 0%  -94.44% (p=0.000 n=10)
+geomean                                                  220.2k        17.55k       -92.03%
