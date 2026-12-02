@@ -20,6 +20,8 @@ func init() {
 	detector.DeclareThreshold("rt.gc_time_share", 0.10, "ratio", ratio)
 	detector.DeclareThreshold("rt.gc_assist_share", 0.05, "ratio", ratio)
 	detector.DeclareThreshold("rt.sched_p99", 10e6, "nanoseconds", detector.Domain{Min: 0, Max: unbounded})
+	// rt.sched_min_samples counts only the waits of the program's goroutines (RFC-0008 §10.1, BE-F5-014): the waits of the runtime and
+	// of the collector do not count toward the minimum, so a quiet service with runtime waits falls to not_evaluated.
 	detector.DeclareThreshold("rt.sched_min_samples", 100, "count", detector.Domain{Min: 1, Max: unbounded})
 	detector.DeclareThreshold("conc.parallel_min_util", 0.30, "ratio", ratio)
 	detector.DeclareThreshold("conc.parallel_wait_share", 0.50, "ratio", ratio)

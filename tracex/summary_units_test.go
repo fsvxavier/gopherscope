@@ -339,8 +339,9 @@ func TestTopRunnable(t *testing.T) {
 	a.goroutine(6, exptrace.GoWaiting, exptrace.GoRunnable, 420, "", exptrace.Stack{})
 	a.goroutine(6, exptrace.GoRunnable, exptrace.GoRunning, 430, "", exptrace.Stack{})
 	s := a.summary()
-	if s.RunnableWait.N != 6 || s.RunnableWait.Total != 160 {
-		t.Errorf("RunnableWait N=%d Total=%v; want 6 waits totalling 160ns, the ones with no stack included", s.RunnableWait.N, s.RunnableWait.Total)
+	// The wait of goroutine 4 (runtime.gopark, the runtime's own) is left out of RunnableWait (BE-F5-014): 5 waits, 130ns.
+	if s.RunnableWait.N != 5 || s.RunnableWait.Total != 130 {
+		t.Errorf("RunnableWait N=%d Total=%v; want 5 program waits totalling 130ns, the ones with no stack included", s.RunnableWait.N, s.RunnableWait.Total)
 	}
 	if len(s.TopRunnable) != 2 {
 		t.Fatalf("TopRunnable = %+v; want 2 entries: the program's two waits with a user stack", s.TopRunnable)
@@ -403,4 +404,270 @@ func TestTopRunnableRuntimeBeforeCut(t *testing.T) {
 	if len(s.TopRunnable) != 1 || s.TopRunnable[0].Stack[0].Function != "main.work" {
 		t.Fatalf("TopRunnable = %+v; want only main.work, the runtime-only waits left out before the cut", s.TopRunnable)
 	}
+}
+
+// gEvt is one goroutine transition of the tests of RunnableWait: the goroutine, its states, the time, the reason and the stack
+// (function names, innermost first). A nil stack is the transition with no stack.
+type gEvt struct {
+	id       exptrace.GoID
+	from, to exptrace.GoState
+	at       exptrace.Time
+	reason   string
+	st       []string
+}
+
+// frames makes stack frames of the function names, innermost first.
+func frames(names ...string) []exptrace.StackFrame {
+	out := make([]exptrace.StackFrame, len(names))
+	for i, n := range names {
+		// MakeStack identifies frames by PC: without a PC of their own every frame would collapse into the last one's function.
+		out[i] = exptrace.StackFrame{PC: uint64(i + 1), Func: n, File: "f.go", Line: uint64(i + 1)}
+	}
+	return out
+}
+
+// feed applies the transitions to a, in order, on a summary that sees the trace from 0 to 1<<40.
+func feed(a *accumulator, evs []gEvt) {
+	a.seen, a.first, a.last = true, 0, 1<<40
+	for _, e := range evs {
+		var st exptrace.Stack
+		if e.st != nil {
+			st = exptrace.MakeStack(frames(e.st...))
+		}
+		a.goroutine(e.id, e.from, e.to, e.at, e.reason, st)
+	}
+}
+
+// TestRunnableWaitProgramOnly: RunnableWait holds the waits of the goroutines of the program only. A goroutine is the runtime's when
+// the stack that classifies it (its own transition's, not copyFrames' 12 frames) has a runtime entry (RFC-0008 §10.1, BE-F5-014).
+// Each case names the transitions of one goroutine and the N and Total that RunnableWait must hold after them.
+func TestRunnableWaitProgramOnly(t *testing.T) {
+	t.Parallel()
+	deep := append(slices.Repeat([]string{"main.f"}, 19), "runtime.bgsweep")
+	deep128 := append(slices.Repeat([]string{"main.f"}, 127), "runtime.bgsweep")
+	cases := []struct {
+		name  string
+		evs   []gEvt
+		wantN int64
+		total time.Duration
+	}{
+		{"G1 creation by the runtime's new stack is not counted", []gEvt{
+			{1, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.(*traceAdvancerState).start.func1"}},
+			{1, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 0, 0},
+		{"G2 creation by a program function is counted", []gEvt{
+			{2, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"main.work"}},
+			{2, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil}}, 1, 5},
+		{"G3 preempted with runtime root bgsweep is not counted", []gEvt{
+			{3, exptrace.GoRunning, exptrace.GoRunnable, 10, "preempted", []string{"runtime.goschedIfBusy", "runtime.bgsweep"}},
+			{3, exptrace.GoRunnable, exptrace.GoRunning, 40, "", nil}}, 0, 0},
+		{"G4 runtime/trace reader is not counted", []gEvt{
+			{4, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime/trace.(*traceMultiplexer).startLocked.func1"}},
+			{4, exptrace.GoRunnable, exptrace.GoRunning, 20, "", nil}}, 0, 0},
+		{"G5 runtime.main is the program's", []gEvt{
+			{5, exptrace.GoRunning, exptrace.GoRunnable, 0, "preempted", []string{"main.f", "runtime.main"}},
+			{5, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 1, 30},
+		{"G6 runtime.corostart is the program's", []gEvt{
+			{6, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.corostart"}},
+			{6, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 1, 30},
+		{"G7 runtime.runFinalizers is the program's", []gEvt{
+			{7, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.runFinalizers"}},
+			{7, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 1, 30},
+		{"G8 runtime.runCleanups is the program's", []gEvt{
+			{8, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.runCleanups"}},
+			{8, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 1, 30},
+		{"G9 runtime.handleAsyncEvent is the program's", []gEvt{
+			{9, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.handleAsyncEvent"}},
+			{9, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 1, 30},
+		{"G10 no stack until the end of the trace is counted at the end", []gEvt{
+			{10, exptrace.GoUndetermined, exptrace.GoRunnable, 0, "", nil},
+			{10, exptrace.GoRunnable, exptrace.GoRunning, 9, "", nil}}, 1, 9},
+		{"G10b pending wait is dropped when the stack says runtime", []gEvt{
+			{11, exptrace.GoUndetermined, exptrace.GoWaiting, 0, "", nil},
+			{11, exptrace.GoWaiting, exptrace.GoRunnable, 10, "", nil},
+			{11, exptrace.GoRunnable, exptrace.GoRunning, 40, "", nil},
+			{11, exptrace.GoRunning, exptrace.GoWaiting, 50, "", []string{"runtime.gopark", "runtime.bgscavenge"}}}, 0, 0},
+		{"G10c pending wait is counted when the stack says program", []gEvt{
+			{12, exptrace.GoUndetermined, exptrace.GoWaiting, 0, "", nil},
+			{12, exptrace.GoWaiting, exptrace.GoRunnable, 10, "", nil},
+			{12, exptrace.GoRunnable, exptrace.GoRunning, 40, "", nil},
+			{12, exptrace.GoRunning, exptrace.GoWaiting, 50, "", []string{"main.w"}}}, 1, 30},
+		{"G11 root is the last frame of the whole stack, not of the 12 copied", []gEvt{
+			{13, exptrace.GoRunning, exptrace.GoRunnable, 0, "preempted", deep},
+			{13, exptrace.GoRunnable, exptrace.GoRunning, 40, "", nil}}, 0, 0},
+		{"G11 control: a 20-frame stack with a program root counts", []gEvt{
+			{14, exptrace.GoRunning, exptrace.GoRunnable, 0, "preempted", append(slices.Repeat([]string{"main.f"}, 19), "main.work")},
+			{14, exptrace.GoRunnable, exptrace.GoRunning, 40, "", nil}}, 1, 40},
+		{"G11b a stack of 128 frames does not classify: the pending wait waits for the end", []gEvt{
+			{15, exptrace.GoUndetermined, exptrace.GoRunnable, 0, "", nil},
+			{15, exptrace.GoRunnable, exptrace.GoRunning, 10, "", nil},
+			{15, exptrace.GoRunning, exptrace.GoRunnable, 20, "preempted", deep128},
+			{15, exptrace.GoRunnable, exptrace.GoRunning, 30, "", nil}}, 2, 20},
+		{"G12 a runtime goroutine stays out when its later stacks have the same root", []gEvt{
+			{16, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.bgsweep"}},
+			{16, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+			{16, exptrace.GoRunning, exptrace.GoRunnable, 10, "preempted", []string{"runtime.goschedIfBusy", "runtime.bgsweep"}},
+			{16, exptrace.GoRunnable, exptrace.GoRunning, 40, "", nil}}, 0, 0},
+		{"G13 a pending goroutine that ends with no stack is counted", []gEvt{
+			{17, exptrace.GoUndetermined, exptrace.GoRunnable, 0, "", nil},
+			{17, exptrace.GoRunnable, exptrace.GoRunning, 9, "", nil},
+			{17, exptrace.GoRunning, exptrace.GoNotExist, 20, "", nil}}, 1, 9},
+		{"G13 a runtime goroutine that ends leaves the set and its wait is not counted", []gEvt{
+			{18, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.bgsweep"}},
+			{18, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+			{18, exptrace.GoRunning, exptrace.GoNotExist, 10, "", nil}}, 0, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var a accumulator
+			feed(&a, tc.evs)
+			s := a.summary()
+			if s.RunnableWait.N != tc.wantN || s.RunnableWait.Total != tc.total {
+				t.Errorf("RunnableWait N=%d Total=%v; want N=%d Total=%v", s.RunnableWait.N, s.RunnableWait.Total, tc.wantN, tc.total)
+			}
+		})
+	}
+}
+
+// TestRuntimeGoroutineLeavesSet: a runtime goroutine leaves the set when it ends (GoNotExist), so the set holds no entry after the
+// trace (RFC-0008 §10.1, BE-F5-014, G13).
+func TestRuntimeGoroutineLeavesSet(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	feed(&a, []gEvt{
+		{18, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.bgsweep"}},
+		{18, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+		{18, exptrace.GoRunning, exptrace.GoNotExist, 10, "", nil}})
+	if len(a.runtimeSet) != 0 {
+		t.Errorf("runtimeSet holds %d goroutines after GoNotExist; want none", len(a.runtimeSet))
+	}
+}
+
+// TestRuntimeGoroutineStacklessStatus: a runtime goroutine that shows a stackless status again, in a new generation, does not open a
+// pending entry: it is still the runtime's, and its waits are left out (RFC-0008 §10.1, BE-F5-014).
+func TestRuntimeGoroutineStacklessStatus(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	feed(&a, []gEvt{
+		{19, exptrace.GoNotExist, exptrace.GoRunnable, 0, "", []string{"runtime.bgsweep"}},
+		{19, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+		{19, exptrace.GoUndetermined, exptrace.GoRunnable, 10, "", nil},
+		{19, exptrace.GoRunnable, exptrace.GoRunning, 20, "", nil}})
+	pending := len(a.pending) // before summary, which flushes the pending entries
+	s := a.summary()
+	if pending != 0 || a.droppedPending != 0 || s.RunnableWait.N != 0 {
+		t.Errorf("pending=%d droppedPending=%d N=%d; want no pending entry and no wait counted for the runtime goroutine",
+			pending, a.droppedPending, s.RunnableWait.N)
+	}
+}
+
+// TestPendingKeptOnSecondStacklessStatus: a pending goroutine that shows a stackless status again keeps its entry and its waits, and the
+// waits are counted at the end of the trace, because nothing classified the goroutine (RFC-0008 §10.1, BE-F5-014).
+func TestPendingKeptOnSecondStacklessStatus(t *testing.T) {
+	t.Parallel()
+	var a accumulator
+	feed(&a, []gEvt{
+		{30, exptrace.GoUndetermined, exptrace.GoRunnable, 0, "", nil},
+		{30, exptrace.GoRunnable, exptrace.GoRunning, 5, "", nil},
+		{30, exptrace.GoUndetermined, exptrace.GoRunnable, 10, "", nil},
+		{30, exptrace.GoRunnable, exptrace.GoRunning, 20, "", nil}})
+	pending, waits := len(a.pending), a.pendingWaits // before summary, which flushes the pending entries
+	s := a.summary()
+	if pending != 1 || waits != 2 || a.droppedPending != 0 || s.RunnableWait.N != 2 {
+		t.Errorf("pending=%d waits=%d droppedPending=%d N=%d; want 1 entry with 2 waits, none dropped, N=2",
+			pending, waits, a.droppedPending, s.RunnableWait.N)
+	}
+}
+
+// TestSystemEntry: the identity of a goroutine by its entry function (RFC-0008 §10.1, BE-F5-014): the runtime and the trace reader are
+// the runtime's, except the five functions that the runtime runs for the user.
+func TestSystemEntry(t *testing.T) {
+	t.Parallel()
+	for fn, want := range map[string]bool{
+		"runtime.gcBgMarkWorker":                              true,
+		"runtime.bgsweep":                                     true,
+		"runtime.(*traceAdvancerState).start.func1":           true,
+		"runtime/trace.(*traceMultiplexer).startLocked.func1": true,
+		"runtime.main":                                        false,
+		"runtime.corostart":                                   false,
+		"runtime.handleAsyncEvent":                            false,
+		"runtime.runFinalizers":                               false,
+		"runtime.runCleanups":                                 false,
+		"main.work":                                           false,
+		"example.com/runtime.F":                               false,
+	} {
+		if got := systemEntry(fn); got != want {
+			t.Errorf("systemEntry(%q) = %v; want %v", fn, got, want)
+		}
+	}
+}
+
+// TestGoroutineTableBounded: the set of the runtime goroutines and the table of the pending waits are bounded by maxEntries, and each
+// refusal is counted in the Warning (RFC-0008 §3, §5 R5; PR #99 M2). Five thousand program goroutines leave no entry behind, and a
+// runtime goroutine after them is not counted.
+func TestGoroutineTableBounded(t *testing.T) {
+	t.Parallel()
+	t.Run("program goroutines are not stored and the runtime one leaves the histogram", func(t *testing.T) {
+		t.Parallel()
+		var a accumulator
+		for i := range 5000 {
+			id := exptrace.GoID(i)
+			feed(&a, []gEvt{{id, exptrace.GoNotExist, exptrace.GoRunnable, exptrace.Time(i), "", []string{"main.w"}},
+				{id, exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(i) + 1, "", nil}})
+		}
+		feed(&a, []gEvt{{5000, exptrace.GoNotExist, exptrace.GoRunnable, 6000, "", []string{"runtime.bgscavenge"}},
+			{5000, exptrace.GoRunnable, exptrace.GoRunning, 6000 + exptrace.Time(30*time.Millisecond), "", nil}})
+		s := a.summary()
+		if s.RunnableWait.N != 5000 || len(a.runtimeSet) != 1 || len(a.pending) != 0 || s.Warning != "" {
+			t.Errorf("N=%d set=%d pending=%d Warning=%q; want N=5000, one runtime goroutine, no pending entries and no Warning",
+				s.RunnableWait.N, len(a.runtimeSet), len(a.pending), s.Warning)
+		}
+	})
+	t.Run("runtime goroutines beyond maxEntries are counted and warned", func(t *testing.T) {
+		t.Parallel()
+		var a accumulator
+		for i := range maxEntries + 10 {
+			feed(&a, []gEvt{{exptrace.GoID(i), exptrace.GoNotExist, exptrace.GoRunnable, exptrace.Time(i), "", []string{"runtime.bgsweep"}},
+				{exptrace.GoID(i), exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(i) + 1, "", nil}})
+		}
+		s := a.summary()
+		if len(a.runtimeSet) != maxEntries || a.droppedRuntime != 10 || s.RunnableWait.N != 10 {
+			t.Errorf("set=%d dropped=%d N=%d; want set %d, 10 dropped and their 10 waits counted", len(a.runtimeSet), a.droppedRuntime, s.RunnableWait.N, maxEntries)
+		}
+		if !strings.Contains(s.Warning, "10 runtime goroutine transitions not tracked") {
+			t.Errorf("Warning = %q; want the count of the runtime goroutines not tracked", s.Warning)
+		}
+	})
+	t.Run("pending waits beyond maxEntries are counted at once and warned", func(t *testing.T) {
+		t.Parallel()
+		var a accumulator
+		evs := []gEvt{{1, exptrace.GoUndetermined, exptrace.GoRunnable, 0, "", nil}}
+		for i := range maxEntries + 10 {
+			evs = append(evs, gEvt{1, exptrace.GoRunning, exptrace.GoRunnable, exptrace.Time(i) * 10, "", nil},
+				gEvt{1, exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(i)*10 + 1, "", nil})
+		}
+		feed(&a, evs)
+		s := a.summary()
+		if s.RunnableWait.N != maxEntries+10 || a.countedNow != 10 {
+			t.Errorf("N=%d countedNow=%d; want every wait counted, 10 of them at once", s.RunnableWait.N, a.countedNow)
+		}
+		if !strings.Contains(s.Warning, "10 pending waits counted at once") {
+			t.Errorf("Warning = %q; want the pending waits counted at once", s.Warning)
+		}
+	})
+	t.Run("pending goroutines beyond maxEntries are not kept pending and warned", func(t *testing.T) {
+		t.Parallel()
+		var a accumulator
+		for i := range maxEntries + 3 {
+			feed(&a, []gEvt{{exptrace.GoID(i), exptrace.GoUndetermined, exptrace.GoRunnable, exptrace.Time(i), "", nil},
+				{exptrace.GoID(i), exptrace.GoRunnable, exptrace.GoRunning, exptrace.Time(i) + 1, "", nil}})
+		}
+		s := a.summary()
+		if a.droppedPending != 3 || s.RunnableWait.N != maxEntries+3 {
+			t.Errorf("droppedPending=%d N=%d; want 3 goroutines not kept pending and all waits counted", a.droppedPending, s.RunnableWait.N)
+		}
+		if !strings.Contains(s.Warning, "3 goroutines not kept pending") {
+			t.Errorf("Warning = %q; want the goroutines not kept pending", s.Warning)
+		}
+	})
 }
