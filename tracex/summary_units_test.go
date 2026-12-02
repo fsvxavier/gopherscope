@@ -7,9 +7,13 @@ package tracex
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -670,4 +674,63 @@ func TestGoroutineTableBounded(t *testing.T) {
 			t.Errorf("Warning = %q; want the goroutines not kept pending", s.Warning)
 		}
 	})
+}
+
+// update rewrites the golden summaries of TestSummaryGolden from the code as it is. It is set only when the summary changes on purpose,
+// and the change then goes in the PR with its reason (RFC-0008 §10.1, BE-F5-015).
+var update = flag.Bool("update", false, "rewrite the golden summaries of TestSummaryGolden")
+
+// TestSummaryGolden compares the whole Summary of each recorded trace, as JSON, with its golden file under testdata/golden (BE-F5-015).
+// The traces are the Go 1.26 and 1.27 fixtures of tracex that are not damaged (hotpath and mutex-hot) and the recorded traces of
+// detector/rt for the same versions. The JSON keeps the order of TopWaits, TopRunnable and GCRanges, so a change in the order or in the
+// bytes of a stack shows up here. Run with -update only to regenerate the goldens on purpose.
+func TestSummaryGolden(t *testing.T) {
+	type fixture struct{ ver, name, path string }
+	var fixtures []fixture
+	for _, ver := range []string{"go1.26", "go1.27"} {
+		for _, name := range []string{"hotpath.trace", "mutex-hot.trace"} {
+			fixtures = append(fixtures, fixture{ver, name, filepath.Join("testdata", ver, name)})
+		}
+		recs, err := filepath.Glob(filepath.Join("..", "detector", "rt", "testdata", "recorded", ver, "*.trace"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range recs {
+			fixtures = append(fixtures, fixture{ver, filepath.Base(p), p})
+		}
+	}
+	if err := os.MkdirAll(filepath.Join("testdata", "golden"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range fixtures {
+		t.Run(f.ver+"/"+f.name, func(t *testing.T) {
+			data, err := os.ReadFile(f.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			s, err := Summarize(context.Background(), bytes.NewReader(data))
+			if err != nil {
+				t.Fatalf("Summarize(%s): %v", f.path, err)
+			}
+			got, err := json.MarshalIndent(s, "", "  ")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, '\n')
+			golden := filepath.Join("testdata", "golden", f.ver+"-"+strings.TrimSuffix(f.name, ".trace")+".json")
+			if *update {
+				if err := os.WriteFile(golden, got, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			want, err := os.ReadFile(golden)
+			if err != nil {
+				t.Fatalf("golden %s: %v (run with -update once, on purpose)", golden, err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Errorf("Summarize(%s) differs from %s", f.path, golden)
+			}
+		})
+	}
 }
