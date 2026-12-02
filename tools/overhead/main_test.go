@@ -117,3 +117,65 @@ func TestMergeSkipsDiscarded(t *testing.T) {
 		t.Errorf("merge of discarded rounds only: want an error, got none")
 	}
 }
+
+// TestDriftEdges: a baseline p99 of 0 ms at the start has no defined fraction (+Inf, discarded) unless the end is also 0; a drift of exactly
+// driftLimit is accepted, because only a drift above it discards the round.
+func TestDriftEdges(t *testing.T) {
+	zero := measurement{}
+	if got := driftPct(zero, zero); got != 0 {
+		t.Errorf("driftPct(0, 0) = %v, want 0", got)
+	}
+	res := result{BaselineEnd: measurement{P99ms: 1.0}}
+	markDrift(&res)
+	if !res.Discarded {
+		t.Errorf("start 0 ms and end 1 ms: Discarded = false, want true")
+	}
+	res = result{BaselineStart: measurement{P99ms: 2.0}, BaselineEnd: measurement{P99ms: 2.0 * (1 + driftLimit/100)}}
+	res.DriftP99Pct = driftPct(res.BaselineStart, res.BaselineEnd)
+	if res.DriftP99Pct > driftLimit+1e-9 {
+		t.Errorf("drift at the limit = %v, want <= %v", res.DriftP99Pct, driftLimit)
+	}
+}
+
+// TestCPUPerSessionMS: the CPU per session is the CPU above the baseline scaled to the phase wall time, per session; it is negative when the
+// phase ran cooler than its baseline, which is the noise of the method (docs/overhead.md section 7.4), and 0 without sessions.
+func TestCPUPerSessionMS(t *testing.T) {
+	base := measurement{CPUSec: 10, WallS: 100}
+	if got := cpuPerSessionMS(base, measurement{CPUSec: 9, WallS: 100, Sessions: 2}); got != -500 {
+		t.Errorf("cooler phase = %v ms, want -500", got)
+	}
+	if got := cpuPerSessionMS(base, measurement{CPUSec: 10.4, WallS: 100, Sessions: 2}); got < 199.9 || got > 200.1 {
+		t.Errorf("warmer phase = %v ms, want 200", got)
+	}
+	if got := cpuPerSessionMS(base, measurement{CPUSec: 12, WallS: 100}); got != 0 {
+		t.Errorf("no sessions = %v, want 0", got)
+	}
+	if got := medianFloat([]float64{4, -2, 1, 3}); got != 2 {
+		t.Errorf("medianFloat even = %v, want 2", got)
+	}
+}
+
+// TestMeasureInterleaved: measure with the interleaved order and -profile fills the first and the last baseline (the ends of the drift), sets
+// the drift consistently with them, records the samples of every segment, and writes the CPU and block profile of each of the five segments.
+func TestMeasureInterleaved(t *testing.T) {
+	dir := t.TempDir()
+	phases := profileKinds()[:2]
+	res, err := measure(config{duration: 500 * time.Millisecond, rate: 100, workers: 4, run: "inter", phases: phases, interleave: true,
+		profile: filepath.Join(dir, "p")})
+	if err != nil {
+		t.Fatalf("measure: %v", err)
+	}
+	if len(res.Rows) != 2 || !res.Interleave {
+		t.Fatalf("rows = %d interleave = %v, want 2 and true", len(res.Rows), res.Interleave)
+	}
+	if res.BaselineStart.Requests == 0 || res.BaselineEnd.Requests == 0 {
+		t.Errorf("requests at the ends = %d and %d, want both recorded", res.BaselineStart.Requests, res.BaselineEnd.Requests)
+	}
+	if want := driftPct(res.BaselineStart, res.BaselineEnd); res.DriftP99Pct != want || res.Discarded != (want > driftLimit) {
+		t.Errorf("drift %v discarded %v, want %v and %v", res.DriftP99Pct, res.Discarded, want, want > driftLimit)
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "p-*.pprof"))
+	if err != nil || len(files) != 10 {
+		t.Errorf("profiles = %d (%v), want 10 (cpu and block of 5 segments)", len(files), err)
+	}
+}

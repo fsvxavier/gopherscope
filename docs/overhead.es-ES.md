@@ -241,6 +241,6 @@ Intentos: cinco, y las cinco fueron aceptadas; ninguna se descartó. Archivos: `
 
 **Valor atípico de BE-F4-008 (2 719 ms por sesión en `uso-trace` r1).** No reproducido: en diez sesiones de `uso-trace` en estas rondas, la CPU por sesión queda dentro del ruido del método, y la duración de cada sesión es de 5,07 a 5,09 s. **Causa desconocida**; se declara aquí sin causa, como permite el criterio.
 
-**Tampoco reproducido:** el +32,3% de `uso-trace` en r3 de la sección 7.1. En cinco rondas con control de deriva, el mayor Δ de p99 de una ronda es +3,0%.
+**Tampoco reproducido:** el +32,3% de `uso-trace` en r3 de la sección 7.1. En cinco rondas con control de deriva, el mayor Δ de p99 de una ronda es +3,0%. No hubo ronda de control con el método antiguo (una base por lote) en esta máquina: no se sabe si la diferencia viene del método (cada fase contra su base vecina) o del estado de la máquina, que en la sección 7.1 tenía una deriva de +43% y +67% en las rondas r1 y r2. Las cinco rondas solo muestran que, con deriva controlada, el p99 no pasa de +3,0%.
 
 **Veredicto:** la mediana del Δ p99 de `uso-trace` es +1,9%, dentro del límite candidato de 10%, con deriva controlada (5 rondas, 0 descartadas; la mayor deriva aceptada es 3,94%). La causa de la variación del p99 no se encontró más allá del ruido; el costo de CPU por sesión es el análisis de trace de la biblioteca (unos 95 ms por sesión), y el runtime no se confirmó como causa.

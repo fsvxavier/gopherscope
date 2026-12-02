@@ -241,6 +241,6 @@ Attempts: five, and the five were accepted; none was discarded. Files: `docs/ove
 
 **Atypical value of BE-F4-008 (2 719 ms per session in `uso-trace` r1).** Not reproduced: in ten sessions of `uso-trace` in these rounds, the CPU per session stays within the noise of the method, and the wall time of each session is 5.07 to 5.09 s. **Cause not known**; it is declared here without a cause, as the criterion allows.
 
-**Also not reproduced:** the +32.3% of `uso-trace` in r3 of section 7.1. In five rounds with drift control, the largest Δ p99 of a round is +3.0%.
+**Also not reproduced:** the +32.3% of `uso-trace` in r3 of section 7.1. In five rounds with drift control, the largest Δ p99 of a round is +3.0%. There was no control round with the old method (one baseline per batch) on this machine: it is not known whether the difference comes from the method (each phase against its neighbouring baseline) or from the state of the machine, which in section 7.1 had a drift of +43% and +67% in rounds r1 and r2. The five rounds only show that, with drift controlled, the p99 does not go above +3.0%.
 
 **Verdict:** the median Δ p99 of `uso-trace` is +1.9%, within the candidate limit of 10%, with drift controlled (5 rounds, 0 discarded; the largest drift accepted is 3.94%). The cause of the p99 change is not found beyond noise; the CPU cost of a session is the library's trace analysis (about 95 ms per session), and the runtime is not confirmed as the cause.
