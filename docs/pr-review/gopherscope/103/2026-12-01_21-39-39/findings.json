@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 103,
+    "titulo": "BE-F5-009: documentar os dashboards e a stack em três idiomas",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/103",
+    "base": "develop",
+    "head": "feat/BE-F5-009"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Os três README dizem que `make live-dashboards` não mexe na stack subida à mão, mas as portas são fixas e o alvo falha com ela no ar",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: nenhum comando que não funcione / fatos conferidos",
+      "area": "examples/dashboards/README.md:53 · examples/dashboards/README.pt-BR.md:53 · examples/dashboards/README.es-ES.md:53 · examples/dashboards/README.md:133 (Limits)",
+      "descricao": "A seção 'Live test' afirma que o alvo sobe uma stack separada, com o projeto Compose `gs-f5-008-live`, e 'não toca' a stack iniciada à mão. O projeto é outro, mas o compose.yaml fixa as portas 3000, 3100, 3200, 4317, 4318 e 9090 em 127.0.0.1, e a própria seção Limits diz que duas stacks no mesmo host colidem. Quem seguiu a seção 'Start the stack' e depois roda `make live-dashboards` leva erro de porta.",
+      "impacto": "O mantenedor lê que pode rodar o teste ao vivo com a stack manual no ar, o comando falha depois de `make examples` (minutos) e de puxar imagens.",
+      "como_reproduzir": "docker compose -f examples/dashboards/compose.yaml up -d --wait; docker compose -p gs-f5-008-live -f examples/dashboards/compose.yaml up -d  =>  'Bind for 127.0.0.1:9090 failed: port is already allocated' (reproduzido nesta revisão; cmd/up usa o mesmo compose.yaml).",
+      "exemplo_correcao": "Trocar '(it does not touch the stack you started by hand)' por 'Stop the stack you started by hand first (`down -v`): both use the same fixed ports.' e o equivalente em pt-BR e es-ES.",
+      "testes_regressao": "Os blocos de código não mudam, então a paridade segue verde; acrescentar ao readme_test uma checagem de que a seção Live test cita as portas fixas, se a equipe quiser travar a frase.",
+      "validacao": "Repro empírico acima; compose.yaml:8-9, 22, 35, 44, 56 (portas fixas)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Espanhol com calcos do português e uma tradução que muda o sentido (`compara` por 'casa com')",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: espanhol e português corretos e naturais",
+      "area": "examples/dashboards/README.es-ES.md:110 · :118 · :10 · :50 · :62 · :136 · :138-139",
+      "descricao": "L110: 'derivedFields ... compara la etiqueta trace_id' traduz 'matches'; em espanhol 'comparar' não é 'casar uma expressão', o sentido é 'hace coincidir/aplica a la etiqueta'. L118: 'Se conferieron' é calco de 'conferir'; o natural é 'Se comprobaron'. L10: 'fijados a 127.0.0.1' (o natural: 'enlazados a'). L50: 'para quien mantiene' (o natural: 'para quienes mantienen el proyecto'). L62: 'trap de la receta' (receita é calco de 'recipe/receita'; o natural é 'regla' ou 'objetivo del Makefile'). L136: 'colisionan' (o natural: 'entran en conflicto'). L138-139: 'descarga' para flush (o natural: 'envía/emite').",
+      "impacto": "Leitor hispanófono entende, mas o texto soa traduzido; L110 descreve a regra do Loki de forma imprecisa.",
+      "como_reproduzir": "Ler o README.es-ES.md nas linhas citadas.",
+      "exemplo_correcao": "L110: '`derivedFields` de la fuente Loki detecta la etiqueta `trace_id` y la enlaza con Tempo.'  L118: 'Se comprobaron contra su salida ...'  L62: 'por el trap del objetivo del Makefile'.",
+      "testes_regressao": "Nenhum automatizável; o TestReadmeParity continua verde porque só compara contagem de seções e blocos de código.",
+      "validacao": "Leitura das três línguas lado a lado."
+    },
+    {
+      "id": "B2",
+      "titulo": "Português com calcos de 'flush', 'recipe' e 'bound'",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: espanhol e português corretos e naturais",
+      "area": "examples/dashboards/README.pt-BR.md:10 · :62 · :138",
+      "descricao": "L138: 'descarrega as métricas' (flush; o natural: 'emite' ou 'envia'). L62: 'trap da receita' ('receita' por 'recipe'; o natural: 'trap do alvo do Makefile'). L10: 'portas presas a 127.0.0.1' (o natural: 'vinculadas a').",
+      "impacto": "Apenas estilo.",
+      "como_reproduzir": "Ler as linhas citadas.",
+      "exemplo_correcao": "'O coletor emite as métricas de span a cada 15 segundos...'; 'pelo trap do alvo, que para o feed...'; 'vinculadas a `127.0.0.1`'.",
+      "testes_regressao": "Nenhum automatizável.",
+      "validacao": "Leitura."
+    },
+    {
+      "id": "B3",
+      "titulo": "O readme_test só deriva da fonte o comando do demo e o `make live-dashboards`; compose, projeto, portas e flush ficam fixos no texto e podem divergir sem falha",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco: o readme_test lê da fonte e falha se a fonte mudar",
+      "area": "tools/dashboards/readme_test.go:33-35 · tools/dashboards/readme_test.go:140-165 · examples/dashboards/README.md:17-19 · :30 · :66 · :133 · :138",
+      "descricao": "Provado: mudar `OTLPEndpoint` em feed.go, renomear o alvo no Makefile, mudar o binário em cmd/up/main.go, alterar um byte de um bloco em uma língua, tirar uma seção ou o aviso local faz o teste falhar (prova negativa desta revisão, 7 casos). Não provado: os comandos `docker compose -f ... up -d --wait` / `down -v`, o projeto `gs-f5-008-live`, as portas, o intervalo de 15 s e a lista de nomes não são lidos de compose.yaml, collector/config.yaml ou RFC-0017 §4.2. O bloco `<!-- verify -->` de `make live-dashboards` também não é executado por nada, só comparado por texto. A paridade confere contagem de seções, não títulos nem ordem. `liveBinRE` depende do literal `\"../../bin/examples/<nome>\"` em cmd/up.",
+      "impacto": "Se a stack mudar de porta ou de intervalo, o README envelhece sem teste vermelho. Os fatos conferidos à mão nesta revisão batem hoje.",
+      "como_reproduzir": "Trocar `127.0.0.1:3100` por `3101` em compose.yaml: nenhum teste de tools/dashboards falha.",
+      "exemplo_correcao": "Acrescentar ao teste: ler `metrics_flush_interval` de collector/config.yaml e exigir '15' no README; ler os `127.0.0.1:<porta>` de compose.yaml e exigir a lista de portas da seção Limits.",
+      "testes_regressao": "TestReadmeFactsMatchStack (novo), com `t.Parallel()` e uma subtabela por fato.",
+      "validacao": "Sete provas negativas rodadas nesta revisão e revertidas com git checkout; o caso de compose.yaml conferido por leitura do teste."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Fatos do README divergem do repositório",
+      "area": "examples/dashboards/README.md",
+      "motivo": "Refutado: 6 dashboards na pasta GopherScope (API do Grafana); 22 códigos no otel-demo (count por gopherscope_finding_code = 22 no Prometheus); imagens e portas de compose.yaml conferem; flush de 15 s em collector/config.yaml:16; nomes de Prometheus conferem com /api/v1/label/__name__/values e RFC-0017 §4.2/§10.1; `job` = otel-demo para a demonstração (RFC-0017 §10.1); chaves de datasources.yaml idênticas ao bloco YAML."
+    },
+    {
+      "id": "D2",
+      "titulo": "Comandos que não funcionam",
+      "area": "examples/dashboards/README.md:17-30 · :43",
+      "motivo": "Refutado: `up -d --wait` subiu as cinco imagens, o laço de /ready terminou em 34 s, `bin/examples/otel-demo -otlp 127.0.0.1:4318` saiu 0 e os 22 códigos chegaram ao Prometheus; `down -v` removeu containers e volumes (docker ps limpo). Não conferi `make live-dashboards` de ponta a ponta."
+    },
+    {
+      "id": "D3",
+      "titulo": "Falta t.Parallel",
+      "area": "tools/dashboards/readme_test.go",
+      "motivo": "Refutado: os quatro testes e todos os subtestes chamam t.Parallel; `go test -race` ok."
+    }
+  ]
+}
