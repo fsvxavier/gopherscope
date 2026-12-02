@@ -161,6 +161,7 @@ apicheck-update:
 
 # Mutation testing (ADR-0019): gremlins fixado fora do go.mod. PKG lista os pacotes (padrão: detector e analysis);
 # OUT recebe o JSON; o gate bloqueante só vale em detector/** (tools/mutation/gate.sh, piso 0.90 desde a v1.0.0).
+# MUTATION_WORKERS (opcional) repassa --workers ao gremlins; sem ela vale o padrão dele. Ex.: MUTATION_WORKERS=1 make mutation PKG=./detector/rt/...
 mutation:
 	bash tools/mutation/run.sh "$(or $(PKG),./detector/... ./analysis/...)" "$(or $(OUT),$(or $(TMPDIR),/tmp)/gopherscope-mutation)"
 
