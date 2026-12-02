@@ -4,7 +4,7 @@
 
 > **Status: confirmed by the owner on 2026-11-29.** Section 2 is the compatibility promise of v1.0.0 (BE-F4-008, gap 1).
 > The licence is Apache-2.0 and the module path is `github.com/fsvxavier/gopherscope`; the owner confirmed both on the same
-> date (gap 3). The tag `v1.0.0` is created by the owner after the release steps in `NEXT_STEPS.md` §1.
+> date (gap 3). The tag `v1.0.0` is created by the owner after the release steps of §5 below and the open tasks of `Arch/Plano/Backend/next_steps.md`.
 
 ## 1. What is public API
 
@@ -74,7 +74,7 @@ The tag is created only in this order, and each step waits for the previous one:
    `TestNoReplaceInPublishedModules` runs in this step (`GOPHERSCOPE_RELEASE=1`).
 3. Each satellite is tagged `<module>/v1.0.0`.
 
-The remaining items of the release are in `NEXT_STEPS.md` §1.
+The remaining items of the release are in `Arch/Plano/Backend/next_steps.md`, task BE-F5-011.
 
 ## 6. Outside the promise
 

@@ -6,14 +6,14 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões s
 
 ## [1.0.0] - não publicada
 
-A versão 1.0.0 ainda não foi publicada. Sem data de release: a tag `v1.0.0` e as tags `<módulo>/v1.0.0` ficam para o owner criar depois, seguindo os passos de `NEXT_STEPS.pt-BR.md` §1. A licença (Apache-2.0) e o caminho do módulo (`github.com/fsvxavier/gopherscope`) foram confirmados pelo owner em 2026-11-29 (`docs/api-stability.pt-BR.md`).
+A versão 1.0.0 ainda não foi publicada, e a F5 (dashboards e v1.0) não está concluída. Sem data de release: a tag `v1.0.0` e as tags `<módulo>/v1.0.0` ficam para o owner criar depois, na ordem de release de `docs/api-stability.pt-BR.md` §5 e depois das tarefas abertas de `Arch/Plano/Backend/next_steps.md`. A licença (Apache-2.0) e o caminho do módulo (`github.com/fsvxavier/gopherscope`) foram confirmados pelo owner em 2026-11-29 (`docs/api-stability.pt-BR.md`).
 
 ### Adicionado
 
 - Versão 1.0.0 da biblioteca, do CLI e dos satélites, com a superfície exportada congelada em `api/*.txt` e checada por
   `make apicheck` (`tools/apicheck`, só biblioteca padrão).
 - Esquema do relatório fixado na versão 1 (`report/testdata/schema_v1.golden.json`), com testes que recusam as outras versões.
-- Documentação da estabilidade da API (`docs/api-stability.pt-BR.md`, com traduções) e `NEXT_STEPS.pt-BR.md`.
+- Documentação da estabilidade da API (`docs/api-stability.pt-BR.md`, com traduções), com a ordem de release na seção 5.
 - Resumo por fase:
   - F0 (base testável): modelo do relatório e JSON determinístico, leitor de perfis, atribuição ao código do usuário, contrato de
     detector e catálogo de textos humanizados em três idiomas.
@@ -25,6 +25,8 @@ A versão 1.0.0 ainda não foi publicada. Sem data de release: a tag `v1.0.0` e 
     módulo `integrations/otel`.
   - F4 (maturidade): comparação entre perfis, extensão por detectores próprios, disparo automático, coleta remota, custo medido
     (`docs/overhead.pt-BR.md`), calibração dos limiares e matriz de versões do Go (`docs/go-versions.pt-BR.md`).
+  - F5 (dashboards e v1.0, em andamento; 10 de 14 tarefas concluídas até 2026-12-01): o trace ligado aos achados nas métricas e nos logs do `integrations/otel`; o valor da evidência como métrica; a stack local em `examples/dashboards` (ADR-0026); exportação OTLP a partir de `examples/otel` (`-otlp`); `examples/otel-demo` com os 22 códigos; seis dashboards do Grafana gerados do catálogo, um de visão geral e um por área; a prova ao vivo dos dashboards (`make live-dashboards`); `examples/problem-*` dos três códigos de trace, para que cada um dos 22 códigos tenha exemplo; o local de `rt.sched_latency` pela pilha das esperas prontas.
+  - F5 ainda aberta: a documentação dos dashboards em três idiomas (BE-F5-009, PR aberto em 2026-12-01), o p99 do trace (BE-F5-010), o p99 de `rt.sched_latency` sem as esperas prontas do runtime (BE-F5-014) e a publicação da v1.0.0 (BE-F5-011).
 
 ### Mudanças incompatíveis desde a v0.3.0
 

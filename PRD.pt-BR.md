@@ -85,7 +85,7 @@ Os requisitos completos estão em PRJ-03 §3. Por módulo:
 | M5 Exportação | JSON, CSV, DOCX, PDF | PRJ-03/FR-050 a FR-053 |
 | M6 Trace | janela curta, gravador de voo, três detectores | PRJ-03/FR-055 a FR-057 |
 | M7 CLI e operação | análise offline, coleta remota, autorização, limites, auditoria, disparo automático | PRJ-03/FR-060 a FR-073 |
-| M8 OpenTelemetry | módulo separado, só a API do OTel; spans, métricas e logs dos achados; correlação com o trace por rótulos de pprof | PRJ-03/FR-080 a FR-084 |
+| M8 OpenTelemetry | módulo separado, só a API do OTel; spans, métricas e logs dos achados; correlação com o trace por rótulos de pprof e, na F5, pelas métricas e pelos logs; seis dashboards do Grafana e uma stack local (ADR-0026) | PRJ-03/FR-080 a FR-084 |
 
 ## 7. Jornadas de referência
 
@@ -124,9 +124,9 @@ Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma
 | F2 HTTP e relatório | página em todos os frameworks | MS-02, v0.2.0 |
 | F3 Exportação, trace, CLI e OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
 | F4 Maturidade | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões do Go, API e esquema congelados | — (API congelada, sem tag) |
-| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana, investigação do p99 do trace, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz, p99 de `rt.sched_latency` só com as esperas do programa, publicação | MS-04, v1.0.0 |
+| F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana, investigação do p99 do trace, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz, p99 de `rt.sched_latency` só com as esperas do programa, publicação | MS-04, v1.0.0 (em andamento) |
 
-74 tarefas, 133,5 pessoas-dia estimadas, sem histórico de execução por trás. Fonte: `Arch/Plano/Backend/next_steps.md` (cabeçalho) e `Arch/Plano/Backend/roadmap.md` §2, §5.
+74 tarefas, 133,5 pessoas-dia estimadas. Em 2026-12-01, 70 das 74 tarefas estão concluídas: todas as de F0 a F4 e 10 das 14 de F5. As abertas são BE-F5-009 (com o PR aberto), BE-F5-010, BE-F5-014 e BE-F5-011, que publica a v1.0.0. Fonte: `Arch/Plano/Backend/next_steps.md` (cabeçalho), `Arch/Plano/Backend/roadmap.md` §2, §5 e `PLANO_STATUS.md`.
 
 ## 12. Métricas de sucesso
 

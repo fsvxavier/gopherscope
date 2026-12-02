@@ -6,20 +6,22 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Las versio
 
 ## [1.0.0] - no publicada
 
-La versión 1.0.0 todavía no se ha publicado. Sin fecha de release: la etiqueta `v1.0.0` y las etiquetas `<módulo>/v1.0.0` quedan para que el owner las cree más adelante, siguiendo los pasos de `NEXT_STEPS.es-ES.md` §1. La licencia (Apache-2.0) y la ruta del módulo (`github.com/fsvxavier/gopherscope`) fueron confirmadas por el owner el 2026-11-29 (`docs/api-stability.es-ES.md`).
+La versión 1.0.0 todavía no se ha publicado, y la F5 (dashboards y v1.0) no está completada. Sin fecha de release: la etiqueta `v1.0.0` y las etiquetas `<módulo>/v1.0.0` quedan para que el owner las cree más adelante, en el orden de release de `docs/api-stability.es-ES.md` §5 y después de las tareas abiertas de `Arch/Plano/Backend/next_steps.md`. La licencia (Apache-2.0) y la ruta del módulo (`github.com/fsvxavier/gopherscope`) fueron confirmadas por el owner el 2026-11-29 (`docs/api-stability.es-ES.md`).
 
 ### Añadido
 
 - Versión 1.0.0 de la biblioteca, del CLI y de los satélites, con la superficie exportada congelada en `api/*.txt` y verificada por
   `make apicheck` (`tools/apicheck`, solo biblioteca estándar).
 - Esquema del informe fijado en la versión 1 (`report/testdata/schema_v1.golden.json`), con pruebas que rechazan las otras versiones.
-- Documentación de la estabilidad de la API (`docs/api-stability.es-ES.md`, con traducciones) y `NEXT_STEPS.es-ES.md`.
+- Documentación de la estabilidad de la API (`docs/api-stability.es-ES.md`, con traducciones), con el orden de release en su sección 5.
 - Resumen por fase:
   - F0 (base comprobable): modelo del informe y JSON determinista, lector de perfiles, atribución al código del usuario, contrato de detector y catálogo de textos humanizados en tres idiomas.
   - F1 (recolección y detectores, v0.1.0): colector en proceso, recetas, 19 detectores de CPU, memoria, concurrencia y E/S, API de nivel superior, ejemplos de biblioteca y pruebas en vivo con Docker.
   - F2 (HTTP e informe, v0.2.0): sesión asíncrona, rutas, seguridad, página HTML en tres idiomas y adaptadores de gin, echo, fiber y fasthttp.
   - F3 (exportación, trace, CLI y OpenTelemetry, v0.3.0): CSV, DOCX, PDF, flame graph, trace con tres detectores, CLI de análisis sin conexión y el módulo `integrations/otel`.
   - F4 (madurez): comparación entre perfiles, extensión por detectores propios, disparo automático, recolección remota, costo medido (`docs/overhead.es-ES.md`), calibración de los umbrales y matriz de versiones de Go (`docs/go-versions.es-ES.md`).
+  - F5 (dashboards y v1.0, en curso; 10 de 14 tareas completadas hasta el 2026-12-01): el trace vinculado a los hallazgos en las métricas y en los logs de `integrations/otel`; el valor de la evidencia como métrica; la pila local en `examples/dashboards` (ADR-0026); exportación OTLP desde `examples/otel` (`-otlp`); `examples/otel-demo` con los 22 códigos; seis dashboards de Grafana generados desde el catálogo, uno de visión general y uno por área; la prueba en vivo de los dashboards (`make live-dashboards`); `examples/problem-*` de los tres códigos de trace, para que cada uno de los 22 códigos tenga ejemplo; la ubicación de `rt.sched_latency` por la pila de las esperas listas.
+  - F5 aún abierta: la documentación de los dashboards en tres idiomas (BE-F5-009, PR abierto el 2026-12-01), el p99 del trace (BE-F5-010), el p99 de `rt.sched_latency` sin las esperas listas del runtime (BE-F5-014) y la publicación de la v1.0.0 (BE-F5-011).
 
 ### Cambios incompatibles desde la v0.3.0
 
