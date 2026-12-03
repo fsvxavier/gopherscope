@@ -120,7 +120,7 @@ Embedded diagnosis: between the viewer that concludes nothing and the platform t
 | F4 Maturity | comparison, extension, automatic trigger, remote collection, measured cost, calibration, Go version matrix, frozen API and schema | — (API frozen, no tag) |
 | F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, examples of the three trace codes, location of `rt.sched_latency` fixed at the root, p99 of `rt.sched_latency` with the program's waits only, publication | MS-04, v1.0.0 (in progress) |
 
-75 tasks, 135 person-days estimated. On 2026-12-02, 74 of the 75 tasks are concluded: all of F0 to F4 and 14 of the 15 of F5. The open one is BE-F5-011, which publishes v1.0.0. Source: `Arch/Plano/Backend/next_steps.md` (header), `Arch/Plano/Backend/roadmap.md` §2, §5, and `PLANO_STATUS.md`.
+75 tasks, 135 person-days estimated. On 2026-12-02, all 75 tasks are concluded, BE-F5-011 (which prepares v1.0.0) included; the tags wait for the owner. Source: `Arch/Plano/Backend/next_steps.md` (header), `Arch/Plano/Backend/roadmap.md` §2, §5, and `PLANO_STATUS.md`.
 
 ## 12. Success metrics
 

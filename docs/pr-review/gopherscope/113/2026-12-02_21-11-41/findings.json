@@ -1,0 +1,65 @@
+{
+  "pr": {
+    "numero": 113,
+    "titulo": "docs: fecha a BE-F5-011 sem tags e registra decisões do owner",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/113",
+    "base": "develop",
+    "head": "docs/BE-F5-011-decisoes"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Decisão do item 3 (meta de 2 min sem medição) só consta no status da tarefa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "conferência de consistência do registro",
+      "area": "Arch/Plano/Backend/Tarefas/F5/BE-F5-011.md:3 · Arch/Projeto/PRJ-01 §6",
+      "descricao": "A decisão do owner de que 'tempo até o diagnóstico < 2 min' (PRJ-01 §6) fica sem medição na v1.0.0 aparece só no Status da BE-F5-011. Nem PRJ-01 §6, nem roadmap, nem next_steps (dívida técnica) a repetem; quem ler a meta em PRJ-01 não vê que ela não foi medida.",
+      "impacto": "Rastreabilidade: a meta parece cumprida ou pendente sem nota. Não bloqueia; PRJ-01 está abaixo de ADR e RFC na autoridade e a BE-F4-008 já registrou 'métricas humanas não medidas'.",
+      "como_reproduzir": "grep -n '2 min' Arch/Projeto/PRJ-01*.md Arch/Plano/Backend/next_steps.md",
+      "exemplo_correcao": "Acrescentar um item em 'Dívida técnica conhecida' de next_steps.md: 'Meta de PRJ-01 §6 (tempo até o diagnóstico < 2 min) sem medição na v1.0.0 (decisão do owner, 2026-12-02)'.",
+      "testes_regressao": "Nenhum automatizável; revisão do acervo.",
+      "validacao": "Leitura do diff: a única menção nova está em BE-F5-011.md:3."
+    },
+    {
+      "id": "B2",
+      "titulo": "RFC-0011 §10: item de dono owner sem decisão e sem nota (fora da lista do owner)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "varredura de §10 de todos os RFC",
+      "area": "Arch/RFC/RFC-0011-exportadores.md:95",
+      "descricao": "'PDF dentro do módulo raiz ... : owner (ADR-0010)' segue sem nota, enquanto os demais itens de dono owner receberam a nota de adiamento. O PDF já vive em exporters/pdf (módulo satélite), o que sugere item já resolvido na prática; o owner não o listou.",
+      "impacto": "Item aberto remanescente na v1.0.0, sem registro de decisão. Não bloqueia.",
+      "como_reproduzir": "awk em §10 de cada RFC filtrando 'owner' sem 'Adiado' nem tachado.",
+      "exemplo_correcao": "Perguntar ao owner: fechar (satélite, ADR-0010) ou adiar, e registrar em RFC-0011 §10.1.",
+      "testes_regressao": "Nenhum automatizável.",
+      "validacao": "Varredura de §10 dos 17 RFC; só RFC-0011:95 fica sem nota."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "RFC-0016: 'formato de exportação em output/ na F3' já estaria resolvido",
+      "area": "Arch/RFC/RFC-0016-exemplos-de-uso.md:188",
+      "motivo": "Refutado: nenhuma tarefa da F3 cita output/ de exemplos, e examples/*/output contém só report.html, report.json e commands.txt (sem CSV, DOCX, PDF); §10.1 do RFC-0016 não registra resolução. O adiamento é correto."
+    },
+    {
+      "id": "D2",
+      "titulo": "Nota de §10 em item de dono construtor",
+      "area": "RFC-0014 e RFC-0017 §10",
+      "motivo": "Refutado: os itens de dono construtor (RFC-0014 atributos gopherscope.*; RFC-0017 [não verificado] e exemplar sem span_id) não foram tocados. Só 9 itens de dono owner receberam a nota."
+    },
+    {
+      "id": "D3",
+      "titulo": "Entrada de §10.1 fora de ordem",
+      "area": "RFC-0010, 0013, 0014, 0015, 0016, 0017 §10.1",
+      "motivo": "Refutado: em cada arquivo a entrada de 2026-12-02 vem depois da mais recente e segue o formato (negrito com data, ID da tarefa e título)."
+    }
+  ]
+}
