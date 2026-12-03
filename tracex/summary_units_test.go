@@ -725,6 +725,7 @@ func TestSummaryGolden(t *testing.T) {
 	}
 	for _, f := range fixtures {
 		t.Run(f.ver+"/"+f.name, func(t *testing.T) {
+			t.Parallel() // no heap measure here: the constant-memory tests run before, not alongside, these subtests
 			data, err := os.ReadFile(f.path)
 			if err != nil {
 				t.Fatal(err)

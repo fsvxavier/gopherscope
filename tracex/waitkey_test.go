@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -55,8 +56,10 @@ func recordedTraces(t *testing.T) []string {
 	return out
 }
 
-// readTransitions returns the state transitions of the trace at path, each with its reason and its stack copied out with copyFrames.
-func readTransitions(t *testing.T, path string) []refTransition {
+// distinctTransitions returns the state transitions of the trace at path whose reason and stack are new, in order of appearance: one per
+// distinct stack, with its reason and its stack copied out with copyFrames. The repeated transitions are dropped while the trace is
+// read, so their stacks are never copied.
+func distinctTransitions(t *testing.T, path string) []refTransition {
 	t.Helper()
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -66,7 +69,10 @@ func readTransitions(t *testing.T, path string) []refTransition {
 	if err != nil {
 		t.Fatalf("NewReader(%s): %v", path, err)
 	}
+	seen := map[string]bool{}
 	var out []refTransition
+	var scratch []Frame
+	var key []byte
 	for {
 		ev, err := tr.ReadEvent()
 		if err == io.EOF {
@@ -75,11 +81,39 @@ func readTransitions(t *testing.T, path string) []refTransition {
 		if err != nil {
 			t.Fatalf("ReadEvent(%s): %v", path, err)
 		}
-		if ev.Kind() == exptrace.EventStateTransition {
-			st := ev.StateTransition()
-			out = append(out, refTransition{st.Reason, copyFrames(st.Stack)})
+		if ev.Kind() != exptrace.EventStateTransition {
+			continue
 		}
+		st := ev.StateTransition()
+		scratch = fillFrames(scratch[:0], st.Stack)
+		key = appendDedupKey(key[:0], st.Reason, scratch)
+		if seen[string(key)] {
+			continue
+		}
+		seen[string(key)] = true
+		out = append(out, refTransition{st.Reason, slices.Clone(scratch)})
 	}
+}
+
+// appendDedupKey appends to dst an encoding of the reason and the frames of a transition that is injective: each text is written with
+// its length, and each line ends with a semicolon, so two different stacks never share a key. It only decides which repeated stacks
+// distinctTransitions skips; the bytes that are checked are the ones refWaitKey builds, and fmt is not needed on the hot path.
+func appendDedupKey(dst []byte, reason string, frames []Frame) []byte {
+	dst = appendLenText(dst, reason)
+	for _, f := range frames {
+		dst = appendLenText(dst, f.Function)
+		dst = appendLenText(dst, f.File)
+		dst = strconv.AppendInt(dst, int64(f.Line), 10)
+		dst = append(dst, ';')
+	}
+	return dst
+}
+
+// appendLenText appends s preceded by its length and a colon.
+func appendLenText(dst []byte, s string) []byte {
+	dst = strconv.AppendInt(dst, int64(len(s)), 10)
+	dst = append(dst, ':')
+	return append(dst, s...)
 }
 
 // TestAppendWaitKeyMatchesReference: for every distinct stack of every recorded trace, and for the lines 0, 1, 9, 10, 65535 and -1 in
@@ -88,31 +122,30 @@ func readTransitions(t *testing.T, path string) []refTransition {
 func TestAppendWaitKeyMatchesReference(t *testing.T) {
 	t.Parallel()
 	lines := []int{0, 1, 9, 10, 65535, -1}
+	// One subtest per trace: the traces are read and checked in parallel, and each one keeps its own failures.
 	for _, path := range recordedTraces(t) {
-		seen := map[string]bool{}
-		for _, tx := range readTransitions(t, path) {
-			if seen[refWaitKey(tx.reason, tx.frames)] {
-				continue
-			}
-			seen[refWaitKey(tx.reason, tx.frames)] = true
-			check := func(frames []Frame) {
-				want := refWaitKey(tx.reason, frames)
-				if got := appendWaitKey(nil, tx.reason, frames); !bytes.Equal(got, []byte(want)) {
-					t.Fatalf("%s: appendWaitKey(%q, %d frames) = %q; want %q", path, tx.reason, len(frames), got, want)
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+			for _, tx := range distinctTransitions(t, path) {
+				check := func(frames []Frame) {
+					want := refWaitKey(tx.reason, frames)
+					if got := appendWaitKey(nil, tx.reason, frames); !bytes.Equal(got, []byte(want)) {
+						t.Fatalf("%s: appendWaitKey(%q, %d frames) = %q; want %q", path, tx.reason, len(frames), got, want)
+					}
+					if got := appendWaitKey([]byte("prefix"), tx.reason, frames); string(got) != "prefix"+want {
+						t.Fatalf("%s: appendWaitKey after a prefix = %q; want %q", path, got, "prefix"+want)
+					}
 				}
-				if got := appendWaitKey([]byte("prefix"), tx.reason, frames); string(got) != "prefix"+want {
-					t.Fatalf("%s: appendWaitKey after a prefix = %q; want %q", path, got, "prefix"+want)
+				check(tx.frames)
+				for _, line := range lines {
+					mod := slices.Clone(tx.frames)
+					for i := range mod {
+						mod[i].Line = line
+					}
+					check(mod)
 				}
 			}
-			check(tx.frames)
-			for _, line := range lines {
-				mod := slices.Clone(tx.frames)
-				for i := range mod {
-					mod[i].Line = line
-				}
-				check(mod)
-			}
-		}
+		})
 	}
 }
 
