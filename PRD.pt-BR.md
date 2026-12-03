@@ -9,7 +9,7 @@ sucesso. É uma **síntese**: cada seção aponta para o documento de origem do 
 manda. Se este texto e a fonte divergirem, vale a fonte, pela regra
 `ADR > RFC > DER > Projeto > Plano`; registre a divergência como bug do acervo.
 
-Caminhos entre crases (`Arch/...`) são relativos à raiz do repositório. O documento irmão é `Architecture.pt-BR.md`.
+O documento irmão é `Architecture.pt-BR.md`.
 
 ---
 
@@ -29,7 +29,7 @@ Caminhos entre crases (`Arch/...`) são relativos à raiz do repositório. O doc
 O `pprof` entrega dados; transformar esses dados em diagnóstico exige saber qual perfil coletar,
 como ler os números e quais funções do runtime são sintoma de quê. Esse conhecimento é raro e some
 na hora do incidente. As ferramentas existentes ou só mostram os dados, ou exigem infraestrutura
-ou contrato. Fonte: PRJ-01 §1; `Arch/Concorrentes/00_MATRIZ.md`.
+ou contrato. Fonte: PRJ-01 §1.
 
 ## 3. Objetivos e não-objetivos
 
@@ -113,7 +113,7 @@ Fonte: PRJ-04 §6.
 
 ## 10. Posicionamento
 
-Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma que exige infraestrutura ou contrato. Convive com as plataformas de profiling contínuo em vez de competir com elas. Fonte: `Arch/Concorrentes/99_IMPLICACOES.md` §1.
+Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma que exige infraestrutura ou contrato. Convive com as plataformas de profiling contínuo em vez de competir com elas.
 
 ## 11. Fases e marcos de entrega
 
@@ -126,7 +126,7 @@ Diagnóstico embutido: entre o visualizador que não conclui nada e a plataforma
 | F4 Maturidade | comparação, extensão, disparo automático, coleta remota, custo medido, calibração, matriz de versões do Go, API e esquema congelados | — (API congelada, sem tag) |
 | F5 Dashboards e v1.0 | achado ligado ao trace, evidência como métrica, stack local de observabilidade, demonstração dos 22 códigos, dashboards do Grafana, investigação do p99 do trace, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz, p99 de `rt.sched_latency` só com as esperas do programa, publicação | MS-04, v1.0.0 (em andamento) |
 
-75 tarefas, 135 pessoas-dia estimadas. Em 2026-12-02, as 75 tarefas estão concluídas, inclusive a BE-F5-011, que prepara a v1.0.0; as tags esperam o owner. Fonte: `Arch/Plano/Backend/next_steps.md` (cabeçalho), `Arch/Plano/Backend/roadmap.md` §2, §5 e `PLANO_STATUS.md`.
+75 tarefas, 135 pessoas-dia estimadas. Em 2026-12-02, as 75 tarefas estão concluídas, inclusive a BE-F5-011, que prepara a v1.0.0; as tags esperam o owner. Fonte: `PLANO_STATUS.md`.
 
 ## 12. Métricas de sucesso
 
@@ -146,4 +146,3 @@ Falso positivo (PRJ-11/R-DET-01), nomes do runtime que mudam entre versões do G
 | Como exporta | RFC-0011 |
 | Segurança | PRJ-07; RFC-0012 |
 | O que foi pesquisado | PRJ-12 |
-| Como corrigir cada problema | `Arch/Runbooks/README.md` |

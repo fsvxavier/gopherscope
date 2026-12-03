@@ -6,7 +6,7 @@
 
 Este PRD reúne en un solo lugar qué es el producto, para quién es, qué debe hacer y cómo se mide el éxito. Es un **resumen**: cada sección apunta al documento de origen del acervo, que es quien manda. Si este texto y la fuente divergen, prevalece la fuente, según la regla `ADR > RFC > DER > Projeto > Plano`; la divergencia se registra como defecto del acervo.
 
-Las rutas entre comillas invertidas (`Arch/...`) son relativas a la raíz del repositorio. El documento hermano es `Architecture.es-ES.md`.
+El documento hermano es `Architecture.es-ES.md`.
 
 ---
 
@@ -23,7 +23,7 @@ Las rutas entre comillas invertidas (`Arch/...`) son relativas a la raíz del re
 
 ## 2. Problema
 
-`pprof` entrega datos; transformar esos datos en un diagnóstico exige saber qué perfil recolectar, cómo leer los números y qué funciones del runtime son síntoma de qué. Ese conocimiento es escaso y desaparece en el momento del incidente. Las herramientas existentes o solo muestran los datos, o exigen infraestructura o contrato. Fuente: PRJ-01 §1; `Arch/Concorrentes/00_MATRIZ.md`.
+`pprof` entrega datos; transformar esos datos en un diagnóstico exige saber qué perfil recolectar, cómo leer los números y qué funciones del runtime son síntoma de qué. Ese conocimiento es escaso y desaparece en el momento del incidente. Las herramientas existentes o solo muestran los datos, o exigen infraestructura o contrato. Fuente: PRJ-01 §1.
 
 ## 3. Objetivos y no objetivos
 
@@ -107,7 +107,7 @@ Fuente: PRJ-04 §6.
 
 ## 10. Posicionamiento
 
-Diagnóstico embebido: entre el visor que no concluye nada y la plataforma que exige infraestructura o contrato. Convive con las plataformas de perfilado continuo en lugar de competir con ellas. Fuente: `Arch/Concorrentes/99_IMPLICACOES.md` §1.
+Diagnóstico embebido: entre el visor que no concluye nada y la plataforma que exige infraestructura o contrato. Convive con las plataformas de perfilado continuo en lugar de competir con ellas.
 
 ## 11. Fases e hitos de entrega
 
@@ -120,7 +120,7 @@ Diagnóstico embebido: entre el visor que no concluye nada y la plataforma que e
 | F4 Madurez | comparación, extensión, disparo automático, recolección remota, costo medido, calibración, matriz de versiones de Go, API y esquema congelados | — (API congelada, sin etiqueta) |
 | F5 Dashboards y v1.0 | hallazgo ligado al trace, evidencia como métrica, pila local de observabilidad, demostración de los 22 códigos, dashboards de Grafana, investigación del p99 del trace, ejemplos de los tres códigos de trace, ubicación de `rt.sched_latency` corregida en la raíz, p99 de `rt.sched_latency` solo con las esperas del programa, publicación | MS-04, v1.0.0 (en curso) |
 
-75 tareas, 135 personas-día estimadas. El 2026-12-02, las 75 tareas están completadas, BE-F5-011 (que prepara la v1.0.0) incluida; las etiquetas esperan al owner. Fuente: `Arch/Plano/Backend/next_steps.md` (encabezado), `Arch/Plano/Backend/roadmap.md` §2, §5 y `PLANO_STATUS.md`.
+75 tareas, 135 personas-día estimadas. El 2026-12-02, las 75 tareas están completadas, BE-F5-011 (que prepara la v1.0.0) incluida; las etiquetas esperan al owner. Fuente: `PLANO_STATUS.md`.
 
 ## 12. Métricas de éxito
 
@@ -140,4 +140,3 @@ Falso positivo (PRJ-11/R-DET-01), nombres del runtime que cambian entre versione
 | Cómo exporta | RFC-0011 |
 | Seguridad | PRJ-07; RFC-0012 |
 | Qué se investigó | PRJ-12 |
-| Cómo corregir cada problema | `Arch/Runbooks/README.md` |

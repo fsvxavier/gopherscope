@@ -68,14 +68,14 @@ reviewed.
    in the catalog of `detector/symbols.go`, without regex (RFC-0003 §5 R6). A detector rule does not change because of this.
 4. Run the matrix: `GOTOOLCHAIN=go1.28.X go test -race -timeout 30s ./...` and `GOTOOLCHAIN=go1.28.X go test -tags=integration -race
    -timeout 30s ./...`. The `recorded_test.go` of each detector must pass on the new version.
-5. Update `Arch/Projeto/PRJ-12-*.md` §2 V9 with the names checked in the new version, and this document (the table in section 1).
+5. Update PRJ-12 §2 V9 with the names checked in the new version, and this document (the table in section 1).
 6. Add the version to:
    - `supportedVersions` in `tools/symcheck/main.go`;
    - `supportedGoVersions` in `internal/testprog/recorded_matrix_test.go`;
    - the `go:` matrix of the `test` and `go-matrix` jobs in `.github/workflows/ci.yml`;
    - the table of versions in the README, if there is one.
    The two lists in the code hold the same information in two places. While there is no single one, both change together.
-7. Run the validators of the corpus (`make acervo-check`) and open the PR with the task ID and the ADRs and RFCs cited.
+7. Open the PR with the task ID and the ADRs and RFCs cited.
 
 ## 5. Out of scope
 

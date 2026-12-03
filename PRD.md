@@ -4,9 +4,9 @@
 
 **Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Owner:** project owner
 
-This PRD gathers in one place what the product is, who it is for, what it must do, and how success is measured. It is a **summary**: each section points to the source document in the documentation archive (`Arch/`), which is the authority. If this text and the source diverge, the source prevails, under the rule `ADR > RFC > DER > Projeto > Plano`; record the divergence as a bug in the archive.
+This PRD gathers in one place what the product is, who it is for, what it must do, and how success is measured. It is a **summary**: each section points to the source document in the documentation archive, which is the authority. If this text and the source diverge, the source prevails, under the rule `ADR > RFC > DER > Projeto > Plano`; record the divergence as a bug in the archive.
 
-Paths in backticks (`Arch/...`) are relative to the repository root. The sibling document is `Architecture.md`.
+The sibling document is `Architecture.md`.
 
 ---
 
@@ -23,7 +23,7 @@ Paths in backticks (`Arch/...`) are relative to the repository root. The sibling
 
 ## 2. Problem
 
-`pprof` delivers data; turning that data into a diagnosis requires knowing which profile to collect, how to read the numbers, and which runtime functions are symptoms of what. That knowledge is rare and disappears at the moment of the incident. Existing tools either only show the data, or require infrastructure or a contract. Source: PRJ-01 §1; `Arch/Concorrentes/00_MATRIZ.md`.
+`pprof` delivers data; turning that data into a diagnosis requires knowing which profile to collect, how to read the numbers, and which runtime functions are symptoms of what. That knowledge is rare and disappears at the moment of the incident. Existing tools either only show the data, or require infrastructure or a contract. Source: PRJ-01 §1.
 
 ## 3. Goals and non-goals
 
@@ -107,7 +107,7 @@ Source: PRJ-04 §6.
 
 ## 10. Positioning
 
-Embedded diagnosis: between the viewer that concludes nothing and the platform that requires infrastructure or a contract. It coexists with continuous profiling platforms instead of competing with them. Source: `Arch/Concorrentes/99_IMPLICACOES.md` §1.
+Embedded diagnosis: between the viewer that concludes nothing and the platform that requires infrastructure or a contract. It coexists with continuous profiling platforms instead of competing with them.
 
 ## 11. Phases and delivery milestones
 
@@ -120,7 +120,7 @@ Embedded diagnosis: between the viewer that concludes nothing and the platform t
 | F4 Maturity | comparison, extension, automatic trigger, remote collection, measured cost, calibration, Go version matrix, frozen API and schema | — (API frozen, no tag) |
 | F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, examples of the three trace codes, location of `rt.sched_latency` fixed at the root, p99 of `rt.sched_latency` with the program's waits only, publication | MS-04, v1.0.0 (in progress) |
 
-75 tasks, 135 person-days estimated. On 2026-12-02, all 75 tasks are concluded, BE-F5-011 (which prepares v1.0.0) included; the tags wait for the owner. Source: `Arch/Plano/Backend/next_steps.md` (header), `Arch/Plano/Backend/roadmap.md` §2, §5, and `PLANO_STATUS.md`.
+75 tasks, 135 person-days estimated. On 2026-12-02, all 75 tasks are concluded, BE-F5-011 (which prepares v1.0.0) included; the tags wait for the owner. Source: `PLANO_STATUS.md`.
 
 ## 12. Success metrics
 
@@ -140,4 +140,3 @@ False positive (PRJ-11/R-DET-01), runtime names that change between Go versions 
 | How it exports | RFC-0011 |
 | Security | PRJ-07; RFC-0012 |
 | What was researched | PRJ-12 |
-| How to fix each problem | `Arch/Runbooks/README.md` |

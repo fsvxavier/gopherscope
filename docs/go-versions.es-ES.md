@@ -69,7 +69,7 @@ del corpus, y se revisa.
    en el catálogo de `detector/symbols.go`, sin regex (RFC-0003 §5 R6). La regla de un detector no cambia por esto.
 4. Ejecutar la matriz: `GOTOOLCHAIN=go1.28.X go test -race -timeout 30s ./...` y `GOTOOLCHAIN=go1.28.X go test -tags=integration -race
    -timeout 30s ./...`. Las pruebas `recorded_test.go` de cada detector deben pasar en la versión nueva.
-5. Actualizar `Arch/Projeto/PRJ-12-*.md` §2 V9 con los nombres verificados en la versión nueva, y este documento (la tabla de la
+5. Actualizar PRJ-12 §2 V9 con los nombres verificados en la versión nueva, y este documento (la tabla de la
    sección 1).
 6. Incluir la versión en:
    - `supportedVersions` en `tools/symcheck/main.go`;
@@ -77,7 +77,7 @@ del corpus, y se revisa.
    - la matriz `go:` de los jobs `test` y `go-matrix` en `.github/workflows/ci.yml`;
    - la tabla de versiones del README, si existe.
    Las dos listas del código tienen la misma información en dos lugares. Mientras no haya una sola, las dos cambian juntas.
-7. Ejecutar los validadores del acervo (`make acervo-check`) y abrir el PR con el ID de la tarea y los ADR y RFC citados.
+7. Abrir el PR con el ID de la tarea y los ADR y RFC citados.
 
 ## 5. Fuera de alcance
 

@@ -4,9 +4,9 @@
 
 > **Status: confirmed by the owner on 2026-11-29.** Section 2 is the compatibility promise of v1.0.0 (BE-F4-008, gap 1).
 > The licence is Apache-2.0 and the module path is `github.com/fsvxavier/gopherscope`; the owner confirmed both on the same
-> date (gap 3). The tag `v1.0.0` is created by the owner after the release steps of §5 below and the open tasks of `Arch/Plano/Backend/next_steps.md`.
+> date (gap 3). The tag `v1.0.0` is created by the owner after the release steps of §5 below.
 >
-> Sources: `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, status line and gaps 1 and 3 (owner, 2026-11-29). The same two confirmations (licence and module path) are also recorded in `Arch/RFC/RFC-0001-fundacao-do-modulo.md` §10.1 (2026-11-25).
+> Sources: task BE-F4-008, status line and gaps 1 and 3 (owner, 2026-11-29). The same two confirmations (licence and module path) are also recorded in RFC-0001 §10.1 (2026-11-25).
 
 ## 1. What is public API
 
@@ -76,7 +76,7 @@ The tag is created only in this order, and each step waits for the previous one:
    `TestNoReplaceInPublishedModules` runs in this step (`GOPHERSCOPE_RELEASE=1`).
 3. Each satellite is tagged `<module>/v1.0.0`.
 
-The remaining items of the release are in `Arch/Plano/Backend/next_steps.md`, task BE-F5-011.
+The remaining items of the release are in task BE-F5-011.
 
 ## 6. Outside the promise
 
@@ -96,6 +96,6 @@ not depend on them without opening an issue.
 | `report` (auxiliary) | `Codes`, `Key`, `Lookup`, `Message`, `RenderText`, `FormatBytes`, `FormatCount`, `FormatDuration`, `FormatPercent`, `FormatValue`, `FileName`, `Localize`, `Rates` | Presentation helpers of the report; the texts they produce follow section 2, item 6. |
 | `detector` (registry) | `Register`, `DeclareSymbols`, `DeclareThreshold`, `Declared`, `CatalogNames`, `Symbols`, `Default`, `Merge`, `NotEvaluable` | Global registry of the detectors, used by `examples/custom-detector`; its contract is still being shaped. |
 
-Source of this section: the owner's decision of 2026-11-29, recorded in the status line of `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, which lists the auxiliary symbols as outside the promise. The identifiers above are the ones in `api/*.txt`.
+Source of this section: the owner's decision of 2026-11-29, recorded in the status line of task BE-F4-008, which lists the auxiliary symbols as outside the promise. The identifiers above are the ones in `api/*.txt`.
 
 Inside the promise, although auxiliary: `Event.Parent`, `ActorFrom` and `WithActor`, and the "trigger helpers" (the source does not name them; in the root package, `api/gopherscope.txt` has `WithTrigger` and the `Trigger` type). They are not in the table above, so section 2 applies to them in full. Source: the same status line of BE-F4-008 (owner, 2026-11-29) and `api/gopherscope.txt`.

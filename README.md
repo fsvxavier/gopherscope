@@ -4,7 +4,7 @@
 
 GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is complete: all 15 of its tasks are concluded, BE-F5-011 (publication) included, listed in [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). The release waits only for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is complete: all 15 of its tasks are concluded, BE-F5-011 (publication) included. The release waits only for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`).
 
 ## Installation
 
@@ -99,7 +99,7 @@ Apache License 2.0; see [`LICENSE`](LICENSE). Module path: `github.com/fsvxavier
 
 ## Language of the code documentation
 
-The godoc comments, the headers of the `.go` files, and the package `README.md` files are in **English**. The owner set this on 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), and the choice does not change in the middle of the project. Documents in the `Arch/` corpus, messages, and interaction remain in pt-BR.
+The godoc comments, the headers of the `.go` files, and the package `README.md` files are in **English**. The owner set this on 2026-11-25 (`AGENTS.md` §0, PRJ-08 §7), and the choice does not change in the middle of the project. The design documents, messages, and interaction remain in pt-BR.
 
 ## Product summary
 
@@ -135,39 +135,10 @@ The godoc comments, the headers of the `.go` files, and the package `README.md` 
 | [`PRD.md`](PRD.md) | product requirements: problem, users, modules, journeys, goals, and phases |
 | [`Architecture.md`](Architecture.md) | library architecture |
 
-These are syntheses of the `Arch/` corpus: each statement points to its source, and the source wins if they diverge.
+These are summaries of the design documents, which win if they diverge.
 
-## Where to start
-
-1. [`Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md`](Arch/Projeto/PRJ-04_DOMINIO_CATALOGO_DE_PROBLEMAS.md): what the tool detects.
-2. [`Arch/ADR/README.md`](Arch/ADR/README.md): the decisions, all accepted by the owner on 2026-11-25.
-3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): what was verified in the research and what was left unverified.
-4. [`AGENTS.md`](AGENTS.md): how to execute the Plan.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, queue of 75 tasks, and one execution file per task in `Tarefas/`.
+## Phases
 
 Phases: F0 Foundation → F1 Collection and detectors (v0.1.0) → F2 HTTP and report (v0.2.0) → F3 Export, trace, CLI, and OpenTelemetry (v0.3.0) → F4 Maturity → F5 Dashboards and v1.0 (v1.0.0, in progress).
-
-## Where everything is
-
-| Folder | Content |
-|---|---|
-| [`Arch/Projeto/`](Arch/Projeto/) | the what and the why (`PRJ-NN`) |
-| [`Arch/ADR/`](Arch/ADR/) | decisions (`ADR-NNNN`) |
-| [`Arch/RFC/`](Arch/RFC/) | implementable design of each subsystem (`RFC-NNNN`) |
-| [`Arch/DER/`](Arch/DER/) | data model of the report |
-| [`Arch/Plano/`](Arch/Plano/) | roadmap, queue, and tasks |
-| [`Arch/Runbooks/`](Arch/Runbooks/) | diagnostic guides, one per problem |
-| [`Arch/Diagramas/`](Arch/Diagramas/) | C4, sequence, state, and ER diagrams |
-| [`Arch/Concorrentes/`](Arch/Concorrentes/) | dossiers on related tools |
-
-Authority rule when two documents diverge: `ADR > RFC > DER > Projeto > Plano`.
-
-## Validators
-
-```bash
-python3 Arch/_tools/check_ids.py Arch
-python3 Arch/Plano/check_order.py Arch/Plano/Backend
-python3 Arch/Plano/check_tarefas.py Arch/Plano/Backend
-```
 
 Task status in [`PLANO_STATUS.md`](PLANO_STATUS.md).
