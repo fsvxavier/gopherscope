@@ -4,7 +4,7 @@
 
 GopherScope is a **Go library that reads the pprof profiles of its own process and returns a list of problems, each with the function and line of your code, the evidence, and the suggested fix**. It mounts on one line in `net/http`, chi, gin, echo, fiber, and fasthttp, shows the result on an HTML page, and exports it as CSV, DOCX, and PDF. A CLI built from the same code analyzes profile files that were already collected.
 
-> **Status: v1.0.0, not published.** Phases F0 to F4 are complete in the code. Phase F5 (dashboards and v1.0) is complete: all 15 of its tasks are concluded, BE-F5-011 (publication) included. The release waits only for the owner, who creates the tags in the order of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE). (`PLANO_STATUS.md`).
+> **Status: v1.0.0, published on 2026-12-02.** Phases F0 to F5 are complete; the tag `v1.0.0` of the root module is published, with the GitHub release. The tags `<module>/v1.0.0` of the satellite modules follow steps 2 and 3 of [`docs/api-stability.md`](docs/api-stability.md) §5. On 2026-11-29 the owner confirmed the compatibility promise, the licence (Apache-2.0) and the module path `github.com/fsvxavier/gopherscope`: see [`docs/api-stability.md`](docs/api-stability.md) and [`LICENSE`](LICENSE).
 
 ## Installation
 
@@ -139,6 +139,6 @@ These are summaries of the design documents, which win if they diverge.
 
 ## Phases
 
-Phases: F0 Foundation → F1 Collection and detectors (v0.1.0) → F2 HTTP and report (v0.2.0) → F3 Export, trace, CLI, and OpenTelemetry (v0.3.0) → F4 Maturity → F5 Dashboards and v1.0 (v1.0.0, in progress).
+Phases: F0 Foundation → F1 Collection and detectors (v0.1.0) → F2 HTTP and report (v0.2.0) → F3 Export, trace, CLI, and OpenTelemetry (v0.3.0) → F4 Maturity → F5 Dashboards and v1.0 (v1.0.0).
 
 Task status in [`PLANO_STATUS.md`](PLANO_STATUS.md).
