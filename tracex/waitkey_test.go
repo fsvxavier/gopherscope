@@ -116,6 +116,43 @@ func appendLenText(dst []byte, s string) []byte {
 	return append(dst, s...)
 }
 
+// TestAppendDedupKeyInjective: stacks that differ only where a separator could hide the difference (the length of a text, where the
+// function ends and the file begins, the digits of a line) never share a dedup key, so distinctTransitions never skips a stack that
+// TestAppendWaitKeyMatchesReference should check.
+func TestAppendDedupKeyInjective(t *testing.T) {
+	t.Parallel()
+	type tc struct {
+		reason string
+		frames []Frame
+	}
+	cases := []tc{
+		{"", nil},
+		{"a", nil},
+		{"a", []Frame{{"", "", 0}}},
+		{"a", []Frame{{"b", "", 0}}},
+		{"a", []Frame{{"", "b", 0}}},
+		{"ab", nil},
+		{"a", []Frame{{"b", "c", 1}}},
+		{"a", []Frame{{"b", "c", 11}}},
+		{"a", []Frame{{"b", "c", 1}, {"", "", 1}}},
+		{"a", []Frame{{"b", "c1;", 1}}},
+		{"a", []Frame{{"b", "c", 1}, {"b", "c", 1}}},
+		{"a", []Frame{{"b2:c", "", 1}}},
+		{"a", []Frame{{"b", "2:c", 1}}},
+		{"a", []Frame{{"b", "c", -1}}},
+		{"a", []Frame{{"b", "c", 1}, {"d", "e", 2}}},
+		{"a", []Frame{{"b", "c", 12}, {"d", "e", 2}}},
+	}
+	seen := map[string]int{}
+	for i, c := range cases {
+		k := string(appendDedupKey(nil, c.reason, c.frames))
+		if j, ok := seen[k]; ok {
+			t.Errorf("cases %d and %d share the dedup key %q", j, i, k)
+		}
+		seen[k] = i
+	}
+}
+
 // TestAppendWaitKeyMatchesReference: for every distinct stack of every recorded trace, and for the lines 0, 1, 9, 10, 65535 and -1 in
 // place of each frame's line, appendWaitKey(nil, reason, frames) equals the key that refWaitKey builds. An append to a non-empty prefix
 // keeps the prefix and writes the same key after it, so a reused buffer gives the same bytes as a new one.
