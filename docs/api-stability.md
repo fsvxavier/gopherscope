@@ -4,7 +4,7 @@
 
 > **Status: confirmed by the owner on 2026-11-29.** Section 2 is the compatibility promise of v1.0.0 (BE-F4-008, gap 1).
 > The licence is Apache-2.0 and the module path is `github.com/fsvxavier/gopherscope`; the owner confirmed both on the same
-> date (gap 3). The tag `v1.0.0` is created by the owner after the release steps of §5 below.
+> date (gap 3). The owner created the tag `v1.0.0` on 2026-12-02 (step 1 of §5 below).
 >
 > Sources: task BE-F4-008, status line and gaps 1 and 3 (owner, 2026-11-29). The same two confirmations (licence and module path) are also recorded in RFC-0001 §10.1 (2026-11-25).
 

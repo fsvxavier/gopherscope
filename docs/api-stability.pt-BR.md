@@ -4,7 +4,7 @@
 
 > **Estado: confirmada pelo owner em 2026-11-29.** A seção 2 é a promessa de compatibilidade da v1.0.0 (BE-F4-008, lacuna 1). A
 > licença é Apache-2.0 e o caminho do módulo é `github.com/fsvxavier/gopherscope`; o owner confirmou os dois na mesma data
-> (lacuna 3). A tag `v1.0.0` é criada pelo owner, depois dos passos de release da seção 5.
+> (lacuna 3). O owner criou a tag `v1.0.0` em 2026-12-02 (passo 1 da seção 5).
 >
 > Fontes: tarefa BE-F4-008, linha de status e lacunas 1 e 3 (owner, 2026-11-29). As mesmas duas confirmações (licença e caminho do módulo) também constam em RFC-0001 §10.1 (2026-11-25).
 

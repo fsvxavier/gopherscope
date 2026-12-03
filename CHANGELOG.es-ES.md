@@ -4,9 +4,9 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Las versiones siguen SemVer.
 
-## [1.0.0] - no publicada
+## [1.0.0] - 2026-12-02
 
-La versión 1.0.0 cubre F0 a F5 (la última fase, dashboards y v1.0, está completada en el código, y la última tarea, BE-F5-011, es esta release). No se publica hasta que el owner cree las etiquetas: la etiqueta `v1.0.0` y las etiquetas `<módulo>/v1.0.0` quedan para el owner, en el orden de release de `docs/api-stability.es-ES.md` §5. Sin fecha de release. La licencia (Apache-2.0) y la ruta del módulo (`github.com/fsvxavier/gopherscope`) fueron confirmadas por el owner el 2026-11-29 (`docs/api-stability.es-ES.md`).
+La versión 1.0.0 cubre F0 a F5 (la última fase, dashboards y v1.0, está completada, y la última tarea, BE-F5-011, es esta release). Publicada el 2026-12-02: el owner creó la etiqueta `v1.0.0` del módulo raíz y la release de GitHub; las etiquetas `<módulo>/v1.0.0` de los satélites siguen el orden de release de `docs/api-stability.es-ES.md` §5. La licencia (Apache-2.0) y la ruta del módulo (`github.com/fsvxavier/gopherscope`) fueron confirmadas por el owner el 2026-11-29 (`docs/api-stability.es-ES.md`).
 
 ### Añadido
 

@@ -4,7 +4,7 @@
 
 > **Estado: confirmada por el owner el 2026-11-29.** La sección 2 es la promesa de compatibilidad de la v1.0.0 (BE-F4-008, laguna 1).
 > La licencia es Apache-2.0 y la ruta del módulo es `github.com/fsvxavier/gopherscope`; el owner confirmó ambas en la misma fecha
-> (laguna 3). La etiqueta `v1.0.0` la crea el owner, después de los pasos de release de la sección 5.
+> (laguna 3). El owner creó la etiqueta `v1.0.0` el 2026-12-02 (paso 1 de la sección 5).
 >
 > Fuentes: tarea BE-F4-008, línea de estado y lagunas 1 y 3 (owner, 2026-11-29). Las mismas dos confirmaciones (licencia y ruta del módulo) también constan en RFC-0001 §10.1 (2026-11-25).
 

@@ -8,7 +8,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. A fase F5 (dashboards e v1.0) está concluída: as 15 tarefas, inclusive a BE-F5-011 (publicação). O release depende só do owner, que cria as tags na ordem de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`).
+> **Estado: v1.0.0, publicada em 2026-12-02.** As fases F0 a F5 estão concluídas; a tag `v1.0.0` do módulo raiz está publicada, com a release do GitHub. As tags `<módulo>/v1.0.0` dos módulos satélites seguem os passos 2 e 3 de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE).
 
 ## Instalação
 
@@ -151,6 +151,6 @@ São sínteses dos documentos de projeto, que vencem se divergirem.
 
 ## Fases
 
-Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade → F5 Dashboards e v1.0 (v1.0.0, em andamento).
+Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade → F5 Dashboards e v1.0 (v1.0.0).
 
 Status das tarefas em [`PLANO_STATUS.md`](PLANO_STATUS.md).
