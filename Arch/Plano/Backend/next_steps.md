@@ -150,6 +150,8 @@ viram tarefa só por decisão do owner.
   abertos nos documentos, mas não checam a qualidade do texto.
 - O gate de mutação de `detector/rt` depende do `--timeout-coefficient` de `tools/mutation/run.sh`. Com o padrão do gremlins, mutantes
   que alongavam um laço eram contados como timeout e saíam da eficácia (BE-F4-008).
+- A meta "tempo até o diagnóstico < 2 min" (PRJ-01 §6) não foi medida: depende de uma pessoa lendo o relatório. A v1.0.0 sai
+  sem essa medição, por decisão do owner de 2026-12-02 (BE-F5-011).
 
 ### Planejado, fora da v1
 
