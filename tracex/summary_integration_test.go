@@ -41,6 +41,57 @@ func TestConstantMemoryManyGoroutines(t *testing.T) {
 	runtime.KeepAlive(data)
 }
 
+// TestConstantMemoryPending: 100 000 goroutines exist before the trace starts, so each one begins with no stack. They wait on a channel
+// and wake inside the window, and their runnable waits stay pending until a stack classifies them. The table of the pending goroutines
+// is bounded by maxEntries and its refusals are counted, so the memory of the summary does not grow with them (RFC-0008 §3, BE-F5-014).
+func TestConstantMemoryPending(t *testing.T) {
+	data := genPendingTrace(t, 100_000)
+	checkAccumulator(t, data)
+	r, err := exptrace.NewReader(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &accumulator{}
+	for {
+		ev, err := r.ReadEvent()
+		if err != nil {
+			break
+		}
+		a.add(ev)
+		if len(a.pending) > maxEntries || a.pendingWaits > maxEntries {
+			t.Fatalf("pending table holds %d goroutines and %d waits; want at most %d of each", len(a.pending), a.pendingWaits, maxEntries)
+		}
+	}
+	if a.droppedPending == 0 {
+		t.Errorf("droppedPending = 0; want the table of %d pending goroutines to fill up over %d goroutines", maxEntries, 100_000)
+	}
+	runtime.KeepAlive(data)
+}
+
+// genPendingTrace starts n goroutines that block on a channel before the trace starts, so that the trace sees each one with no stack
+// (GoStatus). Once the trace is on, the goroutines wake, run and exit inside it.
+func genPendingTrace(t *testing.T, n int) []byte {
+	t.Helper()
+	var buf syncBuf
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+		}()
+	}
+	time.Sleep(300 * time.Millisecond)
+	if err := trace.Start(&buf); err != nil {
+		t.Fatal(err)
+	}
+	close(start)
+	wg.Wait()
+	trace.Stop()
+	return buf.b.Bytes()
+}
+
 // genBlockedTrace starts n goroutines that block on a channel inside a trace window, waits until they are all blocked, and returns
 // the trace. The goroutines are released after the window.
 func genBlockedTrace(t *testing.T, n int) []byte {

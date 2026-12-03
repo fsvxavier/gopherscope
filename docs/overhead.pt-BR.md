@@ -154,7 +154,7 @@ Notas:
 
 ## 7. Medições fechadas no BE-F4-008 (gate da v1.0.0)
 
-São os três itens que estavam abertos na seção 6 e em [NEXT_STEPS.pt-BR.md](../NEXT_STEPS.pt-BR.md) §3. Dados brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Mesma máquina da seção 1; o processo rodou sozinho, sem outra suíte.
+São os três itens que estavam abertos na seção 6. A tarefa BE-F4-008 os mediu ([Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md](../Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md)). Dados brutos: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Mesma máquina da seção 1; o processo rodou sozinho, sem outra suíte.
 
 ### 7.1 Custo de uso real (fases `uso-cpu` e `uso-trace` de `tools/overhead`)
 
@@ -207,3 +207,69 @@ Nenhuma fixture `.pprof` gravada chega a 1 MB. Foram medidas duas entradas, que 
 | `gcheavy.trace` (go1.27) | 1,80 MB | 72,7 a 79,7 (mediana 76) | 22,6 a 24,8 |
 
 O `analysis.Load` não parseia trace: guarda os bytes para o `tracex` (`analysis/bundle.go`), então o custo do trace é o do `tracex` acima. Um `.pprof` gravado de 1 MB ou mais continua faltando nas fixtures; o perfil sintético cobre o parser, não uma gravação real.
+
+### 7.4 p99 de `uso-trace` medido de novo com deriva controlada (BE-F5-010, 2026-12-01)
+
+A tarefa BE-F5-010 mediu de novo o p99 de `uso-trace`, sob a decisão do owner de 2026-11-29 (seção 7.1). Método: cada segmento dura 90 s, e não 120 s, para que cinco rodadas de duas fases caibam no limite de 600 s de um comando do shell. Uma rodada roda `-interleave -phases uso-cpu,uso-trace -duration 90s`: base, `uso-cpu`, base, `uso-trace`, base, a 300 requisições por segundo e 16 trabalhadores (seção 2.2). Cada fase é lida contra a linha de base logo antes dela. A deriva da rodada é a variação do p99 da linha de base do início ao fim da rodada (`drift_p99_pct`); acima de 5% a rodada é descartada e repetida (`discarded`). Cada segmento tem cerca de 27 000 requisições, que é a amostra do seu p99 (`requests` no JSON). Nada mais rodou durante a medição. As rodadas são `docs/overhead/uso-trace-r1.json` a `uso-trace-r5.json` (cada um com o seu `.md`); o log de cada rodada, com as sessões, é `docs/overhead/diag/sessoes-r1.log` a `sessoes-r5.log`.
+
+Tentativas: cinco, e as cinco foram aceitas; nenhuma foi descartada.
+
+| Rodada | Deriva do p99 (%) | Δ p99 `uso-trace` (%) | Δ p99 `uso-cpu` (%) | CPU por sessão `uso-trace` (ms) | CPU por sessão `uso-cpu` (ms) |
+|---|---:|---:|---:|---:|---:|
+| r1 | 0,69 | −0,1 | −1,3 | −354 | 187 |
+| r2 | 3,94 | −0,0 | −3,3 | −43 | 23 |
+| r3 | 0,68 | +2,2 | −1,6 | 55 | 648 |
+| r4 | 3,22 | −1,1 | +0,1 | 224 | 671 |
+| r5 | 1,85 | +3,0 | +0,0 | 136 | −16 |
+
+- **p99 de `uso-trace`:** Δ por rodada de −1,1% a +3,0%, mediana −0,0%. A mediana das rodadas, pelo `-merge` (mediana do p99 sem e com sessão), é 1,63 ms sem e 1,66 ms com: **+1,9%**, abaixo do limite candidato de 10%. As duas leituras diferem porque uma toma a mediana do Δ de cada rodada e a outra a mediana de cada coluna; as duas estão nos JSON.
+- **CPU por sessão de `uso-trace`:** mínimo −354 ms (r1), máximo +224 ms (r4), mediana +55 ms. **`uso-cpu`:** mínimo −16 ms (r5), máximo +671 ms (r4), mediana +187 ms. Δ de CPU de `uso-trace` por rodada de −0,8 a +0,5 pontos, mediana +0,0 pontos.
+- **Por que a CPU por sessão é ruidosa:** ela subtrai da CPU de uma fase a CPU da linha de base vizinha. O ruído dessa diferença é de cerca de um ponto de um núcleo, e o custo de uma sessão é de 0,1 a 0,3 ponto, então a estimativa pode dar negativa. Este método não resolve a CPU por sessão; o perfil abaixo dá o custo.
+- **Sessões:** os logs de sessão dão 5 067,9 a 5 089,2 ms de duração para `uso-trace` (10 sessões) e 30 014,0 a 30 031,7 ms para `uso-cpu` (10 sessões), sem atípico. Comando: `grep "sessão uso-trace" docs/overhead/diag/sessoes-r*.log`.
+
+**Perfis (rodada de diagnóstico, fora das cinco rodadas).** Comando: `overhead -duration 90s -phases uso-trace -profile <prefixo> -run diag-d1 -out diag.json`, com o binário de `go build ./tools/overhead`, sozinho na máquina. Cada segmento tem perfil de CPU e de bloqueio: `docs/overhead/diag/cpu-00-base.pprof`, `cpu-01-uso-trace.pprof`, `cpu-02-base.pprof` e `block-00-base.pprof`, `block-01-uso-trace.pprof`, `block-02-base.pprof` (2 a 44 KB cada), com o texto de cada um em `*.top.txt`. O registro da rodada é `diag.json` e `diag.md`; o log das sessões é `sessoes-diag.log`.
+
+- **Amostras nos 90 s:** 13,10 s na primeira linha de base (`go tool pprof -top -unit=ms docs/overhead/diag/cpu-00-base.pprof`, linha "Total samples"), 12,77 s no segmento com sessão (`cpu-01-uso-trace.pprof`) e 14,11 s na segunda linha de base (`cpu-02-base.pprof`). As duas linhas de base diferem em 1,0 s entre si, então a diferença de 0,33 s do segmento com sessão está dentro da variação deste método.
+- **CPU da sessão:** 190 ms de CPU sob `main.pacedLoop`, cerca de 95 ms por sessão (2 sessões). Comando: `go tool pprof -top -cum -focus=pacedLoop -unit=ms docs/overhead/diag/cpu-01-uso-trace.pprof`, salvo em `cpu-01-session-focus.txt`. Toda ela está em `Scope.Run`, `analysis.Bundle.readTrace`, `tracex.Summarize` e `detector.Run`. O controle, o mesmo foco na primeira linha de base, não tem amostras (`cpu-00-focus-check.txt`). Nenhum quadro de `collector.collectTrace` ou de `runtime/trace` aparece acima do limiar do perfil.
+- **Diferença com e sem sessão:** `go tool pprof -top -unit=ms -diff_base docs/overhead/diag/cpu-00-base.pprof docs/overhead/diag/cpu-01-uso-trace.pprof`, salvo em `cpu-diff-01-vs-00.txt`. As maiores variações estão na espera ociosa das threads: `syscall/linux.Syscall6` −3,7% e `runtime.futex` +2,9% dos 13,10 s da base. Na decodificação do JSON da carga (`consumeValue`) a diferença é de 1,6% acumulado. Correção de um rascunho anterior: esta seção dizia que a diferença era menor que 0,5% do total; a saída mostra até 3,7%, e a resolução fica declarada aqui como ela é.
+- **Resolução:** diferenças de 1,6% a 3,7% das amostras, entre duas execuções, são o piso de ruído deste perfil. Um custo do trace do runtime abaixo de cerca de 2% a 4% da CPU não apareceria aqui.
+- **Perfil de bloqueio:** `runtime.chanrecv2`, os trabalhadores de carga esperando os seus ticks, é 85,13%, 84,36% e 84,15% do tempo bloqueado nos três segmentos. Comando: `go tool pprof -top -unit=ms docs/overhead/diag/block-01-uso-trace.pprof` (e os outros dois). Nenhum evento da sessão se destaca.
+
+**Hipóteses, com o perfil:**
+
+- **H1, custo do runtime com o trace ligado:** não confirmada na resolução deste perfil (acima). Nenhum quadro do trace do runtime aparece acima do limiar, e a CPU das goroutines de requisição varia menos que o piso de ruído.
+- **H2, custo da biblioteca (buffer, cópia, análise):** a CPU da sessão está na análise (`tracex` e detectores), cerca de 95 ms por sessão, e não na cópia do buffer. Ela não aparece como mudança de p99 além do ruído (mediana +1,9%). Não foi alterada: o custo é pequeno, não há ganho mensurável de p99, e `collector/` e `tracex/` não foram tocados. Se o owner quiser menos CPU por sessão, a análise do `tracex` é o lugar a olhar.
+
+**Valor atípico da BE-F4-008 (2 719 ms por sessão em `uso-trace` r1).** Não reproduzido: em dez sessões de `uso-trace` nestas rodadas, a CPU por sessão fica dentro do ruído do método, e a duração de cada sessão é de 5,07 a 5,09 s. **Causa desconhecida**; fica declarado aqui sem causa, como o critério permite.
+
+**Também não reproduzido:** os +32,3% de `uso-trace` na r3 da seção 7.1. Em cinco rodadas com deriva controlada, o maior Δ de p99 de uma rodada é +3,0%. As rodadas não foram rodadas com o método antigo, então esta seção não separa o método do estado da máquina.
+
+**Veredito:** a mediana do Δ p99 de `uso-trace` é +1,9%, dentro do limite candidato de 10%, com deriva controlada (5 rodadas, 0 descartadas; a maior deriva aceita é 3,94%). A causa da variação do p99 não foi encontrada além do ruído; o custo de CPU por sessão é a análise de trace da biblioteca (cerca de 95 ms por sessão), e o runtime não foi confirmado como causa na resolução deste perfil.
+
+### 7.5 Custo da análise do trace: `tracex.Summarize` (BE-F5-015, 2026-12-02)
+
+A tarefa BE-F5-015 reduziu a CPU de `tracex.Summarize` sem mudar o resultado. Antes, as tabelas de espera montavam a chave com `fmt` numa string nova a cada bloqueio e a cada despertar, e copiavam a pilha a cada bloqueio mesmo quando a espera já estava na tabela. Agora a chave é escrita com `strconv.AppendInt` num buffer que o acumulador reaproveita; a string só é criada na entrada nova; o despertar de uma goroutine bloqueada encontra a sua entrada pela chave guardada no bloqueio; e a pilha só é copiada na entrada nova. A chave tem os mesmos bytes de antes, então a ordem de `TopWaits` e de `TopRunnable` não muda. `Summarize` devolve o mesmo `Summary` nos 16 traces gravados de Go 1.26 e 1.27 (teste de golden `TestSummaryGolden`, arquivos em `tracex/testdata/golden/`). Nenhum identificador exportado mudou.
+
+**Método, corrigido em 2026-12-02 por decisão do owner.** A parcela P das chaves de espera na CPU é (`tracex.tableWait` acumulado + `tracex.copyFrames` acumulado) dividido por `tracex.summarize` acumulado, a partir de um perfil de CPU do commit de linha de base `2e2b2af`, rodado sem `-test.memprofilerate`: três execuções de 20 s por benchmark, cerca de 2 400 a 3 000 amostras por execução a 100 Hz. A parcela A das alocações é a mesma razão em `alloc_objects`, a partir de um perfil de memória com `-test.memprofilerate=1`, cuja contagem é exata. A primeira medição pôs o profiler de memória na mesma execução do perfil de CPU; o custo dele caía em `mallocgc` sob `waitKey` e `tableWait`, o que inflou P para 93,5% (Summarize), 97,1% (serial) e 85,4% (gcheavy). Essa medição não entra nas metas. Benchmarks: `go test -run '^$' -bench -benchmem -count=10 -timeout 20m ./tracex`, comparados com o `benchstat` fixado, na mesma máquina (Intel i7-10750H, 8 threads), sem outra carga.
+
+| Benchmark | P, três execuções (%) | Mediana de P (%) | A (%) |
+|---|---|---:|---:|
+| `BenchmarkSummarize` | 51,2; 50,7; 49,9 | 50,7 | 96,9 |
+| `BenchmarkSummarizeMegabyte/serial.trace` | 58,8; 60,3; 60,5 | 60,3 | 99,9 |
+| `BenchmarkSummarizeMegabyte/gcheavy.trace` | 21,0; 19,8; 19,9 | 19,9 | 95,4 |
+
+**Metas, fixadas nas medianas:** com P de 20% ou mais, sec/op cai pelo menos P/2 (Summarize: pelo menos 25,4%; serial: pelo menos 30,2%); com P abaixo de 20% (gcheavy), basta uma queda com p < 0,05. allocs/op cai pelo menos A/2 (Summarize pelo menos 48,5%; serial pelo menos 49,9%; gcheavy pelo menos 47,7%).
+
+**Resultado (benchstat, `-count=10`, base `2e2b2af` contra a mudança; p = 0,000 em todas as comparações):**
+
+| Benchmark | sec/op antes | sec/op depois | Δ sec/op | allocs/op antes | allocs/op depois | Δ allocs/op | Δ B/op |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Summarize` | 9,307 ms | 6,549 ms | −29,6% | 44 613 | 5 298 | −88,1% | −77,5% |
+| `serial.trace` | 328,0 ms | 149,3 ms | −54,5% | 1 348 700 | 103 400 | −92,3% | −89,9% |
+| `gcheavy.trace` | 98,76 ms | 73,69 ms | −25,4% | 177 484 | 9 874 | −94,4% | −69,3% |
+
+Todas as metas são cumpridas: sec/op de Summarize (−29,6%, contra pelo menos −25,4%), de serial (−54,5%, contra pelo menos −30,2%) e de gcheavy (−25,4%, com p = 0,000); allocs/op dos três benchmarks. O arquivo do benchstat é `docs/overhead/summarize-benchstat.txt`; as execuções brutas são `summarize-base.txt` e `summarize-novo.txt`. O benchstat foi lido antes de calcular as medianas de P; o veredito vale nas duas ordens, porque o resultado de gcheavy (−25,4%) passa nos dois ramos da regra (P/2 fica perto de 10%) e a folga de Summarize é de cerca de 4 pontos.
+
+**Limite:** a maior parte da CPU que sobra é a decodificação de `golang.org/x/exp/trace` (`ReadEvent`, cerca de 40% do perfil novo, ADR-0007). Ela não muda aqui.
+
+**Fronteira e conferência independente (revisão do PR #109, 2026-12-02).** (i) O P de gcheavy (19,9% acima) fica na fronteira de 20%: o revisor mediu 20,0% no mesmo commit de linha de base, em uma execução de 20 s. A meta vale nos dois regimes (P/2 é cerca de 10%, e exige-se queda com p < 0,05), então o veredicto não depende de o valor cair de um lado ou do outro dos 20%. (ii) Benchstat independente do revisor (`-count=10`, execuções intercaladas, máquina livre): sec/op de Summarize de 7,840 ms para 4,931 ms (−37,1%), de serial de 256,1 ms para 123,5 ms (−51,8%), de gcheavy de 85,96 ms para 71,61 ms (−16,7%), p = 0,000; allocs/op e B/op idênticos aos da tabela acima. O sec/op varia entre rodadas (base ±12 a 18%), então as duas medições dão a faixa: Summarize −29,6% a −37,1%, serial −51,8% a −54,5%, gcheavy −16,7% a −25,4%. Os números de alocação são os mesmos nas duas. Fonte: `docs/pr-review/gopherscope/109/2026-12-02_13-51-28/report.md`.

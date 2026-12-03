@@ -1,0 +1,89 @@
+{
+  "pr": {
+    "numero": 109,
+    "titulo": "BE-F5-015: custo da análise do trace reduzido",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/109",
+    "base": "develop",
+    "head": "feat/BE-F5-015"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "pruneTable: o sentido da poda não é coberto por nenhum teste, nem pelo golden",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual com prova negativa (mutação)",
+      "area": "tracex/summary.go:587 · tracex/summary_units_test.go:188-206",
+      "descricao": "O PR afirma que o golden de 16 traces e os testes protegem o desempate de sortedKeys e o pruneTable. Nenhum fixture chega a maxEntries (4096), então o golden nunca poda. TestAddWaitPrunes é vazio quanto à ordem: a espera mais longa (r4105) é inserida depois da última poda, de modo que uma poda que mantivesse a metade MAIS CURTA também passaria.",
+      "impacto": "Uma regressão que invertesse a metade mantida pelo pruneTable (ou que quebrasse o desempate por chave) passaria em toda a suíte de tracex e perderia justamente as esperas mais longas de um trace grande. O PR mexeu em tableWait/tableEntry, que chamam pruneTable.",
+      "como_reproduzir": "Trocar `drop := keys[min(keep, len(keys)):]` por `drop := keys[:len(keys)-min(keep, len(keys))]` em summary.go:587 e rodar `go test ./tracex/`: antes da correção, tudo passa (ok, 1.676s).",
+      "exemplo_correcao": "Corrigido nesta rodada: TestPruneTableKeepsLargest (summary_units_test.go) preenche a tabela com totais 9, 7, 5, 5, 5, 1, chama pruneTable(tbl, 3) e exige as chaves a, b, f (maiores totais e, no empate de 5, a primeira chave). Opcional: fazer TestAddWaitPrunes marcar o Total antes da poda.",
+      "testes_regressao": "TestPruneTableKeepsLargest; com a mutação acima ele falha (--- FAIL), sem ela passa com -race.",
+      "validacao": "Mutação aplicada e revertida no worktree; antes: suíte verde com a mutação; depois: TestPruneTableKeepsLargest falha."
+    },
+    {
+      "id": "B1",
+      "titulo": "O golden não detecta mudança de ordem dos bytes da chave; o comentário promete mais do que ele prova",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual com prova negativa (mutação)",
+      "area": "tracex/summary_units_test.go:683-686",
+      "descricao": "O comentário diz que 'a change in the order or in the bytes of a stack shows up here'. Na prova negativa pedida (trocar a ordem função/arquivo dentro da chave de appendWaitKey) TestSummaryGolden continuou verde; falharam TestAppendWaitKeyMatchesReference, TestScratchNoAliasing e TestReadyKeyReused. O golden só pega o desempate por chave quando há empate de Total (a mutação de inverter strings.Compare em sortedKeys falhou apenas em go1.26/serial-fixed e em TestTopWaitsOrder).",
+      "impacto": "Baixo: a proteção real da chave é TestAppendWaitKeyMatchesReference (byte a byte contra refWaitKey), que é forte. O risco é só de leitura: o golden parece guardar mais do que guarda.",
+      "como_reproduzir": "Em appendWaitKey (summary.go:718), anexar f.File antes de f.Function; rodar TestSummaryGolden (passa) e TestAppendWaitKeyMatchesReference (falha).",
+      "exemplo_correcao": "Ajustar o comentário: 'o golden prova que o Summary não mudou nas 16 gravações; os bytes da chave são provados por TestAppendWaitKeyMatchesReference'.",
+      "testes_regressao": "Nenhum novo; os existentes já cobrem a chave.",
+      "validacao": "Prova negativa executada e revertida (git checkout)."
+    },
+    {
+      "id": "B2",
+      "titulo": "TestSummaryGolden cria testdata/golden numa execução normal",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual com prova negativa (mutação)",
+      "area": "tracex/summary_units_test.go:702-704",
+      "descricao": "os.MkdirAll(testdata/golden) roda também sem -update. Num checkout sem a pasta o teste escreve na árvore antes de falhar por falta do golden.",
+      "impacto": "Efeito colateral em teste sem -update; sem consequência hoje, pois a pasta é versionada.",
+      "como_reproduzir": "Apagar a pasta e rodar go test ./tracex/ -run TestSummaryGolden.",
+      "exemplo_correcao": "Mover o MkdirAll para dentro de `if *update`.",
+      "testes_regressao": "Nenhum.",
+      "validacao": "Leitura do código."
+    },
+    {
+      "id": "B3",
+      "titulo": "Meta de gcheavy ficou na fronteira da regra (P=19,9%): o método foi trocado depois de o benchstat ser visto",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual com prova negativa (mutação)",
+      "area": "docs/overhead.md §7.5 · Arch/Plano/Backend/Tarefas/F5/BE-F5-015.md",
+      "descricao": "A decisão do owner (2026-12-02) trocou o perfil com memprofilerate=1 pelo perfil sem ele. Eu repeti P no código-base 2e2b2af, 1 execução de 20 s cada, sem memprofilerate: Summarize 49,1% ((9,98+2,66)/25,76 s), gcheavy 20,0% ((3,57+1,45)/25,06 s); o documento traz 50,7% e 19,9%. Com memprofilerate=1 eu obtive Summarize 93,8% e gcheavy 85,2%, o que confirma a inflação e sustenta a troca. gcheavy está em cima do limiar de 20%: 19,9 ou 20,0 muda o regime (P/2 ≈ 10% ou queda com p<0,05), arbitrariamente. O veredito não muda: o medido (−16,7% no meu benchstat intercalado, −25,4% no documento) cumpre os dois regimes. O implementador admite ter visto o benchstat antes de remedir P; o documento declara isso.",
+      "impacto": "Risco de viés confirmado no processo, sem efeito no resultado: nenhuma das três metas falha em nenhum dos dois regimes.",
+      "como_reproduzir": "go test -run '^$' -bench 'BenchmarkSummarizeMegabyte/gcheavy.trace' -benchtime=20s -cpuprofile c.prof no commit 2e2b2af; go tool pprof -top -cum.",
+      "exemplo_correcao": "Registrar no §7.5 que P de gcheavy fica em 19,9 a 20,0% (fronteira) e que a meta vale nos dois regimes. Nada a corrigir no código.",
+      "testes_regressao": "Nenhum.",
+      "validacao": "Medição própria no código-base; benchstat próprio -count=10 intercalado: Summarize −37,1%, serial −51,8%, gcheavy −16,7%, allocs −88,1/−92,3/−94,4%, p=0,000."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Aliasing do rascunho em Wait.Stack, readyWait.stack ou chave do mapa",
+      "area": "tracex/summary.go:tableEntry,readyStack,tableWait",
+      "motivo": "Refutado: tableEntry clona os quadros (slices.Clone) e a chave é string(*buf), cópia. Mutação `stack = frames` faz TestScratchNoAliasing falhar; mutação da chave reaproveitada faz TestReadyKeyReused falhar."
+    },
+    {
+      "id": "D2",
+      "titulo": "Memória constante e limites maxEntries",
+      "area": "tracex/summary_integration_test.go",
+      "motivo": "Refutado: go test -race -tags integration ./tracex/ passou (50,5 s); TestConstantMemory* e limites de open/pending/gc inalterados."
+    }
+  ]
+}

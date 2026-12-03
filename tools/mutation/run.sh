@@ -2,7 +2,8 @@
 # run.sh <padrões> <saída> roda o gremlins fixado (ADR-0019 item 1) por pacote, porque o gremlins só
 # percorre o diretório que recebe como argumento e nomeia os arquivos a partir dele (ADR-0019 item 3).
 # Junta os JSON em <saída>/mutantes.json com o caminho do pacote em file_name e chama gate.sh com o piso
-# MUTATION_PISO (padrão 0.90 desde a v1.0.0, MS-04; ADR-0019 item 4: 80% até MS-03). Sai com o código do gate.
+# MUTATION_PISO (padrão 0.90 desde a v1.0.0, MS-04; ADR-0019 item 4: 80% até MS-03). MUTATION_WORKERS (opcional) repassa --workers ao
+# gremlins; sem ela vale o padrão dele. Sai com o código do gate.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -12,6 +13,15 @@ saida=${2:?uso: tools/mutation/run.sh <padrões> <saída>}
 # piso de eficácia do gate bloqueante (ADR-0019 item 4: 0.90 a partir do MS-04, v1.0.0; antes, 0.80)
 piso=${MUTATION_PISO:-0.90}
 versao=v0.6.0
+# MUTATION_WORKERS só entra no comando quando é dada; com 8 workers o gremlins v0.6.0 aborta nesta máquina, então use 1.
+trabalhadores=()
+if [ -n "${MUTATION_WORKERS:-}" ]; then
+	if ! [[ "$MUTATION_WORKERS" =~ ^[1-9][0-9]*$ ]]; then
+		echo "MUTATION_WORKERS deve ser um inteiro positivo: $MUTATION_WORKERS"
+		exit 1
+	fi
+	trabalhadores=(--workers "$MUTATION_WORKERS")
+fi
 
 gremlins=$(command -v gremlins || true)
 if [ -z "$gremlins" ]; then
@@ -48,7 +58,7 @@ for rel in $pacotes; do
 		# O limite de tempo por mutante é um múltiplo do tempo do go test sem mutação. Com o padrão do gremlins (3), mutantes que só
 		# alongam um laço ou uma espera passavam do limite sob a carga do -race e ficavam como TIMED OUT, fora da conta da eficácia:
 		# detector/rt tinha 40 de 43 mutantes nessa situação (BE-F4-008). Com 10 eles terminam e são contados como mortos ou vivos.
-		if "$gremlins" unleash --output "$arquivo" --timeout-coefficient "${MUTATION_TIMEOUT_COEF:-10}" ${excluir[@]+"${excluir[@]}"} "./$rel"; then
+		if "$gremlins" unleash --output "$arquivo" --timeout-coefficient "${MUTATION_TIMEOUT_COEF:-10}" ${trabalhadores[@]+"${trabalhadores[@]}"} ${excluir[@]+"${excluir[@]}"} "./$rel"; then
 			break
 		fi
 		if [ "$tentativa" -eq 2 ]; then

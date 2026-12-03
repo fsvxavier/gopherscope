@@ -8,7 +8,7 @@ sugerida**. Ela monta numa linha em `net/http`, chi, gin, echo, fiber e fasthttp
 resultado numa página HTML e exporta em CSV, DOCX e PDF. Um CLI do mesmo código analisa arquivos
 de perfil já coletados.
 
-> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. O release depende do owner, que cria as tags na ordem de [`NEXT_STEPS.pt-BR.md`](NEXT_STEPS.pt-BR.md) §1. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
+> **Estado: v1.0.0, não publicada.** As fases F0 a F4 estão concluídas no código. A fase F5 (dashboards e v1.0) está concluída: as 15 tarefas, inclusive a BE-F5-011 (publicação), listadas em [`Arch/Plano/Backend/next_steps.md`](Arch/Plano/Backend/next_steps.md). O release depende só do owner, que cria as tags na ordem de [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) §5. Em 2026-11-29 o owner confirmou a promessa de compatibilidade, a licença (Apache-2.0) e o caminho do módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.pt-BR.md`](docs/api-stability.pt-BR.md) e [`LICENSE`](LICENSE) (`PLANO_STATUS.md`, `Arch/Plano/Backend/roadmap.md`).
 
 ## Instalação
 
@@ -93,7 +93,15 @@ Guias: [`docs/integration.pt-BR.md`](docs/integration.pt-BR.md) (montagem em cad
 
 Detalhes em [`docs/export.pt-BR.md`](docs/export.pt-BR.md). O CLI `gopherscope analyze` analisa perfis já baixados, em JSON, HTML, CSV, DOCX ou PDF,
 com códigos de saída para pipeline (`--fail-on`); veja [`docs/cli.pt-BR.md`](docs/cli.pt-BR.md). A integração com OpenTelemetry está em
-[`docs/opentelemetry.pt-BR.md`](docs/opentelemetry.pt-BR.md).
+[`docs/opentelemetry.pt-BR.md`](docs/opentelemetry.pt-BR.md), e a stack local com os seis dashboards está em [`examples/dashboards`](examples/dashboards/README.pt-BR.md).
+
+## Observabilidade e dashboards
+
+O módulo `integrations/otel` (pacote `otelscope`, que usa só a API do OpenTelemetry) liga cada achado ao trace, nas métricas e nos logs, e grava o valor da evidência como métrica ([`docs/opentelemetry.pt-BR.md`](docs/opentelemetry.pt-BR.md); RFC-0014).
+
+- [`examples/dashboards`](examples/dashboards) é uma stack local (OpenTelemetry Collector, Prometheus, Loki, Tempo e Grafana, em `compose.yaml`) com seis dashboards do Grafana gerados do catálogo de problemas: um de visão geral e um por área (ADR-0026, RFC-0017).
+- [`examples/otel-demo`](examples/otel-demo/README.pt-BR.md) executa os 22 códigos com cargas reais e envia a telemetria ao OpenTelemetry, na saída padrão ou por OTLP/HTTP.
+- `make live-dashboards` sobe a stack com Docker e confere se os painéis recebem dados. A stack e os dashboards estão documentados em [`examples/dashboards/README.pt-BR.md`](examples/dashboards/README.pt-BR.md).
 
 ## Licença
 
@@ -147,9 +155,9 @@ São sínteses do acervo: cada afirmação aponta a fonte, e a fonte vence se di
 2. [`Arch/ADR/README.md`](Arch/ADR/README.md): as decisões, todas aceitas pelo owner em 2026-11-25.
 3. [`Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md`](Arch/Projeto/PRJ-12_PESQUISA_E_FONTES.md): o que foi verificado na pesquisa e o que ficou sem verificar.
 4. [`AGENTS.md`](AGENTS.md): como executar o Plano.
-5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 74 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
+5. [`Arch/Plano/Backend/`](Arch/Plano/Backend/): roadmap, fila de 75 tarefas e um arquivo de execução por tarefa em `Tarefas/`.
 
-Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade (v1.0.0).
+Fases: F0 Fundação → F1 Coleta e detectores (v0.1.0) → F2 HTTP e relatório (v0.2.0) → F3 Exportação, trace, CLI e OpenTelemetry (v0.3.0) → F4 Maturidade → F5 Dashboards e v1.0 (v1.0.0, em andamento).
 
 ## Onde está cada coisa
 

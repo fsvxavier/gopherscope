@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #110</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #110</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/110</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #110</h1>
+      <span class="meta"
+        >BE-F5-011: v1.0.0 &nbsp;|&nbsp; merge: feat/BE-F5-011 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">1</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">3</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">3</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">2</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>1</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>3</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>3</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-12-02 16:01:54 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 110, "titulo": "BE-F5-011: v1.0.0", "url": "https://github.com/fsvxavier/gopherscope/pull/110", "base": "develop", "head": "feat/BE-F5-011"};
+      const ITEMS = [{"id": "A1", "titulo": "Suíte do módulo raiz falha no Go 1.26.5 (mínimo suportado): TestEvidenceListComplete", "severidade": "Alto", "prioridade": "P1", "estado": "Confirmado", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "internal/archtest/evidence_list_test.go:193-210 · internal/testprog/harness.go:232", "descricao": "O teste monta o mapa 'have' a partir do MANIFEST.json filtrando só pelo prefixo da versão do Go. A entrada goleak-chan.goroutineleak do go1.26 está no manifesto (marcada como indisponível, ADR-0008 §5, docs/go-versions.md §2), mas o arquivo .pprof não existe; o teste a trata como gravada e LoadRecorded chama t.Fatalf. A falha já existe em develop (BE-F5-002); não vem deste PR.", "impacto": "O gate da F4 em roadmap.md §4 exige 'suíte verde em todas as versões suportadas do Go'. O PR marca o item 2 da lista como verde com ressalva, mas a suíte completa só rodou no go1.27.4. Quem consome com o Go 1.26 (mínimo da v1.0.0, ADR-0012) tem o go test ./... do módulo raiz vermelho.", "como_reproduzir": "GOTOOLCHAIN=go1.26.5 go test -race -timeout 30s -count=1 -run TestEvidenceListComplete ./internal/archtest/  -> FAIL: goleak-chan.goroutineleak.go1.26.pprof: 0 arquivos em testdata; quer 1. Suíte inteira em go1.26.5: 27 pacotes ok, 1 FAIL (archtest).", "exemplo_correcao": "Em recordedInputs/loader do manifesto, pular a entrada cujo estado seja 'unavailable' (ou conferir a existência do arquivo antes de pôr em 'have'): if f.Unavailable { continue }.", "testes_regressao": "Rodar TestEvidenceListComplete com GOTOOLCHAIN=go1.26.5 e go1.27.4; incluir o go1.26 na matriz do CI (docs/go-versions.md).", "validacao": "Reproduzido por mim neste worktree (exit 1). A correção está fora de Arquivos: da BE-F5-011 e fora do escopo desta revisão; decisão do owner: corrigir em tarefa/PR próprio antes da tag, ou registrar a exceção."}, {"id": "M1", "titulo": "Item 7 da lista incompleto; RFC-0015 'revisão en-US por pessoa nativa antes da v1.0.0' sem decisão registrada", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "Arch/RFC/RFC-0015-texto-humanizado-dos-problemas.md:172 · Arch/RFC/RFC-0014-integracao-opentelemetry.md:212-215 · Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md (§10) · Arch/RFC/RFC-0011-exportadores.md (§10)", "descricao": "Conferido na fonte: todo item de '§10 Abertos' tem dono, mas o PR lista só 7 e omite: RFC-0014 (nome final dos atributos gopherscope.*, dono construtor; direção do limiar, owner), RFC-0017 (exemplar sem span_id; itens [não verificado] de §4 e R1-R9, 13 ocorrências no arquivo; regra de idioma da documentação sem ADR, owner), RFC-0011 (PDF dentro do módulo raiz, owner, ADR-0010) e itens do construtor em RFC-0002/0004/0005/0006/0007 sem marca de fechamento. Para RFC-0010 (identidade visual), RFC-0013 (distribuição do binário, 10.1 de 2026-11-28 diz 'segue aberta') e RFC-0016 (output/ na F3; gorilla/mux) não há decisão. RFC-0015 §10 é o único item que se declara condição da v1.0.0 e não tem registro de revisão en-US em §10.1.", "impacto": "O critério 7 ('sem dono e sem decisão') é satisfeito à letra (todos têm dono), mas a revisão en-US é bloqueio de fato da tag pelo próprio texto do RFC, até o owner fazer a revisão ou dispensá-la por revisão registrada em RFC-0015 §10.1.", "como_reproduzir": "grep -n '## 10. Abertos' -A8 Arch/RFC/RFC-00*.md e conferir 10.1 de cada um.", "exemplo_correcao": "Acrescentar à entrega a lista completa e, para RFC-0015, pedir ao owner a revisão en-US ou a dispensa registrada em §10.1.", "testes_regressao": "Sem teste: é conferência de acervo. Um teste de archtest poderia exigir que todo item de §10 tenha 'Dono:' ou 'Fechado'.", "validacao": "Leitura direta dos 17 RFCs. Não conferi se cada item do construtor foi de fato resolvido no código."}, {"id": "M2", "titulo": "tracex com integration+race muito perto do limite de 30 s", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "tracex/ (testes com tag integration) · Makefile:17-18", "descricao": "Em duas rodadas minhas, go test -tags=integration -race -timeout 30s ./tracex/ levou 28,4 s e 21,1 s (o PR relata 29,1 s, 24,9 s e 30,3 s em paralelo). A variação é grande e a margem mínima é de 1,6 s. O -p 1 de make integration é intencional (a fração de CPU medida pelos testes ao vivo depende da carga); por isso a falha de TestBusyLoopLive em paralelo não é defeito.", "impacto": "Flaky por timeout em máquina mais lenta ou CI compartilhado, em contradição com AGENTS.md §2 (todo go test com -race -timeout 30s). Não impede a v1.0.0, mas o gate integration pode falhar sem mudança de código.", "como_reproduzir": "go test -tags=integration -race -timeout 30s -count=1 ./tracex/ (repetir 3x).", "exemplo_correcao": "Reduzir o volume do teste mais longo de tracex ou dividi-lo em sub-pacotes executáveis em paralelo.", "testes_regressao": "O próprio teste, com medição de duração registrada.", "validacao": "Medido por mim. Qual teste domina o tempo não foi investigado."}, {"id": "M3", "titulo": "Gate de mutação só reproduzido localmente, com --workers 1 e cópia do script", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "tools/mutation/run.sh:51 · .github/workflows/mutation.yml:42-46", "descricao": "make mutation PKG=./detector/... dá panic do gremlins v0.6.0 com 8 workers; o implementador rodou uma cópia do run.sh com --workers 1 (detector 0,91 contra piso 0,90, margem de 0,01). O script do repositório não tem como passar --workers, então o comando documentado não reproduz o gate neste ambiente. O job diário (ADR-0019) é o gate oficial e o CI remoto não roda (pagamento da conta); BE-F4-008 já registrou 'a confirmar pelo job diário antes da tag' com detector 0,906. Não reexecutei a mutação (instrução do owner).", "impacto": "O critério de aceite 'mutation >= 90% em detector/**' está atendido só por medição local fora do repositório; sem o job diário, não há confirmação independente. Margem de 0,01 em detector.", "como_reproduzir": "make mutation PKG=./detector/... (panic relatado pelo implementador).", "exemplo_correcao": "Aceitar MUTATION_WORKERS no run.sh (padrão atual) e passar --workers ao gremlins.", "testes_regressao": "Rodar o gate com MUTATION_WORKERS=1 e conferir a tabela.", "validacao": "Relato do PR e leitura do run.sh/workflow; não verifiquei os números."}, {"id": "B1", "titulo": "ADR-0015: nota 'ainda proposto' no corpo com cabeçalho Aceito", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "Arch/ADR/backend/ADR-0015-anti-hallucination-antes-da-skill-de-implementacao.md:8 e :3", "descricao": "A nota de revisão de 2026-11-25 diz 'Este ADR, ainda proposto, foi ajustado'; o cabeçalho (linha 3) diz 'Aceito (owner, 2026-11-25)'. ADR aceito não se edita (AGENTS.md §3). Os 26 ADRs têm Status Aceito e o índice tem 26 linhas Aceito e nenhuma Proposto.", "impacto": "Inconsistência histórica, sem efeito no teste (TestNoProposedADR olha o índice). Registrada, não corrigida.", "como_reproduzir": "grep -n 'ainda proposto' Arch/ADR/backend/ADR-0015*.md", "exemplo_correcao": "Nenhuma edição. Se o owner quiser, um ADR novo que substitua o ADR-0015, ou aceitar a nota como histórica.", "testes_regressao": "n/a", "validacao": "Conferido na fonte."}, {"id": "B2", "titulo": "TestNoProposedADR varre o README inteiro, não só a tabela de §1", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "internal/archtest/release_test.go:197-207", "descricao": "proposedRows procura '🟡 Proposto' em qualquer linha de Arch/ADR/README.md. Prova negativa: com uma linha de prosa e com a linha da tabela do ADR-0026 trocadas para 🟡 Proposto o teste falha nos dois casos (correto), mas uma frase explicativa que cite o rótulo geraria falso positivo.", "impacto": "Falso positivo futuro se alguém documentar a legenda dos estados no próprio README.", "como_reproduzir": "sed -i '/ADR-0026/s/✅ Aceito/🟡 Proposto/' Arch/ADR/README.md && go test -run TestNoProposedADR$ ./internal/archtest/", "exemplo_correcao": "Filtrar por strings.HasPrefix(strings.TrimSpace(l), \"| [ADR-\").", "testes_regressao": "TestNoProposedADRDetects com uma linha de prosa citando o rótulo, esperando 0.", "validacao": "Prova negativa executada por mim e revertida (git checkout)."}, {"id": "B3", "titulo": "Verificação da tarefa cita o alvo inexistente 'make cover-check'", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "revisão manual (Sonnet 5.5) contra o Foco de revisão", "area": "Arch/Plano/Backend/Tarefas/F5/BE-F5-011.md (Verificação)", "descricao": "O alvo real é make coverage-check (Makefile:3), como o PR já registra. Não corrigi: o arquivo está fora do foco desta revisão e o bloco de next_steps/F5.md prevalece.", "impacto": "Quem seguir a Verificação à letra recebe 'No rule to make target'.", "como_reproduzir": "make cover-check", "exemplo_correcao": "Trocar por coverage-check.", "testes_regressao": "n/a", "validacao": "Conferido no Makefile."}];
+      const DISCARDED = [{"id": "D1", "titulo": "TestBusyLoopLive falha em paralelo", "area": "internal/cpulive/hotpath", "motivo": "Comportamento projetado: make integration usa -p 1 porque a fração de CPU medida depende da carga (Makefile:15-18)."}, {"id": "D2", "titulo": "CHANGELOG 1.0.0 afirma pendência como pronta ou inventa data", "area": "CHANGELOG*.md", "motivo": "Refutado: os três idiomas dizem 'não publicada', sem data, tags a cargo do owner, e a seção 'Mudanças incompatíveis' declara que a comparação com a v0.3.0 não foi feita. Paridade EN/PT/ES conferida."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>

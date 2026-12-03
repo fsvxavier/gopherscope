@@ -4,7 +4,9 @@
 
 > **Estado: confirmada por el owner el 2026-11-29.** La sección 2 es la promesa de compatibilidad de la v1.0.0 (BE-F4-008, laguna 1).
 > La licencia es Apache-2.0 y la ruta del módulo es `github.com/fsvxavier/gopherscope`; el owner confirmó ambas en la misma fecha
-> (laguna 3). La etiqueta `v1.0.0` la crea el owner, después de los pasos de release de `NEXT_STEPS.md` §1.
+> (laguna 3). La etiqueta `v1.0.0` la crea el owner, después de los pasos de release de la sección 5 y de las tareas abiertas de `Arch/Plano/Backend/next_steps.md`.
+>
+> Fuentes: `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, línea de estado y lagunas 1 y 3 (owner, 2026-11-29). Las mismas dos confirmaciones (licencia y ruta del módulo) también constan en `Arch/RFC/RFC-0001-fundacao-do-modulo.md` §10.1 (2026-11-25).
 
 ## 1. Qué es API pública
 
@@ -76,7 +78,7 @@ La etiqueta solo se crea en este orden, y cada paso espera al anterior:
    `TestNoReplaceInPublishedModules` se ejecuta en este paso (`GOPHERSCOPE_RELEASE=1`).
 3. Cada satélite recibe la etiqueta `<módulo>/v1.0.0`.
 
-Los demás puntos del release están en `NEXT_STEPS.md` §1.
+Los demás puntos del release están en `Arch/Plano/Backend/next_steps.md`, tarea BE-F5-011.
 
 ## 6. Fuera de la promesa
 
@@ -95,3 +97,7 @@ y el código nuevo no debe depender de ellos sin abrir una issue.
 | `render/html` (auxiliares) | `ScriptSource`, `StyleSource`, `T`, `Langs`, `IndexData`, `LimitsInfo`, `RecipeInfo`, `SessionRow`, `TopRow` | Recursos y modelos de vista de la página HTML; el diseño de la página también queda fuera de la promesa. |
 | `report` (auxiliares) | `Codes`, `Key`, `Lookup`, `Message`, `RenderText`, `FormatBytes`, `FormatCount`, `FormatDuration`, `FormatPercent`, `FormatValue`, `FileName`, `Localize`, `Rates` | Auxiliares de presentación del informe; los textos que producen siguen el punto 6 de la sección 2. |
 | `detector` (registro) | `Register`, `DeclareSymbols`, `DeclareThreshold`, `Declared`, `CatalogNames`, `Symbols`, `Default`, `Merge`, `NotEvaluable` | Registro global de los detectores, usado por `examples/custom-detector`; su contrato aún se está definiendo. |
+
+Fuente de esta sección: la decisión del owner del 2026-11-29, registrada en la línea de estado de `Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md`, que deja los símbolos auxiliares fuera de la promesa. Los identificadores de arriba son los de `api/*.txt`.
+
+Dentro de la promesa, aunque sean auxiliares: `Event.Parent`, `ActorFrom` y `WithActor`, y los "helpers de disparo" (la fuente no los nombra; en el paquete raíz, `api/gopherscope.txt` trae `WithTrigger` y el tipo `Trigger`). No están en la tabla de arriba, así que la sección 2 les aplica por completo. Fuente: la misma línea de estado de BE-F4-008 (owner, 2026-11-29) y `api/gopherscope.txt`.

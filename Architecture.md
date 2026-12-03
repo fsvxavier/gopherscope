@@ -2,7 +2,7 @@
 
 [English](Architecture.md) · [Português (Brasil)](Architecture.pt-BR.md) · [Español](Architecture.es-ES.md)
 
-**Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-11-25 (humanized text, mutation testing, code documentation)
+**Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-12-02 (F5: dashboards, trace-linked findings, and trace p99 measured in BE-F5-010, median +1.9%; all tasks concluded; the v1.0.0 tags wait for the owner)
 
 This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a bug in the documentation archive (`Arch/`). What the product must do is in `PRD.md`.
 
@@ -22,6 +22,7 @@ This document is the architecture map for those who will build the library: what
 - **CSV and DOCX** with the standard library; **PDF** in a separate module (ADR-0010).
 - **Closed by default** (ADR-0011). **Go 1.26** at minimum (ADR-0012). **Configurable thresholds** (ADR-0013).
 - **Humanized text:** each problem becomes text in plain language (what, where, how much it costs, why it matters, what to do), through a deterministic catalog with numbers formatted per language (RFC-0015).
+- **Observability:** the OpenTelemetry module links each finding to the trace and records the value of the evidence as a metric (RFC-0014). Six Grafana dashboards, generated from the catalog, and a local stack in `examples/dashboards` (ADR-0026, RFC-0017).
 
 ## 2. System context (C4 level 1)
 
@@ -40,7 +41,7 @@ Details in `Arch/Diagramas/c4/c4-1-contexto.md`.
 
 ## 3. Repository organization
 
-The complete tree and the six dependency rules are in PRJ-05 §3. In short: root module (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` and `integrations/otel` as separate modules, `cmd/gopherscope`, `internal/testprog`, and `tools/` (development tools). The humanized text catalog lives in `report/` (RFC-0015).
+The complete tree and the six dependency rules are in PRJ-05 §3. In short: root module (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` and `integrations/otel` as separate modules, `cmd/gopherscope`, `internal/testprog`, and `tools/` (development tools). The humanized text catalog lives in `report/` (RFC-0015). The local observability stack and the Grafana dashboards live in `examples/dashboards`, which is a configuration example and not a Go module (ADR-0026).
 
 ## 4. Pipeline
 
@@ -89,7 +90,7 @@ Closed by default, authorization provided by the service, rate and window limits
 
 ## 10. Operation
 
-No cost without an active session; expensive profiles come with a warning; one session at a time; optional automatic trigger in F4 (PRJ-09). The cost was measured in `docs/overhead.md`, section 7.1: the CPU increase per phase stayed below the 5-point limit of PRJ-09 §2 in all three rounds, read in points of one core as the owner decided on 2026-11-29. The 10% candidate limit for p99 is not met by the trace (`uso-trace`, round r3, +32.3%); the owner sent that item to task BE-F5-010, before v1.0.0.
+No cost without an active session; expensive profiles come with a warning; one session at a time; optional automatic trigger in F4 (PRJ-09). The cost was measured in `docs/overhead.md`, section 7.1: the CPU increase per phase stayed below the 5-point limit of PRJ-09 §2 in all three rounds, read in points of one core as the owner decided on 2026-11-29. The 10% candidate limit for p99 is not met by the trace (`uso-trace`, round r3, +32.3%); the owner sent that item to task BE-F5-010, before v1.0.0. On 2026-12-01 that task was still open.
 
 ## 11. Quality
 
@@ -102,6 +103,7 @@ Three test layers per detector: a synthetic profile, a recorded profile, and a l
 | Product form | ADR-0001 | RFC-0001, RFC-0013 |
 | Modules and frameworks | ADR-0002, ADR-0017 | RFC-0009, RFC-0001 |
 | OpenTelemetry | ADR-0016 | RFC-0014 |
+| Dashboards and local stack | ADR-0026 | RFC-0017 |
 | Agent process | ADR-0015 | — |
 | Profile reading | ADR-0003 | RFC-0003 |
 | Detection | ADR-0004, ADR-0013 | RFC-0004 to RFC-0008 |

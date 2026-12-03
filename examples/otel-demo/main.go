@@ -16,6 +16,7 @@ import (
 	"os"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
@@ -24,6 +25,7 @@ import (
 	"go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
 	"github.com/fsvxavier/gopherscope/report"
@@ -85,10 +87,12 @@ func newTelemetry(endpoint string, w io.Writer) (*telemetry, error) {
 	if err != nil {
 		return nil, err
 	}
+	// service.name: without it the SDK sends unknown_service:<binary>, and the job label of the dashboards is that value (RFC-0017 §10.1).
+	res := resource.NewSchemaless(attribute.String("service.name", "otel-demo"))
 	return &telemetry{
-		tp: sdktrace.NewTracerProvider(sdktrace.WithSyncer(te)),
-		mp: sdkmetric.NewMeterProvider(sdkmetric.WithReader(sdkmetric.NewPeriodicReader(me, sdkmetric.WithInterval(time.Hour)))),
-		lp: sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewSimpleProcessor(le))),
+		tp: sdktrace.NewTracerProvider(sdktrace.WithSyncer(te), sdktrace.WithResource(res)),
+		mp: sdkmetric.NewMeterProvider(sdkmetric.WithResource(res), sdkmetric.WithReader(sdkmetric.NewPeriodicReader(me, sdkmetric.WithInterval(time.Hour)))),
+		lp: sdklog.NewLoggerProvider(sdklog.WithResource(res), sdklog.WithProcessor(sdklog.NewSimpleProcessor(le))),
 	}, nil
 }
 

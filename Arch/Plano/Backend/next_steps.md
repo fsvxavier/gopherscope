@@ -1,7 +1,7 @@
 # Plano Backend — `next_steps` (índice e esqueleto ordenado)
 
 Fila única da trilha (repositório `gopherscope`). Este arquivo é o **índice** e o **esqueleto
-contratual** de todas as tarefas `BE-F0-001` … `BE-F5-014` (74 tarefas; a `BE-F5-012`, a `BE-F5-013` e a `BE-F5-014` vêm antes da `BE-F5-011`): ID, título, dependências,
+contratual** de todas as tarefas `BE-F0-001` … `BE-F5-015` (75 tarefas; a `BE-F5-012`, a `BE-F5-013`, a `BE-F5-014` e a `BE-F5-015` vêm antes da `BE-F5-011`): ID, título, dependências,
 marco, referências e estimativa. O bloco completo de cada tarefa, no modelo de `AGENTS.md` §4, vive
 em `next_steps/F<n>.md`, na mesma ordem e com os mesmos dados. Se um arquivo de fase divergir desta
 tabela, a divergência é bug do acervo e se corrige aqui primeiro (`Arch/Plano/README.md` §6).
@@ -18,8 +18,8 @@ Fases, épicos, gates e marcos estão em [`roadmap.md`](roadmap.md).
 | F2 HTTP e relatório | [`next_steps/F2.md`](next_steps/F2.md) | 13 | 24 | **v0.2.0**: página em todos os frameworks |
 | F3 Exportação, trace, CLI e OpenTelemetry | [`next_steps/F3.md`](next_steps/F3.md) | 11 | 21,5 | **v0.3.0**: escopo pedido pelo owner completo |
 | F4 Maturidade | [`next_steps/F4.md`](next_steps/F4.md) | 8 | 13 | API e esquema do relatório congelados, sem tag |
-| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 14 | 23,5 | **v1.0.0**: dashboards do Grafana, stack local, achado ligado ao trace, evidência como métrica, demonstração, p99 do trace investigado, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz e p99 de `rt.sched_latency` só com as esperas do programa |
-| **Total** | | **74** | **133,5** | |
+| F5 Dashboards e v1.0 | [`next_steps/F5.md`](next_steps/F5.md) | 15 | 25 | **v1.0.0**: dashboards do Grafana, stack local, achado ligado ao trace, evidência como métrica, demonstração, p99 do trace investigado, exemplos dos três códigos de trace, local de `rt.sched_latency` corrigido na raiz, p99 de `rt.sched_latency` só com as esperas do programa e CPU por sessão do resumo do trace reduzida |
+| **Total** | | **75** | **135** | |
 
 Colunas do esqueleto:
 
@@ -130,4 +130,45 @@ Colunas do esqueleto:
 | BE-F5-012 | Criar os exemplos dos problemas de trace `conc.low_parallelism` e `rt.gc_latency` | BE-F5-010 | — | ADR-0021 itens 2, 3, 4; RFC-0016 §3, §5 R4, R5, R6, §9 T1, T3, T4, §10; RFC-0008 §5 R1, R3, §10.1; PRJ-08 §3 | 1 |
 | BE-F5-013 | Corrigir o local de `rt.sched_latency` na raiz e criar o `examples/problem-rt-sched-latency` | BE-F5-012 | — | RFC-0008 §4.1, §5 R2, §9 T5, §10.1; ADR-0007; ADR-0003; ADR-0005; ADR-0013; ADR-0019; ADR-0021 itens 2, 4; PRJ-04 §6; PRJ-08 §3; RFC-0016 §9 T1; RFC-0017 §10.1 | 3 |
 | BE-F5-014 | Tirar do p99 de `rt.sched_latency` as esperas prontas das goroutines do runtime e da coleta | BE-F5-013 | — | RFC-0008 §3, §4.1, §5 R2, §9 T5, §10.1; ADR-0007; ADR-0013; ADR-0019; PRJ-04 §3.5, §6; PRJ-08 §3; RFC-0016 §9 T1 | 2,5 |
-| BE-F5-011 | Publicar a v1.0.0 | BE-F5-014 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |
+| BE-F5-015 | Reduzir a CPU por sessão do resumo do trace sem mudar o resumo | BE-F5-014 | — | RFC-0008 §3, §4.1, §5 R2 a R4, §9 T1, T7, §10.1; PRJ-09 §2; PRJ-08 §2, §5; ADR-0007; ADR-0013 §4 | 1,5 |
+| BE-F5-011 | Publicar a v1.0.0 | BE-F5-015 | MS-04 | PRJ-01 §6; PRJ-03 §4; PRJ-08 §2; ADR-0019 item 4; ADR-0026 item 10 | 1 |
+
+## Pendências fora da fila
+
+Trazidas do antigo `NEXT_STEPS.md` da raiz (removido em 2026-12-01; os próximos passos ficam só no acervo). Não são tarefas da fila:
+viram tarefa só por decisão do owner.
+
+### Dívida técnica conhecida
+
+- Os textos do catálogo são gerados por um modelo por código de problema. A redação varia por idioma e ainda pode precisar de revisão
+  por falante nativo de cada idioma (RFC-0015).
+- O pacote `tracex` depende de `golang.org/x/exp/trace`, que é experimental (ADR-0007). A promessa de `docs/api-stability.pt-BR.md`
+  o exclui enquanto isso valer.
+- O leitor do JSON recusa toda versão de esquema diferente de 1, sem caminho de migração. Um caminho de migração só é necessário quando
+  existir o esquema 2.
+- Os gates de release dependem de marcadores de texto em `docs/` (`internal/archtest.TestNoTODOInPublicDocs`). Eles pegam itens
+  abertos nos documentos, mas não checam a qualidade do texto.
+- O gate de mutação de `detector/rt` depende do `--timeout-coefficient` de `tools/mutation/run.sh`. Com o padrão do gremlins, mutantes
+  que alongavam um laço eram contados como timeout e saíam da eficácia (BE-F4-008).
+- A meta "tempo até o diagnóstico < 2 min" (PRJ-01 §6) não foi medida: depende de uma pessoa lendo o relatório. A v1.0.0 sai
+  sem essa medição, por decisão do owner de 2026-12-02 (BE-F5-011).
+
+### Planejado, fora da v1
+
+Vêm de `Arch/Projeto/PRJ-06_INTEGRACOES_COM_FRAMEWORKS.md` §4, e não fazem parte da v1.0.0:
+
+- Adaptadores para hertz, beego, go-zero, kratos e GoFrame. Eles existem e estão ativos (PRJ-12 §3.4), mas cada um é um módulo novo
+  em `adapters/` e entra por pedido.
+- Suporte ao sinal de profiles do OpenTelemetry. Hoje a integração usa só traces, métricas e logs (ADR-0016).
+- Persistência de sessões e relatórios em disco. Hoje o armazenamento oferecido pela API pública é em memória (`httpapi.NewMemStore`).
+
+Já decidido ou mantido na v1, por isso fora desta lista: adaptadores para echo v4 e echo v5 (decisão do owner de 2026-11-27, PRJ-06
+§4), e o adaptador de fiber v2, mantido junto ao de fiber v3 (proposta em PRJ-06 §4).
+
+### Melhorias a considerar depois da v1
+
+- Rodar o gate de mutação também em `analysis/**`, e não só em `detector/**` (ADR-0019 fixa o gate em `detector/**`).
+- Medir o custo da página e da exportação em um serviço de referência real, e publicar os números em `docs/overhead.pt-BR.md` com o
+  comando que os gerou.
+- Montar uma conferência de compatibilidade do JSON do relatório contra a versão menor anterior, para que a promessa de
+  `docs/api-stability.pt-BR.md` §2 seja conferida por ferramenta, e não só pelo arquivo dourado congelado.

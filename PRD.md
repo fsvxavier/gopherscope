@@ -79,7 +79,7 @@ The full requirements are in PRJ-03 §3. By module:
 | M5 Export | JSON, CSV, DOCX, PDF | PRJ-03/FR-050 to FR-053 |
 | M6 Trace | short window, flight recorder, three detectors | PRJ-03/FR-055 to FR-057 |
 | M7 CLI and operation | offline analysis, remote collection, authorization, limits, audit, automatic trigger | PRJ-03/FR-060 to FR-073 |
-| M8 OpenTelemetry | separate module, only the OTel API; spans, metrics, and logs of the findings; correlation with the trace through pprof labels | PRJ-03/FR-080 to FR-084 |
+| M8 OpenTelemetry | separate module, only the OTel API; spans, metrics, and logs of the findings; correlation with the trace through pprof labels and, in F5, through the metrics and logs; six Grafana dashboards and a local stack (ADR-0026) | PRJ-03/FR-080 to FR-084 |
 
 ## 7. Reference journeys
 
@@ -118,9 +118,9 @@ Embedded diagnosis: between the viewer that concludes nothing and the platform t
 | F2 HTTP and report | page in all frameworks | MS-02, v0.2.0 |
 | F3 Export, trace, CLI, and OpenTelemetry | CSV, DOCX, PDF, trace, CLI, OpenTelemetry | MS-03, v0.3.0 |
 | F4 Maturity | comparison, extension, automatic trigger, remote collection, measured cost, calibration, Go version matrix, frozen API and schema | — (API frozen, no tag) |
-| F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, examples of the three trace codes, location of `rt.sched_latency` fixed at the root, p99 of `rt.sched_latency` with the program's waits only, publication | MS-04, v1.0.0 |
+| F5 Dashboards and v1.0 | trace-linked finding, evidence as metric, local observability stack, demonstration of the 22 codes, Grafana dashboards, investigation of the trace p99, examples of the three trace codes, location of `rt.sched_latency` fixed at the root, p99 of `rt.sched_latency` with the program's waits only, publication | MS-04, v1.0.0 (in progress) |
 
-74 tasks, 133.5 person-days estimated, with no execution history behind them. Source: `Arch/Plano/Backend/next_steps.md` (header) and `Arch/Plano/Backend/roadmap.md` §2, §5.
+75 tasks, 135 person-days estimated. On 2026-12-02, all 75 tasks are concluded, BE-F5-011 (which prepares v1.0.0) included; the tags wait for the owner. Source: `Arch/Plano/Backend/next_steps.md` (header), `Arch/Plano/Backend/roadmap.md` §2, §5, and `PLANO_STATUS.md`.
 
 ## 12. Success metrics
 

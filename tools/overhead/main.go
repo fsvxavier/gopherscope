@@ -16,6 +16,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"runtime"
+	"runtime/pprof"
 	"slices"
 	"strings"
 	"sync"
@@ -59,9 +60,12 @@ func pacedLoop(sc *gopherscope.Scope, rc collector.Recipe, interval time.Duratio
 			if wait := time.Until(start); wait > 0 {
 				time.Sleep(wait)
 			}
+			t0 := time.Now()
 			if _, err := sc.Run(context.Background(), rc); err != nil {
 				return n, err
 			}
+			// The wall time of each session is logged: it is how an outlier of the per-session CPU is traced to one session (BE-F5-010).
+			log.Printf("sessão %s: %.1f ms", rc.Name, float64(time.Since(t0))/float64(time.Millisecond))
 			n++
 		}
 		return n, nil
@@ -79,6 +83,10 @@ type config struct {
 	workers  int
 	run      string
 	phases   []string
+	// interleave runs a baseline before each phase instead of one for the batch (segmentOrder).
+	interleave bool
+	// profile is the prefix of the CPU and block profiles of each segment; empty records none (a diagnostic run, not a measured round).
+	profile string
 }
 
 // measurement is what one phase observed: the process CPU in percent of one core, the latency of the requests in milliseconds, the heap
@@ -105,6 +113,8 @@ type row struct {
 	// Ranges is set only by merge: the lowest and highest value over the runs of the CPU and the p99 with the session, and of the CPU
 	// without it, so the variation goes with the median.
 	Ranges *ranges `json:"ranges,omitempty"`
+	// CPUPerSessionMS is the CPU of one session in milliseconds, against the baseline of the row (cpuPerSessionMS); merge takes the median.
+	CPUPerSessionMS float64 `json:"cpu_per_session_ms"`
 }
 
 // ranges holds the lowest and highest values over the runs of one phase.
@@ -115,6 +125,8 @@ type ranges struct {
 	P99WithMax float64 `json:"p99_with_max"`
 	CPUBaseMin float64 `json:"cpu_base_min"`
 	CPUBaseMax float64 `json:"cpu_base_max"`
+	SessMinMS  float64 `json:"cpu_per_session_min_ms"`
+	SessMaxMS  float64 `json:"cpu_per_session_max_ms"`
 }
 
 // result is the JSON the tool writes: the machine, the parameters, and one row per phase.
@@ -129,6 +141,12 @@ type result struct {
 	Runs        []string    `json:"runs,omitempty"`
 	BaselineEnd measurement `json:"baseline_end"`
 	Rows        []row       `json:"rows"`
+	// Interleave, BaselineStart, DriftP99Pct and Discarded: the order of the segments, the first baseline, the change of its p99 up to the
+	// last one (percent), and whether the round is over driftLimit and so is not counted by merge.
+	Interleave    bool        `json:"interleave"`
+	BaselineStart measurement `json:"baseline_start"`
+	DriftP99Pct   float64     `json:"drift_p99_pct"`
+	Discarded     bool        `json:"discarded"`
 }
 
 // machine describes where the numbers were taken, without host or user names.
@@ -389,6 +407,101 @@ func phaseRecipe(name string, d time.Duration) (collector.Recipe, string, error)
 	return rc, "recipe", nil
 }
 
+// baseLabel names a baseline segment of a batch in segmentOrder.
+const baseLabel = "base"
+
+// driftLimit is the largest change of the baseline p99 between the start and the end of a round that is still accepted, in percent. A
+// round above it is discarded and repeated (BE-F5-010).
+const driftLimit = 5.0
+
+// blockRate is the sampling rate of the block profile when -profile is set: one event per microsecond blocked.
+const blockRate = 1000
+
+// segmentOrder returns the segments of a batch in the order they run. Without interleave: one baseline, the phases, and a last baseline.
+// With interleave: each phase is preceded by its own baseline (base, phase, base, phase, ..., base), so each phase is read against the load
+// next to it. Both end with a baseline, the one the drift of the round is read against.
+func segmentOrder(phases []string, interleave bool) []string {
+	var order []string
+	if !interleave {
+		order = append(order, baseLabel)
+	}
+	for _, p := range phases {
+		if interleave {
+			order = append(order, baseLabel)
+		}
+		order = append(order, p)
+	}
+	return append(order, baseLabel)
+}
+
+// driftPct returns the change of the p99 from start to end, in percent of start. A start of 0 ms gives +Inf when the end is not 0,
+// because the change is then not defined as a fraction.
+func driftPct(start, end measurement) float64 {
+	if start.P99ms == 0 {
+		if end.P99ms == 0 {
+			return 0
+		}
+		return math.Inf(1)
+	}
+	return math.Abs(end.P99ms/start.P99ms-1) * 100
+}
+
+// markDrift sets the drift of a round, from its first baseline to its last, and discards the round when the drift is above driftLimit.
+func markDrift(res *result) {
+	res.DriftP99Pct = driftPct(res.BaselineStart, res.BaselineEnd)
+	res.Discarded = res.DriftP99Pct > driftLimit
+}
+
+// cpuPerSessionMS returns the CPU that the sessions cost, in milliseconds per session: the CPU above the baseline for the wall time of the
+// phase, divided by the sessions (section 2.2 of docs/overhead.md). It is 0 when no session ran.
+func cpuPerSessionMS(base, with measurement) float64 {
+	if with.Sessions == 0 || base.WallS == 0 {
+		return 0
+	}
+	extra := with.CPUSec - base.CPUSec*with.WallS/base.WallS
+	return extra / float64(with.Sessions) * 1000
+}
+
+// profiled runs fn and, when cfg.profile is set, records the CPU profile of the segment and then a snapshot of the block profile, in
+// <profile>-<name>.cpu.pprof and <profile>-<name>.block.pprof. The block profile is cumulative, so the snapshot of a segment with a session
+// is compared with the one before it (pprof -diff_base).
+func profiled(cfg config, name string, fn func() (measurement, error)) (measurement, error) {
+	if cfg.profile == "" {
+		return fn()
+	}
+	f, err := os.Create(cfg.profile + "-" + name + ".cpu.pprof")
+	if err != nil {
+		return measurement{}, err
+	}
+	if err := pprof.StartCPUProfile(f); err != nil {
+		_ = f.Close()
+		return measurement{}, err
+	}
+	m, err := fn()
+	pprof.StopCPUProfile()
+	err = errors.Join(err, f.Close())
+	bf, berr := os.Create(cfg.profile + "-" + name + ".block.pprof")
+	if berr != nil {
+		return m, errors.Join(err, berr)
+	}
+	werr := pprof.Lookup("block").WriteTo(bf, 0)
+	return m, errors.Join(werr, bf.Close())
+}
+
+// medianFloat returns the median of vals, without changing their order; 0 for no values.
+func medianFloat(vals []float64) float64 {
+	v := slices.Clone(vals)
+	slices.Sort(v)
+	n := len(v)
+	switch {
+	case n == 0:
+		return 0
+	case n%2 == 1:
+		return v[n/2]
+	}
+	return (v[n/2-1] + v[n/2]) / 2
+}
+
 // measure runs the phases of cfg against one baseline of the batch, and returns the result. It starts one reference server for the
 // batch, and a new Scope for each phase with a session.
 func measure(cfg config) (result, error) {
@@ -403,16 +516,29 @@ func measure(cfg config) (result, error) {
 	l := &loader{url: srv.URL, tr: tr, body: newPayload(), rate: cfg.rate, workers: cfg.workers}
 
 	res := result{Run: cfg.run, Date: time.Now().UTC().Format(time.RFC3339), GoVersion: runtime.Version(),
-		Machine: machineInfo(), DurationS: cfg.duration.Seconds(), RateRPS: cfg.rate, Workers: cfg.workers}
-	// One baseline serves every phase of the batch: the same load without a session, taken before the first phase after a warm-up. A second
-	// baseline after the last phase shows how far the process drifted during the batch (baseline_end).
+		Machine: machineInfo(), DurationS: cfg.duration.Seconds(), RateRPS: cfg.rate, Workers: cfg.workers, Interleave: cfg.interleave}
+	// The segments run in the order of segmentOrder. The first baseline is the start of the drift of the round and the last one its end
+	// (baseline_start, baseline_end); each phase is read against the baseline taken just before it.
 	l.run(min(warmup, cfg.duration))
-	base, err := measurePhase(l, cfg.duration, nil)
-	if err != nil {
-		return result{}, fmt.Errorf("baseline: %w", err)
+	if cfg.profile != "" {
+		runtime.SetBlockProfileRate(blockRate)
+		defer runtime.SetBlockProfileRate(0) // the block profile is off again when measure returns (BE-F5-010)
 	}
-	for _, name := range cfg.phases {
-		rc, kind, err := phaseRecipe(name, cfg.duration)
+	var base measurement
+	for i, seg := range segmentOrder(cfg.phases, cfg.interleave) {
+		name := fmt.Sprintf("%02d-%s", i, seg)
+		if seg == baseLabel {
+			m, err := profiled(cfg, name, func() (measurement, error) { return measurePhase(l, cfg.duration, nil) })
+			if err != nil {
+				return result{}, fmt.Errorf("baseline: %w", err)
+			}
+			if i == 0 {
+				res.BaselineStart = m
+			}
+			base = m
+			continue
+		}
+		rc, kind, err := phaseRecipe(seg, cfg.duration)
 		if err != nil {
 			return result{}, err
 		}
@@ -424,23 +550,20 @@ func measure(cfg config) (result, error) {
 		if kind == "uso" {
 			loop = pacedLoop(sc, rc, gopherscope.DefaultLimits().MinInterval)
 		}
-		with, err := measurePhase(l, cfg.duration, loop)
+		with, err := profiled(cfg, name, func() (measurement, error) { return measurePhase(l, cfg.duration, loop) })
 		cerr := sc.Close()
 		if err != nil {
-			return result{}, fmt.Errorf("%s: %w", name, err)
+			return result{}, fmt.Errorf("%s: %w", seg, err)
 		}
 		if cerr != nil {
 			return result{}, cerr
 		}
-		log.Printf("fase %s (%s): cpu %.1f%% sem sessão, %.1f%% com; p99 %.2f ms e %.2f ms; sessões %d", name, kind,
+		log.Printf("fase %s (%s): cpu %.1f%% sem sessão, %.1f%% com; p99 %.2f ms e %.2f ms; sessões %d", seg, kind,
 			base.CPUPercent, with.CPUPercent, base.P99ms, with.P99ms, with.Sessions)
-		res.Rows = append(res.Rows, row{Phase: name, Kind: kind, Baseline: base, WithSession: with})
+		res.Rows = append(res.Rows, row{Phase: seg, Kind: kind, Baseline: base, WithSession: with, CPUPerSessionMS: cpuPerSessionMS(base, with)})
 	}
-	end, err := measurePhase(l, cfg.duration, nil)
-	if err != nil {
-		return result{}, fmt.Errorf("baseline final: %w", err)
-	}
-	res.BaselineEnd = end
+	res.BaselineEnd = base
+	markDrift(&res)
 	return res, nil
 }
 
@@ -481,20 +604,27 @@ func merge(paths []string) (result, error) {
 		if err := json.Unmarshal(b, &r); err != nil {
 			return result{}, fmt.Errorf("%s: %w", p, err)
 		}
+		if r.Discarded {
+			// A round over driftLimit is not counted; it is repeated, and its file stays as the record of the attempt.
+			log.Printf("%s: rodada descartada (deriva de p99 %.1f%%)", p, r.DriftP99Pct)
+			continue
+		}
 		runs = append(runs, r)
 	}
 	if len(runs) == 0 {
-		return result{}, errors.New("nenhum arquivo para mesclar")
+		return result{}, errors.New("nenhuma rodada aceita para mesclar")
 	}
 	out := result{Run: "mediana", Date: time.Now().UTC().Format(time.RFC3339), GoVersion: runs[0].GoVersion, Machine: runs[0].Machine,
-		DurationS: runs[0].DurationS, RateRPS: runs[0].RateRPS, Workers: runs[0].Workers}
-	var ends []row
+		DurationS: runs[0].DurationS, RateRPS: runs[0].RateRPS, Workers: runs[0].Workers, Interleave: runs[0].Interleave}
+	var starts, ends []row
 	for _, r := range runs {
 		if !slices.Contains(out.Runs, r.Run) {
 			out.Runs = append(out.Runs, r.Run)
 		}
+		starts = append(starts, row{Baseline: r.BaselineStart})
 		ends = append(ends, row{Baseline: r.BaselineEnd})
 	}
+	out.BaselineStart = medianOf(starts, func(r row) measurement { return r.Baseline })
 	out.BaselineEnd = medianOf(ends, func(r row) measurement { return r.Baseline })
 	names := []string{}
 	byPhase := map[string][]row{}
@@ -511,6 +641,11 @@ func merge(paths []string) (result, error) {
 		m := row{Phase: name, Kind: rws[0].Kind}
 		m.Baseline = medianOf(rws, func(r row) measurement { return r.Baseline })
 		m.WithSession = medianOf(rws, func(r row) measurement { return r.WithSession })
+		ps := make([]float64, 0, len(rws))
+		for _, r := range rws {
+			ps = append(ps, r.CPUPerSessionMS)
+		}
+		m.CPUPerSessionMS = medianFloat(ps)
 		m.Ranges = rangesOf(rws)
 		out.Rows = append(out.Rows, m)
 	}
@@ -536,7 +671,9 @@ func rangesOf(rws []row) *ranges {
 	cw := func(r row) float64 { return r.WithSession.CPUPercent }
 	pw := func(r row) float64 { return r.WithSession.P99ms }
 	cb := func(r row) float64 { return r.Baseline.CPUPercent }
-	return &ranges{CPUWithMin: lo(cw), CPUWithMax: hi(cw), P99WithMin: lo(pw), P99WithMax: hi(pw), CPUBaseMin: lo(cb), CPUBaseMax: hi(cb)}
+	ps := func(r row) float64 { return r.CPUPerSessionMS }
+	return &ranges{CPUWithMin: lo(cw), CPUWithMax: hi(cw), P99WithMin: lo(pw), P99WithMax: hi(pw), CPUBaseMin: lo(cb), CPUBaseMax: hi(cb),
+		SessMinMS: lo(ps), SessMaxMS: hi(ps)}
 }
 
 // medianOf returns the field-wise median of the measurements that pick returns for each row.
@@ -573,19 +710,19 @@ func writeTable(res result) string {
 	var b strings.Builder
 	if res.BaselineEnd.WallS > 0 && len(res.Rows) > 0 {
 		fmt.Fprintf(&b, "Linha de base do lote: CPU %.1f%% e p99 %.2f ms no início; CPU %.1f%% e p99 %.2f ms no fim.\n\n",
-			res.Rows[0].Baseline.CPUPercent, res.Rows[0].Baseline.P99ms, res.BaselineEnd.CPUPercent, res.BaselineEnd.P99ms)
+			res.BaselineStart.CPUPercent, res.BaselineStart.P99ms, res.BaselineEnd.CPUPercent, res.BaselineEnd.P99ms)
+		if res.Run != "mediana" {
+			fmt.Fprintf(&b, "Deriva da rodada (p99 do início ao fim): %+.1f%%; descartada: %t.\n\n", res.DriftP99Pct, res.Discarded)
+		}
 	}
 	fmt.Fprintf(&b, "| Fase | Tipo | CPU sem sessão (%%) | CPU com sessão (%%) | Δ CPU (pontos) | p99 sem (ms) | p99 com (ms) | Δ p99 (%%) | CPU por sessão (ms) | Heap pico com sessão (MB) | Sessões | Faixa CPU com sessão (%%) | Faixa p99 com sessão (ms) |\n")
 	fmt.Fprintf(&b, "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|\n")
 	for _, r := range res.Rows {
-		dp99, perSession := 0.0, 0.0
+		dp99 := 0.0
 		if r.Baseline.P99ms > 0 {
 			dp99 = (r.WithSession.P99ms/r.Baseline.P99ms - 1) * 100
 		}
-		if r.WithSession.Sessions > 0 && r.Baseline.WallS > 0 {
-			extra := r.WithSession.CPUSec - r.Baseline.CPUSec*r.WithSession.WallS/r.Baseline.WallS
-			perSession = extra / float64(r.WithSession.Sessions) * 1000
-		}
+		perSession := r.CPUPerSessionMS
 		cr, pr := "-", "-"
 		if r.Ranges != nil {
 			cr = fmt.Sprintf("%.1f–%.1f", r.Ranges.CPUWithMin, r.Ranges.CPUWithMax)
@@ -612,6 +749,8 @@ func run() error {
 		out      = flag.String("out", "overhead.json", "arquivo JSON de saída")
 		table    = flag.String("table", "", "arquivo Markdown de saída; vazio grava o .md ao lado do JSON")
 		merges   = flag.String("merge", "", "arquivos JSON de rodadas a medianizar, separados por vírgula; com ele não há medição")
+		inter    = flag.Bool("interleave", false, "uma base antes de cada fase (base, fase, base, ...), em vez de uma base para o lote")
+		profile  = flag.String("profile", "", "prefixo dos perfis de CPU e de bloqueio de cada segmento; diagnóstico, fora das rodadas medidas")
 	)
 	flag.Parse()
 	var res result
@@ -619,7 +758,7 @@ func run() error {
 	if *merges != "" {
 		res, err = merge(strings.Split(*merges, ","))
 	} else {
-		cfg := config{duration: *duration, rate: *rate, workers: *workers, run: *runID}
+		cfg := config{duration: *duration, rate: *rate, workers: *workers, run: *runID, interleave: *inter, profile: *profile}
 		if *phases != "" {
 			cfg.phases = strings.Split(*phases, ",")
 		}

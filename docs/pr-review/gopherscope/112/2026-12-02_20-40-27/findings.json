@@ -1,0 +1,50 @@
+{
+  "pr": {
+    "numero": 112,
+    "titulo": "BE-F5-011: ressalvas B2 e B3 da revisão do PR #110",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/112",
+    "base": "develop",
+    "head": "fix/BE-F5-011-ressalvas"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "README sem a seção '## 1.' faz TestNoProposedADR passar em silêncio",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "caso de borda do parser (pedido do orquestrador)",
+      "area": "internal/archtest/release_test.go:187-201 · internal/archtest/release_test.go:206-213",
+      "descricao": "proposedRows só acumula linhas depois de um cabeçalho que comece com '## 1.'. Se o título da §1 for renomeado (por exemplo '## Índice') ou a seção sumir, inIndex nunca vira true, proposedRows devolve vazio e TestNoProposedADR passa sem ter verificado nada. Antes do PR a varredura era global e o teste falhava alto nesse cenário.",
+      "impacto": "Um ADR 🟡 Proposto no índice deixaria de bloquear a release se o cabeçalho da §1 mudar. Não dispara hoje: Arch/ADR/README.md:18 tem '## 1. Índice' (confirmado) e a prova negativa na linha 22 falha como esperado.",
+      "como_reproduzir": "proposedRows(\"| a | 🟡 Proposto |\\n\") devolve 0 linhas (probe descartável rodado e removido). Em TestNoProposedADR, renomear a linha 18 do README para '## Índice' e marcar uma linha da tabela como 🟡 Proposto: o teste passa.",
+      "exemplo_correcao": "Em TestNoProposedADR, antes do loop: if !strings.Contains(string(data), \"\\n## 1.\") { t.Fatal(\"Arch/ADR/README.md sem a seção '## 1.' (índice)\") }. Opcional: exigir pelo menos uma linha de tabela na §1.",
+      "testes_regressao": "TestNoProposedADRRequiresIndexSection: documento sem '## 1.' deve ser rejeitado (extrair a checagem para função que devolva erro e testá-la com README sintético sem §1).",
+      "validacao": "Leitura do código e probe executado: noSec1=0. Demais bordas OK: '## 10.' não casa com o prefixo '## 1.' (probe: 0); '### 1.1' não encerra a seção (probe: 1, só a linha dentro da §1, a da §2 ignorada); CRLF funciona (probe: 1) porque só se usam HasPrefix/Contains; README real não tem CR (0 ocorrências)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "'## 10.' confundido com a seção 1",
+      "area": "internal/archtest/release_test.go:191",
+      "motivo": "HasPrefix(l, \"## 1.\") exige o ponto; '## 10.' não casa (probe)."
+    },
+    {
+      "id": "D2",
+      "titulo": "CRLF quebra o parser",
+      "area": "internal/archtest/release_test.go:190-198",
+      "motivo": "Probe com \\r\\n devolveu 1 linha; sem uso de comparação exata."
+    },
+    {
+      "id": "D3",
+      "titulo": "Prova negativa deixou de pegar 🟡 na tabela real",
+      "area": "Arch/ADR/README.md:22",
+      "motivo": "Alterado temporariamente (revertido): TestNoProposedADR falhou como esperado; na linha 16 (prosa) passa, como pretendido."
+    }
+  ]
+}

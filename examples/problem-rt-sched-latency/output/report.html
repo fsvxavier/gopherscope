@@ -118,7 +118,7 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <h3>Problems by severity</h3>
 <dl class="counts"><dt>Critical</dt><dd>0</dd><dt>High</dt><dd>0</dd><dt>Medium</dt><dd>1</dd><dt>Low</dt><dd>0</dd><dt>Info</dt><dd>0</dd></dl>
 <h3>The three most severe</h3>
-<ol><li><a href="#gs-f0">Ready goroutines wait 907 ms for a processor</a> <code>rt.sched_latency</code></li></ol>
+<ol><li><a href="#gs-f0">Ready goroutines wait 826 ms for a processor</a> <code>rt.sched_latency</code></li></ol>
 <h3>Collected profiles</h3>
 <p>None</p>
 <h3>Skipped profiles</h3>
@@ -144,16 +144,16 @@ input { font: inherit; padding: 0.2rem 0.4rem; }
 <div id="gs-list">
 <article class="card gs-card" id="gs-f0" data-severity="medium" data-rank="3" data-index="0">
 <header class="card-head">
-<h3>Ready goroutines wait 907 ms for a processor</h3>
+<h3>Ready goroutines wait 826 ms for a processor</h3>
 <span class="sev sev-medium"><span aria-hidden="true">■</span> Medium</span>
 <span class="conf">medium confidence</span>
 
 <code class="code">rt.sched_latency</code>
 </header>
-<p class="evidence"><span class="label">runnable_wait_p99</span>: <span class="label">measured</span> <strong>907 ms</strong>; <span class="label">threshold</span> 10 ms</p>
+<p class="evidence"><span class="label">runnable_wait_p99</span>: <span class="label">measured</span> <strong>826 ms</strong>; <span class="label">threshold</span> 10 ms</p>
 
 <p class="where"><span class="label">Function</span> <code>main.churn</code><br><span class="label">File:line</span> <code>example.com/gopherscope-examples/problem-rt-sched-latency/main.go:36</code></p>
-<p class="why"><span class="label">Why it matters</span> Probably the process has ready goroutines that wait 907 ms for a processor (p99). It may be a load peak with more ready goroutines than processors. This latency shows in no blocking profile: the goroutine is neither blocked nor running.</p>
+<p class="why"><span class="label">Why it matters</span> Probably the process has ready goroutines that wait 826 ms for a processor (p99). It may be a load peak with more ready goroutines than processors. This latency shows in no blocking profile: the goroutine is neither blocked nor running.</p>
 <p class="fix"><span class="label">How to fix</span> Set GOMAXPROCS to the real CPU limit, cap the concurrency of heavy work and move that work to its own queue. Location: main.churn (main.go:36).</p>
 <p class="guide"><span class="label">Guide</span> <code>rt-sched-latency</code></p>
 

@@ -154,7 +154,7 @@ Notes:
 
 ## 7. Measurements closed in BE-F4-008 (v1.0.0 gate)
 
-These are the three items that were open in section 6 and in [NEXT_STEPS.md](../NEXT_STEPS.md) §3. Raw data: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Same machine as section 1; the process ran alone, with no other test suite running.
+These are the three items that were open in section 6. Task BE-F4-008 measured them ([Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md](../Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md)). Raw data: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Same machine as section 1; the process ran alone, with no other test suite running.
 
 ### 7.1 Real-use cost (phases `uso-cpu` and `uso-trace` of `tools/overhead`)
 
@@ -207,3 +207,69 @@ No recorded `.pprof` fixture reaches 1 MB. Two inputs were measured, and they ar
 | `gcheavy.trace` (go1.27) | 1.80 MB | 72.7 to 79.7 (median 76) | 22.6 to 24.8 |
 
 `analysis.Load` does not parse a trace: it keeps the bytes for `tracex` (`analysis/bundle.go`), so the trace cost is the `tracex` cost above. A recorded `.pprof` of 1 MB or more is still missing from the fixtures; the synthetic profile covers the parser, not a real recording.
+
+### 7.4 p99 of `uso-trace` measured again with drift control (BE-F5-010, 2026-12-01)
+
+Task BE-F5-010 measured the p99 of `uso-trace` again, under the owner's decision of 2026-11-29 (section 7.1). Method: each segment lasts 90 s, not 120 s, so five rounds of two phases fit under the 600 s cap of one shell command. A round runs `-interleave -phases uso-cpu,uso-trace -duration 90s`: base, `uso-cpu`, base, `uso-trace`, base, at 300 requests per second and 16 workers (section 2.2). Each phase is read against the baseline just before it. The drift of a round is the change of the baseline p99 from its first baseline to its last (`drift_p99_pct`); a round above 5% is discarded and repeated (`discarded`). Each segment has about 27 000 requests, which is the sample of its p99 (`requests` in the JSON). Nothing else ran during the measurement. The rounds are `docs/overhead/uso-trace-r1.json` to `uso-trace-r5.json` (each with its `.md`); the log of each round, with the sessions, is `docs/overhead/diag/sessoes-r1.log` to `sessoes-r5.log`.
+
+Attempts: five, and the five were accepted; none was discarded.
+
+| Round | Drift of p99 (%) | Δ p99 `uso-trace` (%) | Δ p99 `uso-cpu` (%) | CPU per session `uso-trace` (ms) | CPU per session `uso-cpu` (ms) |
+|---|---:|---:|---:|---:|---:|
+| r1 | 0.69 | −0.1 | −1.3 | −354 | 187 |
+| r2 | 3.94 | −0.0 | −3.3 | −43 | 23 |
+| r3 | 0.68 | +2.2 | −1.6 | 55 | 648 |
+| r4 | 3.22 | −1.1 | +0.1 | 224 | 671 |
+| r5 | 1.85 | +3.0 | +0.0 | 136 | −16 |
+
+- **p99 of `uso-trace`:** Δ per round from −1.1% to +3.0%, median −0.0%. The median of the rounds, by `-merge` (median of the p99 without and with session), is 1.63 ms without and 1.66 ms with: **+1.9%**, below the candidate limit of 10%. The two readings differ because one takes the median of each round's Δ and the other the median of each column; both are in the JSON files.
+- **CPU per session of `uso-trace`:** minimum −354 ms (r1), maximum +224 ms (r4), median +55 ms. **`uso-cpu`:** minimum −16 ms (r5), maximum +671 ms (r4), median +187 ms. Δ CPU of `uso-trace` per round from −0.8 to +0.5 points, median +0.0 points.
+- **Why the CPU per session is noisy:** it subtracts from the CPU of a phase the CPU of its adjacent baseline. The noise of that difference is about one point of a core, and the cost of a session is 0.1 to 0.3 points, so the estimate can be negative. This method does not resolve the CPU per session; the profile below gives the cost.
+- **Sessions:** the session logs give 5 067.9 to 5 089.2 ms of wall time for `uso-trace` (10 sessions) and 30 014.0 to 30 031.7 ms for `uso-cpu` (10 sessions), with no outlier. Command: `grep "sessão uso-trace" docs/overhead/diag/sessoes-r*.log`.
+
+**Profiles (diagnostic run, outside the five rounds).** Command: `overhead -duration 90s -phases uso-trace -profile <prefix> -run diag-d1 -out diag.json`, with the binary of `go build ./tools/overhead`, alone on the machine. Each segment has a CPU and a block profile: `docs/overhead/diag/cpu-00-base.pprof`, `cpu-01-uso-trace.pprof`, `cpu-02-base.pprof` and `block-00-base.pprof`, `block-01-uso-trace.pprof`, `block-02-base.pprof` (2 to 44 KB each), with the text of each in `*.top.txt`. The run record is `diag.json` and `diag.md`; the session log is `sessoes-diag.log`.
+
+- **Samples over the 90 s:** 13.10 s in the first baseline (`go tool pprof -top -unit=ms docs/overhead/diag/cpu-00-base.pprof`, line "Total samples"), 12.77 s in the session segment (`cpu-01-uso-trace.pprof`), and 14.11 s in the second baseline (`cpu-02-base.pprof`). The two baselines differ by 1.0 s from each other, so the 0.33 s difference of the session segment is inside the variation of this method.
+- **CPU of the session:** 190 ms of CPU under `main.pacedLoop`, about 95 ms per session (2 sessions). Command: `go tool pprof -top -cum -focus=pacedLoop -unit=ms docs/overhead/diag/cpu-01-uso-trace.pprof`, saved in `cpu-01-session-focus.txt`. All of it is in `Scope.Run`, `analysis.Bundle.readTrace`, `tracex.Summarize` and `detector.Run`. The control, the same focus on the first baseline, has no samples (`cpu-00-focus-check.txt`). No frame of `collector.collectTrace` or of `runtime/trace` appears above the profile's threshold.
+- **Difference with and without the session:** `go tool pprof -top -unit=ms -diff_base docs/overhead/diag/cpu-00-base.pprof docs/overhead/diag/cpu-01-uso-trace.pprof`, saved in `cpu-diff-01-vs-00.txt`. The largest moves are in idle waiting of threads: `syscall/linux.Syscall6` −3.7% and `runtime.futex` +2.9% of the 13.10 s of the base. In the decoding of the load's JSON (`consumeValue`) the difference is 1.6% cumulative. A correction to an earlier draft: this section said that the difference was under 0.5% of the total; the output shows up to 3.7%, and the resolution is stated here as it is.
+- **Resolution:** differences of 1.6% to 3.7% of the samples, between two runs, are the noise floor of this profile. A cost of the runtime trace below about 2% to 4% of the CPU would not appear here.
+- **Block profile:** `runtime.chanrecv2`, the load workers waiting for their ticks, is 85.13%, 84.36% and 84.15% of the blocked time in the three segments. Command: `go tool pprof -top -unit=ms docs/overhead/diag/block-01-uso-trace.pprof` (and the other two). No event of the session stands out.
+
+**Hypotheses, with the profile:**
+
+- **H1, cost of the runtime with the trace enabled:** not confirmed at the resolution of this profile (above). No frame of the runtime trace appears above the threshold, and the CPU of the request goroutines moves by less than the noise floor.
+- **H2, cost of the library (buffer, copy, analysis):** the session's CPU is in the analysis (`tracex` and detectors), about 95 ms per session, and not in the copy of the buffer. It does not show as a p99 change beyond noise (median +1.9%). It was not changed: the cost is small, there is no p99 gain to measure, and `collector/` and `tracex/` were not touched. If the owner wants a lower CPU per session, the analysis of `tracex` is the place to look.
+
+**Atypical value of BE-F4-008 (2 719 ms per session in `uso-trace` r1).** Not reproduced: in ten sessions of `uso-trace` in these rounds, the CPU per session stays within the noise of the method, and the wall time of each session is 5.07 to 5.09 s. **Cause not known**; it is declared here without a cause, as the criterion allows.
+
+**Also not reproduced:** the +32.3% of `uso-trace` in r3 of section 7.1. In five rounds with drift control, the largest Δ p99 of a round is +3.0%. The rounds were not run with the old method, so this section does not separate the method from the state of the machine.
+
+**Verdict:** the median Δ p99 of `uso-trace` is +1.9%, within the candidate limit of 10%, with drift controlled (5 rounds, 0 discarded; the largest drift accepted is 3.94%). The cause of the p99 change is not found beyond noise; the CPU cost of a session is the library's trace analysis (about 95 ms per session), and the runtime is not confirmed as the cause at this resolution.
+
+### 7.5 Cost of the trace analysis: `tracex.Summarize` (BE-F5-015, 2026-12-02)
+
+Task BE-F5-015 reduced the CPU of `tracex.Summarize` without changing its result. Before, the wait tables built their key with `fmt` into a new string at every block and every wake-up, and copied the stack at every block even when the wait was already in the table. Now the key is written with `strconv.AppendInt` into a buffer that the accumulator reuses; a string is made only for a new entry; a wake-up from a block finds its entry by the key kept from that block; and the stack is copied only for a new entry. The key has the same bytes as before, so the order of `TopWaits` and `TopRunnable` does not change. `Summarize` returns the same `Summary` for the 16 recorded traces of Go 1.26 and 1.27 (golden test `TestSummaryGolden`, files in `tracex/testdata/golden/`). No exported identifier changed.
+
+**Method, corrected on 2026-12-02 by the owner's decision.** The share P of the wait keys in the CPU is (cumulative `tracex.tableWait` + cumulative `tracex.copyFrames`) divided by cumulative `tracex.summarize`, from a CPU profile of the baseline commit `2e2b2af`, run without `-test.memprofilerate`: three runs of 20 s per benchmark, about 2 400 to 3 000 samples per run at 100 Hz. The share A of allocations is the same ratio in `alloc_objects`, from a memory profile with `-test.memprofilerate=1`, whose counts are exact. The first measurement put the memory profiler in the same run as the CPU profile; its cost then fell in `mallocgc` under `waitKey` and `tableWait`, which inflated P to 93.5% (Summarize), 97.1% (serial) and 85.4% (gcheavy). That measurement is not used for the goals. Benchmarks: `go test -run '^$' -bench -benchmem -count=10 -timeout 20m ./tracex`, compared with the pinned `benchstat`, on the same machine (Intel i7-10750H, 8 threads), with no other load.
+
+| Benchmark | P, three runs (%) | P median (%) | A (%) |
+|---|---|---:|---:|
+| `BenchmarkSummarize` | 51.2; 50.7; 49.9 | 50.7 | 96.9 |
+| `BenchmarkSummarizeMegabyte/serial.trace` | 58.8; 60.3; 60.5 | 60.3 | 99.9 |
+| `BenchmarkSummarizeMegabyte/gcheavy.trace` | 21.0; 19.8; 19.9 | 19.9 | 95.4 |
+
+**Goals, fixed on the medians:** with P of 20% or more, sec/op falls at least P/2 (Summarize: at least 25.4%; serial: at least 30.2%); with P below 20% (gcheavy), a drop with p < 0.05 is enough. allocs/op falls at least A/2 (Summarize at least 48.5%; serial at least 49.9%; gcheavy at least 47.7%).
+
+**Result (benchstat, `-count=10`, base `2e2b2af` against the change; p = 0.000 in all comparisons):**
+
+| Benchmark | sec/op before | sec/op after | Δ sec/op | allocs/op before | allocs/op after | Δ allocs/op | Δ B/op |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `Summarize` | 9.307 ms | 6.549 ms | −29.6% | 44 613 | 5 298 | −88.1% | −77.5% |
+| `serial.trace` | 328.0 ms | 149.3 ms | −54.5% | 1 348 700 | 103 400 | −92.3% | −89.9% |
+| `gcheavy.trace` | 98.76 ms | 73.69 ms | −25.4% | 177 484 | 9 874 | −94.4% | −69.3% |
+
+All goals are met: sec/op of Summarize (−29.6%, against at least −25.4%), of serial (−54.5%, against at least −30.2%) and of gcheavy (−25.4%, with p = 0.000); allocs/op of the three benchmarks. The benchstat file is `docs/overhead/summarize-benchstat.txt`; the raw runs are `summarize-base.txt` and `summarize-novo.txt`. The benchstat was read before the medians of P were computed; the verdict holds in either order, because the gcheavy result (−25.4%) passes under both branches of the rule (P/2 is about 10%) and the Summarize margin is about 4 points.
+
+**Limit:** most of the remaining CPU is the decoding of `golang.org/x/exp/trace` (`ReadEvent`, about 40% of the new profile, ADR-0007). It is not changed here.
+
+**Boundary and independent check (review of PR #109, 2026-12-02).** (i) The P of gcheavy (19.9% above) sits on the 20% boundary: the reviewer measured 20.0% on the same base commit, in one run of 20 s. The goal holds under both regimes (P/2 is about 10%, and a drop with p < 0.05 is required), so the verdict does not depend on which side of 20% the value falls. (ii) Independent benchstat of the reviewer (`-count=10`, runs interleaved, idle machine): sec/op of Summarize 7.840 ms to 4.931 ms (−37.1%), serial 256.1 ms to 123.5 ms (−51.8%), gcheavy 85.96 ms to 71.61 ms (−16.7%), p = 0.000; allocs/op and B/op identical to the table above. sec/op varies between rounds (base ±12 to 18%), so the two measurements give the range: Summarize −29.6% to −37.1%, serial −51.8% to −54.5%, gcheavy −16.7% to −25.4%. The allocation figures are the same in both. Source: `docs/pr-review/gopherscope/109/2026-12-02_13-51-28/report.md`.

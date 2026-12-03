@@ -85,7 +85,7 @@ Mensagens de erro dizem o arquivo e o motivo; arquivo ilegível não impede a an
 
 ## 10. Abertos
 
-- Distribuição do binário (`go install`, releases com binários): owner.
+- Distribuição do binário (`go install`, releases com binários): owner. Adiado para depois da v1.0.0 (decisão do owner, 2026-12-02; ver §10.1).
 
 ### 10.1 Revisões registradas
 
@@ -110,3 +110,4 @@ Mensagens de erro dizem o arquivo e o motivo; arquivo ilegível não impede a an
 - **2026-11-29 — CLI `collect`: `--header` inválido.** A `flag` da biblioteca padrão imprime o valor rejeitado na própria mensagem de erro. O `collect` marca o cabeçalho malformado e responde com código 1 e uma mensagem sem o valor (RFC-0013 §7).
 - **2026-11-29 — CLI `collect`: limite do corpo e prazo.** Cada perfil tem limite de 256 MiB (`maxProfileBytes`, variável só para o teste de limite); o prazo de cada requisição é `--timeout` mais a maior janela da sessão. Certificado HTTPS que não verifica é erro de leitura (código 2); não há opção para ignorá-lo.
 - **2026-11-29 — CLI `collect`: URL do alvo.** A URL recebida é a base do pprof com o prefixo (PRJ-06 §5), sem adivinhar por framework. Nenhuma URL nem cabeçalho entra no relatório; as mensagens de erro mostram a URL sem senha (`Redacted`).
+- **2026-12-02 — BE-F5-011: itens abertos ficam para depois da v1.0.0 (decisão do owner).** Na conferência de publicação da v1.0.0 (BE-F5-011, Passo 4, item 7), o owner decidiu manter abertos, com ele como dono, os itens de §10 que ainda não tinham decisão: distribuição do binário (`go install`, releases com binários). Nenhum deles muda a API congelada na BE-F4-008 nem o esquema do relatório; cada um vira tarefa só por decisão do owner.
