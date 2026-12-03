@@ -6,6 +6,7 @@
 - **Origem:** ADR de mesmo tema do projeto de origem, enviado pelo owner como exemplo em 2026-11-23
 - **Referências:** ADR-0014 · `AGENTS.md` §1, §3 e §5 · `Arch/Plano/README.md` §9 · `.claude/skills/` · PRJ-12
 - **Nota de revisão (2026-11-25, escopo ampliado):** a versão mais nova do ADR de origem amplia a regra: a skill de verificação vale do início à entrega, não só antes da escolha da skill. Este ADR, ainda proposto, foi ajustado no mesmo sentido (itens 1, 6 e 7). O título continua o mesmo para não quebrar citações.
+- **Nota de revisão (2026-12-02, estado):** "ainda proposto", na nota anterior, descreve o ADR no momento do ajuste, antes da aceitação pelo owner no mesmo dia. O estado vigente é o do campo Status: aceito. Esta nota só esclarece o texto; a decisão não muda (ressalva B1 da revisão do PR #110).
 
 ## Contexto
 
