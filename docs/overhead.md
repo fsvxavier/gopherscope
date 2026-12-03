@@ -154,7 +154,7 @@ Notes:
 
 ## 7. Measurements closed in BE-F4-008 (v1.0.0 gate)
 
-These are the three items that were open in section 6. Task BE-F4-008 measured them ([Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md](../Arch/Plano/Backend/Tarefas/F4/BE-F4-008.md)). Raw data: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Same machine as section 1; the process ran alone, with no other test suite running.
+These are the three items that were open in section 6. Task BE-F4-008 measured them. Raw data: `docs/overhead/uso-r1.json`, `docs/overhead/stw-goroutine.txt`, `docs/overhead/large-analysis.txt`, `docs/overhead/large-trace.txt`. Same machine as section 1; the process ran alone, with no other test suite running.
 
 ### 7.1 Real-use cost (phases `uso-cpu` and `uso-trace` of `tools/overhead`)
 

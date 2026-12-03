@@ -41,8 +41,6 @@ flowchart LR
   P -->|arquivos de perfil| CLI[gopherscope CLI]
 ```
 
-Detalhe em `Arch/Diagramas/c4/c4-1-contexto.md`.
-
 ## 3. Organização do repositório
 
 A árvore completa e as seis regras de dependência estão em PRJ-05 §3. Em resumo: módulo raiz (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` e `integrations/otel` como módulos separados, `cmd/gopherscope`, `internal/testprog` e `tools/` (ferramentas de desenvolvimento). O catálogo de texto humanizado fica em `report/` (RFC-0015). A stack local de observabilidade e os dashboards do Grafana ficam em `examples/dashboards`, que é um exemplo de configuração e não um módulo Go (ADR-0026).
@@ -65,8 +63,6 @@ Cada etapa depende só da anterior. Detectores não leem o runtime: recebem `Pro
 2. Em segundo plano, o coletor liga `block` e `mutex`, inicia a CPU, tira os retratos iniciais, espera a janela, para tudo, restaura as taxas e coleta `goroutineleak` por último (RFC-0002 §5).
 3. `analysis` monta o `Bundle`; os detectores produzem os problemas; o pós-processamento funde e ordena (RFC-0003 §5).
 4. A página consulta o estado e, ao fim, mostra o relatório e os botões de exportação (RFC-0010).
-
-Sequência em `Arch/Diagramas/sequencia/01-sessao-de-diagnostico.md`; estados em `Arch/Diagramas/estados/01-sessao.md`.
 
 ## 6. Detectores
 

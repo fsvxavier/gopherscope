@@ -4,7 +4,7 @@
 
 **Version:** 0.1 (proposal) · **Date:** 2026-11-22 · **Revision:** 2026-12-02 (F5: dashboards, trace-linked findings, and trace p99 measured in BE-F5-010, median +1.9%; all tasks concluded; the v1.0.0 tags wait for the owner)
 
-This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a bug in the documentation archive (`Arch/`). What the product must do is in `PRD.md`.
+This document is the architecture map for those who will build the library: what exists, how the parts connect, and which ADR or RFC fixes each point. It is a **summary** of PRJ-05, of the ADRs, and of the RFCs. It decides nothing new: if it diverges from the cited source, the source prevails (`ADR > RFC > DER > Projeto > Plano`), and the divergence is a bug in the documentation archive. What the product must do is in `PRD.md`.
 
 ---
 
@@ -37,8 +37,6 @@ flowchart LR
   P -->|arquivos de perfil| CLI[gopherscope CLI]
 ```
 
-Details in `Arch/Diagramas/c4/c4-1-contexto.md`.
-
 ## 3. Repository organization
 
 The complete tree and the six dependency rules are in PRJ-05 §3. In short: root module (`collector`, `analysis`, `detector`, `tracex`, `report`, `render`, `httpapi`), `adapters/<framework>`, `exporters/pdf` and `integrations/otel` as separate modules, `cmd/gopherscope`, `internal/testprog`, and `tools/` (development tools). The humanized text catalog lives in `report/` (RFC-0015). The local observability stack and the Grafana dashboards live in `examples/dashboards`, which is a configuration example and not a Go module (ADR-0026).
@@ -61,8 +59,6 @@ Each stage depends only on the previous one. Detectors do not read the runtime: 
 2. In the background, the collector turns on `block` and `mutex`, starts the CPU, takes the initial snapshots, waits for the window, stops everything, restores the rates, and collects `goroutineleak` last (RFC-0002 §5).
 3. `analysis` builds the `Bundle`; the detectors produce the problems; post-processing merges and sorts them (RFC-0003 §5).
 4. The page queries the state and, at the end, shows the report and the export buttons (RFC-0010).
-
-Sequence in `Arch/Diagramas/sequencia/01-sessao-de-diagnostico.md`; states in `Arch/Diagramas/estados/01-sessao.md`.
 
 ## 6. Detectors
 
