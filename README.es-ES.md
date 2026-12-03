@@ -4,7 +4,7 @@
 
 GopherScope es una **biblioteca Go que lee los perfiles de pprof del propio proceso y devuelve una lista de problemas, cada uno con la función y la línea de su código, la evidencia y la corrección sugerida**. Se monta en una línea en `net/http`, chi, gin, echo, fiber y fasthttp, muestra el resultado en una página HTML y exporta en CSV, DOCX y PDF. Una CLI del mismo código analiza archivos de perfil ya recolectados.
 
-> **Estado: v1.0.0, no publicada.** Las fases F0 a F4 están completadas en el código. La fase F5 (dashboards y v1.0) está completada: sus 15 tareas, BE-F5-011 (publicación) incluida. La publicación depende solo del owner, que crea las etiquetas en el orden de [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) §5. El 2026-11-29 el owner confirmó la promesa de compatibilidad, la licencia (Apache-2.0) y la ruta del módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) y [`LICENSE`](LICENSE) (`PLANO_STATUS.md`).
+> **Estado: v1.0.0, publicada el 2026-12-02.** Las fases F0 a F5 están completadas; la etiqueta `v1.0.0` del módulo raíz está publicada, con la release de GitHub. Las etiquetas `<módulo>/v1.0.0` de los módulos satélite siguen los pasos 2 y 3 de [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) §5. El 2026-11-29 el owner confirmó la promesa de compatibilidad, la licencia (Apache-2.0) y la ruta del módulo `github.com/fsvxavier/gopherscope`: ver [`docs/api-stability.es-ES.md`](docs/api-stability.es-ES.md) y [`LICENSE`](LICENSE).
 
 ## Instalación
 
@@ -139,6 +139,6 @@ Son síntesis de los documentos de diseño, que prevalecen si divergen.
 
 ## Fases
 
-Fases: F0 Fundación → F1 Recolección y detectores (v0.1.0) → F2 HTTP e informe (v0.2.0) → F3 Exportación, trace, CLI y OpenTelemetry (v0.3.0) → F4 Madurez → F5 Dashboards y v1.0 (v1.0.0, en curso).
+Fases: F0 Fundación → F1 Recolección y detectores (v0.1.0) → F2 HTTP e informe (v0.2.0) → F3 Exportación, trace, CLI y OpenTelemetry (v0.3.0) → F4 Madurez → F5 Dashboards y v1.0 (v1.0.0).
 
 Estado de las tareas en [`PLANO_STATUS.md`](PLANO_STATUS.md).
