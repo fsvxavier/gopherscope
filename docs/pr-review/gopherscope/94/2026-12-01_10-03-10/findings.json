@@ -1,0 +1,92 @@
+{
+  "pr": {
+    "numero": 94,
+    "titulo": "BE-F5-006: teste estático dos dashboards e dashboard de visão geral",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/94",
+    "base": "develop",
+    "head": "feat/BE-F5-006"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Variável service com All = .* quebra o painel O10 (Loki recusa seletor vazio-compatível)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "QA contra a stack (/api/ds/query)",
+      "area": "examples/dashboards/dashboards/gopherscope-overview.json:26 · tools/dashboards/dashboards_test.go:229",
+      "descricao": "A variável service é multi/includeAll com allValue .*. Com All (o padrão), o O10 vira {service_name=~\".*\"} | gopherscope_finding_code != \"\". O Loki exige ao menos um seletor que não case o vazio e responde 'parse error: queries require at least one regexp or equality matcher that does not have an empty-compatible value'. O teste TestDashboardsShape exigia .*, então travava o defeito.",
+      "impacto": "O painel O10 Recent findings mostra erro por padrão ao abrir o dashboard; só funciona depois de escolher um serviço.",
+      "como_reproduzir": "Subir a stack, rodar examples/otel-demo -otlp 127.0.0.1:4318 e consultar o Loki com {service_name=~\".*\"} | gopherscope_finding_code != \"\" pela API do Grafana (/api/ds/query): erro. Com .+ ou com o valor do job: 23 linhas.",
+      "exemplo_correcao": "allValue: \".+\" no JSON e v.AllValue != \".+\" em checkShape (aplicado no commit da revisão; PromQL job=~\".+\" segue válido).",
+      "testes_regressao": "checkShape exige allValue .+ (já ajustado); o teste de forma reprova .*.",
+      "validacao": "Reproduzido na stack gs-f5-006-rev (Grafana 13.3.2, Loki): .* erro, .+ e unknown_service:otel-demo retornam 23 linhas. Corrigido na branch; go test -race -cover do pacote: ok, 100%."
+    },
+    {
+      "id": "B1",
+      "titulo": "O8 não filtra pela variável service",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Leitura do JSON",
+      "area": "examples/dashboards/dashboards/gopherscope-overview.json:114",
+      "descricao": "As métricas traces_span_metrics_* usam o rótulo service_name, não job, e a consulta de O8 não usa $service; o painel mostra todos os serviços mesmo com um filtrado.",
+      "impacto": "Inconsistência de filtro; sem efeito na stack local de um serviço só.",
+      "como_reproduzir": "Escolher um serviço na variável com dois serviços enviando spans.",
+      "exemplo_correcao": "Acrescentar service_name=~\"$service\" (com a mesma convenção de job) ao seletor de O8, depois de decidir o service.name da demonstração; RFC-0017 R2 define o texto de O8, então registrar em §10.1.",
+      "testes_regressao": "Ajustar a expressão esperada de O8 em wantOverview.",
+      "validacao": "Consulta de O8 retorna dados na stack (1 série), sem filtro de serviço."
+    },
+    {
+      "id": "B2",
+      "titulo": "schemaVersion 42 medido no bundle, sem migração conferida no navegador",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão",
+      "area": "Arch/RFC/RFC-0017-dashboards-grafana-e-stack-local.md (§10.1, 2026-12-01)",
+      "descricao": "O implementador registrou o limite corretamente. A API devolveu provisioned true, schemaVersion 42, 11 painéis (conferido de novo na revisão).",
+      "impacto": "Aceitável para o 13.3.2 fixado; muda se a imagem subir.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Nenhuma; BE-F5-008 abre o dashboard ao vivo.",
+      "testes_regressao": "BE-F5-008 (T10/T11).",
+      "validacao": "GET /api/dashboards/uid/gopherscope-overview na stack da revisão."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "names.go com lista duplicada à mão",
+      "area": "tools/dashboards/names.go",
+      "motivo": "Refutado: nomes vêm de go/parser sobre catalog.go e metrics.go (tipo e unidade por instrumento); só a lista fechada do spanmetrics e dos rótulos da stack é manual, como R4 prevê."
+    },
+    {
+      "id": "D2",
+      "titulo": "Tradução Prometheus (s→_seconds, By→_bytes, _total, histograma _bucket/_sum/_count, pontos→sublinhado)",
+      "area": "tools/dashboards/names.go:176-205",
+      "motivo": "Refutado: confere com os nomes que o Prometheus real listou (sessions_total, session_duration_seconds_bucket, finding_evidence_ratio sem sufixo duplicado)."
+    },
+    {
+      "id": "D3",
+      "titulo": "T2/T3/T5/T8 passam por acaso",
+      "area": "tools/dashboards/dashboards_test.go",
+      "motivo": "Refutado por prova negativa própria: gopherscope_bogus_total, sufixo _seconds removido, span TraceQL truncado -> TestNamesExist falha; uid tempo fixo e alvo com uid prometheus -> TestDatasourcesAreVariables falha; O9 removido, link do O7 removido e ordem trocada -> TestOverviewPanels falha; expressão do O9 alterada -> TestOverviewPanels falha."
+    },
+    {
+      "id": "D4",
+      "titulo": "Recurso externo ou datasource com uid fixo no JSON",
+      "area": "examples/dashboards/dashboards/gopherscope-overview.json",
+      "motivo": "Refutado: todos os datasources são ${DS_*}; sem URL externa."
+    },
+    {
+      "id": "D5",
+      "titulo": "Desvios declarados (JSON à mão, O7 com cinco links no painel, names.go lendo metrics.go, doc.go fora de Arquivos)",
+      "area": "PR #94",
+      "motivo": "Aceitos e registrados em RFC-0017 §10.1; o JSON à mão foi validado pela API do Grafana 13.3.2 (provisioned, 11 painéis) e por consultas reais."
+    }
+  ]
+}

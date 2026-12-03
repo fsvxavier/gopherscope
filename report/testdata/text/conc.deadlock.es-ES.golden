@@ -1,0 +1,4 @@
+80% de las goroutines están bloqueadas esperando
+Probablemente el proceso tiene 80% de las goroutines bloqueadas en el mismo estado de espera (Lock o recepción de channel). Puede ser una espera legítima por un recurso todavía ocupado por otra carga. El servicio deja de responder o responde solo en parte, incluso con la CPU baja.
+Defina un orden único para adquirir locks, use defer mu.Unlock() justo después del Lock y nunca haga I/O mientras sostiene un lock.
+conc-deadlock

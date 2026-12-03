@@ -1,0 +1,4 @@
+Los hilos del sistema suman 300, por encima de lo esperado
+Probablemente el proceso tiene 300 hilos del sistema, muy por encima de GOMAXPROCS. Puede ser cgo o E/S bloqueante bajo carga estacional, que crea hilos solo en el pico. Cada hilo ocupa memoria, aumenta el cambio de contexto y puede llegar al límite del sistema operativo.
+Ponga un semáforo alrededor de las llamadas cgo y de la E/S de archivos masiva, y revise el uso de runtime.LockOSThread.
+conc-thread-creation

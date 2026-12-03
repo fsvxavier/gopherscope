@@ -1,0 +1,4 @@
+Mutex waiting adds up to 8 s in the window
+This point in the code accumulates waiting for a lock (mutex) equal to 80% of the window, 8 s in total, on the line shown, which is the Unlock where the critical section ends. Goroutines queue up, and throughput does not grow with more cores.
+Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.
+conc-mutex-contention

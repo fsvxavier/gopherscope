@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "0123456789abcdef0123456789abcdef",
+    "state": "done",
+    "recipe": "exemplo-cpu",
+    "trigger": "manual",
+    "started_at": "2026-11-25T12:00:00Z",
+    "finished_at": "2026-11-25T12:00:30.5Z",
+    "service": "servico-exemplo",
+    "instance": "maquina-1 pid 4242",
+    "go_version": "go1.26.0",
+    "main_module": "github.com/exemplo/app v0.1.0",
+    "gomaxprocs": 4,
+    "num_cpu": 8,
+    "uptime_ns": 90000000000,
+    "warmup": false,
+    "steps": [
+      {
+        "kind": "cpu",
+        "duration_ns": 30000000000,
+        "bytes": 1048576
+      },
+      {
+        "kind": "heap",
+        "duration_ns": 1000,
+        "bytes": 0,
+        "skipped": "lookup returned nil"
+      }
+    ],
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 524288
+    }
+  },
+  "summary": {
+    "counts": {
+      "high": 1,
+      "medium": 1
+    },
+    "max_severity": "high"
+  },
+  "findings": [
+    {
+      "code": "cpu.hot_path",
+      "severity": "high",
+      "confidence": "high",
+      "location": {
+        "function": "github.com/exemplo/app/pkg.Hot",
+        "package": "github.com/exemplo/app/pkg",
+        "file": "pkg/hot.go",
+        "line": 42
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "flat_share",
+          "value": 0.3333,
+          "unit": "ratio",
+          "threshold": 0.3,
+          "window_ns": 30000000000
+        }
+      ],
+      "stack": [
+        {
+          "function": "github.com/exemplo/app/pkg.Hot",
+          "file": "pkg/hot.go",
+          "line": 42,
+          "origin": "user",
+          "inlined": false
+        }
+      ],
+      "title": "Função quente concentra CPU",
+      "why": "Um trecho do código do usuário concentra a maior parte das amostras de CPU.",
+      "fix": "Reduza o trabalho repetido dentro do laço.",
+      "runbook": "cpu-hot-path",
+      "exemplars": [
+        {
+          "label": "trace_id",
+          "value": "4bf92f3577b34da6a3ce929d0e0e4736",
+          "share": 0.6667,
+          "samples": 2
+        }
+      ]
+    },
+    {
+      "code": "mem.alloc_hot",
+      "severity": "medium",
+      "confidence": "medium",
+      "location": {
+        "function": "github.com/exemplo/app/pkg.Alloc",
+        "package": "github.com/exemplo/app/pkg",
+        "file": "pkg/alloc.go",
+        "line": 7
+      },
+      "attribution": "nearest",
+      "profile": "heap",
+      "evidence": [
+        {
+          "metric": "inuse_growth",
+          "value": 2048,
+          "unit": "bytes",
+          "threshold": 1024
+        }
+      ],
+      "stack": [
+        {
+          "function": "github.com/dep/lib.Do",
+          "file": "lib/do.go",
+          "line": 88,
+          "origin": "dependency",
+          "inlined": true
+        }
+      ],
+      "title": "Alocação repetida no caminho quente",
+      "why": "O heap cresce em chamadas de uma biblioteca externa.",
+      "fix": "Reutilize buffers entre chamadas.",
+      "runbook": "mem-alloc-hot",
+      "compare": "new"
+    }
+  ],
+  "suppressed": [
+    {
+      "code": "cpu.minor",
+      "severity": "low",
+      "confidence": "low",
+      "location": {
+        "function": "github.com/exemplo/app/pkg.Minor",
+        "package": "github.com/exemplo/app/pkg",
+        "file": "pkg/minor.go",
+        "line": 3
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "flat_share",
+          "value": 0.02,
+          "unit": "ratio",
+          "threshold": 0.05
+        }
+      ],
+      "stack": [
+        {
+          "function": "github.com/exemplo/app/pkg.Minor",
+          "file": "pkg/minor.go",
+          "line": 3,
+          "origin": "user",
+          "inlined": false
+        }
+      ],
+      "title": "Trecho pequeno com pouca CPU",
+      "why": "Abaixo do limiar de atenção.",
+      "fix": "Nenhuma ação obrigatória.",
+      "runbook": "cpu-minor"
+    }
+  ],
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [
+        {
+          "name": "samples",
+          "unit": "count"
+        },
+        {
+          "name": "cpu",
+          "unit": "nanoseconds"
+        }
+      ],
+      "totals": {
+        "cpu/nanoseconds": 30000000000,
+        "samples/count": 300
+      },
+      "samples": 300,
+      "stacks": 12,
+      "user_attributed_ratio": 0.1235,
+      "top_flat": [
+        {
+          "function": "github.com/exemplo/app/pkg.Hot",
+          "value": 200
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "github.com/exemplo/app/pkg.Hot",
+          "value": 250
+        }
+      ],
+      "is_delta": false
+    },
+    {
+      "kind": "heap",
+      "sample_types": [
+        {
+          "name": "alloc_space",
+          "unit": "bytes"
+        }
+      ],
+      "totals": {
+        "alloc_space/bytes": 1048576
+      },
+      "samples": 10,
+      "stacks": 3,
+      "user_attributed_ratio": 1,
+      "top_flat": [
+        {
+          "function": "github.com/exemplo/app/pkg.Alloc",
+          "value": 1048576
+        }
+      ],
+      "top_cum": [],
+      "is_delta": true
+    }
+  ],
+  "not_evaluated": [
+    {
+      "code": "conc.deadlock",
+      "reason": "perfil goroutine ausente"
+    }
+  ],
+  "warnings": [
+    "perfil heap com poucas amostras"
+  ],
+  "thresholds": {
+    "cpu.hot_path.min_samples": 100,
+    "cpu.hot_path.share": 0.3
+  }
+}

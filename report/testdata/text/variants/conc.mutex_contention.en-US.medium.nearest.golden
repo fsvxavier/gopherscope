@@ -1,0 +1,4 @@
+Mutex waiting adds up to 2.5 s in the window
+Probably this point in the code accumulates waiting for a lock (mutex) equal to 8.3% of the window, 2.5 s in total, on the line shown, which is the Unlock where the critical section ends. It may be a short lock during a traffic peak that normal load does not feel, and this occurrence is in code that is not the service's; the location shown is the closest service frame in the stack. Goroutines queue up, and throughput does not grow with more cores.
+Shorten the critical section, shard the lock by key, and use sync/atomic for counters and flags.
+conc-mutex-contention

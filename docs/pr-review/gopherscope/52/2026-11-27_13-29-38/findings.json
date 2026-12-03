@@ -1,0 +1,110 @@
+{
+  "pr": {
+    "numero": 52,
+    "titulo": "BE-F2-008: guias ligados ao catálogo, idioma por ?lang= e exemplos compilados",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/52",
+    "base": "develop",
+    "head": "feat/BE-F2-008"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Nenhum bloco dos guias é compilado de fato: os 12 são trechos só com análise sintática",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão: exemplo de guia que não compila",
+      "area": "tools/rbcheck/main.go:73-80 · tools/rbcheck/main.go:104-117",
+      "descricao": "rbcheck compila só bloco ```go que começa com package. Nos 22 guias há 12 blocos go e nenhum tem package, então todos passam só por go/format (sintaxe). Erro de tipo, símbolo inexistente ou import faltando em um exemplo não é pego. O pipeline de compilação é exercido apenas por TestCompileOK/TestCompileFail em testdata.",
+      "impacto": "O aceite 'todos os exemplos compilam' vale pela convenção da Lacuna da tarefa (compilar só com package; o resto, gofmt -e), mas não prova compilação dos exemplos reais. Um exemplo com API inventada passa no CI.",
+      "como_reproduzir": "make rbcheck imprime '12 blocos de código'; grep -n '^package ' Arch/Runbooks/Backend/*.md não acha nada.",
+      "exemplo_correcao": "Opção futura: envolver o trecho em 'package main' + 'func _() { ... }' com imports inferidos por go/types, ou marcar nos guias os trechos que devem virar programas completos. Fora do escopo desta PR por decisão da Lacuna; registrar como pendência em Arch/Runbooks/README.md §10.",
+      "testes_regressao": "TestRealRunbooks já cobre a execução; um teste que conte blocos Program>0 nos guias reais tornaria a lacuna visível.",
+      "validacao": "Leitura do código e make rbcheck (saída: 'rbcheck: ok: 22 códigos, 22 guias, 12 blocos de código')."
+    },
+    {
+      "id": "B2",
+      "titulo": "Arquivo Arch/Runbooks/Backend/README.md citado na tarefa não existe; convenção registrada em Arch/Runbooks/README.md",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Critérios de aceite / Arquivos da tarefa",
+      "area": "Arch/Runbooks/README.md:101-110 · Makefile:63",
+      "descricao": "A tarefa manda alterar Arch/Runbooks/Backend/README.md, que não existe; o README real dos guias é Arch/Runbooks/README.md, onde a convenção (§9.1) foi escrita. O comentário do Makefile cita '§9' em vez de '§9.1'.",
+      "impacto": "Nenhum funcional. Diferença de arquivo precisa constar na entrega; a escolha é a única coerente com o acervo (o rbcheck ignora README.md em Backend/ justamente porque o diretório só tem guias).",
+      "como_reproduzir": "ls Arch/Runbooks/Backend/README.md",
+      "exemplo_correcao": "Makefile: trocar 'Convenção em Arch/Runbooks/README.md §9' por '§9.1'. Corrigir a tarefa para apontar Arch/Runbooks/README.md na entrega.",
+      "testes_regressao": "make acervo-check.",
+      "validacao": "ls Arch/Runbooks mostra README.md e Backend/ (22 guias, sem README)."
+    },
+    {
+      "id": "B3",
+      "titulo": "Exportações da página relocalizada continuam no idioma do Scope",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "RFC-0010 §5 R6",
+      "area": "httpapi/routes.go:247-259 · httpapi/routes.go:460",
+      "descricao": "Só as rotas HTML leem ?lang= (routes.go:96 e 247). A página em ?lang=en-US oferece links de exportação relativos que servem o relatório no idioma do Scope.",
+      "impacto": "Quem lê a página em inglês e baixa o CSV/JSON recebe pt-BR. Comportamento coerente com 'Lang fica vazio nas exportações' (RFC-0011 na F3), mas passa a ser visível agora; registrado na entrada de §10.1 que acrescentei.",
+      "como_reproduzir": "GET /sessions/{id}/report?lang=en-US e seguir o link de report.json.",
+      "exemplo_correcao": "Decidir na BE-F3 (RFC-0011): propagar ?lang= nos links de exportação ou manter o idioma do Scope e documentar.",
+      "testes_regressao": "Teste de rota de exportação com ?lang= quando a decisão sair.",
+      "validacao": "grep de a.lang( em httpapi/*.go: só 2 chamadas, ambas de página."
+    },
+    {
+      "id": "B4",
+      "titulo": "Lista de idiomas em três fontes (html.Langs, report.resolveLang, WithLang); es-ES (ADR-0025) toca as três",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "ADR-0025 / BE-F2-013",
+      "area": "render/html/render.go:53 · report/catalog.go:140-145 · options.go:58-65",
+      "descricao": "httpapi usa uma fonte só (html.Langs() em routes.go:296), sem lista própria, e isso não piora nada nesta PR. Mas report.resolveLang devolve en-US ou pt-BR e WithLang compara strings literais. Depois de BE-F2-013, ?lang=es-ES passaria em html.Langs() e Localize cairia em pt-BR sem erro: página es-ES com textos pt-BR, se resolveLang e o catálogo não forem tocados.",
+      "impacto": "Nenhum hoje. A lista do implementador (resolveLang, catalogs(), html.Langs(), WithLang) está correta e completa; nada na PR a dificulta.",
+      "como_reproduzir": "Após BE-F2-013 incompleta: GET ...report?lang=es-ES.",
+      "exemplo_correcao": "Em BE-F2-013, fazer html.Langs() ou um tipo único de report ser a fonte de WithLang e resolveLang; teste que percorra Langs() e exija texto do catálogo em cada um.",
+      "testes_regressao": "Estender TestReportLang para iterar html.Langs().",
+      "validacao": "Leitura das três funções; grep dos usos."
+    },
+    {
+      "id": "B5",
+      "titulo": "TestEveryEmittedCodeHasText aceita o código se qualquer das quatro unidades renderizar",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão: código emitido sem entrada",
+      "area": "gopherscope_catalog_test.go:27-44 · httpapi/routes_lang_test.go:62-93",
+      "descricao": "O teste tenta ratio, nanoseconds, bytes e count e passa no primeiro que renderiza; o comentário declara a limitação e remete aos goldens de report. A presença nos dois idiomas é conferida por Lookup, que é o que o Passo 1 pede. TestReportLang confere status, lang e título, mas não os cabeçalhos (AGENTS.md §7.3); Content-Type e demais cabeçalhos seguem cobertos pelos testes de rota existentes, não por este.",
+      "impacto": "Baixo: o teste pega entrada ausente, não unidade errada.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Opcional: em TestReportLang acrescentar a asserção de Content-Type text/html; charset=utf-8 nos três casos.",
+      "testes_regressao": "O próprio TestReportLang.",
+      "validacao": "Leitura dos dois testes."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "?lang= desconhecido deveria devolver erro (Foco de revisão)",
+      "area": "httpapi/routes.go:293-300",
+      "motivo": "O Foco está invertido em relação ao Passo 1, RFC-0015 §6 e RFC-0010 §10.1, que mandam cair no idioma do Scope. A autoridade é ADR > RFC > DER > Projeto > Plano: o implementador seguiu o RFC corretamente. Corrigir o texto do Foco na tarefa."
+    },
+    {
+      "id": "D2",
+      "titulo": "Exclusão do forbidigo em .golangci.yml é ampla demais",
+      "area": ".golangci.yml:110-113",
+      "motivo": "O padrão (^|/)tools/rbcheck/ casa só o diretório da ferramenta e só o linter forbidigo; os demais linters continuam ativos. Escopo estreito, igual ao de cmd/."
+    },
+    {
+      "id": "D3",
+      "titulo": "?lang= relocalizando altera a sessão guardada",
+      "area": "httpapi/routes.go:269-292",
+      "motivo": "localized copia o Report (struct, Findings, Suppressed e Warnings clonados); TestReportLang prova que a sessão guardada mantém os textos do Scope. Nenhum nome real de cliente ou serviço nos 12 blocos."
+    }
+  ]
+}

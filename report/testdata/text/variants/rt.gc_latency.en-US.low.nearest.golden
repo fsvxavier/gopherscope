@@ -1,0 +1,4 @@
+Garbage collection takes 30% of the trace time
+There are signs that the process spends 30% of the time in garbage collection and mark assist (GC); check the code before changing it. This occurrence is in code that is not the service's; the location shown is the closest service frame in the stack. Requests stop to help the collector, and tail latency rises.
+Cut the allocation rate, shrink the live heap with more compact structures and reuse short-lived objects.
+rt-gc-latency

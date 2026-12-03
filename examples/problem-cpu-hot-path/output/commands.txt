@@ -1,0 +1,27 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "cpu.hot_path",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Function uses 98% of the CPU",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.Hot",
+        "package": "main",
+        "file": "main.go",
+        "line": 30
+
+$ sed -n '30p' main.go
+			x = x*6364136223846793005 + 1442695040888963407
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "flat_share",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'cpu.hot_path' || true
+0
+
+$ ./problem-cpu-hot-path
+cpu.hot_path main.Hot main.go:30
+
+$ ./problem-cpu-hot-path -fixed
+

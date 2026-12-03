@@ -1,0 +1,110 @@
+{
+  "pr": {
+    "numero": 6,
+    "titulo": "BE-F0-009: catálogo de texto humanizado",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/6",
+    "base": "feat/BE-F0-003",
+    "head": "feat/BE-F0-009"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Atribuição nearest suprime a ressalva de confiança (R4/R9) nos textos medium e low",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "RFC-0015 §5 R4, R6, R9; RFC-0004 §5 R6",
+      "area": "report/catalog/pt-BR.json:3-118 (campo why) · report/catalog/en-US.json:3-118 · report/catalog_test.go:542",
+      "descricao": "Em todo why o modelo usa [[if .Nearest]]frase de atribuição[[else if eq .Confidence \"medium\"]]explicação legítima[[else if eq .Confidence \"low\"]]Confira no código antes de mudar[[end]]. Com Attribution=nearest, a frase R6 ocupa o lugar da ressalva de R4: o texto de confiança medium perde a 'explicação legítima possível' (exigida por RFC-0004 §5 R6) e o de low perde 'confira no código antes de mudar'. R9 diz que a tradução nunca omite a ressalva de confiança. O teste TestNearest só confere a presença da frase nearest, não a da ressalva.",
+      "impacto": "Achado de baixa confiança em código de terceiros (justamente o caso nearest) sai com tom de afirmação, sem aviso para conferir. Risco de decisão errada pelo leitor.",
+      "como_reproduzir": "f := syntheticFinding(\"cpu.hot_path\"); f.Confidence = ConfidenceLow; f.Attribution = AttributionNearest; RenderText(f,\"pt-BR\"). O Why traz 'Há indício...' e a frase nearest, sem 'Confira no código antes de mudar'. Idem medium sem 'Pode ser um cálculo necessário...'.",
+      "exemplo_correcao": "Trocar a cadeia if/else-if por dois blocos independentes: [[if .Nearest]]<frase nearest>[[end]][[if eq .Confidence \"medium\"]]<explicação>[[else if eq .Confidence \"low\"]]Confira no código antes de mudar.[[end]]; manter o limite de 3 frases (R8) encurtando a frase de consequência no caso nearest, ou fundir nearest e ressalva numa só frase.",
+      "testes_regressao": "Estender TestNearest: para cada código e idioma, com Attribution=nearest e Confidence=low, o Why contém a marca de ressalva ('Confira no código'/'Check the code'); com medium, contém a explicação; e TestLength continua passando com nearest.",
+      "validacao": "Reproduzido com teste temporário (removido); saída medium+nearest e low+nearest sem a ressalva, enquanto user+low a traz."
+    },
+    {
+      "id": "M2",
+      "titulo": "R5 (número relativo antes do absoluto) não implementado em cerca de metade dos códigos",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "RFC-0015 §5 R5; diferença declarada no PR",
+      "area": "report/catalog/pt-BR.json e en-US.json (conc.channel_block, conc.mutex_contention, conc.goroutine_leak, conc.thread_creation, io.conn_pool_starvation, io.slow_external_call, mem.*) · report/format.go:153-181",
+      "descricao": "R5 exige que toda frase de custo traga uma grandeza comparável sem o total (fração, núcleos, vezes por segundo, crescimento por minuto). Os códigos com Primary em ratio cumprem; os de bytes, nanoseconds e count mostram só o absoluto (ex.: 'acumula 2,5 s de espera por lock na janela', 'retém 50 MiB a mais'). O implementador diz que falta a unidade de cada detector, mas .Window já existe no modelo e as funções cores e rate estão prontas e sem uso em nenhum modelo; nanoseconds/Window (núcleos) e count/Window (por segundo) seriam deriváveis para parte dos códigos.",
+      "impacto": "O texto fica menos útil a quem não sabe se 2,5 s é muito. Não é bug de correção; é desvio de regra do RFC, declarado e não bloqueante para o Aceite da tarefa (que pede evidência principal formatada).",
+      "como_reproduzir": "Ler report/testdata/text/conc.mutex_contention.pt-BR.golden: só '2,5 s ... na janela', sem relação com a duração da janela.",
+      "exemplo_correcao": "Opção mínima: registrar a lacuna em RFC-0015 §10.1 e abrir tarefa explícita (BE-F1-*/F2) para R5. Opção de código: funções de modelo relativas (ex.: pctOfWindow .Primary .Window) usadas nos códigos nanoseconds/count; ou aceitar R5 como atendida só quando houver Evidence relativa no detector.",
+      "testes_regressao": "TestRelativeFirst: para cada código, o Why/Title contém uma grandeza relativa (%, núcleo, por segundo, por minuto) antes do absoluto, ou o código está numa lista de exceções justificada.",
+      "validacao": "Leitura dos 22 modelos e dos goldens; grep confirma cores/rate sem uso nos catálogos."
+    },
+    {
+      "id": "B1",
+      "titulo": "Arredondamento na fronteira de unidade gera '1024 KiB', '1000 ms' e '60 s'",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "RFC-0015 §5 R3",
+      "area": "report/format.go:97-101 · report/format.go:113-116",
+      "descricao": "A escolha da unidade usa o valor antes do arredondamento, e num() arredonda depois. bytes(1048575) vira '1024 KiB' (esperado '1 MiB'); dur(999999999) vira '1000 ms'; dur(59999999999) vira '60 s'. R3 pede 'maior unidade em que o valor é >= 1'.",
+      "impacto": "Estético, em valores raros perto da fronteira; o valor exato permanece na evidência.",
+      "como_reproduzir": "newNumberFormat(\"pt-BR\").bytes(1048575); .dur(999999999).",
+      "exemplo_correcao": "Depois de calcular v/u.size, se math.Round(v) >= 1000 (dur) ou >= 1024 (bytes) promover para a próxima unidade antes de formatar.",
+      "testes_regressao": "Linhas em TestFormat: bytes(1048575) == '1 MiB'; dur(999999999) == '1 s'; dur(59999999999) == '1 min'.",
+      "validacao": "Reproduzido com teste temporário (removido)."
+    },
+    {
+      "id": "B2",
+      "titulo": "value convertia NaN e Inf para int64 (comportamento indefinido) e imprimia número inventado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "RFC-0015 §5 R1, R3",
+      "area": "report/format.go:69-81",
+      "descricao": "value(Evidence{Unit:'bytes', Value: NaN}) devolvia '-8 EiB' sem erro. Evidência com valor não finito deveria falhar, e o erro virar aviso em Localize.",
+      "impacto": "Texto com número falso se um detector emitir NaN (divisão por zero).",
+      "como_reproduzir": "newNumberFormat(\"pt-BR\").value(Evidence{Unit:\"bytes\", Value: math.NaN()}).",
+      "exemplo_correcao": "CORRIGIDO no commit dc4a368: value retorna erro se math.IsNaN ou math.IsInf.",
+      "testes_regressao": "TestValueNonFinite (adicionado em report/format_test.go).",
+      "validacao": "go test -race ./report/... verde, cobertura 100%."
+    },
+    {
+      "id": "B3",
+      "titulo": "Cobertura dos goldens só no cenário de confiança típica; variantes nearest e low/medium só por asserção",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "RFC-0015 §9 T1",
+      "area": "report/catalog_test.go:119-160",
+      "descricao": "Há um golden por código e idioma, na confiança típica. As ramificações de confiança e de nearest são exercitadas por TestNearest/TestLength sem texto de referência, o que permitiu o defeito M1 passar. Sugestão, não exigência da tarefa.",
+      "impacto": "Regressões de redação nas variantes não são vistas em revisão de diff.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Goldens extras para uma amostra (ex.: cpu.hot_path low e nearest) ou teste da presença da ressalva (ver M1).",
+      "testes_regressao": "Ver M1.",
+      "validacao": "Leitura de catalog_test.go."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Slug do runbook de io.conn_pool_starvation é io-conn-pool",
+      "area": "report/catalog.go:128-141",
+      "motivo": "Diferença declarada e correta: PRJ-04 §3 coluna Runbook diz io-conn-pool e o arquivo Arch/Runbooks/Backend/io-conn-pool.md existe; os outros 21 slugs batem com os arquivos. ADR > RFC > DER > Projeto: não há texto superior contrário."
+    },
+    {
+      "id": "D2",
+      "titulo": "Guias sem seções 'O que é' e 'Como corrigir'",
+      "area": "Arch/Runbooks/Backend",
+      "motivo": "Diferença declarada; uso de 'Quando usar', 'Impacto' e 'Resolução' é aceitável e os textos lidos são fiéis ao guia."
+    },
+    {
+      "id": "D3",
+      "titulo": "Textos de messages e en-US sem revisão do owner/nativo",
+      "area": "report/catalog/*.json messages",
+      "motivo": "Lacuna declarada, RFC-0015 §10 prevê; leitura dos quatro textos: claros e com mesmos placeholders nos dois idiomas. Pendência do owner, não defeito."
+    }
+  ]
+}

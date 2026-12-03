@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{call .T "page.title"}} · {{.Service}}</title>
+<style>{{css}}</style>
+</head>
+<body>
+{{template "header.tmpl" .}}
+{{if .Error}}{{template "failed.tmpl" .}}{{else}}{{template "summary.tmpl" .}}
+{{template "finding.tmpl" .}}{{template "resolved.tmpl" .}}{{end}}
+{{template "profiles.tmpl" .}}
+{{template "limits.tmpl" .}}
+{{template "appendix.tmpl" .}}
+<script>{{js}}</script>
+</body>
+</html>

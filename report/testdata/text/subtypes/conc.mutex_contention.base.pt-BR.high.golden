@@ -1,0 +1,4 @@
+Espera por mutex soma 8 s na janela
+Este ponto do código acumula espera por lock (mutex) de 80% da janela, somando 8 s, na linha mostrada, que é a do Unlock onde a seção crítica termina. As goroutines fazem fila, e a vazão não cresce com mais núcleos.
+Encurte a seção crítica, divida o lock por chave e use sync/atomic para contador ou flag.
+conc-mutex-contention

@@ -1,0 +1,15 @@
+# thresholds.yaml fixa o limiar de cobertura do módulo raiz (PRJ-08 §2, BE-F1-015) e lista o que não entra na conta.
+# root: limiar mínimo, em percentual, do total de declarações.
+# exclude: caminhos de import sem cobertura própria. Entrada com "/**" casa o diretório inteiro;
+#   entrada sem "/**" casa exatamente o pacote. Só pacote de teste ao vivo, cobaia ou helper de teste entra aqui;
+#   pacote de biblioteca não entra para bater a meta.
+root: 98
+exclude:
+  - tools/**
+  - internal/testprog/**
+  - internal/archtest
+  - internal/cpulive/**
+  - internal/conclive/**
+  - internal/iolive/**
+  - internal/rtlive
+  - analysis/analysistest

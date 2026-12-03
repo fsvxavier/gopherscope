@@ -1,0 +1,134 @@
+{
+  "pr": {
+    "numero": 3,
+    "titulo": "BE-F0-002: CI, lint e teste de arquitetura",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/3",
+    "base": "feat/BE-F0-001",
+    "head": "feat/BE-F0-002"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "A1",
+      "titulo": "Nenhuma execução de CI no GitHub para o PR",
+      "severidade": "Alto",
+      "prioridade": "P1",
+      "estado": "Confirmado",
+      "origem": "QA (gh pr checks)",
+      "area": ".github/workflows/ci.yml",
+      "descricao": "gh pr checks 3 informa 'no checks reported'; gh api .../actions/runs devolve total_count 0 e o commit não tem check-runs. O YAML é válido (actionlint exit 0) e Actions está habilitado (allowed_actions=all). Causa não identificada (repositório privado; possível falta de minutos/billing ou workflow ainda não registrado por existir só em branch não padrão).",
+      "impacto": "Os gates de CI (matriz 1.26/1.27, govulncheck, licenças, upload-artifact) nunca foram exercitados remotamente; a Definition of Done pede o CI verde.",
+      "como_reproduzir": "gh pr checks 3; gh api repos/fsvxavier/gopherscope/actions/runs --jq .total_count",
+      "exemplo_correcao": "Owner: conferir Settings > Actions e billing; reenviar o push ou usar workflow_dispatch após o merge do workflow na branch padrão.",
+      "testes_regressao": "Após o ajuste, gh pr checks 3 deve listar os jobs test (1.26) e test (1.27) verdes.",
+      "validacao": "Saídas dos comandos acima, executadas na revisão."
+    },
+    {
+      "id": "M1",
+      "titulo": "Suíte archtest quase no limite do -timeout 30s sob Go 1.26",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "QA (matriz local 1.26.0)",
+      "area": "internal/archtest/archtest_test.go:20-60",
+      "descricao": "Com GOTOOLCHAIN=go1.26.0, go test -race -count=1 levou 25-28s (go list por fixture/módulo custa ~4s em alguns casos); sob 1.27.4 leva ~3-5s. O -timeout 30s é obrigatório (AGENTS.md §2) e a suíte só cresce.",
+      "impacto": "Flakiness por timeout na linha 1.26 do CI e em máquinas mais lentas.",
+      "como_reproduzir": "GOTOOLCHAIN=go1.26.0 go test -race -timeout 30s -count=1 ./internal/archtest/",
+      "exemplo_correcao": "t.Parallel() nos testes de topo e nos subtestes de TestFixturesViolate (feito no commit desta revisão: 28s -> ~13s sob 1.26.0).",
+      "testes_regressao": "A própria suíte com -race -timeout 30s nas duas versões.",
+      "validacao": "Medido antes e depois com -count=1 sob go1.26.0 e go1.27.4. Corrigido na branch."
+    },
+    {
+      "id": "M2",
+      "titulo": "Exceções das regras sem prova (risco de falso positivo)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão (prova por regra)",
+      "area": "internal/archtest/archtest_test.go",
+      "descricao": "Cada regra tinha fixture que a viola, mas nenhum teste provava os casos permitidos (apd em pkg/decimal, vendor em pkg/, x/exp/trace em tracex, pprof/profile em analysis, http.Client em cmd/gopherscope/pkg/httpclient, detector importando analysis). TestRules só roda no módulo real, que ainda não tem esses pacotes.",
+      "impacto": "Uma regressão que passasse a reprovar o pacote legítimo só apareceria quando a tarefa que o cria entrasse.",
+      "como_reproduzir": "Remover a exceção de pkg/ em inPkg: nenhum teste falhava.",
+      "exemplo_correcao": "TestAllowedImports (adicionado): repositório temporário com os sete casos permitidos; só r1 (esperado para dependências de terceiros no módulo raiz) é tolerado.",
+      "testes_regressao": "TestAllowedImports.",
+      "validacao": "Teste novo passa; imprime r1 para pkg/db e pkg/decimal, provando que o go list resolve os pacotes (não é vacuoso). Corrigido na branch."
+    },
+    {
+      "id": "B1",
+      "titulo": "archtest cobre só import direto dos pacotes do módulo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Declarado pelo implementador",
+      "area": "internal/archtest/archtest_test.go:310-330",
+      "descricao": "checkPackage lê Imports/TestImports/XTestImports de cada pacote do módulo; dependências transitivas de terceiros não são avaliadas. As regras tratam o que o módulo importa e o go.mod direto, então a lacuna é pequena: toda dependência transitiva exige um require que o próprio r1/r5 já enxerga.",
+      "impacto": "Uma dependência permitida que traga por baixo uma biblioteca proibida (ex.: decimal) passaria por r5 se ficar indireta.",
+      "como_reproduzir": "Pacote permitido de terceiros que importe shopspring/decimal.",
+      "exemplo_correcao": "Se desejado, checar p.Deps de todos os pacotes listados contra bannedDecimal (r5).",
+      "testes_regressao": "Fixture com replace para módulo local que importa a biblioteca proibida.",
+      "validacao": "Leitura do código; gravidade baixa aceita."
+    },
+    {
+      "id": "B2",
+      "titulo": "doc-check não confere exportado sem comentário",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Aceite da tarefa",
+      "area": "tools/doccheck/check.sh:1-6",
+      "descricao": "O Aceite diz que make doc-check falha com exportado sem comentário; o script só confere o cabeçalho. A regra é coberta por make lint (revive exported), verificado: 'exported function F should have comment or be unexported'. O Passo 6 da tarefa já prevê essa divisão e o script a declara.",
+      "impacto": "Quem rodar só make doc-check não vê exportado sem comentário; o CI roda os dois.",
+      "como_reproduzir": "Arquivo com cabeçalho e func Exp() {} sem comentário: doc-check exit 0; lint falha.",
+      "exemplo_correcao": "Ajustar o texto do Aceite em BE-F0-002.md ou encadear o lint no doc-check.",
+      "testes_regressao": "n/a",
+      "validacao": "Prova negativa executada."
+    },
+    {
+      "id": "B3",
+      "titulo": "Lista de r6 do depguard (4 prefixos) menor que a do archtest (17)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão (seis regras)",
+      "area": ".golangci.yml:80-91; internal/archtest/archtest_test.go (vendorPrefixes)",
+      "descricao": "As duas listas divergem; o archtest é o gate completo e o depguard é antecipação no editor.",
+      "impacto": "Feedback do lint menor que o do teste; sem risco de passar uma violação.",
+      "como_reproduzir": "Importar github.com/segmentio/kafka-go fora de pkg/: lint não acusa, archtest sim.",
+      "exemplo_correcao": "Espelhar a lista no .golangci.yml ou comentar que ela é parcial.",
+      "testes_regressao": "n/a",
+      "validacao": "Leitura dos dois arquivos."
+    },
+    {
+      "id": "B4",
+      "titulo": "r1 literal reprova apd no módulo raiz",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão (PRJ-05 §3 r1 x r5)",
+      "area": "internal/archtest/archtest_test.go:checkImport; .golangci.yml (rule root)",
+      "descricao": "r1 (só stdlib, pprof/profile, x/exp/trace) e a exceção de r5 (apd em pkg/decimal) conflitam se pkg/decimal nascer no módulo raiz. A implementação segue PRJ-05 §3 literalmente; AGENTS.md exige ADR para dependência nova.",
+      "impacto": "Quando pkg/decimal for criado no raiz, archtest e depguard falham até haver ADR/ajuste da regra.",
+      "como_reproduzir": "TestAllowedImports mostra r1 para pkg/decimal.",
+      "exemplo_correcao": "Decidir na tarefa que cria pkg/decimal (ADR) e liberar apd em r1 só nesse pacote.",
+      "testes_regressao": "TestAllowedImports",
+      "validacao": "Leitura de PRJ-05 §3."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "forbidigo não acusa fmt.Println",
+      "area": ".golangci.yml",
+      "motivo": "Refutado: acusa; a sonda anterior ficou oculta pelo uniq-by-line (uma issue por linha). Confirmado com --enable-only forbidigo."
+    },
+    {
+      "id": "D2",
+      "titulo": "Versões de action/ferramenta inexistentes",
+      "area": ".github/workflows/ci.yml",
+      "motivo": "Refutado: gh api resolve checkout v7.0.1, setup-go v7.1.0, upload-artifact v7.0.2; go list -m acha golangci-lint v2.14.0, govulncheck v1.10.0, go-licenses v2.0.1; actionlint limpo."
+    }
+  ]
+}

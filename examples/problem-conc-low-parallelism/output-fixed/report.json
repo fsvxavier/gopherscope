@@ -1,0 +1,171 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "example",
+    "state": "done",
+    "recipe": "problem-conc-low-parallelism",
+    "trigger": "manual",
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:00Z",
+    "service": "",
+    "instance": "example",
+    "go_version": "go1.27.4",
+    "main_module": "example.com/gopherscope-examples/problem-conc-low-parallelism",
+    "gomaxprocs": 16,
+    "num_cpu": 8,
+    "uptime_ns": 0,
+    "warmup": false,
+    "steps": [
+      {
+        "kind": "trace",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 524288
+    }
+  },
+  "summary": {
+    "counts": {}
+  },
+  "findings": [],
+  "suppressed": null,
+  "profiles": null,
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "cpu.busy_loop",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "cpu.gc_pressure",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "cpu.hot_path",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "cpu.logging",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "cpu.regex_compile",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "cpu.serialization",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.n_plus_one",
+      "reason": "profile cpu not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "mem.alloc_churn",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.heap_escape",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.leak",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.read_all",
+      "reason": "profile heap not collected"
+    },
+    {
+      "code": "mem.string_concat",
+      "reason": "profile heap not collected"
+    }
+  ],
+  "warnings": null,
+  "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
+    "conc.chan_wait_ratio": 1,
+    "conc.leak_high_count": 100,
+    "conc.leak_min_count": 100,
+    "conc.leak_min_growth": 50,
+    "conc.leak_single_count": 1000,
+    "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
+    "conc.stuck_fraction": 0.5,
+    "conc.stuck_group_count": 100,
+    "conc.stuck_min_minutes": 1,
+    "conc.threads_factor": 10,
+    "conc.threads_min": 100,
+    "cpu.busy_core_fraction": 0.9,
+    "cpu.busy_max_depth": 4,
+    "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
+    "cpu.gc_share": 0.25,
+    "cpu.hot_cum_share": 0.3,
+    "cpu.hot_flat_share": 0.15,
+    "cpu.hot_high_share": 0.4,
+    "cpu.logging_share": 0.1,
+    "cpu.min_cpu_total": 1000000000,
+    "cpu.regex_share": 0.02,
+    "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
+    "html.max_html_bytes": 5242880,
+    "io.extcall_min_goroutines": 50,
+    "io.extcall_min_minutes": 1,
+    "io.nplus_min_share": 0.1,
+    "io.nplus_share": 0.6,
+    "io.pool_min_waiters": 10,
+    "mem.churn_min_bytes": 16777216,
+    "mem.churn_retained_ratio": 0.05,
+    "mem.churn_share": 0.1,
+    "mem.concat_min_objects": 100000,
+    "mem.escape_max_object_bytes": 128,
+    "mem.escape_min_objects": 1000000,
+    "mem.kind_min_cpu_samples": 4,
+    "mem.leak_critical_bytes_per_hour": 1073741824,
+    "mem.leak_min_growth_bytes": 8388608,
+    "mem.leak_min_growth_ratio": 0.2,
+    "mem.readall_avg_object_bytes": 1048576,
+    "mem.readall_min_bytes": 33554432,
+    "report.compare_tolerance": 0.1,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
+  }
+}

@@ -1,0 +1,4 @@
+La línea manda 52.000 objetos pequeños al heap
+Hay indicios de que este punto del código crea 52.000 objetos pequeños en el heap (runtime.newobject); revise el código antes de cambiar nada. Cada objeto se asigna y luego se recolecta; quitar algunos puede no cambiar nada.
+Revise con go build -gcflags='-m' antes de cambiar; si lo confirma, devuelva el valor en lugar de un puntero a una struct pequeña.
+mem-heap-escape

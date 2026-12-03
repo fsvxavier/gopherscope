@@ -1,0 +1,912 @@
+# package github.com/fsvxavier/gopherscope
+const EventDenied EventKind = "denied"
+
+const EventSessionEnd EventKind = "session.end"
+
+const EventSessionStart EventKind = "session.start"
+
+const EventStepEnd EventKind = "step.end"
+
+func ActorFrom(ctx context.Context) string
+func AnyOf(conds ...func(MetricsSnapshot) (string, bool)) func(MetricsSnapshot) (string, bool)
+func DefaultLimits() Limits
+func GoroutinesAbove(n int, recipe string) func(MetricsSnapshot) (string, bool)
+func GrowingFor(n int, recipe string) func(MetricsSnapshot) (string, bool)
+func HeapAbove(bytes uint64, recipe string) func(MetricsSnapshot) (string, bool)
+func New(opts ...Option) (*Scope, error)
+func WithActor(ctx context.Context, name string) context.Context
+func WithAuthorizer(a Authorizer) Option
+func WithDetectors(ds ...detector.Detector) Option
+func WithExemplarLabels(keys ...string) Option
+func WithExporter(e report.Exporter) Option
+func WithFlightRecorder(cfg trace.FlightRecorderConfig) Option
+func WithInsecureNoAuth() Option
+func WithLang(lang string) Option
+func WithLimits(l Limits) Option
+func WithLogger(l *slog.Logger) Option
+func WithMaskedLabels(keys ...string) Option
+func WithMaxProfileBytes(n int64) Option
+func WithObserver(fn func(Event)) Option
+func WithService(name string) Option
+func WithStore(st httpapi.Store) Option
+func WithSuppression(code, functionPrefix, reason string) Option
+func WithThresholds(t detector.Thresholds) Option
+func WithTrigger(t Trigger) Option
+func WithTrustProxy() Option
+func WithUserPackages(prefixes ...string) Option
+func (s *Scope) Analyze(ctx context.Context, in []analysis.Input) (*report.Report, error)
+func (s *Scope) Close() error
+func (s *Scope) Handler() http.Handler
+func (s *Scope) HandlerAt(basePath string) http.Handler
+func (s *Scope) Run(ctx context.Context, rc collector.Recipe) (*report.Report, error)
+type Authorizer func(r *http.Request) error
+
+type Event struct {
+	Kind      EventKind
+	Time      time.Time
+	SessionID string
+	Recipe    string
+	Trigger   string
+	Parent    context.Context
+	Step      *StepInfo
+	Report    *report.Report
+	Reason    string
+}
+
+type EventKind string
+
+type Limits struct {
+	MinInterval    time.Duration
+	MaxCPUWindow   time.Duration
+	MaxTraceWindow time.Duration
+	MaxSessions    int
+	MaxStoreBytes  int64
+}
+
+type MetricsSnapshot struct {
+	Time           time.Time
+	HeapInuseBytes uint64
+	Goroutines     int
+	GCCPUFraction  float64
+	History        []MetricsSnapshot
+}
+
+type Option func(*config) error
+
+type Scope struct {
+}
+
+type StepInfo struct {
+	Name    string
+	Start   time.Time
+	End     time.Time
+	Skipped string
+}
+
+type Trigger struct {
+	Every     time.Duration
+	Condition func(m MetricsSnapshot) (recipe string, fire bool)
+	Cooldown  time.Duration
+}
+
+var ErrBusy = collector.ErrBusy
+
+var ErrNoProfiles = errors.New("gopherscope: no profiles to analyze")
+
+
+# package github.com/fsvxavier/gopherscope/analysis
+const SelfLabel = "gopherscope"
+
+func BuildFlame(v *ProfileView, maxDepth int) *report.FlameNode
+func ByFunction(name string) Matcher
+func CarriesLabels(k report.Kind) bool
+func Exemplars(v *ProfileView, loc report.Location, keys []string, max int, minShare float64) []report.Exemplar
+func IsIOWait(state string) bool
+func IsSyncWait(state string) bool
+func Load(in []Input, meta Meta, opts Options) (*Bundle, error)
+func MainModuleFromBuildInfo() string
+func MainPackageFromBuildInfo() string
+func MaskLabels(p *profile.Profile, keys []string)
+func MaskProfileBytes(data []byte, keys []string) ([]byte, error)
+func PackageOf(function string) string
+func ParseGoroutineDump(text []byte) (*GoroutineDump, error)
+func SelfExempt(module string) []string
+func SelfMatcher(module string, exempt ...string) Matcher
+func (b *Bundle) Delta(kind report.Kind) (*ProfileView, bool)
+func (b *Bundle) DeltaSpan(kind report.Kind) (time.Duration, bool)
+func (b *Bundle) Dump() (*GoroutineDump, bool)
+func (b *Bundle) HasKind(k report.Kind) bool
+func (b *Bundle) Kinds() []report.Kind
+func (b *Bundle) Meta() Meta
+func (b *Bundle) Origin(function string) report.Origin
+func (b *Bundle) Skipped() map[report.Kind]string
+func (b *Bundle) Trace() *tracex.Summary
+func (b *Bundle) TraceErr() error
+func (b *Bundle) View(kind report.Kind) (*ProfileView, bool)
+func (b *Bundle) Warmup() bool
+func (b *Bundle) Warnings() []string
+func (d *GoroutineDump) Groups() []GoroutineGroup
+func (v *ProfileView) ByUserFrame(value string, samples []StackSample) ([]SiteStat, error)
+func (v *ProfileView) IsDelta() bool
+func (v *ProfileView) Kind() report.Kind
+func (v *ProfileView) Match(m Matcher) []StackSample
+func (v *ProfileView) TopCum(value string, n int) ([]report.FuncStat, error)
+func (v *ProfileView) TopFlat(value string, n int) ([]report.FuncStat, error)
+func (v *ProfileView) Total(value string) (int64, error)
+func (v *ProfileView) UserAttributedRatio(value string) (float64, error)
+func (v *ProfileView) Values() []ValueType
+func (s StackSample) Site() (report.Location, report.Attribution, bool)
+type Bundle struct {
+}
+
+type Frame struct {
+	Function string
+	File     string
+	Line     int64
+	Origin   report.Origin
+	Inlined  bool
+}
+
+type GoroutineDump struct {
+	Goroutines []GoroutineInfo
+	Unparsed   int
+}
+
+type GoroutineGroup struct {
+	State          string
+	Stack          []Frame
+	Count          int
+	MaxWaitMinutes int
+	CreatedBy      *Frame
+}
+
+type GoroutineInfo struct {
+	ID          int64
+	State       string
+	WaitMinutes int
+	Stack       []Frame
+	CreatedBy   *Frame
+}
+
+type Input struct {
+	Kind     report.Kind
+	Name     string
+	Data     []byte
+	Text     []byte
+	TakenAt  time.Time
+	Duration time.Duration
+	Skipped  string
+}
+
+type Matcher func(s StackSample) bool
+
+type Meta struct {
+	GoVersion  string
+	MainModule string
+	Service    string
+	Instance   string
+	GOMAXPROCS int
+	NumCPU     int
+	Uptime     time.Duration
+	Window     time.Duration
+}
+
+type Options struct {
+	MainModule   string
+	MainPackage  string
+	UserPackages []string
+	Warmup       time.Duration
+
+	Exclude Matcher
+
+	MaskedKeys []string
+
+	MaxProfileBytes int64
+}
+
+type ProfileView struct {
+}
+
+type SiteStat struct {
+	Location    report.Location
+	Attribution report.Attribution
+	Value       int64
+	Samples     int
+}
+
+type StackSample struct {
+	Stack     []Frame
+	Values    []int64
+	Labels    map[string][]string
+	UserFrame int
+}
+
+type ValueType struct {
+	Name string
+	Unit string
+}
+
+var DefaultMaskedKeys = []string{"user", "email", "token", "tenant", "authorization"}
+
+var ErrInvalidProfile = errors.New("analysis: perfil inválido")
+
+var ErrNoSymbols = errors.New("analysis: perfil sem nomes de função")
+
+var ErrUnknownKind = errors.New("analysis: tipo de perfil desconhecido")
+
+var ErrUnknownValue = errors.New("analysis: valor desconhecido")
+
+
+# package github.com/fsvxavier/gopherscope/analysis/analysistest
+func CPU(name string, samples ...Sample) analysis.Input
+func Multi(name string, kind report.Kind, types []ValueType, samples ...Values) analysis.Input
+func Profile(name string, kind report.Kind, valueType, unit string, samples ...Sample) analysis.Input
+type Frame struct {
+	Function string
+	File     string
+	Line     int64
+}
+
+type Sample struct {
+	Stack  []Frame
+	Value  int64
+	Labels map[string][]string
+}
+
+type ValueType struct {
+	Name string
+	Unit string
+}
+
+type Values struct {
+	Stack  []Frame
+	Values []int64
+}
+
+
+# package github.com/fsvxavier/gopherscope/collector
+const DefaultBlockRate = 1_000_000
+
+const DefaultMutexFraction = 100
+
+func Named(name string) (Recipe, bool)
+func Names() []string
+func New(opts ...RunnerOption) *Runner
+func NewFlight(cfg trace.FlightRecorderConfig) (*Flight, error)
+func WithPreviousBlockRate(rate int) RunnerOption
+func (f *Flight) Close() error
+func (f *Flight) Snapshot() Raw
+func (r Recipe) MaxDuration() time.Duration
+func (r Recipe) Validate() error
+func (r *Runner) Busy() bool
+func (r *Runner) Collect(ctx context.Context, rc Recipe) ([]Raw, error)
+func (r *Runner) CollectWith(ctx context.Context, rc Recipe, h Hooks) ([]Raw, error)
+func (r *Runner) LastRates() Rates
+type Collector interface {
+	Collect(ctx context.Context, r Recipe) ([]Raw, error)
+}
+
+type Flight struct {
+}
+
+type Hooks struct {
+	Started  func()
+	StepDone func(StepDone)
+}
+
+type Kind = report.Kind
+
+type Rates struct {
+	Block         int
+	MutexFraction int
+}
+
+type Raw struct {
+	Kind     Kind
+	TakenAt  time.Time
+	Duration time.Duration
+	Data     []byte
+	Text     []byte
+	Skipped  string
+}
+
+type Recipe struct {
+	Name string
+
+	Window time.Duration
+
+	Kinds []Kind
+
+	Pair []Kind
+
+	PairGap time.Duration
+
+	ForceGC bool
+
+	BlockRate int
+
+	MutexFrac int
+
+	TraceWindow time.Duration
+
+	RecentTrace bool
+}
+
+type Runner struct {
+}
+
+type RunnerOption func(*Runner)
+
+type StepDone struct {
+	Name    string
+	Start   time.Time
+	End     time.Time
+	Skipped string
+}
+
+var ErrBusy = errors.New("gopherscope: session already running")
+
+var ErrFlightActive = errors.New("gopherscope: flight recorder already active in this process")
+
+var ErrRecipe = errors.New("gopherscope: invalid recipe")
+
+
+# package github.com/fsvxavier/gopherscope/detector
+func ApplySuppressions(fs []report.Finding, ss []Suppression) (kept, suppressed []report.Finding)
+func CatalogNames() []string
+func DeclareSymbols(name string, entries ...SymbolEntry)
+func DeclareThreshold(name string, def float64, unit string, dom Domain)
+func Declared() []ThresholdInfo
+func Default() []Detector
+func DefaultThresholds() Thresholds
+func Merge(fs []report.Finding) []report.Finding
+func NotEvaluable(reason string) error
+func Register(d Detector)
+func Run(ctx context.Context, ds []Detector, b *analysis.Bundle, t Thresholds) (findings []report.Finding, notEvaluated []report.NotEvaluated, err error)
+func Symbols(name string) Catalog
+func (c Catalog) Entries() []SymbolEntry
+func (c Catalog) Matcher(goVersion string) analysis.Matcher
+func (e SymbolEntry) AppliesTo(goVersion string) bool
+func (e SymbolEntry) Covers(goVersion, fn string) bool
+func (t Thresholds) Get(name string) float64
+func (t Thresholds) Validate() error
+func (t Thresholds) Values() map[string]float64
+type Catalog struct {
+}
+
+type Detector interface {
+	// Code returns the problem code of the rule, such as "cpu.hot_path".
+	Code() string
+	// Needs lists the profile kinds the rule reads. Run does not call Detect when one of them is missing.
+	Needs() []report.Kind
+	// Detect applies the rule to b with the thresholds t and returns its findings.
+	Detect(ctx context.Context, b *analysis.Bundle, t Thresholds) ([]report.Finding, error)
+}
+
+type Domain struct {
+	Min float64
+	Max float64
+}
+
+type Suppression struct {
+	Code           string
+	FunctionPrefix string
+	Reason         string
+}
+
+type SymbolEntry struct {
+	Exact     string
+	PkgPrefix string
+	Since     string
+	Until     string
+}
+
+type ThresholdInfo struct {
+	Name    string
+	Default float64
+	Unit    string
+	Domain  Domain
+}
+
+type Thresholds map[string]float64
+
+var ErrNotEvaluable = errors.New("detector: rule not evaluable")
+
+var ErrThreshold = errors.New("detector: invalid threshold")
+
+
+# package github.com/fsvxavier/gopherscope/detector/conc
+
+# package github.com/fsvxavier/gopherscope/detector/cpu
+func Order() []string
+
+# package github.com/fsvxavier/gopherscope/detector/ioint
+
+# package github.com/fsvxavier/gopherscope/detector/mem
+func Order() []string
+
+# package github.com/fsvxavier/gopherscope/detector/rt
+
+# package github.com/fsvxavier/gopherscope/httpapi
+func New(svc Service, cfg Config) http.Handler
+func NewMemStore(maxSessions int, maxBytes int64) Store
+func Prefixed(h http.Handler, basePath string) http.Handler
+type Config struct {
+	BasePath  string
+	Exporters map[string]report.Exporter
+	Logger    *slog.Logger
+
+	OnDenied func(reason string, r *http.Request)
+	Busy     func() bool
+
+	LastEnd func() time.Time
+
+	Lang string
+
+	TrustProxy bool
+
+	Store Store
+
+	Authorize func(r *http.Request) (actor string, err error)
+
+	MinInterval    time.Duration
+	MaxCPUWindow   time.Duration
+	MaxTraceWindow time.Duration
+
+	Now func() time.Time
+}
+
+type Entry struct {
+	ID         string
+	State      report.State
+	Recipe     string
+	Actor      string
+	StartedAt  time.Time
+	FinishedAt time.Time
+	Report     *report.Report
+	Raw        []collector.Raw
+	Err        string
+}
+
+type Meta struct {
+	ID      string
+	Actor   string
+	Trigger string
+
+	Parent context.Context
+}
+
+type Result struct {
+	Report *report.Report
+	Raw    []collector.Raw
+	Err    error
+}
+
+type Service interface {
+	Session(ctx context.Context, recipe collector.Recipe, meta Meta) Result
+}
+
+type Store interface {
+	Put(e *Entry)
+	Get(id string) (*Entry, bool)
+	List() []*Entry
+	Delete(id string) bool
+}
+
+
+# package github.com/fsvxavier/gopherscope/pkg/sqltest
+func Open(opts Options) (*sql.DB, error)
+type DB = sql.DB
+
+type Options struct {
+	Latency time.Duration
+	Work    time.Duration
+}
+
+
+# package github.com/fsvxavier/gopherscope/render/csv
+func New() report.Exporter
+func WriteTop(w io.Writer, ps report.ProfileSummary) error
+var Columns = [18]string{
+	"session_id", "service", "finished_at", "code", "subtype", "severity", "confidence", "function", "file", "line",
+	"attribution", "profile", "metric", "value", "unit", "threshold", "title", "fix",
+}
+
+
+# package github.com/fsvxavier/gopherscope/render/docx
+func New() report.Exporter
+
+# package github.com/fsvxavier/gopherscope/render/html
+func Compare(base, head *report.Report) (*report.Report, *report.Diff)
+func Langs() []string
+func Render(w io.Writer, r *report.Report, opts Options) error
+func RenderIndex(w io.Writer, d IndexData, opts Options) error
+func RenderWaiting(w io.Writer, id string, state report.State, opts Options) error
+func ScriptSource() string
+func StyleSource() string
+func T(lang, key string) string
+type IndexData struct {
+	Recipes  []RecipeInfo
+	Sessions []SessionRow
+	Busy     bool
+	Limits   LimitsInfo
+}
+
+type LimitsInfo struct {
+	MinInterval    time.Duration
+	MaxCPUWindow   time.Duration
+	MaxTraceWindow time.Duration
+}
+
+type Options struct {
+	Lang string
+
+	BasePath string
+
+	Formats []string
+
+	Compare *report.Report
+}
+
+type RecipeInfo struct {
+	Name        string
+	Kinds       []string
+	Window      time.Duration
+	CostWarning bool
+}
+
+type SessionRow struct {
+	ID          string
+	State       string
+	Recipe      string
+	Started     time.Time
+	Duration    time.Duration
+	Problems    int
+	MaxSeverity string
+
+	CompareWith string
+}
+
+type TopRow struct {
+	Function string
+	Origin   string
+	Value    string
+	Share    string
+}
+
+
+# package github.com/fsvxavier/gopherscope/report
+const AttributionNearest Attribution = "nearest"
+
+const AttributionUser Attribution = "user"
+
+const ConfidenceHigh Confidence = "high"
+
+const ConfidenceLow Confidence = "low"
+
+const ConfidenceMedium Confidence = "medium"
+
+const KindAllocs Kind = "allocs"
+
+const KindBlock Kind = "block"
+
+const KindCPU Kind = "cpu"
+
+const KindGoroutine Kind = "goroutine"
+
+const KindGoroutineLeak Kind = "goroutineleak"
+
+const KindHeap Kind = "heap"
+
+const KindMutex Kind = "mutex"
+
+const KindThreadCreate Kind = "threadcreate"
+
+const KindTrace Kind = "trace"
+
+const MarkBetter Mark = "better"
+
+const MarkNew Mark = "new"
+
+const MarkResolved Mark = "resolved"
+
+const MarkWorse Mark = "worse"
+
+const OriginDependency Origin = "dependency"
+
+const OriginRuntime Origin = "runtime"
+
+const OriginStdlib Origin = "stdlib"
+
+const OriginUser Origin = "user"
+
+const SchemaVersion = 1
+
+const SeverityCritical Severity = "critical"
+
+const SeverityHigh Severity = "high"
+
+const SeverityInfo Severity = "info"
+
+const SeverityLow Severity = "low"
+
+const SeverityMedium Severity = "medium"
+
+const StateAnalyzing State = "analyzing"
+
+const StateCanceled State = "canceled"
+
+const StateCollecting State = "collecting"
+
+const StateDone State = "done"
+
+const StateFailed State = "failed"
+
+const StatePending State = "pending"
+
+const TriggerAuto Trigger = "auto"
+
+const TriggerCLI Trigger = "cli"
+
+const TriggerManual Trigger = "manual"
+
+func Codes() []string
+func Compare(base, head *Report, tol float64) (*Report, *Diff)
+func Decode(data []byte) (*Report, error)
+func FileName(r *Report, ext string) string
+func FormatBytes(lang string, n int64) string
+func FormatCount(lang string, n int64) string
+func FormatDuration(lang string, ns int64) string
+func FormatPercent(lang string, r float64) string
+func FormatValue(lang string, e Evidence) (string, error)
+func Key(f Finding) string
+func Langs() []string
+func Lookup(lang, code string) (Text, bool)
+func Message(lang, key string) (string, error)
+func RenderText(f Finding, lang string) (Text, error)
+func (c Confidence) Rank() int
+func (e Evidence) MarshalJSON() ([]byte, error)
+func (r Ratio) MarshalJSON() ([]byte, error)
+func (r *Report) Localize(lang string)
+func (r Report) MarshalJSON() ([]byte, error)
+func (r *Report) Validate() error
+func (s Severity) Rank() int
+type Attribution string
+
+type Confidence string
+
+type Diff struct {
+	Base, Head string
+
+	Counts map[Mark]int
+
+	Resolved []Finding
+
+	MissingProfiles []Kind
+}
+
+type Evidence struct {
+	Metric    string  `json:"metric"`
+	Value     float64 `json:"value"`
+	Unit      string  `json:"unit"`
+	Threshold float64 `json:"threshold"`
+	WindowNS  int64   `json:"window_ns,omitempty"`
+	Note      string  `json:"note,omitempty"`
+}
+
+type Exemplar struct {
+	Label   string `json:"label"`
+	Value   string `json:"value"`
+	Share   Ratio  `json:"share"`
+	Samples int64  `json:"samples"`
+}
+
+type ExportOptions struct {
+	Lang string
+}
+
+type Exporter interface {
+	// Format returns "csv", "docx" or "pdf", which becomes the extension of the route.
+	Format() string
+	// ContentType returns the media type sent with the file.
+	ContentType() string
+	// Export writes r to w in the format, with the options given.
+	Export(ctx context.Context, w io.Writer, r *Report, opts ExportOptions) error
+}
+
+type Finding struct {
+	Code        string      `json:"code"`
+	Subtype     string      `json:"subtype,omitempty"`
+	Severity    Severity    `json:"severity"`
+	Confidence  Confidence  `json:"confidence"`
+	Location    Location    `json:"location"`
+	Attribution Attribution `json:"attribution"`
+	Profile     string      `json:"profile"`
+	Evidence    []Evidence  `json:"evidence"`
+	Stack       []Frame     `json:"stack"`
+	Title       string      `json:"title"`
+	Why         string      `json:"why"`
+	Fix         string      `json:"fix"`
+	Runbook     string      `json:"runbook"`
+	Compare     Mark        `json:"compare,omitempty"`
+	Exemplars   []Exemplar  `json:"exemplars,omitempty"`
+
+	SuppressReason string `json:"suppress_reason,omitempty"`
+	SuppressRule   string `json:"suppress_rule,omitempty"`
+}
+
+type FlameNode struct {
+	Function string       `json:"function"`
+	File     string       `json:"file,omitempty"`
+	Line     int          `json:"line,omitempty"`
+	Origin   string       `json:"origin,omitempty"`
+	Value    int64        `json:"value"`
+	Children []*FlameNode `json:"children,omitempty"`
+}
+
+type Frame struct {
+	Function string `json:"function"`
+	File     string `json:"file"`
+	Line     int    `json:"line"`
+	Origin   Origin `json:"origin"`
+	Inlined  bool   `json:"inlined"`
+}
+
+type FuncStat struct {
+	Function string `json:"function"`
+	Value    int64  `json:"value"`
+	Origin   Origin `json:"origin,omitempty"`
+}
+
+type Kind string
+
+type Location struct {
+	Function string `json:"function"`
+	Package  string `json:"package"`
+	File     string `json:"file"`
+	Line     int    `json:"line"`
+}
+
+type Mark string
+
+type NotEvaluated struct {
+	Code   string `json:"code"`
+	Reason string `json:"reason"`
+}
+
+type Origin string
+
+type ProfileSummary struct {
+	Kind                Kind             `json:"kind"`
+	SampleTypes         []SampleType     `json:"sample_types"`
+	Totals              map[string]int64 `json:"totals"`
+	Samples             int64            `json:"samples"`
+	Stacks              int64            `json:"stacks"`
+	UserAttributedRatio Ratio            `json:"user_attributed_ratio"`
+	TopFlat             []FuncStat       `json:"top_flat"`
+	TopCum              []FuncStat       `json:"top_cum"`
+	IsDelta             bool             `json:"is_delta"`
+
+	Flame *FlameNode `json:"flame,omitempty"`
+}
+
+type Rates struct {
+	BlockRateNS         int64 `json:"block_rate_ns"`
+	MutexFraction       int64 `json:"mutex_fraction"`
+	MemProfileRateBytes int64 `json:"mem_profile_rate_bytes"`
+}
+
+type Ratio float64
+
+type Report struct {
+	SchemaVersion int                `json:"schema_version"`
+	Session       Session            `json:"session"`
+	Summary       Summary            `json:"summary"`
+	Findings      []Finding          `json:"findings"`
+	Suppressed    []Finding          `json:"suppressed"`
+	Profiles      []ProfileSummary   `json:"profiles"`
+	NotEvaluated  []NotEvaluated     `json:"not_evaluated"`
+	Warnings      []string           `json:"warnings"`
+	Thresholds    map[string]float64 `json:"thresholds"`
+}
+
+type SampleType struct {
+	Name string `json:"name"`
+	Unit string `json:"unit"`
+}
+
+type Session struct {
+	ID         string    `json:"id"`
+	State      State     `json:"state"`
+	Recipe     string    `json:"recipe"`
+	Trigger    Trigger   `json:"trigger"`
+	Actor      string    `json:"actor,omitempty"`
+	StartedAt  time.Time `json:"started_at"`
+	FinishedAt time.Time `json:"finished_at"`
+	Service    string    `json:"service"`
+	Instance   string    `json:"instance"`
+	GoVersion  string    `json:"go_version"`
+	MainModule string    `json:"main_module"`
+	GOMAXPROCS int       `json:"gomaxprocs"`
+	NumCPU     int       `json:"num_cpu"`
+	UptimeNS   int64     `json:"uptime_ns"`
+	Warmup     bool      `json:"warmup"`
+	Steps      []Step    `json:"steps"`
+	Rates      Rates     `json:"rates"`
+	Error      string    `json:"error,omitempty"`
+}
+
+type Severity string
+
+type State string
+
+type Step struct {
+	Kind       Kind   `json:"kind"`
+	DurationNS int64  `json:"duration_ns"`
+	Bytes      int64  `json:"bytes"`
+	Skipped    string `json:"skipped,omitempty"`
+}
+
+type Summary struct {
+	Counts      map[string]int64 `json:"counts"`
+	MaxSeverity Severity         `json:"max_severity,omitempty"`
+}
+
+type Text struct{ Title, Why, Fix, Runbook string }
+
+type Trigger string
+
+var ErrInvalidEnum = errors.New("invalid enum value")
+
+
+# package github.com/fsvxavier/gopherscope/tracex
+const DefaultMaxBytes int64 = 256 << 20
+
+func Summarize(ctx context.Context, r io.Reader) (*Summary, error)
+func (h Histogram) Quantile(q float64) time.Duration
+type Frame struct {
+	Function string
+	File     string
+	Line     int
+}
+
+type Histogram struct {
+	Buckets []time.Duration
+	Counts  []int64
+	Max     time.Duration
+	Total   time.Duration
+	N       int64
+}
+
+type Range struct {
+	Name       string
+	Start, End time.Duration
+	Assist     bool
+}
+
+type Summary struct {
+	Duration     time.Duration
+	Procs        int
+	ProcBusy     time.Duration
+	RunnableWait Histogram
+	GCRanges     []Range
+	TopWaits     []Wait
+	TopRunnable  []Wait
+	EventsRead   int
+	BytesRead    int64
+	Partial      bool
+	Warning      string
+}
+
+type Wait struct {
+	Reason string
+	Total  time.Duration
+	Count  int64
+	Stack  []Frame
+}
+
+var ErrTruncated = errors.New("tracex: trace truncated or damaged")
+
+var ErrUnsupported = errors.New("tracex: unsupported trace format")
+
+

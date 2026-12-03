@@ -1,0 +1,122 @@
+{
+  "pr": {
+    "numero": 24,
+    "titulo": "BE-F1-011: detector conc.goroutine_leak com as duas fontes",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/24",
+    "base": "develop",
+    "head": "feat/BE-F1-011"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Fusão R1+retrato único mantém o subtipo single com confiança high: o texto nega a prova do runtime",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "QA: sonda de fusão sem par de retratos",
+      "area": "detector/conc/leak.go:79-83 · detector/merge.go:17-44 · report/catalog/pt-BR.json (conc.goroutine_leak/single)",
+      "descricao": "Detect põe os achados de crescimento antes dos do runtime, e detector.Merge mantém os campos do primeiro achado do grupo. Sem par de retratos, o primeiro é o achado single. Se o goroutineleak também aponta o local, o resultado é um achado com Subtype single, confiança high (a mais alta do grupo) e severidade medium. O texto é o de retrato único: 'com um só retrato não dá para saber se o número muda... pode ser um conjunto de goroutines de vida longa', e o valor principal é a contagem do retrato (1500), não a prova do runtime (30, só evidência secundária).",
+      "impacto": "Quando o runtime prova o bloqueio, o relatório diz o contrário da prova, com confiança high. Alcance baixo: exige sessão sem par (um grupo acima de leak_single_count) e goroutineleak com o mesmo local. Nenhum teste cobre essa combinação (TestFusion só usa o par).",
+      "como_reproduzir": "load(t, gor(0, sendTo(1500)), leakProfile(sendTo(30))) e detect: Subtype=single, Severity=medium, Confidence=high, evidências [goroutines 1500, leaked_goroutines 30].",
+      "exemplo_correcao": "Opção A: em Detect, quando houver achado runtime no mesmo local, descartar o single (a prova do runtime o substitui). Opção B: ordenar o runtime primeiro quando o grupo não for de crescimento, para a fusão herdar Subtype runtime. Opção C: aceitar e registrar em RFC-0006 §10.1. Requer decisão do orquestrador (desenho).",
+      "testes_regressao": "TestFusionRuntimeAndSingle: o achado fundido tem Subtype runtime (ou vazio) e o texto renderizado não contém 'retrato único'.",
+      "validacao": "Sonda executada e removida; saída: sub=single sev=medium conf=high ev=[goroutines 1500, leaked_goroutines 30]. Não corrigido por ser decisão de desenho."
+    },
+    {
+      "id": "B1",
+      "titulo": "Severidade info do retrato único não era assertada em nenhum teste",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Corrigido",
+      "origem": "QA: leitura dos testes contra RFC-0006 §10.1 item 5",
+      "area": "detector/conc/leak_test.go:194",
+      "descricao": "TestSingleSnapshot só conferia a confiança low. Trocar SeverityInfo por SeverityMedium em singleFindings não faria nenhum teste falhar (os goldens renderizam achados montados à mão).",
+      "impacto": "Regressão silenciosa do contrato de PRJ-04 §6 regra 2 (retrato único sem problema de tamanho).",
+      "como_reproduzir": "Mudar Severity em singleFindings para Medium e rodar go test ./detector/conc: passava.",
+      "exemplo_correcao": "Aplicado no commit fa6978f: assert de Severity == info em TestSingleSnapshot.",
+      "testes_regressao": "O próprio TestSingleSnapshot.",
+      "validacao": "go test -race -cover ./detector/conc: ok, 100%."
+    },
+    {
+      "id": "B2",
+      "titulo": "Comentário de singleFindings dizia que o texto ainda fala de crescimento",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Corrigido",
+      "origem": "QA: leitura do godoc (AGENTS §7)",
+      "area": "detector/conc/leak.go:215",
+      "descricao": "O comentário ('the text of the code still speaks of growth (see the registry)') ficou obsoleto com o subtipo single, que não fala de crescimento.",
+      "impacto": "Documentação enganosa sobre o texto do achado.",
+      "como_reproduzir": "Ler o comentário contra report/catalog/*.json.",
+      "exemplo_correcao": "Corrigido no commit fa6978f.",
+      "testes_regressao": "Nenhum (comentário).",
+      "validacao": "Leitura do catálogo e do teste TestNoGrowthWordsInSubtypes."
+    },
+    {
+      "id": "B3",
+      "titulo": "TestWorkerPoolNotAboveLow e TestRecordedWorkerPool passam vazios",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA: busca de testes que passam por acaso",
+      "area": "detector/conc/live_integration_test.go:86 · detector/conc/recorded_test.go:128",
+      "descricao": "Os testes afirmam 'nada acima de low' sobre os achados do arquivo da cobaia. O pool ocioso não cresce, então a lista é vazia e o teste passa sem exercitar a regra. Não provam que o pool é visto e rebaixado, e continuariam verdes se o detector deixasse de funcionar.",
+      "impacto": "T3 só tem valor negativo fraco; o filtro por arquivo (necessário pela contaminação) agrava. Não há defeito de produto.",
+      "como_reproduzir": "Imprimir len(inFile(...)) no teste: 0.",
+      "exemplo_correcao": "Opcional: um teste sintético em leak_test.go com um pool de 200 goroutines em chan receive nos dois retratos (sem crescimento) e a assertiva de zero achados, e outro com crescimento artificial para mostrar que o teste dispararia.",
+      "testes_regressao": "Sintético acima.",
+      "validacao": "Leitura do código e das cobaias; contaminação registrada em RFC-0006 §10.1 item 3."
+    },
+    {
+      "id": "B4",
+      "titulo": "Lista de palavras de crescimento de TestNoGrowthWordsInSubtypes é curta",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "QA: busca de testes que passam por acaso",
+      "area": "detector/conc/leak_test.go:340",
+      "descricao": "growthWords = a mais, more between, cresc, grow. Um texto com 'aumento', 'increase', 'sobe', 'rising' passaria. O texto atual está limpo (conferido a olho nos goldens runtime e single, pt-BR e en-US, nas três confianças).",
+      "impacto": "Guarda fraca contra edição futura do catálogo.",
+      "como_reproduzir": "Acrescentar 'o número aumenta' ao why de single: o teste continua verde.",
+      "exemplo_correcao": "Acrescentar aument, increas, rising, subir, a more ao slice.",
+      "testes_regressao": "O próprio teste.",
+      "validacao": "Leitura do teste e do catálogo."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "WaitMinutes == 0 tratado como espera curta",
+      "area": "detector/conc/leak.go",
+      "motivo": "Nenhuma regra do detector lê WaitMinutes nem MaxWaitMinutes (grep: só analysis/goroutinedump.go). Nada a rebaixar."
+    },
+    {
+      "id": "D2",
+      "titulo": "Fusão conta o mesmo grupo duas vezes",
+      "area": "detector/merge.go:17",
+      "motivo": "Merge usa Code+Location; TestFusion e a cobaia goleak-chan ao vivo dão um só achado high. Ressalva em M1 (subtipo)."
+    },
+    {
+      "id": "D3",
+      "titulo": "make record regravou perfis (diff binário)",
+      "area": "**/testdata/*.pprof",
+      "motivo": "36 arquivos gravados, EXIT=0, incluindo pares .first. de goroutine, goroutineleak e heap+CPU da memória. Conteúdo só mudou por tempo/amostragem (mesmos 197 goroutines em goleak-chan); restaurados com git checkout. Só regrava go1.27 (Go ativo); go1.26 depende de GOTOOLCHAIN, não conferido."
+    },
+    {
+      "id": "D4",
+      "titulo": "Regressão do harness em cpu e mem",
+      "area": "internal/testprog/harness.go:68,187",
+      "motivo": "Mudança restrita a KindGoroutineLeak; testes de integração de mem e testprog verdes."
+    },
+    {
+      "id": "D5",
+      "titulo": "Rebaixamento por timer / limitação do selectgo",
+      "area": "detector/conc/leak.go:22-24",
+      "motivo": "selectgo fora do catálogo, como registrado em RFC-0006 §10.1 item 2; TestTimerWaitLow e TestTimerWaitOtherSites cobrem time.Sleep. Consistente com o RFC."
+    }
+  ]
+}

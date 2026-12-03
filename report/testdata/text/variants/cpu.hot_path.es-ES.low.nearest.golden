@@ -1,0 +1,4 @@
+La función consume 42% de la CPU
+Hay indicios de que este punto del código gasta el 42% del tiempo de CPU en el propio código de la función (flat); revise el código antes de cambiar nada. Esta ocurrencia está en código que no es del servicio; el lugar mostrado es el punto más cercano al código del servicio en la pila de llamadas. Cada solicitud que pasa por aquí espera ese cálculo; con más tráfico, la latencia sube junto.
+Busque bucles anidados, búsquedas lineales y conversiones repetidas en ese tramo; la guía muestra cómo confirmarlo con un benchmark.
+cpu-hot-path

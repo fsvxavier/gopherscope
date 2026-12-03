@@ -1,0 +1,4 @@
+Contention on a runtime internal lock adds up to 8 s
+This contention is on a runtime internal lock, not on a lock of your code: the waiting adds up to 8 s over 10 s of window, across all goroutines. It is more likely with many goroutines, many timers or heavy context switching.
+Reduce the number of goroutines and timers that compete for the runtime, with fixed-size pools and shared tickers. Do not change your lock because of this finding.
+conc-mutex-contention

@@ -1,0 +1,45 @@
+# .golangci.yml: lint of the live module (ADR-0022). The root config allows only the standard library and the root's own dependencies,
+# which this satellite does not follow: its allow list is the test harness of ADR-0022, and the rules r5 and r6 of PRJ-05 §3 stay on.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - revive
+  settings:
+    depguard:
+      rules:
+        # The satellite imports the standard library, the root module, testcontainers-go and its modules, the moby API types they use,
+        # the Postgres driver (only from pkg/, see infra-only-pkg) and the OpenTelemetry API and SDK, which the feed of the dashboards
+        # (dashboards/feed) uses to send telemetry through the observer of integrations/otel.
+        satellite:
+          list-mode: strict
+          files:
+            - "**/*.go"
+          allow:
+            - $gostd
+            - github.com/fsvxavier/gopherscope
+            - github.com/testcontainers/testcontainers-go
+            - github.com/moby/moby/api
+            - github.com/moby/moby/client
+            - github.com/jackc/pgx/v5
+            - go.opentelemetry.io/otel
+        # r5: the decimal libraries banned by ADR-0018 §3 are banned here too.
+        banned-decimal:
+          files:
+            - "**/*.go"
+          deny:
+            - pkg: github.com/shopspring/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/cockroachdb/apd/v3
+              desc: apd só em pkg/decimal do módulo raiz (ADR-0018 §2)
+        # r6: the Postgres driver and the database/sql package only inside pkg/ (ADR-0017 §11, ADR-0022 item 3).
+        infra-only-pkg:
+          files:
+            - "!**/pkg/**"
+          deny:
+            - pkg: database/sql
+              desc: database/sql só dentro de pkg/ (ADR-0017 §11)
+            - pkg: github.com/jackc/pgx
+              desc: driver de Postgres só dentro de pkg/ (ADR-0022 item 3)

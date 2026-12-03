@@ -1,0 +1,4 @@
+64 goroutines esperan una conexión libre
+Este punto del código tiene 64 goroutines esperando una conexión libre en el pool. Las solicitudes hacen cola por conexión, aunque la base de datos o el servicio de destino estén ociosos.
+Ajuste SetMaxOpenConns, SetMaxIdleConns y MaxConnsPerHost a la concurrencia real, y cierre rows y resp.Body con defer.
+io-conn-pool

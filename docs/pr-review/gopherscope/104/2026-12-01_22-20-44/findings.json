@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 104,
+    "titulo": "docs: F5 nos documentos da raiz e next steps só em Arch",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/104",
+    "base": "develop",
+    "head": "docs/f5-root-docs"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Grafia 'catalogue' em README.md e CHANGELOG.md, fora do padrão 'catalog' do restante do acervo em inglês",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência de redação (en)",
+      "area": "README.md · CHANGELOG.md",
+      "descricao": "As linhas novas usavam 'catalogue'; Architecture.md, PRD.md e o resto do CHANGELOG usam 'catalog'.",
+      "impacto": "Inconsistência de grafia; sem efeito funcional.",
+      "como_reproduzir": "grep -n catalogue README.md CHANGELOG.md",
+      "exemplo_correcao": "s/catalogue/catalog/ nas duas linhas novas.",
+      "testes_regressao": "grep -rn catalogue README.md CHANGELOG.md devolve vazio.",
+      "validacao": "Corrigido pelo revisor nesta rodada (commit na branch do PR); grep vazio depois da correção."
+    },
+    {
+      "id": "B2",
+      "titulo": "es-ES mistura 'stack local' e 'pila local' para o mesmo conceito",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "conferência de redação (es-ES)",
+      "area": "PRD.es-ES.md (linha da fase F5 e linha M8)",
+      "descricao": "O texto novo usa 'pila local' em todos os arquivos es-ES, mas a linha da F5 do PRD.es-ES.md mantinha 'stack local de observabilidad'.",
+      "impacto": "Termo inconsistente dentro do mesmo arquivo.",
+      "como_reproduzir": "grep -n 'stack local\\|pila local' PRD.es-ES.md",
+      "exemplo_correcao": "Trocar 'stack local de observabilidad' por 'pila local de observabilidad'.",
+      "testes_regressao": "grep 'stack local' *.es-ES.md devolve vazio.",
+      "validacao": "Corrigido pelo revisor nesta rodada."
+    },
+    {
+      "id": "B3",
+      "titulo": "BE-F5-011 diz 'nada a acrescentar' em next_steps.md sem mencionar a nova seção 'Pendências fora da fila'",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco de revisão do owner",
+      "area": "Arch/Plano/Backend/Tarefas/F5/BE-F5-011.md:27",
+      "descricao": "O Passo 3 passou a dizer 'em next_steps.md, nada a acrescentar', mas next_steps.md agora tem a seção de pendências (dívida técnica, fora da v1, melhorias). Quem executa a tarefa poderia ficar na dúvida se deve revisá-la na release.",
+      "impacto": "Ambiguidade para o executor; sem efeito no produto.",
+      "como_reproduzir": "Ler o Passo 3 e a seção 'Pendências fora da fila'.",
+      "exemplo_correcao": "Acrescentar: nada a acrescentar (a seção 'Pendências fora da fila' não muda com a release).",
+      "testes_regressao": "make acervo-check continua verde (check_tarefas confere consistência entre o arquivo de tarefa e next_steps/F5.md).",
+      "validacao": "Corrigido pelo revisor; make acervo-check verde depois. O bloco de next_steps/F5.md não repete o Passo 3, então não diverge."
+    },
+    {
+      "id": "B4",
+      "titulo": "Decisões e lista de gates antes da tag deixaram de existir em documento voltado ao leitor",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "comparação do NEXT_STEPS.pt-BR.md removido com o que ficou",
+      "area": "NEXT_STEPS*.md (removidos) · docs/api-stability*.md §5",
+      "descricao": "Os §1 (passos de release), §2 (decisões do owner de 2026-11-29: Event.Parent, ActorFrom/WithActor, auxiliares de disparo e ScopeVersion 1.0.0 dentro da promessa) e §3 (p99 do trace) foram removidos e não migraram para next_steps.md (correto: não são pendências). Os passos de release estão em docs/api-stability §5. As decisões do §2 e a lista de gates (make test lint archtest ... record-check) só sobrevivem em Tarefas/F4/BE-F4-008.md, RFC-0014 e BE-F5-011, não em docs/.",
+      "impacto": "Quem lê só docs/ não encontra a lista dos gates nem o registro dessas decisões; o owner decidiu remover os arquivos, então é consequência aceita.",
+      "como_reproduzir": "grep -rn 'Event.Parent' docs/ README.md devolve vazio.",
+      "exemplo_correcao": "Opcional: registrar as decisões do §2 em docs/api-stability*.md §1 ou §6, em outra tarefa.",
+      "testes_regressao": "Nenhum.",
+      "validacao": "Leitura do NEXT_STEPS.pt-BR.md em origin/develop contra docs/api-stability.md; não corrigido por não ser de redação."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Seções movidas para next_steps.md diferem do original",
+      "area": "Arch/Plano/Backend/next_steps.md:134-170",
+      "motivo": "Comparado trecho a trecho com NEXT_STEPS.pt-BR.md de origin/develop: dívida técnica, fora da v1 e melhorias são idênticas."
+    },
+    {
+      "id": "D2",
+      "titulo": "Contagens 74 tarefas, 133,5 pd, 70 de 74, 10 de 14",
+      "area": "README, PRD, CHANGELOG",
+      "motivo": "Conferido: 9+19+13+11+8+14 = 74 tarefas; estimativas de F5 somam 133,5 com as demais fases conforme o cabeçalho; PLANO_STATUS lista BE-F5-001..008, 012 e 013 (10); abertas 009, 010, 014 e 011 conferem com next_steps/F5.md."
+    },
+    {
+      "id": "D3",
+      "titulo": "Links quebrados ou NEXT_STEPS vivo",
+      "area": "24 arquivos do diff",
+      "motivo": "Script de verificação dos links relativos dos .md alterados: nenhum quebrado. Referências a NEXT_STEPS só em F4.md, F5.md, BE-F4-008.md, BE-F5-011.md, next_steps.md (registros históricos) e docs/pr-review."
+    }
+  ]
+}

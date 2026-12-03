@@ -1,0 +1,4 @@
+La serialización consume el 31% de la CPU
+Este punto del código gasta el 31% del tiempo de CPU en serialización (encoding/json, reflect y similares). Cada solicitud paga ese costo de reflexión; el rendimiento del servicio queda limitado por la serialización.
+Serialice una vez y reutilice los bytes, y use struct tipada en lugar de map[string]any en el camino caliente.
+cpu-serialization

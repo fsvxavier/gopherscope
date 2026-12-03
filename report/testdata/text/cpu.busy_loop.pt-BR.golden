@@ -1,0 +1,4 @@
+Laço sem bloqueio ocupa 97% da CPU
+Provavelmente este ponto do código gasta 97% do tempo de CPU girando sem esperar por nada. Pode ser um laço que faz trabalho útil a cada volta, sem espera a bloquear. Um núcleo fica desperdiçado por goroutine nesse estado; ele atrasa as demais e aumenta a latência do escalonador.
+Troque a espera ativa por bloqueio em channel, sync.Cond ou time.Ticker, e respeite o context.
+cpu-busy-loop

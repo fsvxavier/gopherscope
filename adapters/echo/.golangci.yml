@@ -1,0 +1,94 @@
+# .golangci.yml do satélite de adapters/ (ADR-0002, RFC-0009 §10.1). É a config da raiz sem a regra root, que só
+# permite a biblioteca padrão e as dependências do módulo raiz: o satélite importa o framework (gin ou echo). As demais regras
+# (r3 a r6, PRJ-05 §3) e o lint de documentação seguem valendo. Config achada não se mescla com a do pai: é uma cópia (tests/live faz o mesmo).
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - forbidigo
+    - revive
+  settings:
+    depguard:
+      rules:
+        # r3: detector/** não importa collector, httpapi nem render/**.
+        detector:
+          files:
+            - "**/detector/**"
+          deny:
+            - pkg: github.com/fsvxavier/gopherscope/collector
+              desc: detector/** não importa collector (PRJ-05 §3 regra 3)
+            - pkg: github.com/fsvxavier/gopherscope/httpapi
+              desc: detector/** não importa httpapi (PRJ-05 §3 regra 3)
+            - pkg: github.com/fsvxavier/gopherscope/render
+              desc: detector/** não importa render/** (PRJ-05 §3 regra 3)
+        # r4: só tracex importa x/exp/trace.
+        trace-only-tracex:
+          files:
+            - "!**/tracex/**"
+          deny:
+            - pkg: golang.org/x/exp/trace
+              desc: só tracex importa x/exp/trace (PRJ-05 §3 regra 4)
+        # r4: só analysis importa pprof/profile.
+        profile-only-analysis:
+          files:
+            - "!**/analysis/**"
+          deny:
+            - pkg: github.com/google/pprof/profile
+              desc: só analysis importa pprof/profile (PRJ-05 §3 regra 4)
+        # r5: as sete bibliotecas decimais proibidas (ADR-0018 §3).
+        banned-decimal:
+          files:
+            - "**/*.go"
+          deny:
+            - pkg: github.com/shopspring/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/ericlagergren/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/govalues/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/alpacahq/alpacadecimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/db47h/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/robaho/fixed
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/Rhymond/go-money
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+        # r5: apd só dentro de pkg/decimal (ADR-0018 §2).
+        apd-only-pkg-decimal:
+          files:
+            - "!**/pkg/decimal/**"
+          deny:
+            - pkg: github.com/cockroachdb/apd/v3
+              desc: apd só em pkg/decimal (ADR-0018 §2)
+        # r6: driver, cliente ou SDK de infraestrutura só dentro de pkg/ (ADR-0017 §11).
+        infra-only-pkg:
+          files:
+            - "!**/pkg/**"
+          deny:
+            - pkg: database/sql
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+            - pkg: github.com/redis/go-redis
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+            - pkg: github.com/jackc/pgx
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+            - pkg: github.com/aws/aws-sdk-go
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print(f|ln)?$
+        - pattern: ^os\.Stdout$
+    revive:
+      rules:
+        - name: exported
+  exclusions:
+    rules:
+      - path: (^|/)(cmd|examples)/
+        linters:
+          - forbidigo
+
+formatters:
+  enable:
+    - gofmt

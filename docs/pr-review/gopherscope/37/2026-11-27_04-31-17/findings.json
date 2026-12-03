@@ -1,0 +1,116 @@
+{
+  "pr": {
+    "numero": 37,
+    "titulo": "BE-F1-017: infraestrutura de exemplos, sucesso e problemas de CPU e memória (rodada 2)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/37",
+    "base": "develop",
+    "head": "feat/BE-F1-017"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "bytes.(*Buffer).grow e bytes.growSlice no catálogo fazem Write de buffer grande virar mem.read_all",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: os três nomes novos do catálogo; readOwner",
+      "area": "detector/mem/patterns.go:62-66 · detector/mem/patterns.go:370-379",
+      "descricao": "readOwner aceita a amostra quando o primeiro quadro fora do runtime, da folha, é do catálogo. bytes.growSlice é chamado por bytes.(*Buffer).grow, e este por Write, WriteString, WriteByte, WriteRune, Grow e ReadFrom (bytes/buffer.go do Go 1.26.5 e 1.27.4, linhas 144-327). Como o primeiro quadro não-runtime de qualquer crescimento do Buffer é growSlice, a regra passa a contar toda alocação de crescimento de bytes.Buffer, não só a de ReadFrom. O comentário do catálogo e a entrada de RFC-0005 §10.1 afirmam que essas funções são 'a alocação de ReadFrom', o que a fonte desmente.",
+      "impacto": "Um serviço que monta uma resposta grande em bytes.Buffer por Write (por exemplo encoding/json, que usa Buffer interno) e passa de mem.readall_min_bytes com objeto médio acima de mem.readall_avg_object_bytes recebe mem.read_all com texto de 'leitura inteira do conteúdo' num local que não lê nada. Falso positivo novo, introduzido pela rodada 2; antes a regra exigia ReadFrom na pilha.",
+      "como_reproduzir": "Teste temporário em detector/mem: allocSample com pilha mallocgc, runtime.growslice, bytes.growSlice, bytes.(*Buffer).grow, bytes.(*Buffer).Write, quadro do usuário; 33 objetos, 528 MiB. Saída: findings=1, mem.read_all.",
+      "exemplo_correcao": "Exigir ReadFrom na pilha para os dois nomes internos do Buffer: em readOwner, para f em {bytes.(*Buffer).grow, bytes.growSlice}, aceitar só se algum quadro mais abaixo na pilha for bytes.(*Buffer).ReadFrom. Alternativa: tirar os dois do catálogo e contar a amostra cujo primeiro quadro não-runtime é bytes.(*Buffer).ReadFrom apenas quando não houver grow na frente (decisão do owner, mexe na regra do RFC).",
+      "testes_regressao": "Sintético: Write sob usuário, mesmo volume, sem achado; ReadFrom > grow > growSlice, com achado. Os dois testes atuais continuam valendo.",
+      "validacao": "Reproduzido com a sonda descrita. Não corrigido no commit: muda a regra de RFC-0005 §10.1 e exige decisão do owner."
+    },
+    {
+      "id": "B1",
+      "titulo": "Comentário e RFC dizem que os.readFileContents é do Go 1.27; existe desde o 1.26.0",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: conferir os nomes na fonte",
+      "area": "detector/mem/patterns.go:57-58 · Arch/RFC/RFC-0005-detectores-de-memoria.md:102",
+      "descricao": "os/file.go define readFileContents nos toolchains 1.26.0, 1.26.2, 1.26.5, 1.27.0 e 1.27.4 (grep -c = 3 em todos). O texto dizia 'o laço de os.ReadFile no Go 1.27'.",
+      "impacto": "Documentação enganosa sobre a versão; o catálogo em si está certo para as duas versões suportadas.",
+      "como_reproduzir": "grep -n readFileContents $GOMODCACHE/golang.org/toolchain@v0.0.1-go1.26.5.linux-amd64/src/os/file.go",
+      "exemplo_correcao": "Corrigido neste review: 'presente desde o Go 1.26.0', com as versões conferidas.",
+      "testes_regressao": "Nenhum (texto).",
+      "validacao": "Leitura da fonte nos cinco toolchains do modcache."
+    },
+    {
+      "id": "B2",
+      "titulo": "Texto de processo na entrada de RFC-0005 §10.1: 'a sair na entrega do exemplo' e 'abaixo' apontando para cima",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: texto de processo removido",
+      "area": "Arch/RFC/RFC-0005-detectores-de-memoria.md:102 · :104",
+      "descricao": "A entrada de 2026-11-27 terminava com 'Medição do exemplo: a sair na entrega do exemplo.' (marcador de trabalho a fazer). A entrada seguinte dizia que a causa foi isolada 'na entrada abaixo', mas a entrada está acima.",
+      "impacto": "RFC aceito com pendência declarada e referência cruzada errada.",
+      "como_reproduzir": "Ler as duas entradas.",
+      "exemplo_correcao": "Corrigido neste review: medição registrada (5 de 5 sem -race; make examples 2 de 2 com -race) e 'acima'.",
+      "testes_regressao": "Nenhum (texto).",
+      "validacao": "Leitura do RFC."
+    },
+    {
+      "id": "B3",
+      "titulo": "Where (exampletest) sem teste unitário",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: (process) para Location vazio",
+      "area": "tools/examples/exampletest/report.go:98-104",
+      "descricao": "Where é usado por 14 exemplos, mas só era exercitado indiretamente pelos exemplos; nenhum teste em report_test.go cobria o ramo '(process)'.",
+      "impacto": "O ramo '(process)' podia regredir sem teste dedicado.",
+      "como_reproduzir": "grep Where tools/examples/exampletest/*_test.go: sem ocorrência.",
+      "exemplo_correcao": "Corrigido neste review: TestWhere em report_test.go (caminho com arquivo e Location vazio).",
+      "testes_regressao": "TestWhere.",
+      "validacao": "Executado: go test -race ./tools/examples/exampletest/ passa."
+    },
+    {
+      "id": "B4",
+      "titulo": "RFC-0005 §5 R3 ainda lista só três nomes e não descreve o primeiro quadro fora do runtime",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Foco: entrada do RFC-0005 §10.1",
+      "area": "Arch/RFC/RFC-0005-detectores-de-memoria.md:48",
+      "descricao": "O corpo da regra R3 diz 'Seleciona amostras com io.ReadAll, os.ReadFile ou bytes.(*Buffer).ReadFrom'. A regra vigente está só em §10.1. Quem lê R3 não vê a regra nem os três nomes novos.",
+      "impacto": "Leitor do RFC-0005 implementa ou documenta a regra antiga.",
+      "como_reproduzir": "Ler §5 R3 e §10.1.",
+      "exemplo_correcao": "Acrescentar a R3 uma remissão a §10.1 (decisão de 2026-11-27), junto com a resolução de M1.",
+      "testes_regressao": "Nenhum (texto).",
+      "validacao": "Não corrigido: o texto de R3 depende da decisão de M1."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Pular runtime/* esconde um alocador legítimo",
+      "area": "detector/mem/patterns.go:384-386",
+      "motivo": "As alocações sempre têm quadros de runtime no topo (mallocgc, growslice, makeslice); o primeiro quadro não-runtime é o chamador no código do usuário ou da biblioteca. Um alocador legítimo fora do runtime não é pulado. internal/runtime/ é coberto pelo prefixo."
+    },
+    {
+      "id": "D2",
+      "titulo": "Supressão de mem.alloc_churn em fusion.go",
+      "area": "fusion.go:14-39",
+      "motivo": "Correta e testada (TestFuseDropsChurnUnderReadAll e TestFuseKeepsChurnWithoutReadAll), comparando o Location inteiro. O lugar faz sentido: só o pacote raiz vê os achados de todos os detectores, e fuse já fazia a supressão de goroutine_leak sob io.*."
+    },
+    {
+      "id": "D3",
+      "titulo": "Prova do reject nos blocos -fixed não discrimina",
+      "area": "tools/examples/exampletest/readme.go:140-160",
+      "motivo": "Reject é avaliado após Expect; (?s).* mais reject do código falha se o -fixed imprimir o código. Os blocos que saem vazios usam ^$, que não casa saída com conteúdo. TestParseCommandsReadsReject cobre a leitura do atributo."
+    },
+    {
+      "id": "D4",
+      "titulo": "Versão corrigida com achado de severidade high ou critical",
+      "area": "examples/*/output-fixed/report.json",
+      "motivo": "Lidos os 11 report.json de -fixed: só problem-mem-alloc-churn (cpu.busy_loop medium) e problem-mem-read-all (mem.alloc_churn medium) têm achado; nenhum high nem critical."
+    }
+  ]
+}

@@ -1,0 +1,116 @@
+{
+  "pr": {
+    "numero": 78,
+    "titulo": "BE-F4-006: calibrar os limiares padrão",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/78",
+    "base": "develop",
+    "head": "feat/BE-F4-006"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Limiares com perfil gravado e cobaia ficam como 'não calibrado' (io.nplus_share medível)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "detector/calibration_integration_test.go:61-68 · detector/calibration_integration_test.go:229-241",
+      "descricao": "A tarefa pede margem em todo cobaia. O teste calibra só 6 limiares e lista ~40 como 'não calibrado', com um motivo genérico ('a métrica do limiar não foi mapeada a um par'). Há perfil gravado que permite medir: nplus.cpu e nplus.fixed.cpu (detector/ioint/testdata) com a evidência sql_share de io.n_plus_one. Acrescentando {prog:nplus, code:io.n_plus_one, thr:io.nplus_share, metric:sql_share, cpu:true} à tabela samples, TestMargins passa: padrão 0,6; defeito 1,0 (margem 1,67); corrigida sem evidência; referência 0 (sem SQL).",
+      "impacto": "A calibração de io.* fica sem número e sem revisão em RFC-0007 §10.1; a margem 1,67 está perto do piso de 1,5 e só se sabe medindo.",
+      "como_reproduzir": "Acrescentar a linha acima em samples (e o import do cobaia nplus) e rodar go test -tags=integration -run TestMargins/io.nplus_share -v ./detector/.",
+      "exemplo_correcao": "{prog: \"nplus\", code: \"io.n_plus_one\", thr: \"io.nplus_share\", metric: \"sql_share\", cpu: true},",
+      "testes_regressao": "O próprio TestMargins; registrar a margem em RFC-0007 §10.1.",
+      "validacao": "Medido na revisão com a alteração acima (revertida depois); saída: 'io.nplus_share: padrão 0.6; defeito 1 (margem 1.67); corrigida 0; referência 0 (margem ∞)'. Outros candidatos (cpu.busy_core_fraction com busyloop, mem.leak_*, conc.*) não foram verificados: a tentativa com busyloop não disparou o trecho marcado e não há versão corrigida gravada."
+    },
+    {
+      "id": "M2",
+      "titulo": "A causa dada para a margem não medida da versão corrigida não se sustenta",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "Arch/RFC/RFC-0004-detectores-de-cpu.md (§10.1, linha 'margem da versão corrigida') · detector/calibration_integration_test.go:176-193",
+      "descricao": "O §10.1 diz que a versão corrigida dá zero achado 'porque a sessão fica abaixo de cpu.min_cpu_total'. Na revisão, com cpu.min_cpu_total = 0 além do limiar em 0, o resultado é o mesmo (corrigida 0, sem evidência) nas seis linhas. Logo o piso de sessão não é a causa, ou não é a única. A conta 'fixed > padrão/1,5' do TestMargins é vacuamente verdadeira (0 > x nunca).",
+      "impacto": "O leitor do RFC recebe uma explicação não verificada (ADR-0015); a margem do lado corrigido não está medida, só o 'fica quieto'.",
+      "como_reproduzir": "Em measured, defina th[\"cpu.min_cpu_total\"] = 0 e rode go test -tags=integration -run TestMargins -v ./detector/: 'corrigida 0 (com evidência: false)' em todas as linhas.",
+      "exemplo_correcao": "Trocar a frase do §10.1 por 'a versão corrigida não tem sítio acima de zero com o limiar em 0; a causa não foi investigada' (revisão em §10.1, sem tocar a tabela), ou medir a fração do mesmo sítio no corrigido e registrá-la.",
+      "testes_regressao": "TestMargins passa a registrar, na versão corrigida, o maior valor de qualquer sítio (não só o dos achados).",
+      "validacao": "Experimento local na revisão (revertido)."
+    },
+    {
+      "id": "B1",
+      "titulo": "Lacuna PRJ-11 pula também as checagens que passam (defeito e corrigida)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "detector/calibration_integration_test.go:190-192 · detector/calibration_integration_test.go:261-263",
+      "descricao": "Para cpu.serialization_share e mem.churn_share o subteste faz t.Skipf antes de checar defeito >= 1,5*padrão e corrigida <= padrão/1,5, e TestFixedStaysQuiet também pula. Só a referência é a lacuna; as outras duas condições valem e hoje não são testadas para esses dois limiares (medidas: defeito 6,57 e 10,0).",
+      "impacto": "Regressão no lado do defeito ou da corrigida desses dois limiares passa despercebida.",
+      "como_reproduzir": "Alterar o padrão de cpu.serialization_share para 0,9 e rodar TestMargins: o subteste continua 'SKIP'.",
+      "exemplo_correcao": "Mover o Skipf para depois dos dois t.Errorf, ou conferir só a referência quando s.gap != \"\".",
+      "testes_regressao": "TestMargins/cpu.serialization_share e mem.churn_share falham com padrão 0,9.",
+      "validacao": "Leitura do código nas linhas citadas."
+    },
+    {
+      "id": "B2",
+      "titulo": "TestReferenceHealthy e TestReferenceStable rodam ao vivo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "internal/testprog/reference/reference_integration_test.go:46 · :61",
+      "descricao": "Os dois testes colhem perfis ao vivo (janelas de 2 s, três sessões); levam ~9,5 s com -race, dentro dos 30 s, mas dependem da carga da máquina de CI. O foco pedia testes determinísticos: os de margem, de versão corrigida e de tabela são (perfis gravados); estes dois são o requisito do Passo 1 da tarefa, então é uma observação, não um desvio.",
+      "impacto": "Possível intermitência em CI lento; sem falha observada (ok em 9,5 s).",
+      "como_reproduzir": "go test -tags=integration -race -timeout 30s -count=1 ./internal/testprog/reference/",
+      "exemplo_correcao": "Nenhuma correção pedida; se houver flake, usar o perfil gravado de reference.cpu para o Healthy.",
+      "testes_regressao": "Repetir em -count=3 no CI.",
+      "validacao": "go test ... ok (9,504 s)."
+    },
+    {
+      "id": "B3",
+      "titulo": "Parser de tabela: limitações não declaradas no código",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "detector/calibration_integration_test.go:300-340 · :386-420",
+      "descricao": "readTable só lê a tabela que começa por '| Limiar | Padrão |' e pára na primeira linha sem '|'; TestDefaultsMatchRFC não lê §10.1 (o comentário de TestDefaultsMatchRFC diz que a revisão de §10.1 é aplicada depois da tabela, mas nada a aplica); só limiares de detector com sufixo único dentro da área. A tabela do RFC é a fonte e, como os padrões não mudaram, o teste é coerente hoje. Se um padrão mudar por §10.1, o teste falhará a favor da tabela, ao contrário do que o comentário afirma. TestEveryThresholdDocumented basta o nome em qualquer lugar do texto de qualquer RFC (substring com crases), por isso é fraco: um nome citado em prosa conta como 'linha'.",
+      "impacto": "Comentário promete mais que o teste faz; a segunda direção ('toda linha tem limiar') é de TestDefaultsMatchRFC, o que está dito.",
+      "como_reproduzir": "Mudar um padrão no código para o valor de uma revisão de §10.1 sem editar a tabela: o teste falha.",
+      "exemplo_correcao": "Corrigir o comentário de TestDefaultsMatchRFC ('não lê §10.1; ao mudar um padrão, a tabela recebe a marca') e declarar as limitações (só tabela; só limiares de detector; documentação por menção) no comentário de TestEveryThresholdDocumented.",
+      "testes_regressao": "—",
+      "validacao": "Leitura do código; testes passam hoje."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Lacuna de cpu.serialization_share seria falsa (existe t entre 0,61 e 0,66 em go1.27)",
+      "area": "Arch/RFC/RFC-0004 §10.1",
+      "motivo": "Em go1.26 a referência dá 0,517 e o intervalo é vazio (t >= 0,775 e t <= 0,66); a lacuna vale nas duas versões."
+    },
+    {
+      "id": "D2",
+      "titulo": "Perfis defeituosos existentes alterados",
+      "area": "testdata",
+      "motivo": "git diff origin/develop --stat: todos os .pprof são arquivos novos (0 -> N bytes); nenhum existente mudou."
+    },
+    {
+      "id": "D3",
+      "titulo": "RFC editado fora de §10.1",
+      "area": "Arch/RFC",
+      "motivo": "O diff de RFC-0004/0005 e PRJ-11 só acrescenta linhas (8, 4 e 1)."
+    },
+    {
+      "id": "D4",
+      "titulo": "tools/record quebra make record",
+      "area": "tools/record/main.go",
+      "motivo": "O modo 'only <prog>' é aditivo; sem argumento o fluxo é o mesmo (recordDeadlock e todo o plano); go test de tools/record verde."
+    }
+  ]
+}

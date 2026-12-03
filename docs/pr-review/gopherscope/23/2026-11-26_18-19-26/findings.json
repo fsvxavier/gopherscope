@@ -1,0 +1,140 @@
+{
+  "pr": {
+    "numero": 23,
+    "titulo": "BE-F1-007: detector cpu.gc_pressure",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/23",
+    "base": "develop",
+    "head": "feat/BE-F1-007"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Isenção de cpu.gc_pressure em TestRegexLoopLive mascara um disparo frequente na versão corrigida, e é mais larga do que precisa",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": "internal/cpulive/category/live_integration_test.go:27 · internal/cpulive/live_integration.go:Case",
+      "descricao": "A PR diz que a versão corrigida de regexloop tem gc_union de 0,20 a 0,23 sob -race. Medi 15 coletas da versão corrigida (go1.27.4, 8 CPUs, -race, janela de 2 s): cpu.gc_pressure disparou em 5 (33%), com gc_share 0,264; 0,269; 0,272; 0,302 e 0,332. A versão defeituosa não disparou em nenhuma das 15 (nem em 6 coletas anteriores). A isenção, porém, vale para as duas versões: o parâmetro ignore é aplicado também à checagem 'nenhum outro código' da versão defeituosa, onde o código nunca aparece, então perde-se a prova de R7 para esse código sem ganho nenhum.",
+      "impacto": "Sem a isenção, TestRegexLoopLive falharia em cerca de um terço das execuções (medido: 4 de 8 com o teste sem ignore). A isenção é justificável como medida provisória, mas o comentário do teste cita números que subestimam o problema e a causa não está explicada: a versão corrigida é um laço de CPU a 100% sobre FindString, e a fração do coletor (bgsweep e gcBgMarkWorker em Ps ociosos) é calculada sobre T, não sobre a janela vezes GOMAXPROCS. Um programa de uma goroutine em máquina com muitos núcleos pode passar do limiar de 0,25 sem ser um problema real (hipótese, não verificada com perfil de produção).",
+      "como_reproduzir": "go test -tags=integration -race -timeout 120s -run TestTmpRegexNoIgnore ./internal/cpulive/category -count=8 com Case(t, \"regexloop\", \"cpu.regex_compile\") sem o parâmetro ignore (teste temporário, removido).",
+      "exemplo_correcao": "Opção A (menor): manter a isenção, mas aplicá-la só à versão corrigida (Case recebe ignoreFixed) e corrigir os números do comentário (0,26 a 0,33, 5 de 15). Opção B (cobaia): trocar FindString por MatchString na versão corrigida de regexloop, que não aloca; exige reconferir o perfil gravado de regexloop (make record) e remove a isenção. Opção C (regra): decidir no RFC-0004 se gc_share deve descontar o tempo ocioso; é mudança de desenho do R4, fora desta tarefa. Recomendação: B, porque deixa a cobaia provar um código só, como o §10.1 de 2026-11-26 pede; A é aceitável se o owner preferir não regravar perfis.",
+      "testes_regressao": "Com a opção B: 20 execuções de TestRegexLoopLive sem isenção, 0 falhas.",
+      "validacao": "Medição própria (15 coletas com gc_share impresso; 8 coletas com o teste sem ignore, 4 falhas). Não vi perfil de produção."
+    },
+    {
+      "id": "M2",
+      "titulo": "A divisão em pacotes faz os três testes ao vivo de CPU rodarem em paralelo no CI, e TestBusyLoopLive falhou uma vez em sete execuções de ./...",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": ".github/workflows/ci.yml:35 · internal/cpulive/hotpath/live_integration_test.go:21",
+      "descricao": "go test roda pacotes em paralelo (-p igual ao número de CPUs). Antes, os testes ao vivo de CPU estavam num pacote só e rodavam em série; agora internal/cpulive/{category,gc,hotpath} disputam os mesmos núcleos entre si e com os outros pacotes, e os testes medem fração de CPU. Em 7 execuções de 'go test -tags=integration -race -timeout 30s ./... -count=1' houve 1 falha: TestBusyLoopLive 'esperado cpu.busy_loop em internal/testprog/busyloop/main.go:24; obtido nenhum achado'. Em 8 execuções só de ./internal/cpulive/... e em 6 com -p 1, nenhuma falha. Além disso, o Makefile não tem alvo de integração: make test não roda esses testes; só o passo do CI roda (a PR pede que rodem 'pelo make e pelo CI').",
+      "impacto": "Falso vermelho intermitente no CI (cerca de 1 em 7 medido, amostra pequena) em um passo que a PR #19 já tinha marcado como sensível a janela e carga (M1 daquele PR).",
+      "como_reproduzir": "for i in 1 2 3 4 5 6 7; do go test -tags=integration -race -timeout 30s ./... -count=1; done",
+      "exemplo_correcao": "No ci.yml: 'go test -p 1 -tags=integration -race -timeout 30s ./...' (ou -p 1 só para ./internal/cpulive/...). Acrescentar ao Makefile um alvo 'integration' com o mesmo comando, para rodar localmente do mesmo jeito que no CI.",
+      "testes_regressao": "Repetir a execução de ./... 20 vezes com -p 1: 0 falhas. Tempo total: soma dos três pacotes (cerca de 28 s) mais os demais.",
+      "validacao": "Medição própria; 1 falha em 7 execuções completas. A amostra é pequena; a causa (concorrência entre pacotes) é a hipótese consistente com 0 falhas em 14 execuções dos pacotes cpulive sozinhos, e não foi isolada por outro experimento."
+    },
+    {
+      "id": "M3",
+      "titulo": "BE-F1-007 não registra em RFC-0004 §10.1 as decisões que o RFC deixa em aberto (severidade, local vazio, assinatura, catálogo)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": "Arch/RFC/RFC-0004-detectores-de-cpu.md:97 (§10.1) · Arch/Runbooks/Backend/cpu-gc-pressure.md:9",
+      "descricao": "A diff não toca o acervo além do arquivo da tarefa. R4 não fixa a severidade; a implementação usa medium (confiança high, de PRJ-04 §3.1). A BE-F1-005 e a BE-F1-006 registraram decisões desse tipo em §10.1. Também não estão registrados: local principal vazio com attribution user, a evidência malloc_share com Threshold 0, o catálogo gc sem variantes por versão (a dica do Plano sobre runtime.scanobject não confere, o que bate com PRJ-12 V9), e a assinatura topAllocators(v, value, samples, n). O Passo 7 pede a revisão do guia cpu-gc-pressure contra a cobaia: o guia §1 diz que mallocgc 'soma' com o coletor, e a regra mede mallocgc à parte.",
+      "impacto": "O próximo implementador (BE-F1-009, BE-F3-007) não encontra a decisão escrita; AGENTS §3 diz que RFC aceito muda por revisão registrada.",
+      "como_reproduzir": "git diff origin/develop...HEAD --stat -- Arch",
+      "exemplo_correcao": "Acrescentar a §10.1 uma entrada datada de BE-F1-007 e ajustar a frase do guia §1 ('mallocgc é contado à parte').",
+      "testes_regressao": "check_ids.py, check_order.py e check_tarefas.py continuam verdes.",
+      "validacao": "Diff e leitura de §10.1 e do guia."
+    },
+    {
+      "id": "B1",
+      "titulo": "Nota e texto dizem que malloc_share fica fora de gc_share, mas as amostras com gcAssistAlloc sob mallocgc contam nas duas",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": "detector/cpu/gc.go:95-100 · report/catalog/pt-BR.json (cpu.gc_pressure.why)",
+      "descricao": "Os dois somatórios (gc e malloc) percorrem as mesmas amostras e cada um testa a pilha inteira. Uma amostra com mallocgc e gcAssistAlloc na pilha (é o caso real: no perfil go1.27 gravado, deductAssistCredit chama gcAssistAlloc a partir de mallocgc) entra em gc_share e em malloc_share. A nota 'cost of allocating, not in gc_share' fica imprecisa nesse caso. O texto do catálogo diz 'alocando e coletando' com o valor Primary, que é só gc_share. No perfil gravado a sobreposição é de 0,01 s em 3,19 s, sem efeito prático.",
+      "impacto": "Pequeno: texto e nota levemente imprecisos; o número de gc_share não é afetado.",
+      "como_reproduzir": "Perfil sintético com uma amostra [gcAssistAlloc, mallocgc, user]: aparece nas duas evidências.",
+      "exemplo_correcao": "Trocar a nota para 'cost of allocating; may overlap gc_share' ou excluir de malloc as amostras já contadas em gc; o texto do catálogo é do RFC-0015.",
+      "testes_regressao": "TestMallocSeparate com uma amostra sobreposta, fixando a escolha.",
+      "validacao": "Leitura do código e pprof -peek no perfil gravado go1.27."
+    },
+    {
+      "id": "B2",
+      "titulo": "A marcação de amostras do GC em claims (R7) não tem efeito observável: removê-la não deixa teste vermelho",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": "detector/cpu/gc.go:98-100 · detector/cpu/hotpath.go:leafGroups",
+      "descricao": "gcCharge marca as amostras do coletor para que as regras seguintes as pulem. cpu.busy_loop e o ramo de flat de cpu.hot_path só olham amostras cujo quadro-folha é do usuário (leafGroups); amostra do coletor tem folha do runtime, então a marcação não muda o resultado dessas regras. Escrevi um TestGCConsumesHotPath (usuário sob gcAssistAlloc, 30% de T) e a mutação sem cl.mark continuou verde, então o teste não prova nada e foi descartado. Só o ramo de cum de R1 poderia se beneficiar, e ele depende de funções de baixo nível do catálogo, não de GC.",
+      "impacto": "Nenhum hoje; a marcação é código sem prova de efeito.",
+      "como_reproduzir": "Remover cl.mark(x.idx) em gcCharge: todos os testes passam.",
+      "exemplo_correcao": "Manter (cumpre R7 de forma declarativa) e registrar em §10.1 que não há interação observável hoje, ou remover.",
+      "testes_regressao": "Um teste só faz sentido com um caso em que a marcação mude o resultado; não achei um.",
+      "validacao": "Mutação executada localmente e revertida."
+    },
+    {
+      "id": "B3",
+      "titulo": "Cobaia gcpressure aloca 16 MiB no init do pacote, em todo binário que a importa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": "internal/testprog/gcpressure/main.go:19",
+      "descricao": "live = build() é variável de pacote: 1<<18 objetos de 64 bytes (16 MiB mais o vetor de ponteiros) são alocados quando o pacote é carregado, inclusive em tools/record, que importa todas as cobaias num processo só, e em qualquer teste que a importe. Esse heap sempre vivo aumenta o trabalho de marcação do GC durante a gravação das outras cobaias. Não medi o efeito nos perfis das outras cobaias; TestRecordedGCOnlyGCSamples passa nas duas versões do Go, então hoje não há disparo indevido.",
+      "impacto": "Risco de contaminar perfis gravados de outras cobaias com mais GC; custo de memória sem uso.",
+      "como_reproduzir": "go run ./tools/record: o heap inicial já carrega os 16 MiB.",
+      "exemplo_correcao": "Construir o conjunto dentro de run (antes do laço), não no init.",
+      "testes_regressao": "make record e TestRecordedGC / TestRecordedGCOnlyGCSamples nas duas versões.",
+      "validacao": "Leitura do código; efeito não medido."
+    },
+    {
+      "id": "B4",
+      "titulo": "Arquivos fora de 'Arquivos:' (a tarefa diz 'Nenhum outro arquivo')",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Software Engineer Specialist)",
+      "area": "detector/symbols.go · detector/cpu/category.go · detector/cpu/doc.go · tools/record/main.go · internal/cpulive/**",
+      "descricao": "A tarefa lista gc.go, a cobaia e testes. A diff também altera symbols.go (catálogos gc e malloc, que o próprio Passo 3 pede), category.go (charge e comentário de Order), doc.go, tools/record/main.go (necessário para make record) e cria internal/cpulive/** (correção do M1 do PR #19, pedida fora da tarefa). A descrição do PR cita symbols.go e cpulive, mas não category.go, doc.go nem tools/record.",
+      "impacto": "Só rastreabilidade: as mudanças são necessárias e pequenas.",
+      "como_reproduzir": "git diff origin/develop...HEAD --stat",
+      "exemplo_correcao": "Listar os arquivos extras na descrição do PR.",
+      "testes_regressao": "—",
+      "validacao": "Diff."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Nomes dos catálogos gc e malloc incorretos no Go 1.27.4",
+      "area": "detector/symbols.go:177-185",
+      "motivo": "Refutado: runtime.gcBgMarkWorker (mgc.go:1766), gcAssistAlloc (mgcmark.go:499), gcDrain (mgcmark.go:1253), bgsweep (mgcsweep.go:272) e mallocgc (malloc.go:1067) existem em /usr/local/go (1.27.4) e também nos fontes do 1.26.5."
+    },
+    {
+      "id": "D2",
+      "titulo": "Validação do JSON recusa Location vazio",
+      "area": "report/json.go:84-101",
+      "motivo": "Refutado: Finding.validate só confere enums; Location vazia com attribution user passa e faz o round trip (teste TestEmptyLocationAccepted acrescentado)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Tempo dos pacotes internal/cpulive/* acima de 20 s",
+      "area": "internal/cpulive/*",
+      "motivo": "Refutado: medidos com -race: category 13,2 s, gc 5,2 s, hotpath 9,1 s; detector/cpu 2,4 s."
+    }
+  ]
+}

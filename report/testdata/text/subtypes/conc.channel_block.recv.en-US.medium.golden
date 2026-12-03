@@ -1,0 +1,4 @@
+Channel receive waits 15 s in total
+Probably this receive stays blocked waiting for the sender: the waiting adds up to 15 s over 10 s of window, across all goroutines. A send above the limit is blocked in this same session; the profile does not say which side is the bottleneck.
+Look at the blocked send in the same session: if the consumer is the bottleneck, size the pool by the real resource; if the producer is slow, speed up the source.
+conc-channel-block

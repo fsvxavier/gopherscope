@@ -1,0 +1,3492 @@
+{
+  "schema_version": 1,
+  "session": {
+    "id": "example",
+    "state": "done",
+    "recipe": "problem-mem-read-all",
+    "trigger": "manual",
+    "started_at": "2026-01-01T00:00:00Z",
+    "finished_at": "2026-01-01T00:00:00Z",
+    "service": "",
+    "instance": "example",
+    "go_version": "go1.27.4",
+    "main_module": "example.com/gopherscope-examples/problem-mem-read-all",
+    "gomaxprocs": 8,
+    "num_cpu": 8,
+    "uptime_ns": 0,
+    "warmup": false,
+    "steps": [
+      {
+        "kind": "heap",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "cpu",
+        "duration_ns": 0,
+        "bytes": 0
+      },
+      {
+        "kind": "heap",
+        "duration_ns": 0,
+        "bytes": 0
+      }
+    ],
+    "rates": {
+      "block_rate_ns": 0,
+      "mutex_fraction": 0,
+      "mem_profile_rate_bytes": 524288
+    }
+  },
+  "summary": {
+    "counts": {
+      "medium": 2
+    },
+    "max_severity": "medium"
+  },
+  "findings": [
+    {
+      "code": "cpu.gc_pressure",
+      "severity": "medium",
+      "confidence": "high",
+      "location": {
+        "function": "",
+        "package": "",
+        "file": "",
+        "line": 0
+      },
+      "attribution": "user",
+      "profile": "cpu",
+      "evidence": [
+        {
+          "metric": "gc_share",
+          "value": 0.2669,
+          "unit": "ratio",
+          "threshold": 0.25,
+          "window_ns": 2000000000
+        },
+        {
+          "metric": "malloc_share",
+          "value": 0.2485,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "cost of allocating; includes collector assists under mallocgc, which also count in gc_share"
+        },
+        {
+          "metric": "allocator",
+          "value": 0.2485,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "main.defect main.go:50"
+        },
+        {
+          "metric": "alloc_space_top",
+          "value": 8963407872,
+          "unit": "bytes",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "main.defect main.go:50"
+        },
+        {
+          "metric": "alloc_space_top_share",
+          "value": 0.9978,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "main.defect main.go:50"
+        },
+        {
+          "metric": "alloc_space_top",
+          "value": 16777216,
+          "unit": "bytes",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "main.prepare main.go:35"
+        },
+        {
+          "metric": "alloc_space_top_share",
+          "value": 0.0019,
+          "unit": "ratio",
+          "threshold": 0,
+          "window_ns": 2000000000,
+          "note": "main.prepare main.go:35"
+        }
+      ],
+      "stack": null,
+      "title": "Garbage collector (GC) uses 27% of the CPU",
+      "why": "The process spends 27% of CPU time allocating and collecting memory (runtime.mallocgc and similar). CPU goes to the collector instead of useful work, and tail latency rises when goroutines help it.",
+      "fix": "Start with the biggest allocator listed in the evidence, which accounts for 100% of the allocated memory; reuse buffers with sync.Pool and preallocate slices and maps with known capacity.",
+      "runbook": "cpu-gc-pressure"
+    },
+    {
+      "code": "mem.read_all",
+      "severity": "medium",
+      "confidence": "medium",
+      "location": {
+        "function": "main.defect",
+        "package": "main",
+        "file": "main.go",
+        "line": 50
+      },
+      "attribution": "user",
+      "profile": "heap",
+      "evidence": [
+        {
+          "metric": "alloc_space",
+          "value": 8963407872,
+          "unit": "bytes",
+          "threshold": 8388608,
+          "window_ns": 2018041750
+        },
+        {
+          "metric": "avg_object_bytes",
+          "value": 16785408,
+          "unit": "bytes",
+          "threshold": 1048576
+        },
+        {
+          "metric": "alloc_objects",
+          "value": 534,
+          "unit": "count",
+          "threshold": 0
+        }
+      ],
+      "stack": null,
+      "title": "Reading whole inputs into memory adds up to 8.3 GiB",
+      "why": "Probably this point in the code loads 8.3 GiB into memory at once (io.ReadAll or os.ReadFile). It may be a small, bounded file for which reading it whole is acceptable. Memory grows with the size of the file or body; one large input can bring the process down.",
+      "fix": "Process it as a stream with io.Copy, json.Decoder or bufio.Scanner; if you need the whole content, limit its size before reading. Location: main.defect (main.go:50).",
+      "runbook": "mem-read-all"
+    }
+  ],
+  "suppressed": null,
+  "profiles": [
+    {
+      "kind": "cpu",
+      "sample_types": [
+        {
+          "name": "samples",
+          "unit": "count"
+        },
+        {
+          "name": "cpu",
+          "unit": "nanoseconds"
+        }
+      ],
+      "totals": {
+        "cpu": 3260000000,
+        "samples": 326
+      },
+      "samples": 103,
+      "stacks": 66,
+      "user_attributed_ratio": 0.6718,
+      "top_flat": [
+        {
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 1370000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
+          "value": 750000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObjectsSmall",
+          "value": 210000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.tryDeferToSpanScan",
+          "value": 170000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.futex",
+          "value": 120000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanObject",
+          "value": 50000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.heapArenaOf",
+          "value": 40000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.extractHeapBitsSmall",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanSpan",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.typePointers.next",
+          "value": 30000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.(*lfstack).pop",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.arenaIndex",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.casgstatus",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.findObject",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcUsesSpanInlineMarkBits",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.madvise",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.osyield",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.scanblock",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.spanOf",
+          "value": 20000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.sweepone",
+          "value": 20000000,
+          "origin": "runtime"
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "main.defect",
+          "value": 2190000000,
+          "origin": "user"
+        },
+        {
+          "function": "os.ReadFile",
+          "value": 2190000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "os.readFileContents",
+          "value": 2190000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.(*FD).Read",
+          "value": 1380000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "os.(*File).Read",
+          "value": 1380000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "os.(*File).read",
+          "value": 1380000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/poll.ignoringEINTRIO",
+          "value": 1370000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "internal/runtime/syscall/linux.Syscall6",
+          "value": 1370000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "syscall.RawSyscall6",
+          "value": 1370000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Read",
+          "value": 1370000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.Syscall",
+          "value": 1370000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "syscall.read",
+          "value": 1370000000,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.systemstack",
+          "value": 880000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcBgMarkWorker",
+          "value": 820000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.makeslice",
+          "value": 810000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 810000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mallocgcLarge",
+          "value": 810000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcBgMarkWorker.func2",
+          "value": 790000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcDrain",
+          "value": 790000000,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.memclrNoHeapPointers",
+          "value": 750000000,
+          "origin": "runtime"
+        }
+      ],
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 3260000000,
+        "children": [
+          {
+            "function": "main.defect",
+            "file": "main.go",
+            "line": 50,
+            "origin": "user",
+            "value": 2190000000,
+            "children": [
+              {
+                "function": "os.ReadFile",
+                "file": "os/file.go",
+                "line": 878,
+                "origin": "stdlib",
+                "value": 2190000000,
+                "children": [
+                  {
+                    "function": "os.readFileContents",
+                    "file": "os/file.go",
+                    "line": 915,
+                    "origin": "stdlib",
+                    "value": 1380000000,
+                    "children": [
+                      {
+                        "function": "os.(*File).Read",
+                        "file": "os/file.go",
+                        "line": 144,
+                        "origin": "stdlib",
+                        "value": 1380000000,
+                        "children": [
+                          {
+                            "function": "os.(*File).read",
+                            "file": "os/file_posix.go",
+                            "line": 30,
+                            "origin": "stdlib",
+                            "value": 1380000000,
+                            "children": [
+                              {
+                                "function": "internal/poll.(*FD).Read",
+                                "file": "internal/poll/fd_unix.go",
+                                "line": 166,
+                                "origin": "stdlib",
+                                "value": 1370000000,
+                                "children": [
+                                  {
+                                    "function": "internal/poll.ignoringEINTRIO",
+                                    "file": "internal/poll/fd_unix.go",
+                                    "line": 743,
+                                    "origin": "stdlib",
+                                    "value": 1370000000,
+                                    "children": [
+                                      {
+                                        "function": "syscall.Read",
+                                        "file": "syscall/syscall_unix.go",
+                                        "line": 183,
+                                        "origin": "stdlib",
+                                        "value": 1370000000,
+                                        "children": [
+                                          {
+                                            "function": "syscall.read",
+                                            "file": "syscall/zsyscall_linux_amd64.go",
+                                            "line": 736,
+                                            "origin": "stdlib",
+                                            "value": 1370000000,
+                                            "children": [
+                                              {
+                                                "function": "syscall.Syscall",
+                                                "file": "syscall/syscall_linux.go",
+                                                "line": 87,
+                                                "origin": "stdlib",
+                                                "value": 1370000000,
+                                                "children": [
+                                                  {
+                                                    "function": "syscall.RawSyscall6",
+                                                    "file": "syscall/syscall_linux.go",
+                                                    "line": 65,
+                                                    "origin": "stdlib",
+                                                    "value": 1370000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "internal/runtime/syscall/linux.Syscall6",
+                                                        "file": "internal/runtime/syscall/linux/asm_linux_amd64.s",
+                                                        "line": 36,
+                                                        "origin": "runtime",
+                                                        "value": 1370000000
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "internal/poll.(*FD).Read",
+                                "file": "internal/poll/fd_unix.go",
+                                "line": 142,
+                                "origin": "stdlib",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "internal/poll.(*FD).readLock",
+                                    "file": "internal/poll/fd_mutex.go",
+                                    "line": 232,
+                                    "origin": "stdlib",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "internal/poll.(*fdMutex).rwlock",
+                                        "file": "internal/poll/fd_mutex.go",
+                                        "line": 132,
+                                        "origin": "stdlib",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "os.readFileContents",
+                    "file": "os/file.go",
+                    "line": 913,
+                    "origin": "stdlib",
+                    "value": 810000000,
+                    "children": [
+                      {
+                        "function": "runtime.makeslice",
+                        "file": "runtime/slice.go",
+                        "line": 117,
+                        "origin": "runtime",
+                        "value": 810000000,
+                        "children": [
+                          {
+                            "function": "runtime.mallocgc",
+                            "file": "runtime/malloc.go",
+                            "line": 1137,
+                            "origin": "runtime",
+                            "value": 810000000,
+                            "children": [
+                              {
+                                "function": "runtime.mallocgcLarge",
+                                "file": "runtime/malloc.go",
+                                "line": 1769,
+                                "origin": "runtime",
+                                "value": 750000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.memclrNoHeapPointersChunked",
+                                    "file": "runtime/malloc.go",
+                                    "line": 2133,
+                                    "origin": "runtime",
+                                    "value": 750000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.memclrNoHeapPointers",
+                                        "file": "runtime/memclr_amd64.s",
+                                        "line": 127,
+                                        "origin": "runtime",
+                                        "value": 750000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.mallocgcLarge",
+                                "file": "runtime/malloc.go",
+                                "line": 1761,
+                                "origin": "runtime",
+                                "value": 50000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.gcStart",
+                                    "file": "runtime/mgc.go",
+                                    "line": 929,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.systemstack",
+                                        "file": "runtime/asm_amd64.s",
+                                        "line": 531,
+                                        "origin": "runtime",
+                                        "value": 20000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.gcStart.func4",
+                                            "file": "runtime/mgc.go",
+                                            "line": 930,
+                                            "origin": "runtime",
+                                            "value": 20000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.startTheWorldWithSema",
+                                                "file": "runtime/proc.go",
+                                                "line": 1789,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.procresize",
+                                                    "file": "runtime/proc.go",
+                                                    "line": 6137,
+                                                    "origin": "runtime",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.(*mcache).prepareForSweep",
+                                                        "file": "runtime/mcache.go",
+                                                        "line": 359,
+                                                        "origin": "runtime",
+                                                        "value": 10000000
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              },
+                                              {
+                                                "function": "runtime.startTheWorldWithSema",
+                                                "file": "runtime/proc.go",
+                                                "line": 1809,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.notewakeup",
+                                                    "file": "runtime/lock_futex.go",
+                                                    "line": 32,
+                                                    "origin": "runtime",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.futexwakeup",
+                                                        "file": "runtime/os_linux.go",
+                                                        "line": 86,
+                                                        "origin": "runtime",
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.futex",
+                                                            "file": "runtime/sys_linux_amd64.s",
+                                                            "line": 576,
+                                                            "origin": "runtime",
+                                                            "value": 10000000
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.gcStart",
+                                    "file": "runtime/mgc.go",
+                                    "line": 834,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.systemstack",
+                                        "file": "runtime/asm_amd64.s",
+                                        "line": 531,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.gcStart.func2",
+                                            "file": "runtime/mgc.go",
+                                            "line": 835,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.stopTheWorldWithSema",
+                                                "file": "runtime/proc.go",
+                                                "line": 1700,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.unlock",
+                                                    "file": "runtime/lock_spinbit.go",
+                                                    "line": 270,
+                                                    "origin": "runtime",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.unlockWithRank",
+                                                        "file": "runtime/lockrank_off.go",
+                                                        "line": 36,
+                                                        "origin": "runtime",
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.unlock2",
+                                                            "file": "runtime/lock_spinbit.go",
+                                                            "line": 323,
+                                                            "origin": "runtime",
+                                                            "value": 10000000,
+                                                            "children": [
+                                                              {
+                                                                "function": "runtime.unlock2Wake",
+                                                                "file": "runtime/lock_spinbit.go",
+                                                                "line": 462,
+                                                                "origin": "runtime",
+                                                                "value": 10000000,
+                                                                "children": [
+                                                                  {
+                                                                    "function": "runtime.semawakeup",
+                                                                    "file": "runtime/lock_futex.go",
+                                                                    "line": 161,
+                                                                    "origin": "runtime",
+                                                                    "value": 10000000,
+                                                                    "children": [
+                                                                      {
+                                                                        "function": "runtime.futexwakeup",
+                                                                        "file": "runtime/os_linux.go",
+                                                                        "line": 86,
+                                                                        "origin": "runtime",
+                                                                        "value": 10000000,
+                                                                        "children": [
+                                                                          {
+                                                                            "function": "runtime.futex",
+                                                                            "file": "runtime/sys_linux_amd64.s",
+                                                                            "line": 576,
+                                                                            "origin": "runtime",
+                                                                            "value": 10000000
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.gcStart",
+                                    "file": "runtime/mgc.go",
+                                    "line": 851,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.systemstack",
+                                        "file": "runtime/asm_amd64.s",
+                                        "line": 531,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.gcStart.func3",
+                                            "file": "runtime/mgc.go",
+                                            "line": 852,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.finishsweep_m",
+                                                "file": "runtime/mgcsweep.go",
+                                                "line": 258,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.(*spanSet).reset",
+                                                    "file": "runtime/mspanset.go",
+                                                    "line": 267,
+                                                    "origin": "runtime",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.gcStart",
+                                    "file": "runtime/mgc.go",
+                                    "line": 866,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.(*gcCPULimiterState).startGCTransition",
+                                        "file": "runtime/mgclimit.go",
+                                        "line": 110,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.(*gcCPULimiterState).updateLocked",
+                                            "file": "runtime/mgclimit.go",
+                                            "line": 210,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.(*limiterEvent).consume",
+                                                "file": "runtime/mgclimit.go",
+                                                "line": 424,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.limiterEventStamp.typ",
+                                                    "file": "runtime/mgclimit.go",
+                                                    "line": 389,
+                                                    "origin": "runtime",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.mallocgcLarge",
+                                "file": "runtime/malloc.go",
+                                "line": 1709,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.(*mcache).allocLarge",
+                                    "file": "runtime/mcache.go",
+                                    "line": 257,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.(*mheap).alloc",
+                                        "file": "runtime/mheap.go",
+                                        "line": 1002,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.systemstack",
+                                            "file": "runtime/asm_amd64.s",
+                                            "line": 531,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.(*mheap).alloc.func1",
+                                                "file": "runtime/mheap.go",
+                                                "line": 1008,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.(*mheap).allocSpan",
+                                                    "file": "runtime/mheap.go",
+                                                    "line": 1384,
+                                                    "origin": "runtime",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.(*mheap).initSpan",
+                                                        "file": "runtime/mheap.go",
+                                                        "line": 1515,
+                                                        "origin": "runtime",
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.(*mheap).setSpans",
+                                                            "file": "runtime/mheap.go",
+                                                            "line": 1043,
+                                                            "origin": "runtime",
+                                                            "value": 10000000
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.gcBgMarkWorker",
+            "file": "runtime/mgc.go",
+            "line": 1863,
+            "origin": "runtime",
+            "value": 790000000,
+            "children": [
+              {
+                "function": "runtime.systemstack",
+                "file": "runtime/asm_amd64.s",
+                "line": 531,
+                "origin": "runtime",
+                "value": 790000000,
+                "children": [
+                  {
+                    "function": "runtime.gcBgMarkWorker.func2",
+                    "file": "runtime/mgc.go",
+                    "line": 1897,
+                    "origin": "runtime",
+                    "value": 380000000,
+                    "children": [
+                      {
+                        "function": "runtime.gcDrainMarkWorkerIdle",
+                        "file": "runtime/mgcmark.go",
+                        "line": 1182,
+                        "origin": "runtime",
+                        "value": 380000000,
+                        "children": [
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1347,
+                            "origin": "runtime",
+                            "value": 320000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 897,
+                                "origin": "runtime",
+                                "value": 310000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1055,
+                                    "origin": "runtime",
+                                    "value": 130000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 283,
+                                        "origin": "runtime",
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.spanClass.sizeclass",
+                                            "file": "runtime/mheap.go",
+                                            "line": 586,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 287,
+                                        "origin": "runtime",
+                                        "value": 30000000
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 270,
+                                        "origin": "runtime",
+                                        "value": 20000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.heapArenaOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 761,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          },
+                                          {
+                                            "function": "runtime.heapArenaOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 774,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 293,
+                                        "origin": "runtime",
+                                        "value": 20000000
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 272,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 277,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1043,
+                                    "origin": "runtime",
+                                    "value": 40000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1050,
+                                    "origin": "runtime",
+                                    "value": 30000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1029,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.extractHeapBitsSmall",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 1087,
+                                        "origin": "runtime",
+                                        "value": 20000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1015,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1017,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1018,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1022,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.spanHeapBitsRange",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 573,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.gcUsesSpanInlineMarkBits",
+                                            "file": "runtime/mgcmark_greenteagc.go",
+                                            "line": 259,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1024,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1026,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1035,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1056,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.findObject",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 1364,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.spanOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 696,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1057,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.greyobject",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 1684,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.(*mspan).base",
+                                            "file": "runtime/mheap.go",
+                                            "line": 519,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 845,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1321,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*gcWork).balance",
+                                "file": "runtime/mgcwork.go",
+                                "line": 360,
+                                "origin": "runtime",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "runtime.(*gcWork).balance",
+                                "file": "runtime/mgcwork.go",
+                                "line": 365,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.handoff",
+                                    "file": "runtime/mgcwork.go",
+                                    "line": 511,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.getempty",
+                                        "file": "runtime/mgcwork.go",
+                                        "line": 427,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.(*lfstack).pop",
+                                            "file": "runtime/lfstack.go",
+                                            "line": 49,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1345,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1241,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.typePointers.nextFast",
+                                    "file": "runtime/mbitmap.go",
+                                    "line": 232,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1250,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1337,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*gcWork).tryStealSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 808,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.(*spanQueue).steal",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 558,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.(*spanQueue).refill",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 606,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1357,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*gcControllerState).enlistWorker",
+                                "file": "runtime/mgcpacer.go",
+                                "line": 744,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.preemptone",
+                                    "file": "runtime/proc.go",
+                                    "line": 6942,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.preemptM",
+                                        "file": "runtime/signal_unix.go",
+                                        "line": 386,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.signalM",
+                                            "file": "runtime/os_linux.go",
+                                            "line": 581,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.tgkill",
+                                                "file": "runtime/sys_linux_amd64.s",
+                                                "line": 177,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.gcBgMarkWorker.func2",
+                    "file": "runtime/mgc.go",
+                    "line": 1878,
+                    "origin": "runtime",
+                    "value": 340000000,
+                    "children": [
+                      {
+                        "function": "runtime.gcDrainMarkWorkerDedicated",
+                        "file": "runtime/mgcmark.go",
+                        "line": 1192,
+                        "origin": "runtime",
+                        "value": 340000000,
+                        "children": [
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1347,
+                            "origin": "runtime",
+                            "value": 210000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 897,
+                                "origin": "runtime",
+                                "value": 160000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1055,
+                                    "origin": "runtime",
+                                    "value": 60000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 270,
+                                        "origin": "runtime",
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.heapArenaOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 758,
+                                            "origin": "runtime",
+                                            "value": 20000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.arenaIndex",
+                                                "file": "runtime/mheap.go",
+                                                "line": 607,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "function": "runtime.heapArenaOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 774,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 264,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 287,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1056,
+                                    "origin": "runtime",
+                                    "value": 30000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.findObject",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 1364,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.spanOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 696,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.findObject",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 1374,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "runtime.findObject",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 1394,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1057,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.greyobject",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 1658,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.(*mspan).markBitsForIndex",
+                                            "file": "runtime/mgcmark_greenteagc.go",
+                                            "line": 229,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.gcUsesSpanInlineMarkBits",
+                                                "file": "runtime/mgcmark_greenteagc.go",
+                                                "line": 259,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      },
+                                      {
+                                        "function": "runtime.greyobject",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 1679,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1026,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1028,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1029,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.extractHeapBitsSmall",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 1087,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1050,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1052,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 883,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.spanSetScans",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 937,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.pageIndexOf",
+                                        "file": "runtime/mheap.go",
+                                        "line": 750,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.spanSetScans",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 972,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 845,
+                                "origin": "runtime",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 854,
+                                "origin": "runtime",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 869,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.scanObjectSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1007,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 293,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1345,
+                            "origin": "runtime",
+                            "value": 80000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1268,
+                                "origin": "runtime",
+                                "value": 30000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.tryDeferToSpanScan",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 293,
+                                    "origin": "runtime",
+                                    "value": 20000000
+                                  },
+                                  {
+                                    "function": "runtime.tryDeferToSpanScan",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 264,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1242,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.typePointers.next",
+                                    "file": "runtime/mbitmap.go",
+                                    "line": 244,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.typePointers.next",
+                                    "file": "runtime/mbitmap.go",
+                                    "line": 269,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1250,
+                                "origin": "runtime",
+                                "value": 20000000
+                              },
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1270,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1289,
+                            "origin": "runtime",
+                            "value": 50000000,
+                            "children": [
+                              {
+                                "function": "runtime.markroot",
+                                "file": "runtime/mgcmark.go",
+                                "line": 229,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.markrootBlock",
+                                    "file": "runtime/mgcmark.go",
+                                    "line": 351,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.scanblock",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 1507,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      },
+                                      {
+                                        "function": "runtime.scanblock",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 1516,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.markroot",
+                                "file": "runtime/mgcmark.go",
+                                "line": 280,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.markroot.func1",
+                                    "file": "runtime/mgcmark.go",
+                                    "line": 298,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.suspendG",
+                                        "file": "runtime/preempt.go",
+                                        "line": 251,
+                                        "origin": "runtime",
+                                        "value": 10000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.markroot.func1",
+                                    "file": "runtime/mgcmark.go",
+                                    "line": 306,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.scanstack",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 978,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.scanframeworker",
+                                            "file": "runtime/mgcmark.go",
+                                            "line": 1132,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.(*stkframe).getStackMap",
+                                                "file": "runtime/stkframe.go",
+                                                "line": 172,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.pcdatavalue",
+                                                    "file": "runtime/symtab.go",
+                                                    "line": 1243,
+                                                    "origin": "runtime",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.pcvalue",
+                                                        "file": "runtime/symtab.go",
+                                                        "line": 1081,
+                                                        "origin": "runtime",
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.step",
+                                                            "file": "runtime/symtab.go",
+                                                            "line": 1288,
+                                                            "origin": "runtime",
+                                                            "value": 10000000
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "function": "runtime.markroot",
+                                "file": "runtime/mgcmark.go",
+                                "line": 235,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.markrootBlock",
+                                    "file": "runtime/mgcmark.go",
+                                    "line": 351,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.scanblock",
+                                        "file": "runtime/mgcmark.go",
+                                        "line": 1517,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.greyobject",
+                                            "file": "runtime/mgcmark.go",
+                                            "line": 1704,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.(*gcWork).putObj",
+                                                "file": "runtime/mgcwork.go",
+                                                "line": 167,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.(*gcWork).init",
+                                                    "file": "runtime/mgcwork.go",
+                                                    "line": 147,
+                                                    "origin": "runtime",
+                                                    "value": 10000000,
+                                                    "children": [
+                                                      {
+                                                        "function": "runtime.getempty",
+                                                        "file": "runtime/mgcwork.go",
+                                                        "line": 449,
+                                                        "origin": "runtime",
+                                                        "value": 10000000,
+                                                        "children": [
+                                                          {
+                                                            "function": "runtime.getempty.func1",
+                                                            "file": "runtime/mgcwork.go",
+                                                            "line": 450,
+                                                            "origin": "runtime",
+                                                            "value": 10000000,
+                                                            "children": [
+                                                              {
+                                                                "function": "runtime.(*mheap).allocManual",
+                                                                "file": "runtime/mheap.go",
+                                                                "line": 1034,
+                                                                "origin": "runtime",
+                                                                "value": 10000000,
+                                                                "children": [
+                                                                  {
+                                                                    "function": "runtime.(*mheap).allocSpan",
+                                                                    "file": "runtime/mheap.go",
+                                                                    "line": 1241,
+                                                                    "origin": "runtime",
+                                                                    "value": 10000000,
+                                                                    "children": [
+                                                                      {
+                                                                        "function": "runtime.(*pageCache).alloc",
+                                                                        "file": "runtime/mpagecache.go",
+                                                                        "line": 48,
+                                                                        "origin": "runtime",
+                                                                        "value": 10000000,
+                                                                        "children": [
+                                                                          {
+                                                                            "function": "runtime.(*pageCache).allocN",
+                                                                            "file": "runtime/mpagecache.go",
+                                                                            "line": 62,
+                                                                            "origin": "runtime",
+                                                                            "value": 10000000
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.gcBgMarkWorker.func2",
+                    "file": "runtime/mgc.go",
+                    "line": 1893,
+                    "origin": "runtime",
+                    "value": 70000000,
+                    "children": [
+                      {
+                        "function": "runtime.gcDrainMarkWorkerDedicated",
+                        "file": "runtime/mgcmark.go",
+                        "line": 1192,
+                        "origin": "runtime",
+                        "value": 70000000,
+                        "children": [
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1347,
+                            "origin": "runtime",
+                            "value": 50000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanSpan",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 897,
+                                "origin": "runtime",
+                                "value": 50000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1055,
+                                    "origin": "runtime",
+                                    "value": 30000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.tryDeferToSpanScan",
+                                        "file": "runtime/mgcmark_greenteagc.go",
+                                        "line": 293,
+                                        "origin": "runtime",
+                                        "value": 20000000
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1043,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  },
+                                  {
+                                    "function": "runtime.scanObjectsSmall",
+                                    "file": "runtime/mgcmark_greenteagc.go",
+                                    "line": 1056,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.findObject",
+                                        "file": "runtime/mbitmap.go",
+                                        "line": 1364,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.spanOf",
+                                            "file": "runtime/mheap.go",
+                                            "line": 693,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.arenaIndex",
+                                                "file": "runtime/mheap.go",
+                                                "line": 607,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.gcDrain",
+                            "file": "runtime/mgcmark.go",
+                            "line": 1345,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.scanObject",
+                                "file": "runtime/mgcmark_greenteagc.go",
+                                "line": 1242,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.typePointers.next",
+                                    "file": "runtime/mbitmap.go",
+                                    "line": 246,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 180000000,
+            "children": [
+              {
+                "function": "runtime.park_m",
+                "file": "runtime/proc.go",
+                "line": 4319,
+                "origin": "runtime",
+                "value": 130000000,
+                "children": [
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4179,
+                    "origin": "runtime",
+                    "value": 100000000,
+                    "children": [
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3423,
+                        "origin": "runtime",
+                        "value": 30000000,
+                        "children": [
+                          {
+                            "function": "runtime.runSafePointFn",
+                            "file": "runtime/proc.go",
+                            "line": 2262,
+                            "origin": "runtime",
+                            "value": 30000000,
+                            "children": [
+                              {
+                                "function": "runtime.notewakeup",
+                                "file": "runtime/lock_futex.go",
+                                "line": 32,
+                                "origin": "runtime",
+                                "value": 30000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.futexwakeup",
+                                    "file": "runtime/os_linux.go",
+                                    "line": 86,
+                                    "origin": "runtime",
+                                    "value": 30000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futex",
+                                        "file": "runtime/sys_linux_amd64.s",
+                                        "line": 576,
+                                        "origin": "runtime",
+                                        "value": 30000000
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3537,
+                        "origin": "runtime",
+                        "value": 30000000,
+                        "children": [
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3852,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*randomEnum).next",
+                                "file": "runtime/proc.go",
+                                "line": 8086,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3876,
+                            "origin": "runtime",
+                            "value": 10000000
+                          },
+                          {
+                            "function": "runtime.stealWork",
+                            "file": "runtime/proc.go",
+                            "line": 3899,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.runqsteal",
+                                "file": "runtime/proc.go",
+                                "line": 7781,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3811,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.stopm",
+                            "file": "runtime/proc.go",
+                            "line": 3020,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.lock",
+                                "file": "runtime/lock_spinbit.go",
+                                "line": 161,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.lockWithRank",
+                                    "file": "runtime/lockrank_off.go",
+                                    "line": 24,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.lock2",
+                                        "file": "runtime/lock_spinbit.go",
+                                        "line": 229,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.osyield",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 674,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "function": "runtime.stopm",
+                            "file": "runtime/proc.go",
+                            "line": 3023,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.mPark",
+                                "file": "runtime/proc.go",
+                                "line": 1985,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notesleep",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 47,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexsleep",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 73,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3415,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.(*m).clearAllpSnapshot",
+                            "file": "runtime/proc.go",
+                            "line": 1110,
+                            "origin": "runtime",
+                            "value": 10000000
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.findRunnable",
+                        "file": "runtime/proc.go",
+                        "line": 3484,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.runqget",
+                            "file": "runtime/proc.go",
+                            "line": 7660,
+                            "origin": "runtime",
+                            "value": 10000000
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4214,
+                    "origin": "runtime",
+                    "value": 30000000,
+                    "children": [
+                      {
+                        "function": "runtime.resetspinning",
+                        "file": "runtime/proc.go",
+                        "line": 4049,
+                        "origin": "runtime",
+                        "value": 30000000,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 30000000,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3136,
+                                "origin": "runtime",
+                                "value": 30000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 30000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 30000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 30000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "function": "runtime.goschedguarded_m",
+                "file": "runtime/proc.go",
+                "line": 4373,
+                "origin": "runtime",
+                "value": 50000000,
+                "children": [
+                  {
+                    "function": "runtime.goschedImpl",
+                    "file": "runtime/proc.go",
+                    "line": 4360,
+                    "origin": "runtime",
+                    "value": 30000000,
+                    "children": [
+                      {
+                        "function": "runtime.schedule",
+                        "file": "runtime/proc.go",
+                        "line": 4245,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.execute",
+                            "file": "runtime/proc.go",
+                            "line": 3360,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.casgstatus",
+                                "file": "runtime/proc.go",
+                                "line": 1308,
+                                "origin": "runtime",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "runtime.casgstatus",
+                                "file": "runtime/proc.go",
+                                "line": 1320,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "function": "runtime.schedule",
+                        "file": "runtime/proc.go",
+                        "line": 4179,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.findRunnable",
+                            "file": "runtime/proc.go",
+                            "line": 3423,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.runSafePointFn",
+                                "file": "runtime/proc.go",
+                                "line": 2262,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notewakeup",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 32,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.futexwakeup",
+                                        "file": "runtime/os_linux.go",
+                                        "line": 86,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futex",
+                                            "file": "runtime/sys_linux_amd64.s",
+                                            "line": 576,
+                                            "origin": "runtime",
+                                            "value": 10000000
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.goschedImpl",
+                    "file": "runtime/proc.go",
+                    "line": 4351,
+                    "origin": "runtime",
+                    "value": 20000000,
+                    "children": [
+                      {
+                        "function": "runtime.lock",
+                        "file": "runtime/lock_spinbit.go",
+                        "line": 161,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.lockWithRank",
+                            "file": "runtime/lockrank_off.go",
+                            "line": 24,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.lock2",
+                                "file": "runtime/lock_spinbit.go",
+                                "line": 175,
+                                "origin": "runtime",
+                                "value": 10000000
+                              },
+                              {
+                                "function": "runtime.lock2",
+                                "file": "runtime/lock_spinbit.go",
+                                "line": 229,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.osyield",
+                                    "file": "runtime/sys_linux_amd64.s",
+                                    "line": 674,
+                                    "origin": "runtime",
+                                    "value": 10000000
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.bgsweep",
+            "file": "runtime/mgcsweep.go",
+            "line": 300,
+            "origin": "runtime",
+            "value": 50000000,
+            "children": [
+              {
+                "function": "runtime.sweepone",
+                "file": "runtime/mgcsweep.go",
+                "line": 383,
+                "origin": "runtime",
+                "value": 20000000
+              },
+              {
+                "function": "runtime.sweepone",
+                "file": "runtime/mgcsweep.go",
+                "line": 396,
+                "origin": "runtime",
+                "value": 20000000,
+                "children": [
+                  {
+                    "function": "runtime.(*sweepLocked).sweep",
+                    "file": "runtime/mgcsweep.go",
+                    "line": 710,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.(*mSpanStateBox).get",
+                        "file": "runtime/mheap.go",
+                        "line": 419,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "internal/runtime/atomic.(*Uint8).Load",
+                            "file": "internal/runtime/atomic/types.go",
+                            "line": 124,
+                            "origin": "runtime",
+                            "value": 10000000
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "function": "runtime.(*sweepLocked).sweep",
+                    "file": "runtime/mgcsweep.go",
+                    "line": 795,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.(*spanSet).push",
+                        "file": "runtime/mspanset.go",
+                        "line": 134,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.(*spanSetBlockAlloc).alloc",
+                            "file": "runtime/mspanset.go",
+                            "line": 335,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*lfstack).pop",
+                                "file": "runtime/lfstack.go",
+                                "line": 42,
+                                "origin": "runtime",
+                                "value": 10000000
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "function": "runtime.sweepone",
+                "file": "runtime/mgcsweep.go",
+                "line": 378,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.(*mheap).nextSpanForSweep",
+                    "file": "runtime/mgcsweep.go",
+                    "line": 103,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.(*spanSet).pop",
+                        "file": "runtime/mspanset.go",
+                        "line": 211,
+                        "origin": "runtime",
+                        "value": 10000000
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.gcBgMarkWorker",
+            "file": "runtime/mgc.go",
+            "line": 1928,
+            "origin": "runtime",
+            "value": 30000000,
+            "children": [
+              {
+                "function": "runtime.gcMarkDone",
+                "file": "runtime/mgc.go",
+                "line": 1024,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.forEachP",
+                    "file": "runtime/proc.go",
+                    "line": 2130,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.systemstack",
+                        "file": "runtime/asm_amd64.s",
+                        "line": 531,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.forEachP.func1",
+                            "file": "runtime/proc.go",
+                            "line": 2144,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.forEachPInternal",
+                                "file": "runtime/proc.go",
+                                "line": 2217,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.notetsleep",
+                                    "file": "runtime/lock_futex.go",
+                                    "line": 112,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.notetsleep_internal",
+                                        "file": "runtime/lock_futex.go",
+                                        "line": 89,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.futexsleep",
+                                            "file": "runtime/os_linux.go",
+                                            "line": 79,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.futex",
+                                                "file": "runtime/sys_linux_amd64.s",
+                                                "line": 576,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "function": "runtime.gcMarkDone",
+                "file": "runtime/mgc.go",
+                "line": 1065,
+                "origin": "runtime",
+                "value": 10000000
+              },
+              {
+                "function": "runtime.gcMarkDone",
+                "file": "runtime/mgc.go",
+                "line": 1155,
+                "origin": "runtime",
+                "value": 10000000,
+                "children": [
+                  {
+                    "function": "runtime.gcMarkTermination",
+                    "file": "runtime/mgc.go",
+                    "line": 1561,
+                    "origin": "runtime",
+                    "value": 10000000,
+                    "children": [
+                      {
+                        "function": "runtime.forEachP",
+                        "file": "runtime/proc.go",
+                        "line": 2130,
+                        "origin": "runtime",
+                        "value": 10000000,
+                        "children": [
+                          {
+                            "function": "runtime.systemstack",
+                            "file": "runtime/asm_amd64.s",
+                            "line": 531,
+                            "origin": "runtime",
+                            "value": 10000000,
+                            "children": [
+                              {
+                                "function": "runtime.forEachP.func1",
+                                "file": "runtime/proc.go",
+                                "line": 2144,
+                                "origin": "runtime",
+                                "value": 10000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.forEachPInternal",
+                                    "file": "runtime/proc.go",
+                                    "line": 2217,
+                                    "origin": "runtime",
+                                    "value": 10000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.notetsleep",
+                                        "file": "runtime/lock_futex.go",
+                                        "line": 112,
+                                        "origin": "runtime",
+                                        "value": 10000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.notetsleep_internal",
+                                            "file": "runtime/lock_futex.go",
+                                            "line": 89,
+                                            "origin": "runtime",
+                                            "value": 10000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.futexsleep",
+                                                "file": "runtime/os_linux.go",
+                                                "line": 79,
+                                                "origin": "runtime",
+                                                "value": 10000000,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.futex",
+                                                    "file": "runtime/sys_linux_amd64.s",
+                                                    "line": 576,
+                                                    "origin": "runtime",
+                                                    "value": 10000000
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.bgscavenge",
+            "file": "runtime/mgcscavenge.go",
+            "line": 656,
+            "origin": "runtime",
+            "value": 20000000,
+            "children": [
+              {
+                "function": "runtime.(*scavengerState).run",
+                "file": "runtime/mgcscavenge.go",
+                "line": 602,
+                "origin": "runtime",
+                "value": 20000000,
+                "children": [
+                  {
+                    "function": "runtime.(*scavengerState).init.func2",
+                    "file": "runtime/mgcscavenge.go",
+                    "line": 395,
+                    "origin": "runtime",
+                    "value": 20000000,
+                    "children": [
+                      {
+                        "function": "runtime.(*pageAlloc).scavenge",
+                        "file": "runtime/mgcscavenge.go",
+                        "line": 682,
+                        "origin": "runtime",
+                        "value": 20000000,
+                        "children": [
+                          {
+                            "function": "runtime.systemstack",
+                            "file": "runtime/asm_amd64.s",
+                            "line": 531,
+                            "origin": "runtime",
+                            "value": 20000000,
+                            "children": [
+                              {
+                                "function": "runtime.(*pageAlloc).scavenge.func1",
+                                "file": "runtime/mgcscavenge.go",
+                                "line": 683,
+                                "origin": "runtime",
+                                "value": 20000000,
+                                "children": [
+                                  {
+                                    "function": "runtime.(*pageAlloc).scavengeOne",
+                                    "file": "runtime/mgcscavenge.go",
+                                    "line": 778,
+                                    "origin": "runtime",
+                                    "value": 20000000,
+                                    "children": [
+                                      {
+                                        "function": "runtime.sysUnused",
+                                        "file": "runtime/mem.go",
+                                        "line": 70,
+                                        "origin": "runtime",
+                                        "value": 20000000,
+                                        "children": [
+                                          {
+                                            "function": "runtime.sysUnusedOS",
+                                            "file": "runtime/mem_linux.go",
+                                            "line": 64,
+                                            "origin": "runtime",
+                                            "value": 20000000,
+                                            "children": [
+                                              {
+                                                "function": "runtime.madvise",
+                                                "file": "runtime/sys_linux_amd64.s",
+                                                "line": 562,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              },
+                                              {
+                                                "function": "runtime.madvise",
+                                                "file": "runtime/sys_linux_amd64.s",
+                                                "line": 563,
+                                                "origin": "runtime",
+                                                "value": 10000000
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "kind": "heap",
+      "sample_types": [
+        {
+          "name": "alloc_objects",
+          "unit": "count"
+        },
+        {
+          "name": "alloc_space",
+          "unit": "bytes"
+        },
+        {
+          "name": "inuse_objects",
+          "unit": "count"
+        },
+        {
+          "name": "inuse_space",
+          "unit": "bytes"
+        }
+      ],
+      "totals": {
+        "alloc_objects": 38525,
+        "alloc_space": 8983523317,
+        "inuse_objects": 37962,
+        "inuse_space": 18884672
+      },
+      "samples": 8,
+      "stacks": 8,
+      "user_attributed_ratio": 0.8888,
+      "top_flat": [
+        {
+          "function": "os.readFileContents",
+          "value": 16785408,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1574968,
+          "origin": "runtime"
+        },
+        {
+          "function": "encoding/json/v2.init",
+          "value": 524296,
+          "origin": "stdlib"
+        }
+      ],
+      "top_cum": [
+        {
+          "function": "main.defect",
+          "value": 16785408,
+          "origin": "user"
+        },
+        {
+          "function": "os.ReadFile",
+          "value": 16785408,
+          "origin": "stdlib"
+        },
+        {
+          "function": "os.readFileContents",
+          "value": 16785408,
+          "origin": "stdlib"
+        },
+        {
+          "function": "runtime.mallocgc",
+          "value": 1574968,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newobject",
+          "value": 1574968,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.allocm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.newm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.resetspinning",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.schedule",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.startm",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.wakep",
+          "value": 1050624,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mcall",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart0",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.mstart1",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.park_m",
+          "value": 525312,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.acquireSudog",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcBgMarkWorker",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.gcMarkDone",
+          "value": 524344,
+          "origin": "runtime"
+        },
+        {
+          "function": "runtime.semacquire",
+          "value": 524344,
+          "origin": "runtime"
+        }
+      ],
+      "is_delta": false,
+      "flame": {
+        "function": "",
+        "value": 18884672,
+        "children": [
+          {
+            "function": "main.defect",
+            "file": "main.go",
+            "line": 50,
+            "origin": "user",
+            "value": 16785408,
+            "children": [
+              {
+                "function": "os.ReadFile",
+                "file": "os/file.go",
+                "line": 878,
+                "origin": "stdlib",
+                "value": 16785408,
+                "children": [
+                  {
+                    "function": "os.readFileContents",
+                    "file": "os/file.go",
+                    "line": 913,
+                    "origin": "stdlib",
+                    "value": 16785408
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mcall",
+            "file": "runtime/asm_amd64.s",
+            "line": 463,
+            "origin": "runtime",
+            "value": 525312,
+            "children": [
+              {
+                "function": "runtime.park_m",
+                "file": "runtime/proc.go",
+                "line": 4319,
+                "origin": "runtime",
+                "value": 525312,
+                "children": [
+                  {
+                    "function": "runtime.schedule",
+                    "file": "runtime/proc.go",
+                    "line": 4214,
+                    "origin": "runtime",
+                    "value": 525312,
+                    "children": [
+                      {
+                        "function": "runtime.resetspinning",
+                        "file": "runtime/proc.go",
+                        "line": 4049,
+                        "origin": "runtime",
+                        "value": 525312,
+                        "children": [
+                          {
+                            "function": "runtime.wakep",
+                            "file": "runtime/proc.go",
+                            "line": 3258,
+                            "origin": "runtime",
+                            "value": 525312,
+                            "children": [
+                              {
+                                "function": "runtime.startm",
+                                "file": "runtime/proc.go",
+                                "line": 3111,
+                                "origin": "runtime",
+                                "value": 525312,
+                                "children": [
+                                  {
+                                    "function": "runtime.newm",
+                                    "file": "runtime/proc.go",
+                                    "line": 2888,
+                                    "origin": "runtime",
+                                    "value": 525312,
+                                    "children": [
+                                      {
+                                        "function": "runtime.allocm",
+                                        "file": "runtime/proc.go",
+                                        "line": 2342,
+                                        "origin": "runtime",
+                                        "value": 525312,
+                                        "children": [
+                                          {
+                                            "function": "runtime.newobject",
+                                            "file": "runtime/malloc.go",
+                                            "line": 2141,
+                                            "origin": "runtime",
+                                            "value": 525312,
+                                            "children": [
+                                              {
+                                                "function": "runtime.mallocgc",
+                                                "file": "runtime/malloc.go",
+                                                "line": 1133,
+                                                "origin": "runtime",
+                                                "value": 525312
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.mstart",
+            "file": "runtime/asm_amd64.s",
+            "line": 393,
+            "origin": "runtime",
+            "value": 525312,
+            "children": [
+              {
+                "function": "runtime.mstart0",
+                "file": "runtime/proc.go",
+                "line": 1901,
+                "origin": "runtime",
+                "value": 525312,
+                "children": [
+                  {
+                    "function": "runtime.mstart1",
+                    "file": "runtime/proc.go",
+                    "line": 1955,
+                    "origin": "runtime",
+                    "value": 525312,
+                    "children": [
+                      {
+                        "function": "runtime.schedule",
+                        "file": "runtime/proc.go",
+                        "line": 4214,
+                        "origin": "runtime",
+                        "value": 525312,
+                        "children": [
+                          {
+                            "function": "runtime.resetspinning",
+                            "file": "runtime/proc.go",
+                            "line": 4049,
+                            "origin": "runtime",
+                            "value": 525312,
+                            "children": [
+                              {
+                                "function": "runtime.wakep",
+                                "file": "runtime/proc.go",
+                                "line": 3258,
+                                "origin": "runtime",
+                                "value": 525312,
+                                "children": [
+                                  {
+                                    "function": "runtime.startm",
+                                    "file": "runtime/proc.go",
+                                    "line": 3111,
+                                    "origin": "runtime",
+                                    "value": 525312,
+                                    "children": [
+                                      {
+                                        "function": "runtime.newm",
+                                        "file": "runtime/proc.go",
+                                        "line": 2888,
+                                        "origin": "runtime",
+                                        "value": 525312,
+                                        "children": [
+                                          {
+                                            "function": "runtime.allocm",
+                                            "file": "runtime/proc.go",
+                                            "line": 2342,
+                                            "origin": "runtime",
+                                            "value": 525312,
+                                            "children": [
+                                              {
+                                                "function": "runtime.newobject",
+                                                "file": "runtime/malloc.go",
+                                                "line": 2141,
+                                                "origin": "runtime",
+                                                "value": 525312,
+                                                "children": [
+                                                  {
+                                                    "function": "runtime.mallocgc",
+                                                    "file": "runtime/malloc.go",
+                                                    "line": 1133,
+                                                    "origin": "runtime",
+                                                    "value": 525312
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.gcBgMarkWorker",
+            "file": "runtime/mgc.go",
+            "line": 1928,
+            "origin": "runtime",
+            "value": 524344,
+            "children": [
+              {
+                "function": "runtime.gcMarkDone",
+                "file": "runtime/mgc.go",
+                "line": 1000,
+                "origin": "runtime",
+                "value": 524344,
+                "children": [
+                  {
+                    "function": "runtime.semacquire",
+                    "file": "runtime/sema.go",
+                    "line": 143,
+                    "origin": "runtime",
+                    "value": 524344,
+                    "children": [
+                      {
+                        "function": "runtime.semacquire1",
+                        "file": "runtime/sema.go",
+                        "line": 163,
+                        "origin": "runtime",
+                        "value": 524344,
+                        "children": [
+                          {
+                            "function": "runtime.acquireSudog",
+                            "file": "runtime/proc.go",
+                            "line": 523,
+                            "origin": "runtime",
+                            "value": 524344,
+                            "children": [
+                              {
+                                "function": "runtime.newobject",
+                                "file": "runtime/malloc.go",
+                                "line": 2141,
+                                "origin": "runtime",
+                                "value": 524344,
+                                "children": [
+                                  {
+                                    "function": "runtime.mallocgc",
+                                    "file": "runtime/malloc.go",
+                                    "line": 1131,
+                                    "origin": "runtime",
+                                    "value": 524344
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "function": "runtime.main",
+            "file": "runtime/proc.go",
+            "line": 269,
+            "origin": "runtime",
+            "value": 524296,
+            "children": [
+              {
+                "function": "runtime.doInit",
+                "file": "runtime/proc.go",
+                "line": 8121,
+                "origin": "runtime",
+                "value": 524296,
+                "children": [
+                  {
+                    "function": "runtime.doInit1",
+                    "file": "runtime/proc.go",
+                    "line": 8154,
+                    "origin": "runtime",
+                    "value": 524296,
+                    "children": [
+                      {
+                        "function": "encoding/json/v2.init",
+                        "file": "encoding/json/v2/arshal_default.go",
+                        "line": 309,
+                        "origin": "stdlib",
+                        "value": 524296
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "not_evaluated": [
+    {
+      "code": "conc.channel_block",
+      "reason": "profile block not collected"
+    },
+    {
+      "code": "conc.deadlock",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.goroutine_leak",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "conc.low_parallelism",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "conc.mutex_contention",
+      "reason": "profile mutex not collected"
+    },
+    {
+      "code": "conc.thread_creation",
+      "reason": "profile threadcreate not collected"
+    },
+    {
+      "code": "io.conn_pool_starvation",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "io.slow_external_call",
+      "reason": "profile goroutine not collected"
+    },
+    {
+      "code": "rt.gc_latency",
+      "reason": "profile trace not collected"
+    },
+    {
+      "code": "rt.sched_latency",
+      "reason": "profile trace not collected"
+    }
+  ],
+  "warnings": [
+    "trace correlation is unavailable for profiles without pprof labels (heap, allocs, block, mutex, threadcreate, trace): their findings carry no exemplars (RFC-0014 §5 R11)."
+  ],
+  "thresholds": {
+    "analysis.max_exemplars": 5,
+    "analysis.min_exemplar_share": 0.01,
+    "conc.chan_wait_ratio": 1,
+    "conc.leak_high_count": 100,
+    "conc.leak_min_count": 100,
+    "conc.leak_min_growth": 50,
+    "conc.leak_single_count": 1000,
+    "conc.mutex_wait_ratio": 0.5,
+    "conc.parallel_min_util": 0.3,
+    "conc.parallel_wait_share": 0.5,
+    "conc.stuck_fraction": 0.5,
+    "conc.stuck_group_count": 100,
+    "conc.stuck_min_minutes": 1,
+    "conc.threads_factor": 10,
+    "conc.threads_min": 100,
+    "cpu.busy_core_fraction": 0.9,
+    "cpu.busy_max_depth": 4,
+    "cpu.busy_max_stacks": 3,
+    "cpu.gc_pressure_hint_top": 3,
+    "cpu.gc_share": 0.25,
+    "cpu.hot_cum_share": 0.3,
+    "cpu.hot_flat_share": 0.15,
+    "cpu.hot_high_share": 0.4,
+    "cpu.logging_share": 0.1,
+    "cpu.min_cpu_total": 1000000000,
+    "cpu.regex_share": 0.02,
+    "cpu.serialization_share": 0.15,
+    "html.flame_max_depth": 64,
+    "html.flame_min_share": 0.005,
+    "html.flame_width": 1200,
+    "html.max_html_bytes": 5242880,
+    "io.extcall_min_goroutines": 50,
+    "io.extcall_min_minutes": 1,
+    "io.nplus_min_share": 0.1,
+    "io.nplus_share": 0.6,
+    "io.pool_min_waiters": 10,
+    "mem.churn_min_bytes": 16777216,
+    "mem.churn_retained_ratio": 0.05,
+    "mem.churn_share": 0.1,
+    "mem.concat_min_objects": 100000,
+    "mem.escape_max_object_bytes": 128,
+    "mem.escape_min_objects": 1000000,
+    "mem.kind_min_cpu_samples": 4,
+    "mem.leak_critical_bytes_per_hour": 1073741824,
+    "mem.leak_min_growth_bytes": 67108864,
+    "mem.leak_min_growth_ratio": 0.2,
+    "mem.readall_avg_object_bytes": 1048576,
+    "mem.readall_min_bytes": 8388608,
+    "report.compare_tolerance": 0.1,
+    "rt.gc_assist_share": 0.05,
+    "rt.gc_time_share": 0.1,
+    "rt.sched_min_samples": 100,
+    "rt.sched_p99": 10000000
+  }
+}

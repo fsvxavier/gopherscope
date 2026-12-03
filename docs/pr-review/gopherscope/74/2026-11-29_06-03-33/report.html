@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #74</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #74</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/74</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #74</h1>
+      <span class="meta"
+        >BE-F4-003: disparo automático por limiar &nbsp;|&nbsp; merge: feat/BE-F4-003 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">1</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">2</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">5</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">2</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>1</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>2</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>5</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-11-29 06:03:33 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 74, "titulo": "BE-F4-003: disparo automático por limiar", "url": "https://github.com/fsvxavier/gopherscope/pull/74", "base": "develop", "head": "feat/BE-F4-003"};
+      const ITEMS = [{"id": "A1", "titulo": "MinInterval do disparo e o da API não se enxergavam (RFC-0012 §5 R2)", "severidade": "Alto", "prioridade": "P1", "estado": "Confirmado", "origem": "Foco do owner, ponto 1", "area": "trigger.go:149-155 · httpapi/runner.go:Start · gopherscope.go:session", "descricao": "O disparo guardava o fim da própria última sessão em variável local e o limitador do runner de httpapi guardava só o fim das sessões da API. R2 vale para 'uma sessão' e a próxima: uma sessão manual por POST logo depois de uma automática (e o inverso) ignorava MinInterval.", "impacto": "Quem confia em MinInterval para limitar o custo de coleta em produção podia ter duas coletas seguidas (automática + manual) sem 429.", "como_reproduzir": "WithTrigger + WithLimits(MinInterval: 1h): após a sessão automática, POST /sessions devolvia 202.", "exemplo_correcao": "CORRIGIDO neste PR (commit da revisão): Scope.lastEnd (atomic) gravado por session() para sessões da API e do disparo (sessionMeta.limited); httpapi.Config.LastEnd (campo novo, aditivo) consultado em runner.Start; o disparo lê s.lastSessionEnd().", "testes_regressao": "TestMinIntervalAfterAuto (API após automática = 429), TestMinIntervalAfterAPI (disparo após API = rate_limited e depois dispara), httpapi TestRateLimitedByLastEnd.", "validacao": "Testes acima falhavam antes da correção por construção (limitadores separados); go test -race verde. Run direto não conta (decisão: mantém o comportamento anterior de Run)."}, {"id": "M1", "titulo": "Sessão automática invisível e não cancelável pela API enquanto roda", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "Foco do owner, ponto 1", "area": "trigger.go:185-214 · httpapi/runner.go (cancels)", "descricao": "runAuto grava a entrada no Store só ao terminar e não passa pelo runner: durante a coleta GET /sessions/{id} devolve 404 e DELETE /sessions/{id} (RFC-0009 §4.2) não alcança a sessão. Só Close a cancela. O 409 de POST continua correto (Busy).", "impacto": "Operador não consegue abortar uma coleta automática de até minutos pela API; o custo é limitado pela janela da receita e por Close.", "como_reproduzir": "Disparar a condição com receita de janela longa e chamar DELETE: não há id conhecido/entrada.", "exemplo_correcao": "Recomendação (não implementada, mudança grande): expor no httpapi um ponto de entrada interno que o Scope use para iniciar sessões com Trigger auto pelo runner (mesmos cancels, entrada 'collecting' e log), ou gravar a entrada 'collecting' no início e registrar o cancel em um mapa compartilhado.", "testes_regressao": "POST de DELETE em sessão automática em andamento termina em canceled.", "validacao": "Leitura de runner.go (cancels só preenchido em Start) e de runAuto. RFC-0012 R8 só exige rodar e guardar o relatório; o cancelamento por DELETE não é exigido para a automática, por isso Médio e não Alto."}, {"id": "M2", "titulo": "Pacote raiz roda em ~28 s com timeout de 30 s (make test)", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "Verificação", "area": "Makefile (go test -timeout 30s) · trigger_test.go", "descricao": "go test -race -timeout 30s . leva 28,1 s com os testes novos (25,9 s com cobertura antes da revisão). Os testes do disparo usam ticker injetado, mas as sessões reais de 1 s (busy, race, MinInterval) somam segundos.", "impacto": "Margem de 2 s: em CI lento o pacote estoura o timeout e falha de forma intermitente.", "como_reproduzir": "go test -race -timeout 30s -count=1 . em máquina carregada.", "exemplo_correcao": "Reduzir janelas das sessões de teste ou medir o que domina o tempo do pacote (go test -v | sort) e mover os mais lentos para tag/pacote próprio.", "testes_regressao": "Tempo do pacote raiz abaixo de 20 s no CI.", "validacao": "Medido nesta revisão. Não corrigido: AGENTS.md §2 fixa -timeout 30s e a lentidão é anterior ao PR em grande parte."}, {"id": "B1", "titulo": "Registro session.start emitido para sessão automática que perde a corrida de ErrBusy", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco do owner, ponto 2", "area": "trigger.go:185-195", "descricao": "runAuto checa Busy(), registra gopherscope.session.start e só então chama session; se outra sessão ocupar o slot nessa janela, session devolve ErrBusy e o início já foi registrado sem fim. A linha 194 não tinha teste.", "impacto": "Registro de início órfão, na janela de microssegundos; nenhuma entrada nem evento de observador (began=false).", "como_reproduzir": "Seam isBusy devolvendo false com sessão manual ativa (agora em TestBusyRaceSkips).", "exemplo_correcao": "Registrar o início no hook Started do coletor (hoje só montado com observadores) em vez de antes de session.", "testes_regressao": "TestBusyRaceSkips (adicionado): cobre a linha, confere reason=busy e nenhuma entrada.", "validacao": "Teste novo com o seam isBusy."}, {"id": "B2", "titulo": "Close não espera a goroutine do disparo", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco do owner, ponto 3", "area": "gopherscope.go:Close · trigger.go:watch", "descricao": "A goroutine termina logo após Close (select em s.closed; a sessão é cancelada pelo mesmo canal). Esperar em Close deadlocka se um Observer (que roda na própria goroutine do disparo, dentro de session) chamar Close, caso plausível (encerrar ao achar problema). Não há como distinguir o chamador sem id de goroutine.", "impacto": "goleak.VerifyNone logo após Close pode ver a goroutine por alguns ms; o goleak repete por padrão (até 20 tentativas), então só falha se a análise do relatório demorar. Consistente com Close que já não espera a sessão manual.", "como_reproduzir": "n/a", "exemplo_correcao": "Aplicado: godoc de Close agora diz que não espera a sessão nem a goroutine do disparo e por quê. Alternativa futura: Close esperar com WaitGroup só quando um sinalizador 'dentro do observer' não estiver ativo, o que exige contexto marcado.", "testes_regressao": "TestCloseStopsTrigger (contagem de goroutines < 1s) e TestAutoCloseCancelsSession.", "validacao": "Leitura de session()/publish. Decisão: documentar."}, {"id": "B3", "titulo": "Seams de pacote (now, read, lookupRecipe, newTicker, isBusy) escritos em testes", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco do owner, ponto 4", "area": "trigger.go:29-39 · trigger_test.go:75-79", "descricao": "São variáveis não exportadas, lidas pela goroutine do disparo. Os testes só as escrevem antes de New e restauram depois de a goroutine sair (cleanup espera r.exited). Nenhum teste do pacote raiz usa t.Parallel, então não há corrida; -race -count=20/50 -shuffle=on limpo. Um futuro t.Parallel em teste do disparo criaria corrida.", "impacto": "Nenhum hoje.", "como_reproduzir": "Marcar um teste de trigger_test.go com t.Parallel.", "exemplo_correcao": "Se um dia precisar, mover os seams para campos de config do Scope.", "testes_regressao": "go test -race -shuffle=on -count=50.", "validacao": "grep t.Parallel no pacote raiz: nenhum; execuções com -race."}, {"id": "B4", "titulo": "GCCPUFraction acumulado e HeapInuseBytes aproximado", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco do owner, ponto 5", "area": "trigger_metrics.go:14-41 · trigger.go:49-58", "descricao": "GCCPUFraction é gc/total acumulado desde o início do processo (como MemStats.GCCPUFraction); num processo longo quase não varia, e nenhuma condição pronta o usa. HeapInuseBytes usa heap/objects:bytes, que exclui o espaço livre em spans em uso (abaixo de MemStats.HeapInuse). O RFC-0012 §10.1 já documentava as duas; o godoc de MetricsSnapshot só remetia ao RFC.", "impacto": "Condição de usuário sobre GCCPUFraction deve comparar com History (variação), não limiar absoluto.", "como_reproduzir": "n/a", "exemplo_correcao": "Aplicado: godoc de MetricsSnapshot descreve as duas aproximações.", "testes_regressao": "TestReadMetricsCheap, TestMetricNamesExist, TestSampleKinds.", "validacao": "Leitura de trigger_metrics.go e RFC-0012 §10.1."}, {"id": "B5", "titulo": "Furo do acervo: tarefa cita ADR-0006 §8 como exceção à goroutine permanente", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco do owner, ponto 6", "area": "Arch/Plano/Backend/Tarefas/F4/BE-F4-003.md:10", "descricao": "ADR-0006 não tem §8 de exceções: seu item 8 é 'Cancelamento restaura tudo'. A exceção está em RFC-0012 §5 R8 ('segunda exceção à regra de não ter goroutine permanente'). ADR não foi editado.", "impacto": "Referência errada no campo Lê antes da tarefa; o código cita corretamente RFC-0012 §5 R8.", "como_reproduzir": "grep '^#' e leitura de Arch/ADR/backend/ADR-0006-*.md.", "exemplo_correcao": "Owner decide: corrigir a referência da tarefa para RFC-0012 §5 R8, ou um novo ADR que registre as exceções (gravador de voo e disparo).", "testes_regressao": "check_ids.py não pega seção inexistente; considerar validar números de seção.", "validacao": "Leitura do ADR-0006."}];
+      const DISCARDED = [{"id": "D1", "titulo": "Taxa de amostragem alterada fora de sessão", "area": "trigger*.go", "motivo": "Refutado: o disparo só lê runtime/metrics e chama Scope.session (que usa o coletor); nenhuma chamada a runtime.SetMutexProfileFraction, SetBlockProfileRate ou MemProfileRate fora do coletor."}, {"id": "D2", "titulo": "Dado sensível no log do disparo", "area": "trigger.go:191,210,218", "motivo": "Refutado: campos session_id, recipe, actor vazio, trigger, state, duration, findings, max_severity, reason, metric (nome) e o texto do pânico da Condition; sem remote, cabeçalho, rótulo, argumento nem linha de comando."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+$ grep '"code"' ../problem-cpu-busy-loop/output/report.json
+      "code": "cpu.busy_loop",
+      "code": "conc.channel_block",
+      "code": "conc.deadlock",
+      "code": "conc.goroutine_leak",
+      "code": "conc.low_parallelism",
+      "code": "conc.mutex_contention",
+      "code": "conc.thread_creation",
+      "code": "io.conn_pool_starvation",
+      "code": "io.slow_external_call",
+      "code": "mem.alloc_churn",
+      "code": "mem.heap_escape",
+      "code": "mem.leak",
+      "code": "mem.read_all",
+      "code": "mem.string_concat",
+      "code": "rt.gc_latency",
+      "code": "rt.sched_latency",
+
+$ timeout 2 ./auth-prefix -addr 127.0.0.1:0 || [ $? -eq 124 ]
+listening on 127.0.0.1:34627
+internal on 127.0.0.1:39901
+
+$ tok=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+log=$(mktemp); ./auth-prefix -addr 127.0.0.1:0 -token "$tok" >"$log" 2>&1 &
+pid=$!; trap 'kill $pid' EXIT
+for i in $(seq 1 50); do grep -q '^listening on' "$log" && break; sleep 0.1; done
+base="http://$(sed -n 's/^listening on //p' "$log")/svc/gs"
+curl -s -o /dev/null -w 'without token: %{http_code}\n' "$base/"
+curl -s -o /dev/null -w 'with token: %{http_code}\n' -H "Authorization: Bearer $tok" "$base/"
+without token: 403
+with token: 200
+
+$ tok=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+log=$(mktemp); ./auth-prefix -addr 127.0.0.1:0 -token "$tok" >"$log" 2>&1 &
+pid=$!; trap 'kill $pid' EXIT
+for i in $(seq 1 50); do grep -q '^listening on' "$log" && break; sleep 0.1; done
+base="http://$(sed -n 's/^listening on //p' "$log")/svc/gs"
+auth="Authorization: Bearer $tok"
+# 1. POST /sessions starts the session and answers 202 with its id
+id=$(curl -s -X POST -H "$auth" -H 'Content-Type: application/json' -d '{"recipe":"cpu-high","window":"2s"}' "$base/sessions" | sed 's/.*"id":"\([0-9a-f]*\)".*/\1/')
+# 2. GET /sessions/{id} until the state is done
+for i in $(seq 1 100); do curl -s -H "$auth" "$base/sessions/$id" | grep -q '"state":"done"' && break; sleep 0.2; done
+echo "session $id done"
+# 3. the report page of the session opens through the proxy
+curl -s -o /dev/null -w 'report page: %{http_code}\n' -H "$auth" -H 'Accept: text/html' "$base/sessions/$id/report"
+session 59b0d2d83441591897e502ebe7c267c6 done
+report page: 200
+

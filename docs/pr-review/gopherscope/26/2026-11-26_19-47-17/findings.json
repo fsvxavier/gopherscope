@@ -1,0 +1,131 @@
+{
+  "pr": {
+    "numero": 26,
+    "titulo": "BE-F1-012: detectores conc.deadlock e conc.thread_creation",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/26",
+    "base": "develop",
+    "head": "feat/BE-F1-012"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Goroutines da mesma pilha com e sem flag do GC viravam grupos separados",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "QA: sonda com dump gravado em Go 1.27.4 (segundo dump traz sync.Mutex.Lock (leaked))",
+      "area": "detector/conc/stuck.go:120 · detector/conc/stuck.go:88",
+      "descricao": "stuckGroups tirava as flags só para testar IsSyncWait, mas passava a GoroutineInfo com o State original a Groups(), que agrupa por State+pilha. Depois de um GC, parte das goroutines de uma mesma pilha ganha ' (leaked)' e parte não: o grupo se parte em dois, e a contagem contra conc.stuck_group_count (R3) cai pela metade. A nota da evidência também mostrava 'sync.Mutex.Lock (leaked) at ...'.",
+      "impacto": "Subnotificação do gatilho por grupo (>100) em dump colhido logo após um GC; texto da evidência com detalhe do GC.",
+      "como_reproduzir": "dump com 60 goroutines em 'sync.Mutex.Lock (leaked)' e 50 em 'sync.Mutex.Lock', mesma pilha: Groups devolvia dois grupos (60 e 50), nenhum acima de 100.",
+      "exemplo_correcao": "if g.State = waitState(g.State); analysis.IsSyncWait(g.State) && g.WaitMinutes >= minMinutes { stuck = append(stuck, g) }",
+      "testes_regressao": "TestGCFlagsOneGroup (novo): um grupo de 110 em sync.Mutex.Lock. Falha sem a correção, passa com ela.",
+      "validacao": "CORRIGIDO no commit 8e4e695. Teste visto falhar sem a correção (dois grupos) e passar com ela; go test -race -cover ./detector/conc/ 98,4%; lint 0 issues; make integration verde."
+    },
+    {
+      "id": "B2",
+      "titulo": "conc.stuck_min_minutes fracionário é truncado para inteiro",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Leitura do código contra o domínio do limiar",
+      "area": "detector/conc/stuck.go:69",
+      "descricao": "O limiar é declarado com Domain{Min: 0, Max: +Inf}, que aceita 0,5, mas Detect faz int(t.Get(...)). Um valor 0,5 vira 0, e com 0 a espera desconhecida (minuto 0 no cabeçalho) passa a contar: a proteção contra servidor ocioso some em silêncio.",
+      "impacto": "Quem configurar 0,5 achando que é 'meio minuto' liga o modo sem proteção usado só no teste ao vivo.",
+      "como_reproduzir": "Thresholds com conc.stuck_min_minutes=0.5 e dump com 80 'chan receive' sem minutos: dispara.",
+      "exemplo_correcao": "int(math.Ceil(t.Get(thStuckMinutes))) em Detect; ou declarar o domínio inteiro, se Domain permitir. Teste: 0,5 com WaitMinutes 0 => nenhum.",
+      "testes_regressao": "TestStuckFractionalMinutes: 0,5 e 80 em chan receive sem minutos => nenhum achado.",
+      "validacao": "Leitura de stuck.go:41 e :69. Não corrigido: a escolha (teto ou domínio inteiro) é decisão de limiar (ADR-0013), do owner."
+    },
+    {
+      "id": "B3",
+      "titulo": "Prova negativa do teste ao vivo é por construção vazia e depende do nome da função",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Ponto 5 do pedido: sonda do dump filtrado",
+      "area": "detector/conc/live_integration_test.go:133-136 · :144-158",
+      "descricao": "sampleOnly filtra o dump pelos blocos que citam 'deadlockab.run' ou 'deadlockab.fixed'. Medido: na versão corrigida o dump bruto tem 42 KB e 0 blocos de 'deadlockab.fixed' (todas terminam antes do dump), então o dump filtrado vira o placeholder '# no goroutine of deadlockab.fixed' e AssertNoFinding(conc.deadlock) passa porque não há goroutine. Na defeituosa o filtro mantém 104 menções, e o achado é provado. O ponto cego: se a função corrigida for renomeada, o filtro fica vazio e a prova negativa passa sempre; e se a corrigida passasse a travar, o filtro a pegaria (isso funciona).",
+      "impacto": "Regressão por renomeação não é detectada pelo lado negativo. O lado positivo (TestDeadlockABLive e TestRecordedDump) continua provando que a regra dispara.",
+      "como_reproduzir": "Renomear fixed em internal/testprog/deadlockab/main.go: ambos os asserts negativos continuam verdes.",
+      "exemplo_correcao": "No ramo fixed, exigir que o dump bruto não esteja vazio e que o filtro por 'deadlockab.' (qualquer versão) só encontre blocos da função esperada; ou derivar fn por runtime.FuncForPC do ponteiro da função em vez do literal.",
+      "testes_regressao": "Teste que renomeia o literal e falha.",
+      "validacao": "Sonda temporária rodada com -tags=integration (removida): fixed=false blocos=104; fixed=true blocos=0 e filtrado='# no goroutine of deadlockab.fixed'. Placeholder não esconde regressão de comportamento (goroutine presa seria mantida), só de nome."
+    },
+    {
+      "id": "B4",
+      "titulo": "Denominador conta como aplicação goroutines só com quadros de stdlib ou dependência",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Ponto 3 do pedido",
+      "area": "detector/conc/stuck.go:133-139",
+      "descricao": "isApplication é verdadeira se há um quadro que não é do runtime nem da biblioteca; quadro stdlib ou dependency basta. Uma goroutine que serve o próprio relatório (net/http.(*conn).serve -> handler da biblioteca) tem quadros de net/http e entra no denominador. O R3 diz 'excluídas as do runtime e as do GopherScope'. O efeito é 1 ou poucas goroutines a mais no denominador; o risco inverso (excluir código do usuário) não existe: só sai quem tem prefixo github.com/fsvxavier/gopherscope/ (módulo da biblioteca, adaptadores incluídos) fora de internal/testprog/.",
+      "impacto": "Fração ligeiramente menor em processos com poucas goroutines; irrelevante em escala de centenas.",
+      "como_reproduzir": "Dump com uma goroutine em net/http.(*conn).serve que chama gopherscope/httpapi.Handler: conta como aplicação.",
+      "exemplo_correcao": "Excluir também a goroutine que tem um quadro da biblioteca em qualquer posição quando não há quadro user (Origin user). Não corrigido: R3 não define o caso; registrar como lacuna.",
+      "testes_regressao": "TestDenominator com pilha mista net/http + biblioteca.",
+      "validacao": "Leitura de isApplication e dos Origin em report/finding.go:73-76. Módulos satélites (adapters/, cmd/) têm o mesmo prefixo e saem do denominador, o que é o desejado."
+    },
+    {
+      "id": "B5",
+      "titulo": "Destaque em empate de minutos cai nas vítimas, não na dupla ABBA (decisão registrada)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Ponto 1 do pedido",
+      "area": "detector/conc/stuck.go:77-80 · Arch/RFC/RFC-0006 §10.1 item 4",
+      "descricao": "Com granularidade de 1 minuto, a dupla e as 50 presas empatam; a ordenação estável mantém a de maior contagem (as 50, em run.func3 'a.Lock'). O Passo 7 pedia a linha do segundo Lock. Do dump não se tira quem segura o lock: a pilha só diz onde cada goroutine espera. Não há regra no RFC que distinga o ciclo (seria inferência de posse, fora de R3). A decisão do autor, registrada em RFC-0006 §10.1 item 4 e no runbook conc-deadlock, é coerente com R3 ('destaca o que espera há mais tempo') e a evidência lista os três grupos.",
+      "impacto": "A pessoa cai na linha das vítimas; o runbook passo 2 e 3 avisa e manda procurar o dono. Aceite da tarefa ('destaca o grupo mais antigo') é cumprido.",
+      "como_reproduzir": "make record e TestRecordedDump: Location é a linha a.Lock das 50; a dupla aparece como evidência.",
+      "exemplo_correcao": "Opção só dentro de R3, se o owner quiser: em empate de minutos, preferir o grupo de menor contagem cujo State é Lock e que NÃO é o maior. É heurística (a dupla é pequena, mas um vazamento de lock também), então exige revisão registrada do RFC-0006 antes. Recomendação: manter a decisão.",
+      "testes_regressao": "TestOldestFirst já fixa o critério (minutos) e o desempate.",
+      "validacao": "Dump gravado go1.27 tem 3 grupos (50 + 2 de 1); sort estável confirmado em analysis/goroutinedump.go:247 (Count desc, depois folha)."
+    },
+    {
+      "id": "B6",
+      "titulo": "Fixtures gcpressure de BE-F1-007 desatualizados em relação ao fonte (fora do escopo desta PR)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Ponto 4: make record seguido de testes",
+      "area": "detector/cpu/testdata/gcpressure.*.pprof · detector/cpu/recorded_test.go:130",
+      "descricao": "Depois de make record (só o Go 1.27.4 do ambiente), TestRecordedGC falha: go1.26 aponta gcpressure/main.go:35 e go1.27 recém-gravado aponta :33. O fixture versionado já estava um passo atrás do fonte (commit ebbdd0d moveu a linha). Não é desta PR; a gravação foi descartada (git checkout) e nada foi alterado aqui.",
+      "impacto": "Quem rodar make record na máquina de um só Go quebra TestRecordedGC até regravar as duas versões.",
+      "como_reproduzir": "make record e go test ./detector/cpu/.",
+      "exemplo_correcao": "Regravar gcpressure nas duas versões em PR própria.",
+      "testes_regressao": "Já existe: TestRecordedGC.",
+      "validacao": "Saída do teste: primeiro alocador go1.26 ...main.go:35, go1.27 ...main.go:33."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Lista de sufixos do estado incompleta em waitState",
+      "area": "detector/conc/stuck.go:143",
+      "motivo": "Conferido em runtime/traceback.go de go1.26.5 (linhas 1251-1263) e go1.27.4 (1311-1322): o cabeçalho acrescenta ' (leaked)', ' (scan)' e ' (durable)', nessa ordem, dentro do mesmo colchete, antes de ', N minutes'. parseHeader (analysis/goroutinedump.go:130) corta no primeiro ', ', então o State traz esses sufixos. waitState tira leaked e scan; '(durable)' fica, e é certo: só existe para razões de synctest (chan receive/send/select/WaitGroup.Wait '(durable)', e sync.Cond.Wait/sleep/etc. que ganham ' (durable)' dentro de bolha), fora da lista de R3. Caso 'X (scan) (durable)' não é trimado e não conta: coerente. A nota do RFC §10.1 de BE-F1-010 escreve '(, (leaked))' com vírgula, mas o código não usa vírgula; sem efeito."
+    },
+    {
+      "id": "D2",
+      "titulo": "Exclusão do próprio módulo pode excluir código do usuário",
+      "area": "detector/conc/stuck.go:33-36,160",
+      "motivo": "Só sai quem tem prefixo github.com/fsvxavier/gopherscope/ fora de internal/testprog/. Código de usuário tem o próprio módulo; o risco seria um módulo de usuário com esse prefixo (fork), o que o RFC §10.1 item 3 aceita. Ver B4 para o caso inverso."
+    },
+    {
+      "id": "D3",
+      "titulo": "make record deixa caminho absoluto em fixture ou dump",
+      "area": "tools/record/main.go",
+      "motivo": "make record termina (exit 0, 1m46s real). Nenhum dos fixtures do PR nem os regravados contém /mnt/, /home/ ou /tmp/ (strings e grep); o go run usa -trimpath, e os quadros aparecem como github.com/fsvxavier/gopherscope/... e runtime/pprof/..."
+    },
+    {
+      "id": "D4",
+      "titulo": "Teste ao vivo instável (-race, 30 s)",
+      "area": "detector/conc/live_integration_test.go",
+      "motivo": "go test -tags=integration -race -timeout 30s ./detector/conc/... -count=1 três vezes: 0 falhas; 16,1 a 17,6 s por rodada de pacote (17,0 a 20,7 s de relógio com compilação), folga de 12 a 14 s sob o limite de 30 s."
+    }
+  ]
+}

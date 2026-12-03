@@ -1,0 +1,143 @@
+{
+  "pr": {
+    "numero": 39,
+    "titulo": "BE-F3-005: resumo do execution trace em tracex",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/39",
+    "base": "develop",
+    "head": "feat/BE-F3-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Memória cresce com o número de goroutines bloqueadas (RFC-0008 §3 pede memória constante)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Memória e robustez: leitura em fluxo",
+      "area": "tracex/summary.go:275 · tracex/summary.go:263-266 · tracex/summary_integration_test.go:17-33",
+      "descricao": "accumulator.goroutine guarda um pendingWait por goroutine bloqueada (waitFrom[id] com copyFrames(stack), até 12 quadros de 40 bytes) e um runnableFrom por goroutine pronta. Os tetos de 4000 chaves e 4096 intervalos limitam só a tabela agregada, não esses mapas por GoID. TestConstantMemory (tag integration) mede o heap retido depois de Summarize devolver, não o pico, usa um cobaia com poucas goroutines e, sob -race, um trace de 4 MiB contra orçamento de 8 MiB, que não consegue falhar.",
+      "impacto": "Um serviço com goroutine vazada (muitas milhares bloqueadas) e trace dentro de max_trace_bytes (256 MiB) faz Summarize reter centenas de MiB, contra a promessa de RFC-0008 §3 e ADR-0007 §3 ('nunca guarda os eventos', memória constante). O caso é justamente o do detector de vazamento.",
+      "como_reproduzir": "Teste temporário (removido): 100 mil goroutines bloqueadas em <-stop, trace.Start por 300 ms (1,75 MB, 311 mil eventos), Summarize sobre o buffer, HeapAlloc amostrado a cada 1 ms. Saída: base=50507KiB peak=129849KiB growth=77MiB, cerca de 0,77 KiB por goroutine bloqueada, para um trace de 1,7 MB.",
+      "exemplo_correcao": "Internar a pilha: guardar em pendingWait só a chave (reason+stack) já calculada e um ponteiro para o *Wait do mapa agregado, ou um índice de pilha internado em mapa limitado; e/ou limitar len(waitFrom) com um teto declarado e Warning ao atingi-lo.",
+      "testes_regressao": "TestConstantMemoryManyGoroutines: gera trace com 100 mil goroutines bloqueadas e confere que o pico (amostrador de HeapAlloc) fica abaixo de um orçamento por goroutine; trocar o orçamento de TestConstantMemory sob -race para menos que constMemTraceBytes.",
+      "validacao": "Medido neste review, com goroutines e trace gerados in-process no go1.27.4. O valor em MiB varia com o coletor; a ordem de grandeza (linear no número de goroutines) é o ponto."
+    },
+    {
+      "id": "M2",
+      "titulo": "archtest no go1.26.0 com -race fica a 0 a 4 s do -timeout 30s",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Verificação: toolchain mínimo",
+      "area": "internal/archtest/archtest_test.go:513-557 · internal/archtest/archtest_test.go:306-330",
+      "descricao": "GOTOOLCHAIN=go1.26.0 go test -race -timeout 30s -count=1 ./internal/archtest/: 30.041 s, 29.315 s e 26.089 s em três corridas; TestRules sozinho leva 18.7 s e, em paralelo com os demais, 25 a 28 s. No go1.27.4 o pacote leva cerca de 10 s. TestTraceImportOnlyInTracex (novo, t.Parallel) soma 5.8 a 6.4 s de CPU no go1.26.0 (varredura de todos os .go em /mnt/e). Não medi a linha de base sem o PR, mas TestRules e TestRules* já existiam; o PR acrescenta carga concorrente.",
+      "impacto": "No CI com -timeout 30s no toolchain mínimo, o pacote passa a falhar de forma intermitente por tempo, e a falha parece regressão de arquitetura. AGENTS.md §2 exige go test -race -timeout 30s sempre.",
+      "como_reproduzir": "GOTOOLCHAIN=go1.26.0 go test -race -timeout 30s -count=1 -v ./internal/archtest/ (3 vezes, no checkout em /mnt/e, sistema de arquivos lento do WSL).",
+      "exemplo_correcao": "Reduzir a carga: o T7 pode reaproveitar o listCache (um go list por módulo) em vez de nova varredura de arquivos, ou os testes lentos (TestRules) passam a compartilhar a listagem; ou o PR registra o teto aceito para o pacote.",
+      "testes_regressao": "Cronometrar o pacote no CI no go1.26.0 e falhar o review se passar de 20 s.",
+      "validacao": "Três medições locais no go1.26.0 (log em scratchpad). O CI remoto não foi consultado, por instrução."
+    },
+    {
+      "id": "B1",
+      "titulo": "Teto de GCRanges e de chaves de espera descarta a cauda sem Partial nem Warning",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Robustez: degradação limpa (R5)",
+      "area": "tracex/summary.go:298 · tracex/summary.go:323-326",
+      "descricao": "Ao passar de maxGCRanges (4096) os intervalos seguintes são ignorados em silêncio: o resumo guarda os primeiros, e o detector de GC (RFC-0008 §5 R1) veria o início do trace como se fosse o todo. A poda de esperas (4000 para 2000 chaves) é documentada como aproximação, mas Summary não sinaliza que houve poda.",
+      "impacto": "Traces longos têm a fatia de GC enviesada para o começo sem aviso; ADR-0013 §3 pede que o relatório mostre a régua.",
+      "como_reproduzir": "Trace com mais de 4096 ciclos/pausas/assistências de GC (cobaia de alocação por muitos segundos).",
+      "exemplo_correcao": "Quando o teto cortar, definir s.Warning (sem Partial=true, ou com ele) 'GCRanges truncated at 4096'; idem para a poda de esperas.",
+      "testes_regressao": "TestAccumulatorRanges/TestAddWaitPrunes passam a conferir o Warning.",
+      "validacao": "Leitura do código; os testes atuais conferem o corte, não o aviso."
+    },
+    {
+      "id": "B2",
+      "titulo": "trace.max_trace_bytes é declarado mas Summarize não recebe thresholds",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Contrato: ADR-0013 §1 e §7",
+      "area": "tracex/summary.go:85-92 · Arch/RFC/RFC-0008-execution-trace.md:131",
+      "descricao": "Summarize(ctx, r) usa detector.Thresholds{}.Get, isto é, sempre o padrão de 256 MiB. WithThresholds e --thresholds (ADR-0013 §1, §7) não alcançam o limite; TestDeclaredLimit só confere o padrão. A assinatura é a de RFC-0008 §4.1, e a lacuna está registrada em §10.1, por isso não reprovo. A BE-F3-007 ou a tarefa que ligar o coletor precisa fechar com uma variante (por exemplo SummarizeWith(ctx, r, limit) ou opção funcional), sem quebrar a assinatura de §4.1.",
+      "impacto": "O usuário não consegue baixar nem subir o limite de leitura por configuração; o detector de trace herda o 256 MiB.",
+      "como_reproduzir": "Configurar trace.max_trace_bytes=1048576 em Thresholds e chamar Summarize: o limite continua 256 MiB.",
+      "exemplo_correcao": "Acrescentar uma variante que receba o limite, e Summarize a chama com o padrão.",
+      "testes_regressao": "Teste que passa 64 KiB pela variante e espera Partial com Warning citando 64 KiB.",
+      "validacao": "Leitura do código e do RFC §10.1 (lacuna registrada)."
+    },
+    {
+      "id": "B3",
+      "titulo": "TopWaits é dominado por goroutines do runtime e por esperas abertas fechadas no último evento",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Semântica do resumo",
+      "area": "tracex/summary.go:351-381 · tracex/summary.go:21-24",
+      "descricao": "No hotpath go1.27 as três primeiras esperas são 'system goroutine wait' (8.0 s, 2.0 s, 2.0 s) e 'chan receive'; no mutex-hot o Total de 'sync' chega a 30.2 s em um trace de 2.03 s (soma sobre goroutines concorrentes). Esperas ainda abertas são fechadas em a.last. No go1.26.0 há uma espera com Reason vazio. Não é defeito desta tarefa (detectores são da BE-F3-007), mas o godoc de Wait não avisa que Total soma goroutines e não é limitado por Duration.",
+      "impacto": "O detector de BE-F3-007 que ler TopWaits[0] sem filtrar o runtime reportará ruído; empates de Total são ordenados por iteração de mapa (não determinístico).",
+      "como_reproduzir": "Resumir tracex/testdata/go1.27/hotpath.trace e imprimir TopWaits (probe temporário, removido).",
+      "exemplo_correcao": "Documentar em Wait que Total soma as goroutines e inclui esperas abertas até o último evento; usar slices.SortStableFunc com desempate por Reason e Stack para ordem determinística; deixar o filtro de goroutines do sistema para a BE-F3-007.",
+      "testes_regressao": "Teste com dois Wait de Total igual: ordem estável entre execuções.",
+      "validacao": "Saída do probe registrada na validação."
+    },
+    {
+      "id": "B4",
+      "titulo": "Constantes 4000/2000, 4096, 12 e 20 sem nome em RFC; 4000 e 4096 inconsistentes",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Número mágico (ADR-0013 §4)",
+      "area": "tracex/summary.go:25-33 · Arch/RFC/RFC-0008-execution-trace.md:132-133",
+      "descricao": "São limites internos de memória e de forma da saída, não limiares de detector: ADR-0013 §4 proíbe constante numérica de decisão no algoritmo do detector, e tracex não decide nada. 12 quadros e 20 esperas vêm do contrato da tarefa; 4000, 2000 e 4096 são escolhas da implementação, registradas em RFC-0008 §10.1 e justificadas no comentário. Veredito: aceitável como constantes nomeadas, sem DeclareThreshold. Pendência: 4000 vs 4096 não têm motivo para diferir.",
+      "impacto": "Nenhum funcional; só a leitura do RFC fica ambígua sobre o que é configurável.",
+      "como_reproduzir": "n/a",
+      "exemplo_correcao": "Unificar em uma constante, ou registrar em RFC-0008 §5 que são limites internos não configuráveis.",
+      "testes_regressao": "n/a",
+      "validacao": "Leitura de ADR-0013 §4 e do RFC."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Pseudo-versão do x/exp inexistente ou exigindo go mais novo",
+      "area": "go.mod:5",
+      "motivo": "proxy.golang.org devolve .info e .mod; o .mod declara go 1.26.0 e a raiz continua go 1.26.0."
+    },
+    {
+      "id": "D2",
+      "titulo": "go.sum com x/tools inesperado",
+      "area": "go.sum:3-4",
+      "motivo": "go list -deps -test mostra x/exp/trace.test importando x/tools/txtar; go mod tidy conta os testes da dependência. Só o texto do RFC estava impreciso (corrigido no commit do review)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Tipo do x/exp na API pública ou import fora de tracex",
+      "area": "tracex/summary.go · internal/archtest",
+      "motivo": "TestNoExpTypesInAPI passa; import de prova em collector/ faz TestTraceImportOnlyInTracex falhar citando collector."
+    },
+    {
+      "id": "D4",
+      "titulo": "Ponteiro para a tabela da geração retido pelo Stack",
+      "area": "tracex/summary.go:381-388",
+      "motivo": "copyFrames itera Stack.Frames() no ato e copia Func, File e Line; o Stack não é guardado (go doc: Frames() iter.Seq[StackFrame])."
+    },
+    {
+      "id": "D5",
+      "titulo": "Pânico, trace truncado ou lixo derrubam a sessão",
+      "area": "tracex/summary.go:95-125",
+      "motivo": "recover vira ErrUnsupported; truncated devolve resumo parcial com ErrTruncated; FuzzSummarize 20 s, 444 mil execuções, sem falha."
+    },
+    {
+      "id": "D6",
+      "titulo": "Caminho absoluto nos traces gravados",
+      "area": "tracex/testdata/*",
+      "motivo": "grep -a por /home, /mnt, /tmp, /Users, /root, /var, /usr: nenhum. Gravado com -trimpath; só caminhos de módulo e runtime/..."
+    }
+  ]
+}

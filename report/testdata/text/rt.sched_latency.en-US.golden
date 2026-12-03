@@ -1,0 +1,4 @@
+Ready goroutines wait 40 ms for a processor
+Probably the process has ready goroutines that wait 40 ms for a processor (p99). It may be a load peak with more ready goroutines than processors. This latency shows in no blocking profile: the goroutine is neither blocked nor running.
+Set GOMAXPROCS to the real CPU limit, cap the concurrency of heavy work and move that work to its own queue.
+rt-sched-latency

@@ -1,0 +1,29 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "io.n_plus_one",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "One line accounts for 100% of the CPU samples in database calls",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.listOrders",
+        "package": "main",
+        "file": "main.go",
+        "line": 66
+
+$ sed -n '66p' main.go
+		if err := getItem(ctx, db, id); err != nil {
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "sql_share",
+          "metric": "sql_total_share",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'io.n_plus_one' || true
+0
+
+$ ./problem-io-n-plus-one
+io.n_plus_one main.listOrders main.go:66
+
+$ ./problem-io-n-plus-one -fixed
+cpu.busy_loop main.process main.go:92
+

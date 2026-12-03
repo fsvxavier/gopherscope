@@ -1,0 +1,134 @@
+{
+  "pr": {
+    "numero": 77,
+    "titulo": "BE-F4-005: custo de coleta e de análise medido",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/77",
+    "base": "develop",
+    "head": "feat/BE-F4-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Texto de PRJ-09 §2 e docs/overhead.md podia levar a ler +190 a +270 pontos como custo de uso",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Revisão de desempenho",
+      "area": "Arch/Projeto/PRJ-09_OPERACAO_E_CUSTO_DE_COLETA.md:11-15 · docs/overhead.md:73-77",
+      "descricao": "A tabela trazia Δ CPU de sessão contínua (heap +196, goroutineleak +268, threadcreate +269) com uma frase de ressalva em meio ao texto. As fases de perfil instantâneo repetem a sessão sem parar (1 185 a 29 196 sessões em 60 s); isso é pior caso artificial, não custo de uso.",
+      "impacto": "Quem decide ligar a ferramenta em produção leria que goroutine ou heap custam 2 núcleos.",
+      "como_reproduzir": "Ler a tabela de PRJ-09 §2 sem a ressalva.",
+      "exemplo_correcao": "Aviso em destaque antes da tabela e estimativa de uso real (CPU por sessão x sessões por minuto / 60 000): heap 0,12 ponto, goroutine 0,01 ponto a 1 sessão por minuto.",
+      "testes_regressao": "Revisão de texto; grep por 'pior caso artificial' em PRJ-09 §2 e docs/overhead.md §3.",
+      "validacao": "Corrigido no commit desta revisão. CPU por sessão vem de docs/overhead/overhead.json; a estimativa de uso real é calculada, não medida, e o texto diz isso."
+    },
+    {
+      "id": "M2",
+      "titulo": "Ambiguidade de '5% de CPU' sem leitura proposta",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Revisão de desempenho",
+      "area": "docs/overhead.md:143",
+      "descricao": "O texto listava as linhas nas duas leituras (pontos de um núcleo e aumento relativo) sem explicar que a leitura relativa depende da carga de referência (linha de base de 13,5%).",
+      "impacto": "A decisão do owner ficava sem critério.",
+      "como_reproduzir": "Ler §6.",
+      "exemplo_correcao": "Acrescentado: leitura A (pontos, independente da carga) e B (relativa, dependente da carga), com a proposta de usar A sobre o uso real estimado; full a 1 sessão por minuto dá 0,8 ponto (A) e cerca de 6% (B). A decisão continua do owner.",
+      "testes_regressao": "Revisão de texto.",
+      "validacao": "Contas conferidas contra overhead.json (484 ms por sessão de full; linha de base 13,5%)."
+    },
+    {
+      "id": "M3",
+      "titulo": "TestOverheadSmoke levava cerca de 25 s sob -race (limite 30 s)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Revisão de desempenho",
+      "area": "tools/overhead/main_test.go:14",
+      "descricao": "Duração de 2 s por fase, mais aquecimento, linha de base inicial e final: 24 s de parede mais o excesso das sessões.",
+      "impacto": "Teste instável perto do -timeout 30s em máquina mais lenta.",
+      "como_reproduzir": "go test -race -timeout 30s ./tools/overhead/ com a duração antiga.",
+      "exemplo_correcao": "Duração de 500 ms por fase; o teste passou a exigir também sessões > 0 em cada linha, para manter a prova.",
+      "testes_regressao": "O próprio TestOverheadSmoke: 9 linhas, linha de base presente e ao menos uma sessão por perfil.",
+      "validacao": "go test -race -timeout 30s ./tools/overhead/ -> ok 7,2 s."
+    },
+    {
+      "id": "B1",
+      "titulo": "syscall.Getrusage sem build tag; falha silenciosa devolvia CPU 0",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Revisão de portabilidade",
+      "area": "tools/overhead/main.go (cpuTime) · tools/overhead/cpu_unix.go · tools/overhead/cpu_other.go",
+      "descricao": "Em sistema sem Getrusage o pacote não compilava; em erro de Getrusage devolvia 0 sem aviso.",
+      "impacto": "go build ./... quebrava no Windows; CPU zero silencioso.",
+      "como_reproduzir": "GOOS=windows go vet ./tools/overhead",
+      "exemplo_correcao": "cpu_unix.go (linux || darwin) e cpu_other.go, que compila e faz run parar com erro claro.",
+      "testes_regressao": "GOOS=windows|darwin go vet ./tools/overhead.",
+      "validacao": "go vet nos três GOOS: ok."
+    },
+    {
+      "id": "B2",
+      "titulo": "Dois números do texto não batiam com o dado bruto",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Rastreabilidade",
+      "area": "docs/overhead.md:75,143 · PRJ-09 tabela do trace",
+      "descricao": "'até 1,3 ponto de CPU' entre linha de base inicial e final: r1-C dá 1,7 (13,7 para 15,4). 'Δ p99 do trace de 0% a +65%': r3-D dá +67% (1,54 para 2,56 ms).",
+      "impacto": "Afirmação numérica sem lastro exato.",
+      "como_reproduzir": "Ler baseline e baseline_end em docs/overhead/r1-C.json e with_session do trace em r3-D.json.",
+      "exemplo_correcao": "Trocado por 1,7 e +67%.",
+      "testes_regressao": "Revisão de texto contra os JSON.",
+      "validacao": "Recalculado com python3 sobre os doze lotes."
+    },
+    {
+      "id": "B3",
+      "titulo": "Medições anteriores à troca de http.Client por Transport.RoundTrip",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Método",
+      "area": "docs/overhead.md:136",
+      "descricao": "As três rodadas usaram http.Client.Post; o código atual usa RoundTrip (regra r6 do archtest). Já registrado como limite, com verificação de 6 s sem erro.",
+      "impacto": "A diferença é pequena e igual com e sem sessão, mas os números não são do código final.",
+      "como_reproduzir": "git log tools/overhead/main.go",
+      "exemplo_correcao": "Pendência do owner: refazer a rodada (cerca de 1 h por rodada) se quiser o número exato.",
+      "testes_regressao": "n/a",
+      "validacao": "Limite escrito em docs/overhead.md §5."
+    },
+    {
+      "id": "B4",
+      "titulo": "BenchmarkAnalyzeFull usa 2 perfis, não os nove da tarefa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Aderência à tarefa",
+      "area": "gopherscope_benchmark_test.go:17",
+      "descricao": "A tarefa pede os nove perfis do cobaia mais pesado; as fixtures só têm cpu e allocs de gcpressure. O desvio está em docs/overhead.md §6.",
+      "impacto": "O número de análise ponta a ponta subestima uma sessão completa.",
+      "como_reproduzir": "Ler o benchmark.",
+      "exemplo_correcao": "Gravar os demais perfis em tarefa futura.",
+      "testes_regressao": "n/a",
+      "validacao": "Diferença registrada na entrega e em §6."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Setup dentro do laço nos benchmarks",
+      "area": "*_benchmark_test.go",
+      "motivo": "Todos carregam fixture antes do laço e usam for b.Loop(); o resultado de cada chamada é checado com b.Fatal, e b.Loop impede a eliminação pelo compilador."
+    },
+    {
+      "id": "D2",
+      "titulo": "tools/overhead usa rede externa",
+      "area": "tools/overhead/main.go",
+      "motivo": "Só httptest.NewServer em loopback; Transport.RoundTrip; archtest verde. Sem hostname ou usuário em docs/overhead (grep limpo)."
+    }
+  ]
+}

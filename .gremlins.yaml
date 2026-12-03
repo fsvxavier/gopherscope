@@ -1,0 +1,30 @@
+# .gremlins.yaml: configuração do go-gremlins v0.6.0 para o mutation testing (ADR-0019; BE-F1-016).
+# Os cinco mutadores do ADR-0019 item 5 ficam ligados; os demais, desligados. Código de apoio
+# (testdata/ e analysistest/) não é alvo. Os _test.go o próprio gremlins pula.
+unleash:
+  exclude-files:
+    - "(^|/)testdata/"
+    - "(^|/)analysistest/"
+mutants:
+  arithmetic-base:
+    enabled: true
+  conditionals-boundary:
+    enabled: true
+  conditionals-negation:
+    enabled: true
+  increment-decrement:
+    enabled: true
+  invert-negatives:
+    enabled: true
+  invert-assignments:
+    enabled: false
+  invert-bitwise:
+    enabled: false
+  invert-bwassign:
+    enabled: false
+  invert-logical:
+    enabled: false
+  invert-loopctrl:
+    enabled: false
+  remove-self-assignments:
+    enabled: false

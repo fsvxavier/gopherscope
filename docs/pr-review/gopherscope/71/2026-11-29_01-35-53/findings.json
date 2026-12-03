@@ -1,0 +1,125 @@
+{
+  "pr": {
+    "numero": 71,
+    "titulo": "BE-F3-011: v0.3.0 com exportação em todos os formatos pela página",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/71",
+    "base": "develop",
+    "head": "feat/BE-F3-011"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "E2E não exercitava o exit 3 do CLI (--fail-on)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "QA contra os critérios de aceite",
+      "area": "tools/e2e/cli_test.go",
+      "descricao": "O código de saída 3 (RFC-0013 §4), base do exemplo de pipeline em docs/cli.md, só tinha teste unitário (cmd/gopherscope TestExitCodes); nenhum teste ponta a ponta rodava o binário real sobre um perfil real com --fail-on.",
+      "impacto": "Uma regressão na ligação entre flag, severidade e os.Exit passaria no e2e e quebraria os pipelines que a documentação ensina.",
+      "como_reproduzir": "Remover o os.Exit(3) do CLI: make e2e continuava verde.",
+      "exemplo_correcao": "TestCLIFailOnExitCode: analyze --fail-on info --out <arquivo> sobre o perfil baixado de uma sessão; exige ExitCode()==3 e o arquivo de --out gravado. CORRIGIDO neste PR.",
+      "testes_regressao": "TestCLIFailOnExitCode (tag e2e).",
+      "validacao": "Correção aplicada; passa 3 vezes seguidas com -race."
+    },
+    {
+      "id": "M2",
+      "titulo": "docs/opentelemetry.md não documenta as opções do otelscope",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: documentação para júnior, opções conferidas com go doc",
+      "area": "docs/opentelemetry.md",
+      "descricao": "O guia só mostrava WithTracerProvider, WithMeterProvider e WithLoggerProvider. WithoutTraces, WithoutMetrics, WithoutLogs, WithMinSeverity e WithAllSpans (go doc) não apareciam, nem o comportamento padrão de Observer() com os provedores globais.",
+      "impacto": "Quem integra não descobre como desligar um sinal nem reduzir o volume de logs sem ler o código.",
+      "como_reproduzir": "go doc ./integrations/otel (no módulo) lista 8 opções; o guia cobria 3.",
+      "exemplo_correcao": "Seção 'Opções' com tabela (opção, vale para, o que faz), copiada do go doc. CORRIGIDO neste PR.",
+      "testes_regressao": "Sem teste de código; conferência manual com go doc.",
+      "validacao": "Cada linha da tabela conferida com go doc WithMinSeverity, WithAllSpans, WithoutTraces, WithoutLogs."
+    },
+    {
+      "id": "B1",
+      "titulo": "checkCSV indexa rows[0] no próprio erro de 'sem linhas'",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "leitura do teste",
+      "area": "tools/e2e/export_test.go (checkCSV)",
+      "descricao": "A condição len(rows)==0 || len(rows[0])!=N chamava t.Fatalf com len(rows[0]) nos argumentos; com zero linhas o teste entrava em pânico em vez de reportar.",
+      "impacto": "Mensagem de falha ruim; só em CSV vazio.",
+      "como_reproduzir": "Servir CSV só com o BOM.",
+      "exemplo_correcao": "Separar o caso len(rows)==0 e usar len(rcsv.Columns) na mensagem. CORRIGIDO.",
+      "testes_regressao": "Cobertura pelo próprio TestExportAllFrameworks.",
+      "validacao": "Leitura do código; correção aplicada."
+    },
+    {
+      "id": "B2",
+      "titulo": "Carga de startLoad vaza se cpuSession falhar com Fatal",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco: limpeza de processos/portas",
+      "area": "tools/e2e/export_test.go (startLoad) · cli_test.go · TestFlameInPage",
+      "descricao": "stop() só era chamado no caminho feliz; um t.Fatal em cpuSession deixava 4 goroutines martelando o servidor até o fim do pacote.",
+      "impacto": "Falha de um teste contamina o seguinte (CPU ocupada, janelas de 2s).",
+      "como_reproduzir": "Forçar falha em POST /sessions.",
+      "exemplo_correcao": "t.Cleanup(stop) e stop idempotente com sync.Once. CORRIGIDO.",
+      "testes_regressao": "make e2e 2x verde; nenhum processo bin/examples sobra (pgrep).",
+      "validacao": "Aplicado e rodado."
+    },
+    {
+      "id": "B3",
+      "titulo": "READMEs dos exemplos prendem a linha por sed -n 'Np' (29 arquivos)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco 4 do pedido",
+      "area": "examples/*/README.md (ex.: examples/chi/README.md:58)",
+      "descricao": "Toda mudança que desloca main.go (aqui, o import do pdf) obriga a editar o número na prosa e no sed; o <!-- verify expect=... --> pega o desvio, então não é silencioso, mas o conserto é manual e se repete a cada PR.",
+      "impacto": "Atrito e risco de README desatualizado quando o verify não cobre a prosa ('line 90').",
+      "como_reproduzir": "Adicionar uma linha de import em qualquer main.go.",
+      "exemplo_correcao": "Trocar `sed -n '90p' main.go` por `grep -n 'regexp.MustCompile(slugPattern)' main.go` (mostra o número e a linha, e o júnior compara com location.line). NÃO aplicado: mexe em 29 READMEs e regrava commands.txt de todos, fora do escopo de BE-F3-011 (Arquivos).",
+      "testes_regressao": "verify expect já existente.",
+      "validacao": "Leitura de tools/examples e dos READMEs."
+    },
+    {
+      "id": "B4",
+      "titulo": "Passo 7 pendente: PLANO_STATUS.md e status do arquivo da tarefa",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Definition of Done",
+      "area": "PLANO_STATUS.md · Arch/Plano/Backend/Tarefas/F3/BE-F3-011.md:3",
+      "descricao": "A linha da BE-F3-011 e do marco MS-03 não foram acrescentadas e o status da tarefa segue 'pendente'. O orquestrador marca depois da revisão (AGENTS.md §5); tag fora de escopo por decisão do owner.",
+      "impacto": "Gate documental incompleto até o orquestrador fechar.",
+      "como_reproduzir": "grep BE-F3-011 PLANO_STATUS.md",
+      "exemplo_correcao": "Acrescentar a linha com o PR e a data; trocar o status.",
+      "testes_regressao": "make acervo-check.",
+      "validacao": "Leitura do arquivo."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Goldens com diff gigante",
+      "area": "examples/*/output*/report.json",
+      "motivo": "Conferido: (code, function) dos findings são idênticos antes e depois em todos os exemplos; o diff é indentação da árvore do relatório, ids, portas e linhas deslocadas pelo import do pdf. Regravação esperada."
+    },
+    {
+      "id": "D2",
+      "titulo": "nolint:forbidigo em tools/e2e/pdfref/main.go",
+      "area": "tools/e2e/pdfref/main.go:47",
+      "motivo": "Justificado: o helper é um comando cujo contrato é escrever o PDF na saída padrão; golangci-lint --build-tags=e2e: 0 issues."
+    },
+    {
+      "id": "D3",
+      "titulo": "Afirmação de desempenho em docs",
+      "area": "docs/export.md, cli.md, opentelemetry.md",
+      "motivo": "grep por termos de desempenho: nenhuma ocorrência."
+    }
+  ]
+}

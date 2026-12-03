@@ -1,0 +1,30 @@
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"code"'
+      "code": "conc.mutex_contention",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"title"'
+      "title": "Mutex waiting adds up to 30 s in the window",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep -A4 '"location"'
+      "location": {
+        "function": "main.critical",
+        "package": "main",
+        "file": "main.go",
+        "line": 37
+
+$ sed -n '37p' main.go
+		mu.Unlock()
+
+$ sed -n '/"findings"/,/"suppressed"/p' output/report.json | grep '"metric"'
+          "metric": "delay",
+          "metric": "wait_ratio",
+          "metric": "contentions",
+          "metric": "avg_wait",
+
+$ sed -n '/"findings"/,/"suppressed"/p' output-fixed/report.json | grep -c 'conc\.mutex_contention' || true
+0
+
+$ ./problem-conc-mutex-contention
+conc.mutex_contention main.critical main.go:37
+
+$ ./problem-conc-mutex-contention -fixed
+

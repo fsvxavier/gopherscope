@@ -1,0 +1,768 @@
+{
+  "Duration": 2036346049,
+  "Procs": 4,
+  "ProcBusy": 33253568,
+  "RunnableWait": {
+    "Buckets": [
+      1000,
+      10000,
+      100000,
+      1000000,
+      10000000,
+      100000000,
+      1000000000,
+      10000000000
+    ],
+    "Counts": [
+      941,
+      962,
+      954,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "Max": 122112,
+    "Total": 23745858,
+    "N": 2859
+  },
+  "GCRanges": [
+    {
+      "Name": "stop-the-world (GC sweep termination)",
+      "Start": 159616,
+      "End": 238208,
+      "Assist": false
+    },
+    {
+      "Name": "GC mark assist",
+      "Start": 254720,
+      "End": 300736,
+      "Assist": true
+    },
+    {
+      "Name": "GC mark assist",
+      "Start": 309312,
+      "End": 324736,
+      "Assist": true
+    },
+    {
+      "Name": "GC concurrent mark phase",
+      "Start": 158528,
+      "End": 672000,
+      "Assist": false
+    },
+    {
+      "Name": "stop-the-world (GC mark termination)",
+      "Start": 666752,
+      "End": 681088,
+      "Assist": false
+    }
+  ],
+  "TopWaits": [
+    {
+      "Reason": "sync",
+      "Total": 30270052991,
+      "Count": 933,
+      "Stack": [
+        {
+          "Function": "sync.(*Mutex).Lock",
+          "File": "sync/mutex.go",
+          "Line": 46
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 31
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 2071181378,
+      "Count": 2,
+      "Stack": [
+        {
+          "Function": "runtime.gopark",
+          "File": "runtime/proc.go",
+          "Line": 474
+        },
+        {
+          "Function": "runtime.gcBgMarkWorker",
+          "File": "runtime/mgc.go",
+          "Line": 1807
+        }
+      ]
+    },
+    {
+      "Reason": "sync",
+      "Total": 2035747584,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "sync.(*WaitGroup).Wait",
+          "File": "sync/waitgroup.go",
+          "Line": 206
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 37
+        },
+        {
+          "Function": "main.recordTraceVersion.func1",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 330
+        }
+      ]
+    },
+    {
+      "Reason": "chan receive",
+      "Total": 2035489344,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.chanrecv1",
+          "File": "runtime/chan.go",
+          "Line": 509
+        },
+        {
+          "Function": "main.recordTraceVersion",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 334
+        },
+        {
+          "Function": "main.recordTrace",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 303
+        },
+        {
+          "Function": "main.recordTraces",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 355
+        },
+        {
+          "Function": "main.main",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 414
+        }
+      ]
+    },
+    {
+      "Reason": "chan receive",
+      "Total": 2035263681,
+      "Count": 21,
+      "Stack": [
+        {
+          "Function": "runtime.chanrecv1",
+          "File": "runtime/chan.go",
+          "Line": 509
+        },
+        {
+          "Function": "runtime.(*wakeableSleep).sleep",
+          "File": "runtime/trace.go",
+          "Line": 1168
+        },
+        {
+          "Function": "runtime.traceStartReadCPU.func1",
+          "File": "runtime/tracecpu.go",
+          "Line": 56
+        }
+      ]
+    },
+    {
+      "Reason": "chan receive",
+      "Total": 2035013889,
+      "Count": 3,
+      "Stack": [
+        {
+          "Function": "runtime.chanrecv1",
+          "File": "runtime/chan.go",
+          "Line": 509
+        },
+        {
+          "Function": "runtime.(*wakeableSleep).sleep",
+          "File": "runtime/trace.go",
+          "Line": 1168
+        },
+        {
+          "Function": "runtime.(*traceAdvancerState).start.func1",
+          "File": "runtime/trace.go",
+          "Line": 1105
+        }
+      ]
+    },
+    {
+      "Reason": "sleep",
+      "Total": 2013031360,
+      "Count": 934,
+      "Stack": [
+        {
+          "Function": "time.Sleep",
+          "File": "runtime/time.go",
+          "Line": 368
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 32
+        }
+      ]
+    },
+    {
+      "Reason": "sleep",
+      "Total": 1304922368,
+      "Count": 2,
+      "Stack": [
+        {
+          "Function": "runtime.(*scavengerState).sleep",
+          "File": "runtime/mgcscavenge.go",
+          "Line": 504
+        },
+        {
+          "Function": "runtime.bgscavenge",
+          "File": "runtime/mgcscavenge.go",
+          "Line": 662
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 1035591041,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gopark",
+          "File": "runtime/proc.go",
+          "Line": 474
+        },
+        {
+          "Function": "runtime.goparkunlock",
+          "File": "runtime/proc.go",
+          "Line": 480
+        },
+        {
+          "Function": "runtime.forcegchelper",
+          "File": "runtime/proc.go",
+          "Line": 387
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 1035590977,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gopark",
+          "File": "runtime/proc.go",
+          "Line": 474
+        },
+        {
+          "Function": "runtime.goparkunlock",
+          "File": "runtime/proc.go",
+          "Line": 480
+        },
+        {
+          "Function": "runtime.updateMaxProcsGoroutine",
+          "File": "runtime/proc.go",
+          "Line": 7146
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 1035590913,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gopark",
+          "File": "runtime/proc.go",
+          "Line": 474
+        },
+        {
+          "Function": "runtime.runFinalizers",
+          "File": "runtime/mfinal.go",
+          "Line": 210
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 1035590785,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gopark",
+          "File": "runtime/proc.go",
+          "Line": 474
+        },
+        {
+          "Function": "runtime.goparkunlock",
+          "File": "runtime/proc.go",
+          "Line": 480
+        },
+        {
+          "Function": "runtime.(*cleanupQueue).dequeue",
+          "File": "runtime/mcleanup.go",
+          "Line": 522
+        },
+        {
+          "Function": "runtime.runCleanups",
+          "File": "runtime/mcleanup.go",
+          "Line": 718
+        }
+      ]
+    },
+    {
+      "Reason": "wait until GC ends",
+      "Total": 425472,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.goparkunlock",
+          "File": "runtime/proc.go",
+          "Line": 480
+        },
+        {
+          "Function": "runtime.gcWaitOnMark",
+          "File": "runtime/mgc.go",
+          "Line": 663
+        },
+        {
+          "Function": "runtime.GC",
+          "File": "runtime/mgc.go",
+          "Line": 558
+        },
+        {
+          "Function": "main.recordTraceVersion",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 333
+        },
+        {
+          "Function": "main.recordTrace",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 303
+        },
+        {
+          "Function": "main.recordTraces",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 355
+        },
+        {
+          "Function": "main.main",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 414
+        }
+      ]
+    },
+    {
+      "Reason": "sync",
+      "Total": 142656,
+      "Count": 2,
+      "Stack": [
+        {
+          "Function": "runtime.traceAdvance",
+          "File": "runtime/trace.go",
+          "Line": 786
+        },
+        {
+          "Function": "runtime.(*traceAdvancerState).start.func1",
+          "File": "runtime/trace.go",
+          "Line": 1108
+        }
+      ]
+    },
+    {
+      "Reason": "preempted",
+      "Total": 5120,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gcTrigger.test",
+          "File": "runtime/mgc.go",
+          "Line": 706
+        },
+        {
+          "Function": "runtime.mallocgcSmallScanSlowPath",
+          "File": "runtime/malloc_generated.go",
+          "Line": 2084
+        },
+        {
+          "Function": "runtime.mallocgcSmallScanNoHeaderSC5",
+          "File": "runtime/malloc_generated.go",
+          "Line": 643
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 28
+        },
+        {
+          "Function": "main.recordTraceVersion.func1",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 330
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 960,
+      "Count": 3,
+      "Stack": null
+    }
+  ],
+  "TopRunnable": [
+    {
+      "Reason": "sleep",
+      "Total": 19917120,
+      "Count": 934,
+      "Stack": [
+        {
+          "Function": "time.Sleep",
+          "File": "runtime/time.go",
+          "Line": 368
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 32
+        }
+      ]
+    },
+    {
+      "Reason": "preempted",
+      "Total": 1844353,
+      "Count": 932,
+      "Stack": [
+        {
+          "Function": "runtime.goyield",
+          "File": "runtime/proc.go",
+          "Line": 4468
+        },
+        {
+          "Function": "runtime.semrelease1",
+          "File": "runtime/sema.go",
+          "Line": 286
+        },
+        {
+          "Function": "internal/sync.runtime_Semrelease",
+          "File": "runtime/sema.go",
+          "Line": 124
+        },
+        {
+          "Function": "internal/sync.(*Mutex).unlockSlow",
+          "File": "internal/sync/mutex.go",
+          "Line": 232
+        },
+        {
+          "Function": "internal/sync.(*Mutex).Unlock",
+          "File": "internal/sync/mutex.go",
+          "Line": 198
+        },
+        {
+          "Function": "sync.(*Mutex).Unlock",
+          "File": "sync/mutex.go",
+          "Line": 65
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 33
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 924289,
+      "Count": 16,
+      "Stack": [
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 28
+        }
+      ]
+    },
+    {
+      "Reason": "sync",
+      "Total": 691840,
+      "Count": 933,
+      "Stack": [
+        {
+          "Function": "sync.(*Mutex).Lock",
+          "File": "sync/mutex.go",
+          "Line": 46
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 31
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 97280,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "main.recordTraceVersion.func1",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 329
+        }
+      ]
+    },
+    {
+      "Reason": "preempted",
+      "Total": 94400,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gcTrigger.test",
+          "File": "runtime/mgc.go",
+          "Line": 706
+        },
+        {
+          "Function": "runtime.mallocgcSmallScanSlowPath",
+          "File": "runtime/malloc_generated.go",
+          "Line": 2084
+        },
+        {
+          "Function": "runtime.mallocgcSmallScanNoHeaderSC5",
+          "File": "runtime/malloc_generated.go",
+          "Line": 643
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 28
+        },
+        {
+          "Function": "main.recordTraceVersion.func1",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 330
+        }
+      ]
+    },
+    {
+      "Reason": "preempted",
+      "Total": 62656,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "internal/sync.runtime_nanotime",
+          "File": "runtime/sema.go",
+          "Line": 733
+        },
+        {
+          "Function": "internal/sync.(*Mutex).lockSlow",
+          "File": "internal/sync/mutex.go",
+          "Line": 147
+        },
+        {
+          "Function": "internal/sync.(*Mutex).Lock",
+          "File": "internal/sync/mutex.go",
+          "Line": 70
+        },
+        {
+          "Function": "sync.(*Mutex).Lock",
+          "File": "sync/mutex.go",
+          "Line": 46
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 31
+        }
+      ]
+    },
+    {
+      "Reason": "wait until GC ends",
+      "Total": 59264,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.goparkunlock",
+          "File": "runtime/proc.go",
+          "Line": 480
+        },
+        {
+          "Function": "runtime.gcWaitOnMark",
+          "File": "runtime/mgc.go",
+          "Line": 663
+        },
+        {
+          "Function": "runtime.GC",
+          "File": "runtime/mgc.go",
+          "Line": 558
+        },
+        {
+          "Function": "main.recordTraceVersion",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 333
+        },
+        {
+          "Function": "main.recordTrace",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 303
+        },
+        {
+          "Function": "main.recordTraces",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 355
+        },
+        {
+          "Function": "main.main",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 414
+        }
+      ]
+    },
+    {
+      "Reason": "preempted",
+      "Total": 30592,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.gcTrigger.test",
+          "File": "runtime/mgc.go",
+          "Line": 706
+        },
+        {
+          "Function": "runtime.mallocgcSmallScanNoHeader",
+          "File": "runtime/malloc.go",
+          "Line": 1593
+        },
+        {
+          "Function": "runtime.mallocgc",
+          "File": "runtime/malloc.go",
+          "Line": 1131
+        },
+        {
+          "Function": "runtime.newobject",
+          "File": "runtime/malloc.go",
+          "Line": 2141
+        },
+        {
+          "Function": "time.Sleep",
+          "File": "runtime/time.go",
+          "Line": 343
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run.func1",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 32
+        }
+      ]
+    },
+    {
+      "Reason": "",
+      "Total": 15680,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "context.WithDeadlineCause.func2",
+          "File": "context/context.go",
+          "Line": 653
+        }
+      ]
+    },
+    {
+      "Reason": "runtime.Gosched",
+      "Total": 6400,
+      "Count": 36,
+      "Stack": [
+        {
+          "Function": "runtime.Gosched",
+          "File": "runtime/proc.go",
+          "Line": 403
+        },
+        {
+          "Function": "runtime.GC",
+          "File": "runtime/mgc.go",
+          "Line": 565
+        },
+        {
+          "Function": "main.recordTraceVersion",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 333
+        },
+        {
+          "Function": "main.recordTrace",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 303
+        },
+        {
+          "Function": "main.recordTraces",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 355
+        },
+        {
+          "Function": "main.main",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 414
+        }
+      ]
+    },
+    {
+      "Reason": "chan receive",
+      "Total": 1024,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "runtime.chanrecv1",
+          "File": "runtime/chan.go",
+          "Line": 509
+        },
+        {
+          "Function": "main.recordTraceVersion",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 334
+        },
+        {
+          "Function": "main.recordTrace",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 303
+        },
+        {
+          "Function": "main.recordTraces",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 355
+        },
+        {
+          "Function": "main.main",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 414
+        }
+      ]
+    },
+    {
+      "Reason": "sync",
+      "Total": 960,
+      "Count": 1,
+      "Stack": [
+        {
+          "Function": "sync.(*WaitGroup).Wait",
+          "File": "sync/waitgroup.go",
+          "Line": 206
+        },
+        {
+          "Function": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot.run",
+          "File": "github.com/fsvxavier/gopherscope/internal/testprog/mutexhot/main.go",
+          "Line": 37
+        },
+        {
+          "Function": "main.recordTraceVersion.func1",
+          "File": "github.com/fsvxavier/gopherscope/tools/record/main.go",
+          "Line": 330
+        }
+      ]
+    }
+  ],
+  "EventsRead": 13662,
+  "BytesRead": 70599,
+  "Partial": false,
+  "Warning": ""
+}

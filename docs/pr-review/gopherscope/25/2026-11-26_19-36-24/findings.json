@@ -1,0 +1,146 @@
+{
+  "pr": {
+    "numero": 25,
+    "titulo": "BE-F1-013: detectores conc.mutex_contention e conc.channel_block",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/25",
+    "base": "develop",
+    "head": "feat/BE-F1-013"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "detector.Merge funde o info runtime_lock no achado de mutex do mesmo local e apaga o subtipo",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão (R4 runtime) / ponto 3 do owner",
+      "area": "detector/merge.go:17-41 · detector/conc/mutex.go:123-143",
+      "descricao": "Merge (e portanto detector.Run) usa a chave código+Location, sem Subtype. O achado info conc.mutex_contention/runtime_lock, emitido por runtimeLockFindings, tem o mesmo Code e, quando o quadro do usuário da pilha do runtime é a linha do Unlock já acusada, o mesmo Location do achado de mutex. Merge mantém os campos do primeiro (subtipo vazio, severidade medium) e anexa a evidência do segundo.",
+      "impacto": "A nota 'contenção em lock interno do runtime' some do relatório, e o achado do usuário ganha uma segunda evidência delay (9 s) que não é espera em lock do usuário; um leitor soma 8 s + 9 s ou acha que o mutex do usuário tem 17 s. TestRuntimeLockInfo não pega: só testa o runtime_lock sozinho. A PR já cita a lacuna ('pode apagar'); a reprodução abaixo confirma que ocorre dentro de detector.Run.",
+      "como_reproduzir": "Teste temporário (go test -overlay, no scratchpad) em package conc: mutexWindow(t, 10s, nil, unlockAt(\"Put\",42,400,8e9), runtime lock em cacheFrame(\"Put\",42) com delay 9e9) e runContention. Saída: 'BEFORE MERGE: 1 findings sub=\"\" sev=medium'; evidência = delay 8e9 (Note Unlock), wait_ratio, contentions, avg_wait e delay 9e9 (Note 'contention in a runtime lock'). Com a ordem invertida na entrada de Merge o resultado é o mesmo (1 achado, subtipo vazio).",
+      "exemplo_correcao": "Opção A (preferida, local do pacote): em runtimeLockFindings, não emitir o info quando já existe achado de mutex no mesmo Location, e nesse caso acrescentar ao achado do usuário uma única evidência com Metric 'runtime_lock_delay' e Note própria. Opção B (detector/merge.go, fora desta tarefa): incluir o Subtype na chave só quando um dos lados for Severity info; NÃO incluir Subtype sempre, porque a fusão R1+R2 do goroutine_leak (RFC-0003 §5 R9) depende de unir subtipos diferentes no mesmo local.",
+      "testes_regressao": "TestRuntimeLockSameSite: Unlock de Put:42 com 8e9 e runtime lock em Put:42 com 9e9 passando por detector.Run; afirmar que não há evidência delay de 9e9 sem Metric/Note de runtime e que o subtipo runtime_lock não se perde (ou que o achado de mutex carrega a evidência própria).",
+      "validacao": "Reproduzido empiricamente (probe TestProbeMerge)."
+    },
+    {
+      "id": "M2",
+      "titulo": "O texto humano do mutex não diz que a linha é a do Unlock; o aviso só vive em Evidence.Note, que nenhum renderizador usa",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco de revisão 1 (R4, ADR-0005 §8) / ponto 2 do owner",
+      "area": "detector/conc/mutex.go:36,99 · report/catalog/pt-BR.json:32-36 · report/catalog/en-US.json",
+      "descricao": "RFC-0006 §5 R4 diz 'O texto do problema diz que a linha é a do Unlock e que a seção crítica termina ali'. O detector põe a frase em Evidence[0].Note, mas o catálogo (title/why/fix) não a usa: report.RenderText não referencia Note, e grep por '.Note' em report/ e render/ só acha o campo de report/finding.go:164 (json 'note,omitempty'). O texto renderizado (abaixo) não contém 'Unlock' em pt-BR nem em en-US. A PR registra só a lacuna dos subtipos (§10.1 item 8), não esta.",
+      "impacto": "A pessoa lê 'Este ponto do código acumula espera por lock de 80% da janela', e vai procurar o Lock/o código lento na linha apontada, que é onde a seção crítica termina. É exatamente o erro que o Foco de revisão quer evitar. O guia conc-mutex-contention.md diz certo (passo 1), mas só quem abre o guia vê.",
+      "como_reproduzir": "TestProbeRender (overlay): report.RenderText do achado de mutex em pt-BR e en-US; checagem 'Unlock' no título+why+fix: false nas duas línguas.",
+      "exemplo_correcao": "Editar a entrada conc.mutex_contention de pt-BR.json e en-US.json (arquivos fora de Arquivos:, então decisão do owner/RFC-0015 §10.1): no why, depois da primeira frase, acrescentar 'A linha mostrada é a do Unlock: a seção crítica termina aqui; o Lock correspondente está acima.' / 'The line shown is the Unlock: the critical section ends here; the matching Lock is above it.' Alternativa sem tocar o catálogo: renderizar Evidence.Note no HTML/CSV quando Note != ''.",
+      "testes_regressao": "Golden de texto em report/testdata/text/subtypes (padrão de TestSubtypeGolden) que afirma 'Unlock' no why nas duas línguas e nas três confianças.",
+      "validacao": "Texto renderizado colado na seção 'Texto humanizado' do relatório."
+    },
+    {
+      "id": "M3",
+      "titulo": "Sem delta de block/mutex: 'não avaliado' diverge de RFC-0006 §6 (avaliar com confiança rebaixada); decisão do owner pendente",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Ponto 1 do owner",
+      "area": "detector/conc/mutex.go:72-76 · detector/conc/chanblock.go:64-68 · Arch/RFC/RFC-0006:81",
+      "descricao": "§6 manda avaliar block e mutex sem delta com confiança rebaixada. A PR devolve NotEvaluated e registra 'furo do acervo' no §10.1 item 3, com a razão de não ter denominador. O denominador existe: analysis.Meta já traz Uptime (bundle.go:38), que o teste ao vivo chega a preencher (Uptime: time.Hour). Um retrato acumulado de mutex/block cobre do instante em que a taxa foi ligada até TakenAt, no máximo Uptime.",
+      "impacto": "Quem liga SetMutexProfileFraction na subida e coleta com um único retrato (caso comum do CLI com um arquivo .pprof, ou da biblioteca com sessão curta sem par) nunca vê contenção: o relatório diz 'não avaliado', e a contenção histórica fica invisível. Não é zero silencioso, então o Foco de revisão 3 está cumprido; a divergência é de cobertura.",
+      "como_reproduzir": "go test com Bundle de um só retrato de mutex (probe TestProbeNoDelta): NotEvaluated 'mutex delta not available', com Meta.Uptime = 1h disponível no mesmo Bundle.",
+      "exemplo_correcao": "Forma proposta: se não há Delta mas há View(kind) e Meta().Uptime > 0, avaliar com W = Uptime, razão = delay/Uptime, confiança forçada a low (uma etapa abaixo da regra, texto 'Há indício de ... confira no código'), severidade no máximo low, e Evidence com Note 'acumulado desde o início do processo; sem par de retratos' e WindowNS = Uptime. A conta é conservadora para o falso positivo: se a taxa foi ligada depois da subida, a razão real é maior que a medida, então um disparo não é artefato do denominador; o risco é diluição (perde detecção), aceitável para low. Uptime == 0 continua NotEvaluable com o motivo atual. Subtipo opcional 'cumulative' para o catálogo dar texto próprio. Registrar em RFC-0006 §10.1 substituindo o item 3 e atualizar §6.",
+      "testes_regressao": "TestMutexCumulativeLow: um retrato com delay 8e9, Uptime 10 s => achado low, WindowNS 10e9; Uptime 0 => NotEvaluated; idem para block (envio) e TestRecvCumulative.",
+      "validacao": "Leitura de analysis/bundle.go:31-40,147-168 e do probe."
+    },
+    {
+      "id": "B1",
+      "titulo": "Achado channel_block/recv da própria cobaia (harness) aparece na coleta ao vivo no limiar, escondido por filtro de função",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Ponto 4 do owner",
+      "area": "internal/conclive/contention_integration_test.go:24,42 · internal/testprog/harness.go:163",
+      "descricao": "Na primeira de três rodadas do probe, a coleta de 'mutex-hot' (corrigido e defeituoso) e de 'chan-unbuffered' devolveu um conc.channel_block/recv em internal/testprog/harness.go:163 (Collect.func6, goroutine do harness bloqueada em chanrecv1) com delay ~1,6 s sobre DeltaSpan de 1,5 s, razão ~1,05, acima de 1,0. Nas duas rodadas seguintes não apareceu (0 achados na versão corrigida). Os testes passam porque AssertNoFinding só olha InFunc(..., \"mutexhot.fixed\") e AssertFinding só olha a linha marcada.",
+      "impacto": "Hoje nenhum teste falha por isso (0 falhas em 5 rodadas). O risco é futuro: quem trocar o filtro por 'nenhum achado' terá flake dependente de carga. Em produção não ocorre, pois quadros do GopherScope não são código do usuário.",
+      "como_reproduzir": "go test -tags=integration -overlay=<probe> -run TestProbeAll -v ./internal/conclive/ (3 rodadas); a 1ª mostra o achado extra do harness.",
+      "exemplo_correcao": "Excluir do conjunto a pilha do harness (por exemplo, filtrar por Location.File fora de internal/testprog/harness.go em Run) e afirmar 'nenhum achado' na versão corrigida; ou registrar em comentário de Run que o filtro por função existe por esse motivo.",
+      "testes_regressao": "Rodar TestMutexHotLive/TestChanUnbufferedLive 20 vezes com `stress` de CPU em paralelo.",
+      "validacao": "Saída do probe nas três rodadas."
+    },
+    {
+      "id": "B2",
+      "titulo": "Evidência 'waiter' é copiada para todo achado de mutex do mesmo pacote",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Revisão do código",
+      "area": "detector/conc/mutex.go:106,160",
+      "descricao": "waitersOf agrupa por pacote e Detect faz ev = append(ev, waiters[s.Location.Package]...) em cada achado de mutex. Dois Unlock no mesmo pacote com um único bloco de esperas em Lock recebem as mesmas evidências 'waiter', o que atribui a espera inteira a cada local. O §10.1 item 7 documenta a regra de pacote, mas não essa duplicação.",
+      "impacto": "Pesos de espera duplicados na leitura de achados de locks diferentes do mesmo pacote.",
+      "como_reproduzir": "Dois samples de Unlock em c.(*Cache).Put e c.(*Cache).Del acima do limiar e um waiter em c.(*Cache).Get: os dois achados trazem o mesmo waiter.",
+      "exemplo_correcao": "Atribuir cada waiter a um só achado (o de maior delay do pacote) ou rotular a Note com 'por pacote'.",
+      "testes_regressao": "TestWaitersNotDuplicated.",
+      "validacao": "Leitura do código."
+    },
+    {
+      "id": "B3",
+      "titulo": "Regra de channel (e info runtime_lock) devolve zero achados em silêncio quando falta a coluna delay; o mutex devolve não avaliado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Foco de revisão 3 (zero silencioso)",
+      "area": "detector/conc/chanblock.go:86-89 · detector/conc/mutex.go:125-127 · detector/conc/chanblock_test.go:168",
+      "descricao": "Se ByUserFrame(\"delay\") falha, fireChannel (chanblock.go:86-89) e runtimeLockFindings (mutex.go:125-127) devolvem nil, e TestChanNeedsDelay (chanblock_test.go:168) fixa esse comportamento. O caminho principal do mutex (mutex.go:81-87) devolve o erro, que detector.Run lista como não avaliado (TestMutexNeedsItsValues). As duas regras divergem para o mesmo defeito de entrada. O Go sempre emite contentions e delay, então só ocorre com .pprof de outra origem.",
+      "impacto": "Relatório de arquivo .pprof sintético ou truncado sem coluna delay diz 'sem problema' em vez de 'não avaliado'.",
+      "como_reproduzir": "TestChanNeedsDelay.",
+      "exemplo_correcao": "Em fireChannel devolver o erro (fireChannel passa a retornar ([]Finding, error)) e propagá-lo em Detect, como o mutex faz; ajustar TestChanNeedsDelay para exigir NotEvaluated com Reason começando por 'error:'.",
+      "testes_regressao": "TestChanNeedsDelay exigindo NotEvaluated em vez de lista vazia.",
+      "validacao": "Leitura do código e dos dois testes."
+    },
+    {
+      "id": "B4",
+      "titulo": "Textos do catálogo para recv, select e runtime_lock dão orientação errada, e o furo não foi registrado em RFC-0015 §10.1",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Ponto 2 do owner; §10.1 item 8 da PR",
+      "area": "Arch/RFC/RFC-0006:130 · report/catalog/*.json · Arch/RFC/RFC-0015:175",
+      "descricao": "Os textos renderizados (colados abaixo) mostram: runtime_lock (info) diz 'Encurte a seção crítica, divida o lock por chave', conselho errado para lock do runtime; recv e select dizem 'faça todo envio com select e ctx.Done()' e 'Pode ser um produtor mais rápido só em rajadas, que o buffer absorve', que só vale para envio; recv elevada a medium diz 'Provavelmente ... parado em envio, recepção ou select' sem dizer qual. 'por 150% da janela' é uma soma entre goroutines e confunde. O item 8 do §10.1 da PR diz que o furo 'vai para RFC-0015 §10.1', mas a PR não toca RFC-0015.",
+      "impacto": "Texto de qualidade baixa para os subtipos, mas sem afirmar nada falso sobre o código do usuário além do conselho.",
+      "como_reproduzir": "TestProbeRender (overlay), pt-BR e en-US.",
+      "exemplo_correcao": "Registrar em RFC-0015 §10.1 o furo de texto por subtipo (conc.channel_block/send|recv|select, conc.mutex_contention/runtime_lock) como tarefa futura, ou criar as entradas por subtipo nesta tarefa seguindo o padrão de 'cpu.hot_path/data_structure'.",
+      "testes_regressao": "Goldens por subtipo (TestSubtypeGolden).",
+      "validacao": "Texto renderizado colado na seção de texto humanizado."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Janela do texto: Evidence[0]=delay com WindowNS errada",
+      "area": "detector/conc/mutex.go:99 · chanblock.go:105",
+      "motivo": "Refutado: WindowNS = DeltaSpan e windowPct renderiza 80% (mutex 8 s em 10 s) e 150% (envio 15 s em 10 s) como esperado; a janela é a diferença dos TakenAt, não a janela da CPU (TestRatioWindow)."
+    },
+    {
+      "id": "D2",
+      "titulo": "Fixtures com caminho absoluto",
+      "area": "detector/conc/testdata/*.pprof",
+      "motivo": "Refutado: as 12 fixtures novas só têm nomes de arquivo relativos ao módulo e o mapeamento '/tmp/go-build<N>/b001/exe/record' mais bibliotecas do sistema; nenhum /home, /mnt ou caminho do checkout (as fixtures antigas de develop têm /home/fsvxavier e /mnt/e/... , fora do escopo desta PR)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Cobaias corrigidas geram achado de mutex/send",
+      "area": "internal/conclive",
+      "motivo": "Refutado: 5 rodadas de `go test -tags=integration -race -timeout 30s ./internal/conclive/ -count=1` com 0 falhas; nas 3 rodadas do probe, a versão corrigida deu 0 achados do código acusado (ver B1 para o achado do harness)."
+    },
+    {
+      "id": "D4",
+      "titulo": "Leaf catalogs não casam em Go 1.26 e 1.27",
+      "area": "detector/conc/mutex.go:45-56",
+      "motivo": "Refutado: `go tool pprof -traces` nas fixtures mostra folhas sync.(*Mutex).Unlock, sync.(*Mutex).Lock, runtime.chansend1 e runtime.chanrecv1 nas duas versões; TestRecordedMutexHot/ChanUnbuffered passam."
+    }
+  ]
+}

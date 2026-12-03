@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 61,
+    "titulo": "feat(report): local do achado (função, arquivo:linha) no texto e na página",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/61",
+    "base": "develop",
+    "head": "fix/finding-location"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Teste de escape do local no fix na página não existia",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "foco: escape com função hostil",
+      "area": "render/html/render_test.go:222",
+      "descricao": "TestEscape usa o fix já localizado da fixture; o caminho novo (Localize acrescenta o nome hostil ao fix, e a página o imprime) não era coberto na página.",
+      "impacto": "Regressão futura no template (ex.: tipo seguro) poderia expor o nome da função pelo fix sem teste vermelho.",
+      "como_reproduzir": "Ler TestEscape: Fix vem do JSON da fixture, não de Localize.",
+      "exemplo_correcao": "Adicionado TestEscapeLocationInFix: zera Fix, define Function hostil, Localize, renderiza, exige >=2 ocorrências escapadas e nenhuma '<script>alert'.",
+      "testes_regressao": "TestEscapeLocationInFix (passa).",
+      "validacao": "Corrigido nesta revisão; go test -race ./render/html verde."
+    },
+    {
+      "id": "B1",
+      "titulo": "Truncamento em runas pode separar sequência combinante",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "foco: saneamento",
+      "area": "report/catalog.go:373",
+      "descricao": "O corte em 200 runas pode terminar entre base e marca combinante; só estética, sem risco de segurança.",
+      "impacto": "Texto visualmente estranho em nome gigante.",
+      "como_reproduzir": "Função com 199 runas + letra + U+0301.",
+      "exemplo_correcao": "Nenhuma necessária; registrar.",
+      "testes_regressao": "n/a",
+      "validacao": "Leitura do código."
+    },
+    {
+      "id": "B2",
+      "titulo": "Local aparece duas vezes no cartão (linha própria e fix)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco: contratos",
+      "area": "render/html/templates/finding.tmpl:24",
+      "descricao": "Consequência já registrada em RFC-0015 §10.1 (decisão do owner).",
+      "impacto": "Redundância visual.",
+      "como_reproduzir": "Abrir qualquer report.html de exemplo.",
+      "exemplo_correcao": "Nenhuma; decisão do owner.",
+      "testes_regressao": "n/a",
+      "validacao": "RFC-0015 §10.1 2026-11-27."
+    },
+    {
+      "id": "B3",
+      "titulo": "Contrato DER-02 §5: campo fix muda de conteúdo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "foco: OTel/JSON/CSV",
+      "area": "report/catalog.go:328",
+      "descricao": "O nome do campo e o tipo não mudam; o conteúdo de fix ganha a frase final 'Local: ...'. Consumidores de JSON (e do OTel, quando usarem fix) veem o local no texto. CSV/DOCX/PDF ainda não existem. Aceitável, pois o contrato é de nome de campo, mas convém uma nota em DER-02 §5.",
+      "impacto": "Consumidor que compara o fix literal quebra; nenhum consumidor interno encontrado (grep de .Fix).",
+      "como_reproduzir": "Diff de examples/*/output*/report.json.",
+      "exemplo_correcao": "Nota em DER-02 §5 (não feita aqui, fora de Arquivos).",
+      "testes_regressao": "n/a",
+      "validacao": "grep '\\.Fix' só acha render.go e routes.go."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Nome da função passa pelo text/template",
+      "area": "report/catalog.go:328",
+      "motivo": "Refutado: a frase é concatenada depois de renderWith; Location não é lida pelos templates."
+    },
+    {
+      "id": "D2",
+      "titulo": "Dupla localização duplica a frase",
+      "area": "report/catalog.go:328",
+      "motivo": "Refutado: HasSuffix evita; httpapi.localized limpa Fix antes; TestLocalizeAddsLocation cobre."
+    },
+    {
+      "id": "D3",
+      "titulo": "Caminho absoluto/hostname em output*/",
+      "area": "examples/*/output*",
+      "motivo": "Refutado: grep por /home, /mnt, WSL sem ocorrência; só o módulo github.com/fsvxavier/gopherscope (preexistente)."
+    }
+  ]
+}

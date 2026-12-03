@@ -1,0 +1,59 @@
+{
+  "pr": {
+    "numero": 111,
+    "titulo": "fix: TestEvidenceListComplete no Go 1.26 e workers configuráveis na mutação",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/111",
+    "base": "develop",
+    "head": "fix/go126-evidence-mutation-workers"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Comentário afirma que 8 workers abortam o gremlins, sem evidência",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "go-performance-evidence",
+      "area": "tools/mutation/run.sh:16",
+      "descricao": "O comentário diz que com 8 workers o gremlins v0.6.0 aborta nesta máquina e manda usar 1. Rodei `make mutation PKG=./detector/rt/...` sem MUTATION_WORKERS (nproc=8): terminou ok em 43 s (45 mortos, 0 sobreviventes); com MUTATION_WORKERS=1 levou 53 s (uma amostra cada). A afirmação não foi reproduzida em detector/rt e não há medição no PR.",
+      "impacto": "Afirmação de desempenho/estabilidade sem medição pode enganar quem lê; o aborto pode depender do pacote (analysis/** ou conjunto maior) ou ser intermitente.",
+      "como_reproduzir": "make mutation PKG=./detector/rt/... sem a variável; comparar com MUTATION_WORKERS=1.",
+      "exemplo_correcao": "-# ... com 8 workers o gremlins v0.6.0 aborta nesta máquina, então use 1.\n+# ... use 1 se o gremlins abortar com o padrão (observado em <pacote/data>; registre a evidência).",
+      "testes_regressao": "Não aplicável (comentário).",
+      "validacao": "Duas execuções reais (uma amostra cada, sem variância); só mostram que a afirmação não vale em detector/rt."
+    },
+    {
+      "id": "B2",
+      "titulo": "Validação de MUTATION_WORKERS sem teste automatizado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "QA",
+      "area": "tools/mutation/run.sh:16-24",
+      "descricao": "O ramo de validação (regex ^[1-9][0-9]*$, rc=1) só foi exercitado à mão (0, -1, abc, '1 2', 08 todos rc=1; ausente e 1 passam). Não há teste no repo.",
+      "impacto": "Regressão silenciosa na validação.",
+      "como_reproduzir": "MUTATION_WORKERS=0 bash tools/mutation/run.sh ./detector/rt/... /tmp/x",
+      "exemplo_correcao": "Opcional: teste de shell/Go que roda o script com valores inválidos e espera rc=1.",
+      "testes_regressao": "Casos 0, -1, abc, vazio e 1.",
+      "validacao": "Execução manual registrada neste relatório."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Filtro de unavailable só em um dos dois pontos",
+      "area": "internal/archtest/evidence_list_test.go:173,241",
+      "motivo": "Os dois pontos (manifestMinors e minorBundles) filtram; a prova negativa removendo o de minorBundles falha em go1.26.5 como esperado."
+    },
+    {
+      "id": "D2",
+      "titulo": "Remoção de evidenceGoMinor deixa código morto/skip perdido",
+      "area": "internal/archtest/evidence_list_test.go",
+      "motivo": "Não há mais uso; o minor vem do MANIFEST; gofmt e lint limpos."
+    }
+  ]
+}

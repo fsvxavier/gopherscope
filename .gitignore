@@ -19,6 +19,14 @@ coverage.xml
 *.coverprofile
 profile.cov
 
+# GopherScope: binaries of the CLI and profiles recorded by tests (testdata/ is kept)
+/bin/
+/gopherscope
+*.pprof
+!**/testdata/**/*.pprof
+coverage.out
+repomix-output.*
+
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
@@ -32,3 +40,24 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+/graphify*
+/.codegraph*
+/.acd-ctx*
+/.kilo*
+/.claude*
+/.rtk
+/Arch*
+/ai-boilerplate*
+# Binaries left by `go build` inside an example (extensionless files at examples/<name>/)
+/examples/*/*
+!/examples/*/*.*
+!/examples/*/*/
+PRD.es-ES.md
+PRD.md
+PRD.pt-BR.md
+PLANO_STATUS.md
+Architecture.pt-BR.md
+Architecture.md
+Architecture.es-ES.md
+AGENTS.md
+CLAUDE.md

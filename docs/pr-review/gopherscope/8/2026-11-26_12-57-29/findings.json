@@ -1,0 +1,95 @@
+{
+  "pr": {
+    "numero": 8,
+    "titulo": "BE-F0-005: atribuição ao quadro do usuário",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/8",
+    "base": "feat/BE-F0-004",
+    "head": "feat/BE-F0-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "Pacote de teste externo (<módulo>_test) é classificado como dependency",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: exemplos F1 em go test",
+      "area": "analysis/origin.go:56-67 · analysis/origin.go:71-73",
+      "descricao": "originOf compara por elemento inteiro (correto para example.com/app2), mas o pacote de teste externo de um módulo raiz tem o caminho <módulo>_test, que não é igual ao módulo nem começa por <módulo>/. Sonda: com MainModule example.com/gopherscope-examples/leak, 'example.com/gopherscope-examples/leak.f' e '.leak.TestX.func1' dão user; 'example.com/gopherscope-examples/leak_test.TestX' dá dependency. O caso pedido (função .f dentro do módulo, teste no mesmo pacote) funciona; o de 'package leak_test' não. A regra R2 do RFC não cobre o sufixo _test (furo do acervo).",
+      "impacto": "Se um exemplo ou detector da F1 colocar a função plantada em package <nome>_test, o quadro não vira user, o site cai em nearest e a atribuição ao usuário falha em silêncio.",
+      "como_reproduzir": "originOf(\"example.com/gopherscope-examples/leak_test.TestX\", Options{MainModule:\"example.com/gopherscope-examples/leak\"}) devolve dependency.",
+      "exemplo_correcao": "Registrar em RFC-0003 §10.1 que o sufixo _test do último elemento é removido antes de comparar, e em originOf: pkg = strings.TrimSuffix(pkg, \"_test\") antes do switch (depois da regra runtime).",
+      "testes_regressao": "Linha em TestOrigin: <módulo>_test.TestX => user; <módulo>2.F e <módulo>_testing.F => dependency.",
+      "validacao": "Sonda executada em teste temporário (removido). Não corrigido por ser extensão de R2 que exige revisão registrada do RFC."
+    },
+    {
+      "id": "M2",
+      "titulo": "Caminho relativo: primeira ocorrência de /<último-elemento-do-módulo>/ pode deixar diretório da máquina de build",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: R5 / PRJ-07 §3",
+      "area": "analysis/path.go:20-24",
+      "descricao": "relPath usa strings.Index e a primeira ocorrência de '/app/' (último elemento de MainModule). Sonda: MainModule example.com/app e arquivo /home/app/build/app/pkg/a.go dá 'build/app/pkg/a.go' (o esperado é pkg/a.go); /home/ci/build/app/pkg/a.go dá pkg/a.go. O atalho documentado cobre só checkout com nome diferente ou /v2, não este caso. O ramo /pkg/mod/ também vence o do módulo.",
+      "impacto": "Diretórios da máquina de build vazam no relatório (PRJ-07 §3) quando o nome do módulo coincide com um diretório pai; o local mostrado fica errado.",
+      "como_reproduzir": "relPath(\"/home/app/build/app/pkg/a.go\", Options{MainModule:\"example.com/app\"}).",
+      "exemplo_correcao": "Preferir a ocorrência mais profunda que ainda deixe um caminho de pacote conhecido, ou, melhor, usar o diretório do módulo vindo de debug.BuildInfo/-trimpath; no mínimo documentar o limite no atalho e acrescentar o caso ao TestRelPath.",
+      "testes_regressao": "Caso em TestRelPath com o diretório pai de mesmo nome do módulo.",
+      "validacao": "Sonda executada em teste temporário (removido). Não há resposta inequívoca (LastIndex quebra módulo com subdiretório de mesmo nome), então não corrigi."
+    },
+    {
+      "id": "M3",
+      "titulo": "RFC-0003 §8 e DER-02 divergem no sentido de UserAttributedRatio; o código segue o DER",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "Foco: RFC-0003 §8 / DER-02",
+      "area": "analysis/attribution.go:102-122 · Arch/RFC/RFC-0003-analise-e-atribuicao.md:108,132 · Arch/DER/DER-02-entidades-do-relatorio.md:112",
+      "descricao": "RFC §8 (linha 108): 'fração de amostras sem quadro do usuário', em que fração alta sinaliza prefixo errado. DER-02 (linha 112): user_attributed_ratio = 'amostras com quadro do usuário'. O código devolve o lado 'com quadro', ponderado por valor, e a entrada §10.1 registra a escolha como 'decisão pendente do owner'. A autoridade é RFC > DER, então o RFC vale até revisão; o texto do RFC (alta = problema) fica invertido em relação ao nome do campo.",
+      "impacto": "Um consumidor (detector de alerta de configuração, renderizador) que siga o RFC lerá a razão ao contrário.",
+      "como_reproduzir": "Comparar as três fontes.",
+      "exemplo_correcao": "Recomendação: manter 'com quadro do usuário' (casa com o nome do campo e do DER-02) ponderado por valor (para heap, bytes e contagem de objetos divergem; contar amostras ignoraria a magnitude e não cabe na assinatura por nome de valor), e revisar RFC §8 para 'fração do valor atribuída ao usuário; fração baixa é sinal de prefixo errado'. O alerta passa a disparar por razão baixa. Atualizar DER-02 para 'fração do valor com quadro do usuário'.",
+      "testes_regressao": "Os testes atuais já cobrem 0, total zero, valor desconhecido; nada a acrescentar.",
+      "validacao": "Leitura das três fontes. Decisão final é do owner."
+    },
+    {
+      "id": "B1",
+      "titulo": "UserAttributedRatio fora de [0,1] com valores negativos (Delta, R8)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "Revisão de borda",
+      "area": "analysis/attribution.go:111-121",
+      "descricao": "R8 mantém valores negativos em Delta; a soma com sinais mistos pode dar razão negativa, maior que 1 ou divisão por total próximo de zero. Hoje não há Delta em ProfileView, então não dispara.",
+      "impacto": "Latente: razão sem sentido em perfil diferencial.",
+      "como_reproduzir": "Amostras com valores +10 (usuário) e -5 (sem usuário): 10/5 = 2.",
+      "exemplo_correcao": "Considerar só valores positivos, ou documentar o limite no godoc.",
+      "testes_regressao": "Teste com valor negativo quando Delta existir.",
+      "validacao": "Leitura do código."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Linha da função inlinada",
+      "area": "analysis/view.go · analysis/inline_test.go",
+      "motivo": "go tool pprof -top -lines mostra main.hot nas linhas 18 a 21 (inline) e main.caller:31/32, igual a inline.expect.txt; Inlined marca toda Line menos a última."
+    },
+    {
+      "id": "D2",
+      "titulo": "example.com/app2 sob example.com/app",
+      "area": "analysis/origin.go:71",
+      "motivo": "Comparação por elemento inteiro; sonda confirma leak2.F como dependency."
+    },
+    {
+      "id": "D3",
+      "titulo": "runtime antes de stdlib",
+      "area": "analysis/origin.go:59",
+      "motivo": "internal/runtime/maps classificado como runtime; ordem R2 respeitada."
+    }
+  ]
+}

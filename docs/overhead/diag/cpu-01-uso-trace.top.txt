@@ -1,0 +1,227 @@
+File: overhead
+Build ID: ab11562c2f0baf5d8027668ca53177659958dbe7
+Type: cpu
+Time: 2026-12-01 23:36:29 -03
+Duration: 90.01s, Total samples = 12770ms (14.19%)
+Showing nodes accounting for 8850ms, 69.30% of 12770ms total
+Dropped 497 nodes (cum <= 63.85ms)
+      flat  flat%   sum%        cum   cum%
+    2940ms 23.02% 23.02%     2940ms 23.02%  runtime.futex
+    2470ms 19.34% 42.36%     2470ms 19.34%  internal/runtime/syscall/linux.Syscall6
+     180ms  1.41% 43.77%      180ms  1.41%  runtime.usleep
+     130ms  1.02% 44.79%      580ms  4.54%  runtime.stealWork
+     120ms  0.94% 45.73%      830ms  6.50%  runtime.notesleep
+     110ms  0.86% 46.59%     2930ms 22.94%  runtime.findRunnable
+     110ms  0.86% 47.45%      110ms  0.86%  runtime.memclrNoHeapPointers
+     100ms  0.78% 48.24%      100ms  0.78%  runtime.memmove
+     100ms  0.78% 49.02%      180ms  1.41%  runtime.tryDeferToSpanScan
+      90ms   0.7% 49.73%      570ms  4.46%  encoding/json/jsontext.(*decoderState).ReadValue
+      90ms   0.7% 50.43%       90ms   0.7%  memeqbody
+      90ms   0.7% 51.14%      110ms  0.86%  runtime.stkbucket
+      90ms   0.7% 51.84%       90ms   0.7%  runtime.write1
+      80ms  0.63% 52.47%       80ms  0.63%  internal/runtime/maps.memHashAES
+      70ms  0.55% 53.01%       90ms   0.7%  runtime.mallocgcSmallScanNoHeaderSC5
+      70ms  0.55% 53.56%       70ms  0.55%  runtime.nanotime1
+      70ms  0.55% 54.11%      850ms  6.66%  runtime.netpoll
+      70ms  0.55% 54.66%       70ms  0.55%  runtime.nextFreeFast (inline)
+      70ms  0.55% 55.21%      310ms  2.43%  runtime.scanObjectsSmall
+      70ms  0.55% 55.76%      100ms  0.78%  runtime.unlock2
+      60ms  0.47% 56.23%       70ms  0.55%  internal/runtime/maps.(*Iter).Next
+      60ms  0.47% 56.70%       70ms  0.55%  runtime.findObject
+      60ms  0.47% 57.17%      100ms  0.78%  runtime.mallocgcTinySC2
+      50ms  0.39% 57.56%      550ms  4.31%  encoding/json/v2.makeMapArshaler.func3
+      50ms  0.39% 57.95%       90ms   0.7%  runtime.pidleget
+      50ms  0.39% 58.34%      100ms  0.78%  sync.(*Pool).Get
+      40ms  0.31% 58.65%      100ms  0.78%  encoding/json/v2.makeIntArshaler.func2
+      40ms  0.31% 58.97%      130ms  1.02%  net/http.(*Transport).queueForIdleConn
+      40ms  0.31% 59.28%      890ms  6.97%  net/http.(*persistConn).readLoop
+      40ms  0.31% 59.59%      190ms  1.49%  runtime.(*timers).check
+      40ms  0.31% 59.91%      200ms  1.57%  runtime.chanrecv
+      40ms  0.31% 60.22%       80ms  0.63%  runtime.scanObject
+      30ms  0.23% 60.45%      460ms  3.60%  encoding/json/jsontext.(*decoderState).consumeObject
+      30ms  0.23% 60.69%      790ms  6.19%  encoding/json/v2.Unmarshal
+      30ms  0.23% 60.92%      190ms  1.49%  github.com/fsvxavier/gopherscope/tracex.summarize
+      30ms  0.23% 61.16%     1490ms 11.67%  net.(*netFD).Write
+      30ms  0.23% 61.39%      150ms  1.17%  runtime.mapaccess2_faststr
+      30ms  0.23% 61.63%      290ms  2.27%  runtime.mapassign_faststr
+      30ms  0.23% 61.86%     4200ms 32.89%  runtime.mcall
+      30ms  0.23% 62.10%      210ms  1.64%  runtime.runqgrab
+      30ms  0.23% 62.33%     1760ms 13.78%  syscall.RawSyscall6
+      20ms  0.16% 62.49%      470ms  3.68%  encoding/json/jsontext.(*decoderState).consumeValue
+      20ms  0.16% 62.65%       70ms  0.55%  encoding/json/jsontext.(*encoderState).WriteToken
+      20ms  0.16% 62.80%      310ms  2.43%  encoding/json/v2.makeMapArshaler.func2
+      20ms  0.16% 62.96%      120ms  0.94%  encoding/json/v2.makeStringArshaler.func2
+      20ms  0.16% 63.12%      760ms  5.95%  internal/runtime/syscall/linux.EpollWait
+      20ms  0.16% 63.27%     1940ms 15.19%  main.(*service).ServeHTTP
+      20ms  0.16% 63.43%      330ms  2.58%  net/http.(*body).Read
+      20ms  0.16% 63.59%      130ms  1.02%  net/http.(*chunkWriter).writeHeader
+      20ms  0.16% 63.74%      990ms  7.75%  net/http.(*response).finishRequest
+      20ms  0.16% 63.90%      180ms  1.41%  net/http.NewRequestWithContext
+      20ms  0.16% 64.06%       70ms  0.55%  net/http.newTransferWriter
+      20ms  0.16% 64.21%      150ms  1.17%  runtime.(*mcache).refill
+      20ms  0.16% 64.37%      110ms  0.86%  runtime.acquirep
+      20ms  0.16% 64.53%      290ms  2.27%  runtime.blockevent
+      20ms  0.16% 64.68%      110ms  0.86%  runtime.fpTracebackPartialExpand
+      20ms  0.16% 64.84%      680ms  5.32%  runtime.mallocgc
+      20ms  0.16% 65.00%       90ms   0.7%  runtime.mapaccess2
+      20ms  0.16% 65.15%     4130ms 32.34%  runtime.park_m
+      20ms  0.16% 65.31%     1000ms  7.83%  runtime.ready
+      20ms  0.16% 65.47%      150ms  1.17%  runtime.saveBlockEventStack
+      20ms  0.16% 65.62%      360ms  2.82%  runtime.scanSpan
+      20ms  0.16% 65.78%     4090ms 32.03%  runtime.schedule
+      20ms  0.16% 65.94%     2270ms 17.78%  runtime.wakep
+      20ms  0.16% 66.09%      400ms  3.13%  syscall.read
+      10ms 0.078% 66.17%     1010ms  7.91%  _.goready.func1
+      10ms 0.078% 66.25%      340ms  2.66%  bufio.(*Reader).Peek
+      10ms 0.078% 66.33%     1280ms 10.02%  encoding/json.(*Decoder).Decode
+      10ms 0.078% 66.41%      500ms  3.92%  encoding/json.(*Encoder).Encode
+      10ms 0.078% 66.48%      370ms  2.90%  encoding/json/v2.makeStructArshaler.func2
+      10ms 0.078% 66.56%       80ms  0.63%  fmt.newPrinter
+      10ms 0.078% 66.64%      440ms  3.45%  internal/poll.(*FD).Read
+      10ms 0.078% 66.72%     1460ms 11.43%  internal/poll.(*FD).Write
+      10ms 0.078% 66.80%       70ms  0.55%  internal/runtime/maps.(*Map).Delete
+      10ms 0.078% 66.88%       80ms  0.63%  internal/runtime/maps.(*table).reset
+      10ms 0.078% 66.95%      190ms  1.49%  io.copyBuffer
+      10ms 0.078% 67.03%      150ms  1.17%  io.discard.ReadFrom
+      10ms 0.078% 67.11%     1270ms  9.95%  main.(*loader).do
+      10ms 0.078% 67.19%     1300ms 10.18%  main.(*loader).run.func1
+      10ms 0.078% 67.27%     1500ms 11.75%  net.(*conn).Write
+      10ms 0.078% 67.35%      460ms  3.60%  net.(*netFD).Read
+      10ms 0.078% 67.42%      390ms  3.05%  net/http.(*Request).write
+      10ms 0.078% 67.50%      890ms  6.97%  net/http.(*Transport).roundTrip
+      10ms 0.078% 67.58%      120ms  0.94%  net/http.(*Transport).tryPutIdleConn
+      10ms 0.078% 67.66%     3530ms 27.64%  net/http.(*conn).serve
+      10ms 0.078% 67.74%      300ms  2.35%  net/http.(*connReader).startBackgroundRead
+      10ms 0.078% 67.82%      190ms  1.49%  net/http.(*persistConn).readResponse
+      10ms 0.078% 67.89%     1550ms 12.14%  net/http.(*persistConn).writeLoop
+      10ms 0.078% 67.97%       70ms  0.55%  net/http.(*response).Write
+      10ms 0.078% 68.05%       80ms  0.63%  net/http.canonicalAddr
+      10ms 0.078% 68.13%      730ms  5.72%  net/http.checkConnErrorWriter.Write
+      10ms 0.078% 68.21%      840ms  6.58%  net/http.persistConnWriter.Write
+      10ms 0.078% 68.29%      100ms  0.78%  reflect.Value.MapIndex
+      10ms 0.078% 68.36%      160ms  1.25%  runtime.(*mcache).nextFree
+      10ms 0.078% 68.44%      720ms  5.64%  runtime.futexsleep
+      10ms 0.078% 68.52%     2240ms 17.54%  runtime.futexwakeup
+      10ms 0.078% 68.60%      510ms  3.99%  runtime.gcDrain
+      10ms 0.078% 68.68%       70ms  0.55%  runtime.makechan
+      10ms 0.078% 68.75%       90ms   0.7%  runtime.mallocgcSmallNoscan
+      10ms 0.078% 68.83%      240ms  1.88%  runtime.mallocgcSmallScanNoHeader
+      10ms 0.078% 68.91%     1110ms  8.69%  runtime.resetspinning
+      10ms 0.078% 68.99%      960ms  7.52%  runtime.send
+      10ms 0.078% 69.07%      990ms  7.75%  runtime.stopm
+      10ms 0.078% 69.15%     1930ms 15.11%  runtime.systemstack
+      10ms 0.078% 69.22%      410ms  3.21%  syscall.Read (inline)
+      10ms 0.078% 69.30%     1820ms 14.25%  syscall.Syscall
+         0     0% 69.30%      330ms  2.58%  bufio.(*Reader).fill
+         0     0% 69.30%     1700ms 13.31%  bufio.(*Writer).Flush
+         0     0% 69.30%      480ms  3.76%  encoding/json/jsontext.(*Decoder).ReadValue (inline)
+         0     0% 69.30%       70ms  0.55%  encoding/json/jsontext.(*Encoder).WriteToken (inline)
+         0     0% 69.30%      350ms  2.74%  encoding/json/jsontext.(*decoderState).consumeString
+         0     0% 69.30%      370ms  2.90%  encoding/json/jsontext.(*decoderState).fetch
+         0     0% 69.30%      410ms  3.21%  encoding/json/v2.MarshalEncode
+         0     0% 69.30%      670ms  5.25%  encoding/json/v2.makeStructArshaler.func3
+         0     0% 69.30%      410ms  3.21%  encoding/json/v2.marshalEncode
+         0     0% 69.30%      730ms  5.72%  encoding/json/v2.unmarshalDecode
+         0     0% 69.30%      160ms  1.25%  fmt.Fprintf
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope.(*Scope).Run
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope.(*Scope).analyze
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope.(*Scope).session
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/analysis.(*Bundle).HasKind
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/analysis.(*Bundle).Trace (inline)
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/analysis.(*Bundle).readTrace
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/analysis.(*Bundle).readTrace.func1
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/detector.Run
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/detector.missing
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/detector.runOne
+         0     0% 69.30%      100ms  0.78%  github.com/fsvxavier/gopherscope/tracex.(*accumulator).add
+         0     0% 69.30%      100ms  0.78%  github.com/fsvxavier/gopherscope/tracex.(*accumulator).goroutine
+         0     0% 69.30%      190ms  1.49%  github.com/fsvxavier/gopherscope/tracex.Summarize (inline)
+         0     0% 69.30%       90ms   0.7%  github.com/fsvxavier/gopherscope/tracex.tableWait
+         0     0% 69.30%       80ms  0.63%  github.com/fsvxavier/gopherscope/tracex.waitKey
+         0     0% 69.30%       70ms  0.55%  internal/poll.(*FD).SetReadDeadline (inline)
+         0     0% 69.30%     1850ms 14.49%  internal/poll.ignoringEINTRIO (inline)
+         0     0% 69.30%       70ms  0.55%  internal/poll.setDeadlineImpl
+         0     0% 69.30%       90ms   0.7%  internal/runtime/maps.(*table).grow
+         0     0% 69.30%       90ms   0.7%  internal/runtime/maps.(*table).rehash
+         0     0% 69.30%       90ms   0.7%  internal/runtime/maps.newGroups (inline)
+         0     0% 69.30%       90ms   0.7%  internal/runtime/maps.newTable
+         0     0% 69.30%       90ms   0.7%  internal/runtime/maps.newarray
+         0     0% 69.30%      160ms  1.25%  io.Copy (inline)
+         0     0% 69.30%      200ms  1.57%  main.(*loader).run
+         0     0% 69.30%      200ms  1.57%  main.main
+         0     0% 69.30%      200ms  1.57%  main.measure
+         0     0% 69.30%      200ms  1.57%  main.measure.func2
+         0     0% 69.30%      200ms  1.57%  main.measurePhase
+         0     0% 69.30%      190ms  1.49%  main.measurePhase.func2
+         0     0% 69.30%      190ms  1.49%  main.pacedLoop.func1
+         0     0% 69.30%      200ms  1.57%  main.profiled
+         0     0% 69.30%      200ms  1.57%  main.run
+         0     0% 69.30%      470ms  3.68%  net.(*conn).Read
+         0     0% 69.30%       70ms  0.55%  net.(*conn).SetReadDeadline
+         0     0% 69.30%       70ms  0.55%  net.(*netFD).SetReadDeadline (inline)
+         0     0% 69.30%      890ms  6.97%  net/http.(*Transport).RoundTrip (inline)
+         0     0% 69.30%      100ms  0.78%  net/http.(*Transport).connectMethodForRequest
+         0     0% 69.30%      190ms  1.49%  net/http.(*Transport).getConn
+         0     0% 69.30%      310ms  2.43%  net/http.(*body).readLocked
+         0     0% 69.30%      140ms  1.10%  net/http.(*bodyEOFSignal).Read
+         0     0% 69.30%      120ms  0.94%  net/http.(*bodyEOFSignal).condfn
+         0     0% 69.30%      130ms  1.02%  net/http.(*chunkWriter).Write
+         0     0% 69.30%      370ms  2.90%  net/http.(*conn).readRequest
+         0     0% 69.30%      170ms  1.33%  net/http.(*connReader).Read
+         0     0% 69.30%      110ms  0.86%  net/http.(*connReader).abortPendingRead
+         0     0% 69.30%      210ms  1.64%  net/http.(*connReader).backgroundRead
+         0     0% 69.30%      160ms  1.25%  net/http.(*persistConn).Read
+         0     0% 69.30%      120ms  0.94%  net/http.(*persistConn).readLoop.func2
+         0     0% 69.30%      120ms  0.94%  net/http.(*persistConn).readLoop.func4
+         0     0% 69.30%      120ms  0.94%  net/http.(*persistConn).readLoop.func5 (inline)
+         0     0% 69.30%      420ms  3.29%  net/http.(*persistConn).roundTrip
+         0     0% 69.30%      180ms  1.41%  net/http.NewRequest (inline)
+         0     0% 69.30%      180ms  1.41%  net/http.ReadResponse
+         0     0% 69.30%      260ms  2.04%  net/http.readRequestLimit
+         0     0% 69.30%     1940ms 15.19%  net/http.serverHandler.ServeHTTP
+         0     0% 69.30%       80ms  0.63%  net/textproto.(*Reader).ReadMIMEHeader (inline)
+         0     0% 69.30%      240ms  1.88%  net/textproto.readMIMEHeader
+         0     0% 69.30%      100ms  0.78%  net/url.Parse
+         0     0% 69.30%       80ms  0.63%  net/url.parse
+         0     0% 69.30%      210ms  1.64%  reflect.Value.SetMapIndex
+         0     0% 69.30%      200ms  1.57%  reflect.mapassign_faststr
+         0     0% 69.30%      200ms  1.57%  reflect.mapassign_faststr0
+         0     0% 69.30%      110ms  0.86%  runtime.(*mcentral).cacheSpan
+         0     0% 69.30%       80ms  0.63%  runtime.(*mcentral).grow
+         0     0% 69.30%       90ms   0.7%  runtime.(*timer).unlockAndRun
+         0     0% 69.30%       90ms   0.7%  runtime.(*timers).run
+         0     0% 69.30%      150ms  1.17%  runtime.chanrecv2
+         0     0% 69.30%      800ms  6.26%  runtime.chansend
+         0     0% 69.30%      750ms  5.87%  runtime.chansend1
+         0     0% 69.30%      520ms  4.07%  runtime.gcBgMarkWorker
+         0     0% 69.30%      510ms  3.99%  runtime.gcBgMarkWorker.func2
+         0     0% 69.30%      300ms  2.35%  runtime.gcDrainMarkWorkerDedicated (inline)
+         0     0% 69.30%      210ms  1.64%  runtime.gcDrainMarkWorkerIdle (inline)
+         0     0% 69.30%     1010ms  7.91%  runtime.goready (inline)
+         0     0% 69.30%      830ms  6.50%  runtime.mPark (inline)
+         0     0% 69.30%      200ms  1.57%  runtime.main
+         0     0% 69.30%       70ms  0.55%  runtime.makeslice
+         0     0% 69.30%       90ms   0.7%  runtime.mapaccess1_faststr
+         0     0% 69.30%       90ms   0.7%  runtime.netpollBreak
+         0     0% 69.30%       90ms   0.7%  runtime.newarray
+         0     0% 69.30%      250ms  1.96%  runtime.newobject
+         0     0% 69.30%      290ms  2.27%  runtime.newproc
+         0     0% 69.30%      290ms  2.27%  runtime.newproc.func1
+         0     0% 69.30%     2230ms 17.46%  runtime.notewakeup
+         0     0% 69.30%      210ms  1.64%  runtime.runqsteal
+         0     0% 69.30%      270ms  2.11%  runtime.saveblockevent
+         0     0% 69.30%      360ms  2.82%  runtime.selectgo
+         0     0% 69.30%      130ms  1.02%  runtime.slicebytetostring
+         0     0% 69.30%     2210ms 17.31%  runtime.startm
+         0     0% 69.30%      100ms  0.78%  runtime.unlock (inline)
+         0     0% 69.30%      100ms  0.78%  runtime.unlockWithRank (inline)
+         0     0% 69.30%       90ms   0.7%  runtime.write
+         0     0% 69.30%       90ms   0.7%  slices.Sort[go.shape.[]string,go.shape.string] (inline)
+         0     0% 69.30%       90ms   0.7%  slices.pdqsortOrdered[go.shape.string]
+         0     0% 69.30%       70ms  0.55%  sync.(*Cond).Broadcast
+         0     0% 69.30%      190ms  1.49%  sync.(*Once).Do (inline)
+         0     0% 69.30%      190ms  1.49%  sync.(*Once).doSlow
+         0     0% 69.30%       70ms  0.55%  sync.runtime_notifyListNotifyAll
+         0     0% 69.30%     1440ms 11.28%  syscall.Write (inline)
+         0     0% 69.30%     1440ms 11.28%  syscall.write
+         0     0% 69.30%       80ms  0.63%  time.sendTime

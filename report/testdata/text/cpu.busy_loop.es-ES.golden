@@ -1,0 +1,4 @@
+Un bucle sin bloqueo ocupa el 97% de la CPU
+Probablemente este punto del código gasta el 97% del tiempo de CPU girando sin esperar nada. Puede ser un bucle que hace trabajo útil en cada vuelta, sin espera que bloquee. Un núcleo queda desperdiciado por goroutine en ese estado; retrasa a las demás y aumenta la latencia del planificador.
+Cambie la espera activa por bloqueo en channel, sync.Cond o time.Ticker, y respete el context.
+cpu-busy-loop

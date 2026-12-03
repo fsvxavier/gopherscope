@@ -1,0 +1,4 @@
+Memória retida cresce 50 MiB entre os retratos
+Provavelmente este ponto do código retém 50 MiB a mais entre os dois retratos, em memória ainda ocupada (inuse_space). Pode ser um cache ainda aquecendo, que cresce até o limite e depois para, e esta ocorrência está em código que não é do serviço; o local mostrado é o ponto mais próximo do código do serviço na pilha. Com o tempo, o processo fica sem memória e o coletor trabalha cada vez mais.
+Dê limite e expiração a todo cache, remova entradas de map quando o dono termina e copie o pedaço de slice que segura um array grande.
+mem-leak

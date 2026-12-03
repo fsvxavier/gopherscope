@@ -1,0 +1,104 @@
+{
+  "pr": {
+    "numero": 32,
+    "titulo": "BE-F1-015: API de topo, autoexclusão, fusão io×conc e gate de cobertura 98%",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/32",
+    "base": "develop",
+    "head": "feat/BE-F1-015"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "TestSelfExcluded nao discrimina: passa com a autoexclusao inteira removida",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado (corrigido neste review)",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "integration_test.go:62-98 · gopherscope.go:65 · analysis/self.go:19-26",
+      "descricao": "A janela de CPU da sessao quase nao amostra a propria sessao, entao o teste passa mesmo sem pprof.Do, sem o laco de quadros, sem o rotulo e sem Options.Exclude. A prova negativa registrada em RFC-0003 §10.1 (c) so cobre pprof.Do.",
+      "impacto": "R7/T8 pareciam provados sem estar: uma regressao que devolvesse quadros da sessao ao relatorio passaria no CI.",
+      "como_reproduzir": "Aplicar as quatro mutacoes (sem pprof.Do; sem filtro por quadro; sem os dois; sem Exclude no Load) e rodar go test -tags=integration -run TestSelfExcluded . : todas verdes.",
+      "exemplo_correcao": "Novo TestSelfExcludedDiscriminates: colhe heap e goroutine sob o rotulo com o cobaia busyloop ativo, exige quadro da sessao nos retratos carregados sem exclusao (controle positivo), nenhum com SelfMatcher e a goroutine do cobaia preservada.",
+      "testes_regressao": "TestSelfExcludedDiscriminates. Mutacoes confirmadas: sem filtro por quadro -> '1 session stacks left after the exclusion'; isencao de testprog desligada -> 'the cobaia goroutine was dropped'.",
+      "validacao": "Mutacoes executadas em /tmp (scratchpad), codigo restaurado; novo teste verde na versao correta. Limite: o rotulo gopherscope=1 continua sem prova negativa propria (o filtro por quadro cobre os mesmos quadros)."
+    },
+    {
+      "id": "M2",
+      "titulo": "WithService nunca chega a Report.Session.Service",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado (corrigido neste review)",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "gopherscope.go:162-178 (sessionOf) · options.go:38",
+      "descricao": "sessionOf nao recebia o servico; so Meta.Service era preenchido. RFC-0001 §10.1 (a) afirma 'nome do servico no Session.Service e no Meta' e DER-02 §2/§5 usa session.service na coluna service do CSV.",
+      "impacto": "Relatorio e CSV saem com service vazio mesmo com WithService configurado.",
+      "como_reproduzir": "New(WithService(\"checkout\")); Analyze(...); ler r.Session.Service -> vazio.",
+      "exemplo_correcao": "sessionOf(started, service, recipe, window, trigger) com Service: service; chamadas passam s.cfg.service.",
+      "testes_regressao": "TestSessionCarriesService (gopherscope_test.go).",
+      "validacao": "Leitura do codigo e execucao do teste; correcao no commit desta revisao."
+    },
+    {
+      "id": "B1",
+      "titulo": "thresholds.yaml exclui pacotes alem do que a nota da tarefa autoriza, sem efeito no gate",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "tools/coverage/thresholds.yaml:9-15",
+      "descricao": "A nota BE-F0-008 lista tools/**, internal/testprog/** e internal/archtest. O arquivo acrescenta internal/cpulive/**, conclive/**, iolive/** (0% de cobertura, helpers de teste ao vivo com build tag) e analysis/analysistest (95,3%, pacote publico de apoio a testes).",
+      "impacto": "Sem efeito pratico: sem esses quatro o total e 99,3% (com eles 99,4%) e o pacote raiz sozinho tem 100%. Mas a lista de exclusao cresce sem registro de RFC/ADR.",
+      "como_reproduzir": "Calcular a cobertura de coverage.out filtrando so os tres pacotes da nota.",
+      "exemplo_correcao": "Remover as quatro entradas, ou registrar a justificativa em PRJ-08 §2 / nota da tarefa.",
+      "testes_regressao": "Teste do check.sh com a lista reduzida.",
+      "validacao": "Medicao em coverage.out (-covermode=atomic)."
+    },
+    {
+      "id": "B2",
+      "titulo": "Erro de report.Message descartado em silencio no aviso goroutineleak_empty",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "gopherscope.go:129-133",
+      "descricao": "if msg, err := report.Message(...); err == nil descarta a falha; se a chave sumir do catalogo o aviso desaparece sem sinal. O logger configurado nao e usado em nenhum ponto.",
+      "impacto": "Hoje a chave existe nas duas linguas, entao nao dispara. WithLogger (RFC-0001 §5 R5) e aceito mas nao tem efeito ate o registro por sessao (RFC-0012 §8).",
+      "como_reproduzir": "Remover goroutineleak_empty do catalogo.",
+      "exemplo_correcao": "Registrar em s.cfg.logger.Warn quando err != nil.",
+      "testes_regressao": "Teste do catalogo que exige a chave nas duas linguas.",
+      "validacao": "Leitura do codigo."
+    },
+    {
+      "id": "B3",
+      "titulo": "Fusao io x conc descarta a evidencia do conc.goroutine_leak",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "pr-review (Sonnet 5.5)",
+      "area": "fusion.go:13-30 · RFC-0003 §5 R9",
+      "descricao": "R9 manda fundir 'somando evidencias'; a fusao io x conc remove o leak inteiro. A decisao esta registrada em RFC-0003 §10.1 (d) e o criterio e Location identico (inclui Line).",
+      "impacto": "Perde-se a evidencia de crescimento de goroutines; duas linhas diferentes da mesma funcao nao fundem.",
+      "como_reproduzir": "Dois achados no mesmo Function com Line diferente: ambos ficam.",
+      "exemplo_correcao": "Anexar a evidencia do leak ao io.* (decisao do owner).",
+      "testes_regressao": "TestFuse* ja cobrem o caso exato.",
+      "validacao": "Leitura do codigo e do RFC."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Regressao de tempo do make integration nesta branch",
+      "area": "detector/mem",
+      "motivo": "detector/mem leva 23,3-25,8 s tanto na develop (23,9 e 24,0 s) quanto na branch (24,9 e 23,4 s); nenhum arquivo de detector/ mudou. Preexistente, mas a 6 s do timeout de 30 s."
+    },
+    {
+      "id": "D2",
+      "titulo": "Dependencia nova no modulo raiz",
+      "area": "go.mod",
+      "motivo": "go.mod/go.sum do raiz sem diff; go mod tidy e verify limpos; examples/library tem go.mod proprio com replace."
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+# .golangci.yml: lint do módulo raiz (PRJ-08 §2, §7). As regras de depguard espelham as regras
+# de dependência de PRJ-05 §3 (r1 a r6, ADR-0017 §9 e §11, ADR-0018 §6); internal/archtest as impõe e prova.
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - forbidigo
+    - revive
+  settings:
+    depguard:
+      rules:
+        # r1 e r2: o módulo raiz só importa a biblioteca padrão, pprof/profile, x/exp/trace e ele mesmo. Os satélites de adapters/ têm
+        # .golangci.yml próprio (sem esta regra) e os exemplos (código do usuário, RFC-0016 I5) são outros módulos. A exclusão de
+        # examples/ casa também tools/examples, que é pacote do módulo raiz: a regra root-tools-examples recobre esse caminho.
+        root:
+          list-mode: strict
+          files:
+            - "**/*.go"
+            - "!**/examples/**"
+          allow: &root-allow
+            - $gostd
+            - github.com/fsvxavier/gopherscope
+            - github.com/google/pprof/profile
+            - golang.org/x/exp/trace
+        # M1 (revisão do PR #50): tools/examples é pacote do módulo raiz e não pode ficar isento pela exclusão de examples/.
+        root-tools-examples:
+          list-mode: strict
+          files:
+            - "**/tools/examples/**"
+            - "**/tools/**/examples/**"
+          allow: *root-allow
+        # r3: detector/** não importa collector, httpapi nem render/**.
+        detector:
+          files:
+            - "**/detector/**"
+          deny:
+            - pkg: github.com/fsvxavier/gopherscope/collector
+              desc: detector/** não importa collector (PRJ-05 §3 regra 3)
+            - pkg: github.com/fsvxavier/gopherscope/httpapi
+              desc: detector/** não importa httpapi (PRJ-05 §3 regra 3)
+            - pkg: github.com/fsvxavier/gopherscope/render
+              desc: detector/** não importa render/** (PRJ-05 §3 regra 3)
+        # r4: só tracex importa x/exp/trace.
+        trace-only-tracex:
+          files:
+            - "!**/tracex/**"
+          deny:
+            - pkg: golang.org/x/exp/trace
+              desc: só tracex importa x/exp/trace (PRJ-05 §3 regra 4)
+        # r4: só analysis importa pprof/profile.
+        profile-only-analysis:
+          files:
+            - "!**/analysis/**"
+          deny:
+            - pkg: github.com/google/pprof/profile
+              desc: só analysis importa pprof/profile (PRJ-05 §3 regra 4)
+        # r5: as sete bibliotecas decimais proibidas (ADR-0018 §3).
+        banned-decimal:
+          files:
+            - "**/*.go"
+          deny:
+            - pkg: github.com/shopspring/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/ericlagergren/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/govalues/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/alpacahq/alpacadecimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/db47h/decimal
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/robaho/fixed
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+            - pkg: github.com/Rhymond/go-money
+              desc: biblioteca decimal proibida (ADR-0018 §3)
+        # r5: apd só dentro de pkg/decimal (ADR-0018 §2).
+        apd-only-pkg-decimal:
+          files:
+            - "!**/pkg/decimal/**"
+          deny:
+            - pkg: github.com/cockroachdb/apd/v3
+              desc: apd só em pkg/decimal (ADR-0018 §2)
+        # r6: driver, cliente ou SDK de infraestrutura só dentro de pkg/ (ADR-0017 §11).
+        infra-only-pkg:
+          files:
+            - "!**/pkg/**"
+          deny:
+            - pkg: database/sql
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+            - pkg: github.com/redis/go-redis
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+            - pkg: github.com/jackc/pgx
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+            - pkg: github.com/aws/aws-sdk-go
+              desc: infraestrutura só por wrapper em pkg/ (ADR-0017 §11)
+    forbidigo:
+      forbid:
+        - pattern: ^fmt\.Print(f|ln)?$
+        - pattern: ^os\.Stdout$
+    revive:
+      rules:
+        - name: exported
+  exclusions:
+    rules:
+      - path: (^|/)(cmd|examples)/
+        linters:
+          - forbidigo
+      # tools/rbcheck é ferramenta de desenvolvimento que escreve o seu relatório no terminal, como cmd/ (BE-F2-008).
+      - path: (^|/)tools/rbcheck/
+        linters:
+          - forbidigo
+
+formatters:
+  enable:
+    - gofmt

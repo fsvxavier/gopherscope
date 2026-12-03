@@ -1,0 +1,107 @@
+{
+  "pr": {
+    "numero": 69,
+    "titulo": "BE-F3-010: módulo integrations/otel com spans, métricas, logs e rótulos de trace",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/69",
+    "base": "develop",
+    "head": "feat/BE-F3-010"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Cobertura do módulo integrations/otel em 95,1% (< 98% de PRJ-08)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "QA / cobertura",
+      "area": "integrations/otel/observer.go:145 · metrics.go:40,54 · traces.go:43 · logs.go:65 · labels.go:110",
+      "descricao": "Ramos sem teste: fim de sessão sem relatório, id de sessão repetido, instrumento nulo (findings e denied), abandono sem span, fallback de titleEN e pilha curta em goid.",
+      "impacto": "Abaixo da meta de 98% de PRJ-08; ramos de borda do RFC-0014 §7 sem prova.",
+      "como_reproduzir": "go test -race -coverprofile=c.out ./... em integrations/otel (antes da correção: 95,1%).",
+      "exemplo_correcao": "CORRIGIDO neste review (commit dbef334): coverage_test.go com TestEndWithoutReport, TestDuplicateSessionAbandoned, TestAbandonWithoutTraces, TestNilInstruments, TestTitleFallback, TestParseGoid; goid separado em parseGoid(stack) para testar a pilha curta.",
+      "testes_regressao": "Os seis testes novos; cobertura do módulo agora 100,0%.",
+      "validacao": "go test -race -cover: 100.0% de integrations/otel e de otelscopetest."
+    },
+    {
+      "id": "B2",
+      "titulo": "Restauração dos rótulos vale só se End roda na goroutine do Start; a goroutine original fica rotulada se o End vier de outra",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "go-concurrency-safety",
+      "area": "integrations/otel/labels.go:94-101",
+      "descricao": "span.End compara goid() com o gid gravado no Start e só então chama pprof.SetGoroutineLabels(prev). Se o span termina em outra goroutine (padrão assíncrono), a goroutine de origem mantém trace_id/span_id até o próximo SetGoroutineLabels, e a outra não é alterada.",
+      "impacto": "Num pool de goroutines reutilizadas, o exemplar de CPU pode apontar para um trace já encerrado. Comportamento documentado no godoc de End e coberto por TestEndOtherGoroutine; é a limitação que RFC-0014 R8 aceita.",
+      "como_reproduzir": "Start numa goroutine A, End numa goroutine B, depois A executa trabalho de outra requisição sem rotular.",
+      "exemplo_correcao": "Sem mudança de código. Opcional: registrar a limitação no guia de Arch/Runbooks (rótulos de trace) para quem encerra spans em outra goroutine.",
+      "testes_regressao": "TestEndOtherGoroutine (já existe) garante que B não é alterada.",
+      "validacao": "Leitura de labels.go e de TestEndOtherGoroutine; o teste falha se o gid for removido, pois filhos herdam os rótulos do pai e SetGoroutineLabels(prev) mudaria os rótulos de B."
+    },
+    {
+      "id": "B3",
+      "titulo": "Restauração usa o contexto do Start, não os rótulos reais da goroutine",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "go-concurrency-safety",
+      "area": "integrations/otel/labels.go:36-39,66-78",
+      "descricao": "prev é o ctx passado ao Start. Se a goroutine tem rótulos herdados (go func criada em código rotulado) que não estão nesse ctx, o End os substitui pelo conjunto do ctx.",
+      "impacto": "Rótulos herdados e ausentes do ctx são perdidos após o End. Já registrado como shortcut no código (o runtime não expõe leitura dos rótulos).",
+      "como_reproduzir": "goroutine filha de código rotulado com tenant=x, Start com context.Background(), End: o tenant some.",
+      "exemplo_correcao": "Sem mudança: shortcut documentado, exige API do runtime que não existe.",
+      "testes_regressao": "TestLabelsRestored cobre o caso em que ctx e goroutine coincidem.",
+      "validacao": "Leitura do código e do comentário shortcut."
+    },
+    {
+      "id": "B4",
+      "titulo": "T6 prova o exemplar por Scope.Analyze, não por sessão cpu-high com o observador ativo",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "Aceite BE-F3-010 (diferença 5 do implementador)",
+      "area": "integrations/otel/labels_integration_test.go:66-95",
+      "descricao": "O aceite pede cobaia hotpath com duas rotas e o trace mais pesado em primeiro. O teste prova isso com perfil real colhido, rótulos de NewTracerProvider e análise real: Exemplars[0] é o trace da rota pesada (passou com -tags=integration). Não prova a sessão com o observador emitindo eventos ao mesmo tempo (o rótulo SelfLabel do observador não é exercitado ali).",
+      "impacto": "A essência do aceite (ordem dos exemplares) está provada; a interação sessão+observador+rótulos fica coberta só por testes separados (observer_test.go e BE-F3-009).",
+      "como_reproduzir": "go test -tags=integration -race -run TestEndToEndExemplar ./... em integrations/otel.",
+      "exemplo_correcao": "Aceitável como está; diferença deve constar na entrega. Se o owner exigir, um teste de sessão cpu-high exige o recipe no módulo raiz.",
+      "testes_regressao": "TestEndToEndExemplar, mais TestSessionTelemetry.",
+      "validacao": "Execução: --- PASS: TestEndToEndExemplar (2.04s)."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "Remover goid()/runtime.Stack",
+      "area": "integrations/otel/labels.go:105",
+      "motivo": "Necessário: sem ele End em outra goroutine chama SetGoroutineLabels(prev) nela e altera os rótulos, o que TestEndOtherGoroutine proíbe. goid só roda em span amostrado e raiz local (Start) e em End de span rotulado; buffer de 64 bytes, custo de ordem de 1 us por requisição amostrada. Mantido."
+    },
+    {
+      "id": "D2",
+      "titulo": "Mapa de sessões ilimitado",
+      "area": "integrations/otel/observer.go:171-234",
+      "motivo": "Limitado a 64 (maxSessions), com evicção do mais antigo com erro abandoned e duplicata tratada; TestSessionMapBounded (10 mil starts) passa."
+    },
+    {
+      "id": "D3",
+      "titulo": "Cardinalidade, catálogo, SDK no módulo, span de sessão como filho",
+      "area": "integrations/otel/metrics.go · traces.go · observer_test.go",
+      "motivo": "T9, T7, T8 e T2 têm testes que passam; go list -deps com sdk/exporters = 0; raiz com go.opentelemetry.io = 0; WithNewRoot + WithLinks."
+    },
+    {
+      "id": "D4",
+      "titulo": "Wrapper de span não embute embedded.Span",
+      "area": "integrations/otel/labels.go:81-89",
+      "motivo": "trace.Span já traz embedded.Span (go doc); embutir os dois tornaria o método não exportado ambíguo. Explicado no godoc; TestWrapperImplementsSpan passa."
+    },
+    {
+      "id": "D5",
+      "titulo": "Arquivos fora de Arquivos: (Makefile, CI, .golangci.yml, otelscopetest)",
+      "area": "Makefile · .github/workflows/ci.yml · integrations/otel/.golangci.yml · otelscopetest",
+      "motivo": "Justificados: o CI é pedido pelo Passo 8; Makefile (lint, tidy-check, alvo integrations) e .golangci.yml replicam o padrão dos satélites; otelscopetest é pedido na seção Arquivos. RFC-0014 §10.1 traz as assinaturas v1.47.0."
+    }
+  ]
+}

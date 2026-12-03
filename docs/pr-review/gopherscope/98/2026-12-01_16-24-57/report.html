@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Code Review — PR #98</title>
+    <style>
+      :root {
+        --blue: #0078d4;
+        --blue-dark: #106ebe;
+        --bg: #f5f5f5;
+        --card: #ffffff;
+        --border: #e1dfdd;
+        --border2: #edebe9;
+        --text: #201f1e;
+        --muted: #605e5c;
+        --muted2: #a19f9d;
+        --bug: #cc293d;
+        --critico: #cc293d;
+        --alto: #e8873b;
+        --medio: #d9a300;
+        --baixo: #0078d4;
+        --green: #107c10;
+        --red: #cc293d;
+        --code-bg: #1e1e1e;
+        --add: #2ea04326;
+        --rem: #f8514926;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          "Segoe UI",
+          "Segoe UI Web",
+          -apple-system,
+          BlinkMacSystemFont,
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .topbar {
+        background: var(--blue);
+        color: #fff;
+        height: 44px;
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .topbar .logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      .topbar .logo .sq {
+        width: 18px;
+        height: 18px;
+        background: #fff;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--blue);
+        font-weight: 800;
+        font-size: 12px;
+      }
+      .topbar .crumb {
+        opacity: 0.92;
+      }
+      .topbar .crumb b {
+        opacity: 1;
+      }
+      .topbar .spacer {
+        flex: 1;
+      }
+      .topbar .pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+
+      .subhead {
+        background: #fff;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .subhead h1 {
+        font-size: 19px;
+        font-weight: 600;
+      }
+      .subhead .meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .wrap {
+        padding: 20px;
+      }
+      .tiles {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 22px;
+      }
+      .tile {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 12px 16px;
+        min-width: 112px;
+        box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+      }
+      .tile .n {
+        font-size: 26px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .tile .l {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .tile.critico .n {
+        color: var(--critico);
+      }
+      .tile.alto .n {
+        color: var(--alto);
+      }
+      .tile.medio .n {
+        color: var(--medio);
+      }
+      .tile.baixo .n {
+        color: var(--baixo);
+      }
+      .tile.drop .n {
+        color: var(--muted2);
+      }
+
+      .board {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+      @media (max-width: 1000px) {
+        .board {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      @media (max-width: 640px) {
+        .board {
+          grid-template-columns: 1fr;
+        }
+      }
+      .col {
+        background: #efefef;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px;
+        min-height: 70px;
+      }
+      .col-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 8px 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .col-head .wip {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0 8px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .col-head .bar {
+        width: 3px;
+        height: 14px;
+        border-radius: 2px;
+        margin-right: 8px;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      .card {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 3px;
+        padding: 10px 12px;
+        margin-bottom: 9px;
+        box-shadow: 0 0.3px 0.9px rgba(0, 0, 0, 0.12);
+        cursor: pointer;
+        transition:
+          box-shadow 0.12s,
+          transform 0.06s;
+      }
+      .card:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+      }
+      .card:active {
+        transform: scale(0.995);
+      }
+      .card.sev-critico {
+        border-left-color: var(--critico);
+      }
+      .card.sev-alto {
+        border-left-color: var(--alto);
+      }
+      .card.sev-medio {
+        border-left-color: var(--medio);
+      }
+      .card.sev-baixo {
+        border-left-color: var(--baixo);
+      }
+      .card.sev-drop {
+        border-left-color: var(--muted2);
+      }
+      .card .id-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 5px;
+      }
+      .wi-icon {
+        width: 15px;
+        height: 15px;
+        border-radius: 3px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        flex-shrink: 0;
+      }
+      .wi-bug {
+        background: var(--bug);
+        color: #fff;
+      }
+      .wi-drop {
+        background: var(--muted2);
+        color: #fff;
+      }
+      .card .wid {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .prio {
+        margin-left: auto;
+        font-size: 10.5px;
+        font-weight: 700;
+        padding: 0 6px;
+        border-radius: 3px;
+        border: 1px solid;
+      }
+      .prio-P0 {
+        color: #cc293d;
+        background: #fdecec;
+        border-color: #f3b3b3;
+      }
+      .prio-P1 {
+        color: #b45c00;
+        background: #fff2e3;
+        border-color: #ffcf99;
+      }
+      .prio-P2 {
+        color: #8a6d00;
+        background: #fff9e0;
+        border-color: #efd98a;
+      }
+      .prio-P3 {
+        color: #0067b8;
+        background: #eaf3fb;
+        border-color: #b6d6f2;
+      }
+      .card .ttl {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text);
+        line-height: 1.35;
+      }
+      .card.drop .ttl {
+        color: var(--muted);
+      }
+      .card .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-top: 8px;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 7px;
+        border-radius: 2px;
+        border: 1px solid;
+        white-space: nowrap;
+      }
+      .tag-file {
+        background: #f3f2f1;
+        border-color: #e1dfdd;
+        color: #0067b8;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 10.5px;
+      }
+      .tag-src {
+        background: #f3eafc;
+        border-color: #e5d4f7;
+        color: #8661c5;
+      }
+      .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .state .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .st-active {
+        background: var(--blue);
+      }
+      .st-new {
+        background: var(--muted2);
+      }
+      .st-removed {
+        background: var(--red);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 2px 2px 24px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      /* SHEET */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.4);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s;
+        z-index: 50;
+      }
+      .backdrop.open {
+        opacity: 1;
+        visibility: visible;
+      }
+      .sheet {
+        position: fixed;
+        top: 0;
+        right: 0;
+        height: 100vh;
+        width: 680px;
+        max-width: 96vw;
+        background: #fff;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, 0.22);
+        transform: translateX(100%);
+        transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 51;
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.open {
+        transform: translateX(0);
+      }
+      .sheet-top {
+        border-top: 3px solid var(--muted2);
+        padding: 14px 20px 12px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-top.sev-critico {
+        border-top-color: var(--critico);
+      }
+      .sheet-top.sev-alto {
+        border-top-color: var(--alto);
+      }
+      .sheet-top.sev-medio {
+        border-top-color: var(--medio);
+      }
+      .sheet-top.sev-baixo {
+        border-top-color: var(--baixo);
+      }
+      .sheet-top.sev-drop {
+        border-top-color: var(--muted2);
+      }
+      .sheet-topline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .sheet-topline .wid {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .sheet-close {
+        margin-left: auto;
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        border-radius: 4px;
+        font-size: 18px;
+        color: var(--muted);
+        cursor: pointer;
+        line-height: 1;
+      }
+      .sheet-close:hover {
+        background: #f3f2f1;
+        color: var(--text);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 8px 0 0;
+      }
+      .sheet-fields {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        border-bottom: 1px solid var(--border2);
+        background: #faf9f8;
+        flex-shrink: 0;
+      }
+      .sheet-fields .field {
+        padding: 9px 16px;
+        border-right: 1px solid var(--border2);
+        border-bottom: 1px solid var(--border2);
+      }
+      .sheet-fields .field .k {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        margin-bottom: 3px;
+      }
+      .sheet-fields .field .v {
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .sev-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .sev-chip .d {
+        width: 9px;
+        height: 9px;
+        border-radius: 2px;
+      }
+      .sheet-body {
+        overflow-y: auto;
+        flex: 1;
+        padding: 16px 20px 40px;
+      }
+      .blk {
+        margin-bottom: 18px;
+      }
+      .blk h4 {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--blue-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .blk.fix h4 {
+        color: var(--green);
+      }
+      .blk.tests h4 {
+        color: #8661c5;
+      }
+      .blk.reason h4 {
+        color: var(--red);
+      }
+      .blk p {
+        font-size: 13.5px;
+        color: #333;
+        margin-bottom: 7px;
+      }
+      .blk p:last-child {
+        margin-bottom: 0;
+      }
+      code {
+        background: #f3f2f1;
+        border: 1px solid #e8e6e3;
+        border-radius: 3px;
+        padding: 0 4px;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12px;
+        color: #a11;
+      }
+      pre {
+        background: var(--code-bg);
+        color: #d4d4d4;
+        border-radius: 5px;
+        padding: 12px 14px;
+        overflow-x: auto;
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 12.5px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      table.summary {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+        border: 1px solid var(--border);
+        border-radius: 5px;
+        overflow: hidden;
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      table.summary th {
+        background: #faf9f8;
+        text-align: left;
+        padding: 9px 14px;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--border);
+      }
+      table.summary td {
+        padding: 9px 14px;
+        border-bottom: 1px solid var(--border2);
+        vertical-align: top;
+      }
+      table.summary tr:last-child td {
+        border-bottom: none;
+      }
+      .section-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--muted);
+        margin: 30px 0 12px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      .drop-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .drop-item {
+        background: #fff;
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--muted2);
+        border-radius: 4px;
+        padding: 10px 14px;
+      }
+      .drop-item .dh {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .drop-item .dr {
+        font-size: 13px;
+        color: #444;
+        margin-top: 4px;
+      }
+      .foot {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 26px 0 10px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo"><span class="sq">R</span> Code Review</div>
+      <span class="crumb"><b>PR #98</b></span>
+      <span class="spacer"></span>
+      <span class="pill">https://github.com/fsvxavier/gopherscope/pull/98</span>
+    </div>
+
+    <div class="subhead">
+      <h1>🐞 Code Review — PR #98</h1>
+      <span class="meta"
+        >BE-F5-013: local de rt.sched_latency pela pilha das esperas prontas e exemplo problem-rt-sched-latency &nbsp;|&nbsp; merge: feat/BE-F5-013 → develop
+        &nbsp;|&nbsp; agente: Claude Code &nbsp;|&nbsp; modelo: claude-sonnet-5-5</span
+      >
+    </div>
+
+    <div class="wrap">
+      <div class="tiles">
+        <div class="tile critico">
+          <div class="n">0</div>
+          <div class="l">🔴 Crítico</div>
+        </div>
+        <div class="tile alto">
+          <div class="n">0</div>
+          <div class="l">🟠 Alto</div>
+        </div>
+        <div class="tile medio">
+          <div class="n">3</div>
+          <div class="l">🟡 Médio</div>
+        </div>
+        <div class="tile baixo">
+          <div class="n">3</div>
+          <div class="l">🔵 Baixo</div>
+        </div>
+        <div class="tile drop">
+          <div class="n">8</div>
+          <div class="l">❌ Descartados</div>
+        </div>
+      </div>
+
+      <div id="board" class="board"></div>
+      <div class="hint">
+        👆 Clique em um card para abrir o detalhamento no painel lateral.
+      </div>
+
+      <div class="section-label">Resumo por severidade</div>
+      <table class="summary">
+        <tr>
+          <th>Severidade</th>
+          <th>Qtde</th>
+          <th>Prioridade típica</th>
+        </tr>
+        <tr>
+          <td><b style="color: var(--critico)">🔴 Crítico</b></td>
+          <td>0</td>
+          <td>P0 — corrigir antes do merge</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--alto)">🟠 Alto</b></td>
+          <td>0</td>
+          <td>P1 — antes do próximo release</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--medio)">🟡 Médio</b></td>
+          <td>3</td>
+          <td>P2 — próximo backlog</td>
+        </tr>
+        <tr>
+          <td><b style="color: var(--baixo)">🔵 Baixo</b></td>
+          <td>3</td>
+          <td>P3 — quando possível</td>
+        </tr>
+      </table>
+
+      <div id="dropSection"></div>
+
+      <div class="foot">
+        Gerado por /pr-review · 2026-12-01 16:24:57 · agente Claude Code · modelo claude-sonnet-5-5 ·
+        a partir de /code-review (effort high)
+      </div>
+    </div>
+
+    <div id="backdrop" class="backdrop"></div>
+    <aside id="sheet" class="sheet" role="dialog" aria-modal="true">
+      <div id="sheetTop" class="sheet-top">
+        <div class="sheet-topline">
+          <span id="sheetIcon" class="wi-icon wi-bug">🐞</span
+          ><span id="sheetWid" class="wid"></span>
+          <button
+            class="sheet-close"
+            onclick="closeSheet()"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+        <div id="sheetTitle" class="sheet-title"></div>
+      </div>
+      <div id="sheetFields" class="sheet-fields"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </aside>
+
+    <script>
+      const PR = {"numero": 98, "titulo": "BE-F5-013: local de rt.sched_latency pela pilha das esperas prontas e exemplo problem-rt-sched-latency", "url": "https://github.com/fsvxavier/gopherscope/pull/98", "base": "develop", "head": "feat/BE-F5-013"};
+      const ITEMS = [{"id": "M1", "titulo": "Espera pronta vinda de bloqueio não herda o motivo do bloqueio: o filtro runtimeWait é código morto nesse ramo", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "Foco de revisão: esperas do runtime contando para o local; Passo 5 e 7 da tarefa", "area": "tracex/summary.go:379-387 · tracex/summary.go:391-402 · tracex/summary_units_test.go:TestTopRunnable", "descricao": "O Passo 5 da tarefa manda que a entrada de G3 (Waiting->Runnable) herde também o motivo do bloqueio, 'para o filtro do runtime valer'. A implementação (readyStack) herda só a pilha; readyWait.reason recebe o motivo da transição, que em Waiting->Runnable é vazio. addRunnable então chama runtimeWait(\"\"), que nunca é verdadeiro. Uma espera de 'system goroutine wait' ou 'GC ...' com pilha que tenha um quadro fora de runtime.* entra em TopRunnable com Reason vazio e pode decidir o local. O filtro por pilha só de runtime.* cobre o caso comum, e por isso o teste do runtime em TestTopRunnable usa um Running->Runnable com motivo 'system goroutine wait', que não ocorre num trace real. A entrada de 2026-12-01 do RFC-0008 §10.1 (b) afirma que esperas com motivo do runtime saem de TopRunnable; para o ramo Waiting isso não é verdade.", "impacto": "Local de rt.sched_latency pode apontar quadro de goroutine do runtime ou da coleta que tenha um quadro de usuário na pilha; a entrada de TopRunnable perde o motivo (Reason vazio) na apresentação. Pouco provável com os traces gravados, mas é divergência da especificação e da afirmação do RFC.", "como_reproduzir": "go test com: a.goroutine(1, Running, Waiting, 0, \"system goroutine wait\", pilhaDeUsuario); a.goroutine(1, Waiting, Runnable, 10, \"\", Stack{}); a.goroutine(1, Runnable, Running, 50, \"\", Stack{}); a.summary().TopRunnable devolve 1 entrada {Reason:\"\" Total:40ns} com a pilha de usuário (sonda temporária, removida). Esperado pela tarefa: nenhuma entrada.", "exemplo_correcao": "readyStack passa a devolver tambem o motivo: if o, ok := a.open[id]; ok { return o.w.Reason, o.w.Stack }; readyWait.reason recebe esse motivo quando from == GoWaiting. TestTopRunnable: o caso Waiting->Runnable espera Reason \"sync\" (hoje espera \"\") e um caso novo com bloqueio 'system goroutine wait' + pilha de usuario espera TopRunnable vazio.", "testes_regressao": "TestTopRunnable com bloqueio de motivo do runtime e pilha de usuario, no ramo Waiting->Runnable, esperando exclusao; asserir Reason herdado na entrada de bloqueio comum.", "validacao": "Repro empirico com sonda temporaria (saida acima) e leitura de summary.go:379-402 contra o Passo 5/7 da tarefa. Nao foi corrigido por mim (codigo de producao fora do meu papel); o teste que o cobre nao foi commitado porque falharia."}, {"id": "M2", "titulo": "README do otel-demo (3 idiomas) e comentário de demo_test.go ainda descrevem o proxy ('espera mais próxima', confiança baixa, AttributionNearest)", "severidade": "Médio", "prioridade": "P2", "estado": "Confirmado", "origem": "Foco de revisão: otel-demo, Passo 14; nenhum proxy sobrando", "area": "examples/otel-demo/README.md:58 · examples/otel-demo/README.pt-BR.md:57 · examples/otel-demo/README.es-ES.md:59-60 · examples/otel-demo/demo_test.go:145-146", "descricao": "O Passo 14 tira o truque dos 16 grupos (feito em demo_rt.go e na entrada de RFC-0017 §10.1), mas os três README seguem dizendo que 'rt.sched_latency aponta a espera mais próxima do programa, com confiança baixa'. Hoje a atribuição é user, a confiança é medium e o local é a função da carga. O comentário de demo_test.go cita AttributionNearest e ConfidenceLow, que a regra não produz mais. A tarefa lista esses README e demo_test.go em Arquivos (condicionais do Passo 14) e o foco de revisão proíbe sobra do proxy.", "impacto": "Documentação do exemplo contradiz o produto e o RFC; leitor espera confiança baixa e local aproximado. O aceite 'nenhum approximate location ou proxy sobrando' fica cumprido só para o código e para o grep literal.", "como_reproduzir": "grep -n 'espera mais pr\\|nearest wait\\|espera más cercana\\|AttributionNearest' examples/otel-demo/README*.md examples/otel-demo/demo_test.go", "exemplo_correcao": "Trocar a frase por: rt.sched_latency aponta a função da carga (a de maior tempo de espera pronta), com atribuição user e confiança do catálogo; e o comentário do teste por: o local é a função da carga em demo*.go, e o teste não compara a linha.", "testes_regressao": "TestReadmeSections e o validador de idiomas já existentes seguem verdes; make examples (o dono roda) confere o otel-demo.", "validacao": "Leitura dos três README e de demo_test.go; o output/ do otel-demo não tem o achado rt.sched_latency (a sessão gravada não coleta o trace), então não está desatualizado."}, {"id": "M3", "titulo": "Limitação aceita: o p99 conta esperas de goroutines do runtime e da coleta, e o local vem só das esperas com quadro de usuário (risco de falso positivo em produção)", "severidade": "Médio", "prioridade": "P2", "estado": "Latente", "origem": "Foco extra de System Design", "area": "detector/rt/sched.go:51 · Arch/RFC/RFC-0008-execution-trace.md:179 (entrada 2026-12-01 (e))", "descricao": "O histograma RunnableWait soma todas as esperas prontas, inclusive as de goroutines do runtime e da coleta do trace (medido na tarefa: 69 de 70 esperas acima de 10 ms, no -fixed antigo). Com o piso rt.sched_min_samples = 100, a decisão é p99 > 10 ms: 2 esperas lentas em 100 amostras bastam. Em produção, um serviço com pouca atividade e CPU saturada por pouco tempo, ou um contêiner com cota de CPU (throttling CFS), tem esperas prontas longas de goroutines que não são da aplicação. O achado dispara com confiança medium e aponta a função que ocupa o processador, não quem espera. Fatores que reduzem o risco: o disparo exige amostra mínima, a janela é de uma sessão, o problema é real (a latência de agendamento existe) e a severidade é média. Fatores que aumentam: a atribuição user e a confiança medium passam a mensagem de precisão que a regra não tem.", "impacto": "Falso positivo de severidade média ou local enganoso (carga em vez de vítima) em serviços saturados; sem perda de dados nem segurança. Não bloqueia o merge; a regra não foi mudada, conforme o pedido.", "como_reproduzir": "Placar do RFC-0008 §10.1: 8 de 30 execuções do -fixed antigo dispararam por esperas do runtime; o -fixed novo (GOMAXPROCS-1) só tira a causa na cobaia e no exemplo, não na regra.", "exemplo_correcao": "Tarefa futura, decisão do owner: ou excluir do histograma as esperas de goroutines do runtime e da coleta (exige origem da goroutine no accumulator, ou filtro por pilha) ou rebaixar a confiança quando a maior parte do tempo de espera vier de goroutines sem quadro de usuário, ou subir rt.sched_min_samples. Antes disso, manter o item no runbook (já está, passo 4).", "testes_regressao": "Quando houver tarefa: cobaia com tráfego leve e GOMAXPROCS saturado por rajada curta que não deve disparar.", "validacao": "Leitura de sched.go e das entradas do RFC-0008 §10.1; medições do próprio RFC. Avaliação de System Design, sem medição nova minha além do placar."}, {"id": "B1", "titulo": "Registro afirma que min(bound, Max) não muda a decisão; só vale para limiar em limite de balde", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Foco de revisão: Quantile sem mudar disparo", "area": "Arch/RFC/RFC-0008-execution-trace.md:181 (item (d)) · tracex/histogram.go:44", "descricao": "O RFC diz que, no limiar padrão de 10 ms, a decisão não muda, e generaliza 'min(bound,Max) só reduz o p99'. No padrão é verdade (qualquer amostra acima de 10 ms vale mais que 10 ms). Com limiar fora de limite de balde (por exemplo 50 ms, configurável por WithThresholds) uma amostra de 30 ms num balde que acaba em 100 ms dispara antes e não dispara agora. É melhoria de exatidão, mas é mudança de decisão, e o texto 'sem mudar a regra de disparo' pode induzir a erro. Só rt.sched_latency usa Quantile (conc.low_parallelism e rt.gc_latency não), e o limiar padrão de 10 ms está intacto.", "impacto": "Documental; nenhum teste de limiar customizado cobre a mudança.", "como_reproduzir": "Histograma com 100 amostras de 30 ms e p99 = 50 ms: antes, Quantile = 100 ms e dispara; depois, 30 ms e não dispara.", "exemplo_correcao": "Acrescentar ao item (d) do RFC: com limiar fora de limite de balde, o disparo pode deixar de ocorrer quando o máximo ficar abaixo do limiar. Opcional: caso em TestSchedDispara/TestSchedLimiarCustom.", "testes_regressao": "Caso de tabela com limiar de 50 ms e amostras de 30 ms esperando nenhum achado.", "validacao": "Leitura de histogram.go e sched.go:51; grep de .Quantile( em código de produção."}, {"id": "B2", "titulo": "Testes do Passo 5 que faltavam: poda e Warning da tabela nova, filtro do runtime antes do corte (completados nesta rodada)", "severidade": "Baixo", "prioridade": "P3", "estado": "Confirmado", "origem": "Testes da tarefa x diff", "area": "tracex/summary_units_test.go (commit 7542e40)", "descricao": "A tarefa pede TestRunnableTableBounded e o caso de 25 entradas só de runtime.* antes do corte; o PR trazia só TestTopRunnable e TestQuantileNotAboveMax. Os testes foram escritos e estão verdes (cobertura de tracex 100%). Continuam fora: o teste de memória constante dos dois constmem_*_test.go cobrir a tabela nova (os arquivos só definem o tamanho do trace; a tabela é limitada por maxEntries, agora provado por TestRunnableTableBounded) e os nomes TestAccumulatorRunnableStacks e TestSchedLocationIgnoresTopWaits do Passo 5/9 (a cobertura equivalente está em TestTopRunnable e TestSchedLocation).", "impacto": "Sem o teste, a poda da tabela nova e a contagem no Warning (RFC-0008 §3, §5 R5) não tinham prova.", "como_reproduzir": "Remover a chamada pruneTable de tableWait: TestRunnableTableBounded falha.", "exemplo_correcao": "Ja aplicado no commit 7542e40.", "testes_regressao": "TestRunnableTableBounded, TestTopRunnableRuntimeBeforeCut.", "validacao": "go test -race -timeout 30s ./tracex/ verde, cobertura 100%."}, {"id": "B3", "titulo": "Linha 36 de main.go fixada no README do exemplo depende do ponto de preempção", "severidade": "Baixo", "prioridade": "P3", "estado": "Latente", "origem": "Foco de revisão: linha conferida em README que muda entre execuções", "area": "examples/problem-rt-sched-latency/README.md:29-38 · examples/problem-rt-sched-latency/main.go:36", "descricao": "O README confere sed -n '36p' main.go e o texto 'linha 36'. O local é a linha da maior espera pronta dentro de churn; a preempção assíncrona cai no laço de 16384 iterações (linha 36), e em 5 de 5 execuções com -race e em todos os traces do placar saiu 36. A linha 35 (condição do for) ou 34 poderia aparecer em outra versão de compilador ou carga. O teste TestProblemFound confere só função e arquivo, e TestReadmeCommands só a linha 36 do output gravado, não a execução ao vivo (a linha viva é conferida com main\\.go:[0-9]+), então não há flake direto.", "impacto": "Baixo: a saída gravada e o README só mudam em make examples-record.", "como_reproduzir": "Rodar o binário 10 vezes e comparar a linha; 5 de 5 deram 36.", "exemplo_correcao": "Nenhuma obrigatória; se a linha oscilar, trocar o texto por 'a linha do laço de churn'.", "testes_regressao": "Os 10 de 10 do owner (make examples).", "validacao": "5 execuções com -race em processos separados, todas main.churn main.go:36."}];
+      const DISCARDED = [{"id": "D1", "titulo": "Pilha do Waiting->Runnable perdida pelo delete do bloqueio", "area": "tracex/summary.go:296-302", "motivo": "REFUTADO: readyStack roda no ramo to == GoRunnable, antes do delete(a.open, id) do ramo from == GoWaiting; TestTopRunnable cobre (entrada de 10 ns com a pilha do bloqueio)."}, {"id": "D2", "titulo": "Tabela nova sem limite, poda ou aviso", "area": "tracex/summary.go:395-420,471-476", "motivo": "REFUTADO: tableWait/pruneTable com maxEntries, evictedRun e linha de Warning própria; provado por TestRunnableTableBounded (nova)."}, {"id": "D3", "titulo": "Quadro do runtime como local", "area": "detector/rt/sched.go:78-100", "motivo": "REFUTADO: userFrame filtra pelo predicado de usuário; runtimeOnly tira pilhas só de runtime.* antes do corte; TestTopRunnableRuntimeBeforeCut (nova) e TestSchedNoUserWait. A exceção é M1."}, {"id": "D4", "titulo": "conc.low_parallelism ou rt.gc_latency mudaram", "area": "tracex/summary.go", "motivo": "REFUTADO: TopWaits e a tabela a.waits seguem como antes; só rt.sched_latency chama Quantile; TestTopRunnable confere TopWaits intacto."}, {"id": "D5", "titulo": "Limiar, WithThresholds ou janela mudados no ramo ou no exemplo", "area": "git diff", "motivo": "REFUTADO: nenhuma mudança em detector/thresholds, api só tracex.Summary (1 linha), janela do exemplo 2 s como o oversub; a correção é GOMAXPROCS-1 trabalhadores."}, {"id": "D6", "titulo": "'approximate location' ou proxy sobrando", "area": "código, testes, output*/, runbook", "motivo": "REFUTADO para código, testes, output* e runbook (grep literal vazio; só um t.Errorf que proíbe a nota). Restam os README e o comentário do otel-demo: ver M2. Também restam entradas históricas de RFC-0008 §10.1 de 2026-11-27, que a entrada nova declara substituídas."}, {"id": "D7", "titulo": "RESULTADO Gates", "area": "worktree BE-F5-013", "motivo": "make lint: 0 issues em todos os módulos; doc-check ok; apicheck 11 módulos conferem; acervo-check ok (65 IDs, 73 tarefas, ordem ok); record-check ok (symcheck 6 catálogos em go1.26 e go1.27); go test -race -timeout 30s ./... na raiz em dois blocos (2m06 e 2m01), todos ok; cobertura tracex 100%, detector/rt 99,3%."}, {"id": "D8", "titulo": "RESULTADO Placar", "area": "examples/problem-rt-sched-latency", "motivo": "Binário com -race, 5 execuções por modo em processos separados: defeito 5 de 5 com 'rt.sched_latency main.churn main.go:36'; -fixed 5 de 5 sem achado. TestLiveOversub -race -tags integration: 3 de 3 ok (5,0 a 5,3 s). Host: uptime 16:18, load 1,98/5,22/4,42 antes e 1,64/4,78/4,30 depois; docker ps: omniroute, bifrost, freellmapi-freellmapi-1 (a stack da BE-F5-008 não estava de pé)."}];
+
+      const SEV = {
+        'Crítico':{key:'critico',color:'#cc293d'},
+        'Alto':   {key:'alto',   color:'#e8873b'},
+        'Médio':  {key:'medio',  color:'#d9a300'},
+        'Baixo':  {key:'baixo',  color:'#0078d4'},
+      };
+      const COLS = [
+        {key:'Crítico', color:'#cc293d'},
+        {key:'Alto',    color:'#e8873b'},
+        {key:'Médio',   color:'#d9a300'},
+        {key:'Baixo',   color:'#0078d4'},
+      ];
+      function stateCls(estado){
+        const e = (estado||'').toLowerCase();
+        if(e.includes('latente')||e.includes('new')) return 'st-new';
+        if(e.includes('descart')||e.includes('removid')) return 'st-removed';
+        return 'st-active';
+      }
+      function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+      function para(s){ return s ? `<p>${esc(s).replace(/\n/g,'<br>')}</p>` : '<p style="color:#999">—</p>'; }
+      function codeblk(s){ return s ? `<pre>${esc(s)}</pre>` : '<p style="color:#999">—</p>'; }
+      function sevKey(it){ return (SEV[it.severidade]||{key:'drop'}).key; }
+
+      function cardHTML(it){
+        const prio = it.prioridade ? `<span class="prio prio-${esc(it.prioridade)}">${esc(it.prioridade)}</span>` : '';
+        const src = it.origem ? `<span class="tag tag-src">${esc(it.origem)}</span>` : '';
+        return `<div class="card sev-${sevKey(it)}" data-id="${esc(it.id)}">
+          <div class="id-row"><span class="wi-icon wi-bug">🐞</span><span class="wid">#${esc(it.id)}</span>${prio}</div>
+          <div class="ttl">${esc(it.titulo)}</div>
+          <div class="tags"><span class="tag tag-file">${esc((it.area||'').split(' · ')[0])}</span>${src}</div>
+          <div class="state"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</div>
+        </div>`;
+      }
+      function renderBoard(){
+        const board = document.getElementById('board');
+        board.innerHTML = COLS.map(c=>{
+          const items = ITEMS.filter(i=>i.severidade===c.key);
+          return `<div class="col">
+            <div class="col-head"><span><span class="bar" style="background:${c.color}"></span>${c.key}</span><span class="wip">${items.length}</span></div>
+            ${items.map(cardHTML).join('')}
+          </div>`;
+        }).join('');
+        board.querySelectorAll('.card').forEach(el=>el.addEventListener('click',()=>openSheet(el.dataset.id)));
+      }
+      function renderDiscarded(){
+        const box = document.getElementById('dropSection');
+        if(!DISCARDED || !DISCARDED.length){ box.innerHTML=''; return; }
+        box.innerHTML = `<div class="section-label">❌ Descartados (falsos-positivos)</div>
+          <div class="drop-list">${DISCARDED.map(d=>`
+            <div class="drop-item">
+              <div class="dh"><span class="wi-icon wi-drop">✕</span>#${esc(d.id)} — ${esc(d.titulo)} <span class="tag tag-file" style="margin-left:6px">${esc(d.area||'')}</span></div>
+              <div class="dr">${esc(d.motivo).replace(/\n/g,'<br>')}</div>
+            </div>`).join('')}</div>`;
+      }
+
+      const BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+      function fieldsHTML(it){
+        const sev = SEV[it.severidade]||{color:'#a19f9d'};
+        return `
+          <div class="field"><div class="k">ID</div><div class="v">#${esc(it.id)}</div></div>
+          <div class="field"><div class="k">Severidade</div><div class="v"><span class="sev-chip"><span class="d" style="background:${sev.color}"></span>${esc(it.severidade)}</span></div></div>
+          <div class="field"><div class="k">Prioridade</div><div class="v">${esc(it.prioridade||'—')}</div></div>
+          <div class="field"><div class="k">Estado</div><div class="v"><span class="state" style="margin:0"><span class="dot ${stateCls(it.estado)}"></span>${esc(it.estado||'Confirmado')}</span></div></div>
+          <div class="field"><div class="k">Origem</div><div class="v">${esc(it.origem||'—')}</div></div>
+          <div class="field"><div class="k">Área (arquivo)</div><div class="v"><code>${esc(it.area||'—')}</code></div></div>`;
+      }
+      function bodyHTML(it){
+        return `
+          <div class="blk"><h4>📋 Descrição</h4>${para(it.descricao)}</div>
+          <div class="blk"><h4>💥 Impacto</h4>${para(it.impacto)}</div>
+          <div class="blk"><h4>🔁 Como reproduzir</h4>${para(it.como_reproduzir)}</div>
+          <div class="blk fix"><h4>✅ Exemplo de correção</h4>${codeblk(it.exemplo_correcao)}</div>
+          <div class="blk tests"><h4>🧪 Testes de regressão</h4>${para(it.testes_regressao)}</div>
+          <div class="blk"><h4>🔎 Validação</h4>${para(it.validacao)}</div>`;
+      }
+      function openSheet(id){
+        const it = BY_ID[id]; if(!it) return;
+        document.getElementById('sheetTop').className = 'sheet-top sev-'+sevKey(it);
+        document.getElementById('sheetWid').textContent = 'Bug #'+it.id;
+        document.getElementById('sheetTitle').textContent = it.titulo;
+        document.getElementById('sheetFields').innerHTML = fieldsHTML(it);
+        const body = document.getElementById('sheetBody'); body.innerHTML = bodyHTML(it); body.scrollTop = 0;
+        document.getElementById('sheet').classList.add('open');
+        document.getElementById('backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+      function closeSheet(){
+        document.getElementById('sheet').classList.remove('open');
+        document.getElementById('backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+      }
+      document.getElementById('backdrop').addEventListener('click', closeSheet);
+      document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeSheet(); });
+
+      renderBoard();
+      renderDiscarded();
+    </script>
+  </body>
+</html>

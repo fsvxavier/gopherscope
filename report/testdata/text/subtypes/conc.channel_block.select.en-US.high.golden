@@ -1,0 +1,4 @@
+Select waits 15 s in total
+This select stays blocked waiting for one of its cases: the waiting adds up to 15 s over 10 s of window, across all goroutines. In a worker loop, a select is usually an idle wait.
+Include ctx.Done() in the select so the worker leaves when its context is cancelled. If the wait is the design of the worker, change nothing.
+conc-channel-block

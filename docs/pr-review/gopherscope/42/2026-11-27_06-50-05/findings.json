@@ -1,0 +1,122 @@
+{
+  "pr": {
+    "numero": 42,
+    "titulo": "BE-F2-005: página inicial, tabelas de topo, limites e apêndice",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/42",
+    "base": "develop",
+    "head": "feat/BE-F2-005"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "M1",
+      "titulo": "GET /sessions/{id}/report sem Accept de HTML deixou de dar 409 (contrato de RFC-0009 §4.2)",
+      "severidade": "Médio",
+      "prioridade": "P2",
+      "estado": "Confirmado",
+      "origem": "contrato RFC-0009 §4.2 x §10.1",
+      "area": "httpapi/routes.go:237 · httpapi/handler_test.go:155",
+      "descricao": "A revisão registrada em RFC-0009 §10.1 (BE-F2-005, item 3) diz que quem pede JSON (Accept sem text/html) continua com 409 not_ready. O código só mantinha o 409 se o Accept contivesse application/json explicitamente (wantsJSON). Um cliente sem Accept ou com */* (curl, script de polling) passou a receber 200 com a página de espera. O teste TestReportReadiness antigo (sem Accept, 409) foi alterado para injetar Accept: application/json, o que escondeu a mudança.",
+      "impacto": "Script que consulta o relatório até sair de 409 trata o 200 da página de espera como relatório pronto e lê HTML como JSON/relatório.",
+      "como_reproduzir": "curl -i http://host/sessions/<id>/report durante a sessão: antes 409, na PR 200 text/html.",
+      "exemplo_correcao": "if !wantsHTML(r) && !ready(w, e) { return }  (remove wantsJSON)",
+      "testes_regressao": "TestReportReadiness agora cobre Accept application/json, */* e ausente (409) e text/html (200 com meta refresh).",
+      "validacao": "Corrigido no commit 9faab8e; mutação 'sem 409' e 'sempre 409' mortas; make test verde."
+    },
+    {
+      "id": "B1",
+      "titulo": "Apêndice lista as dependências do processo que renderiza, não do que foi perfilado",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "RFC-0010 §3 linha 6 / segurança",
+      "area": "render/html/render.go:297-307",
+      "descricao": "depRows lê debug.ReadBuildInfo do processo que chama Render. No uso embutido é o processo perfilado (correto). No CLI sobre um .pprof (BE-F4) seriam as dependências do CLI, o que induz a erro. Não trata Replace. Os caminhos de módulo privados da empresa aparecem na página (atrás da autorização de ADR-0011). Build info não traz flags, variáveis de ambiente nem VCS além do que está em Settings, e a página só usa Deps: não vaza linha de comando.",
+      "impacto": "Informação incorreta no CLI offline; exposição de nomes de módulos internos a quem já tem acesso ao relatório.",
+      "como_reproduzir": "Renderizar o relatório de um perfil gravado por outro binário.",
+      "exemplo_correcao": "Gravar as dependências no Report no momento da coleta (campo opcional) e deixar a página ler dele; até lá, documentar a limitação no godoc de depRows.",
+      "testes_regressao": "Teste com Report que traz Deps próprios e readBuildInfo diferente: a página usa o do Report.",
+      "validacao": "Leitura de código; sem reprodução porque o CLI não existe ainda. Tratar na BE-F4 ou registrar em RFC-0010 §10.1."
+    },
+    {
+      "id": "B2",
+      "titulo": "Corte de R9 não é um teto: só as tabelas de topo encolhem",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "RFC-0010 §5 R9",
+      "area": "render/html/render.go:92-105",
+      "descricao": "Se a página reduzida ainda passar de html.max_html_bytes (muitos problemas, pilhas, dependências), ela é escrita assim mesmo e sem aviso de que o limite não foi alcançado. Hoje R5 limita as tabelas a 20 linhas, então o corte quase não pesa; o peso está nos cartões.",
+      "impacto": "A garantia de R9 (a página não passa do limite) só vale enquanto os problemas couberem.",
+      "como_reproduzir": "Report com milhares de problemas e max_html_bytes pequeno.",
+      "exemplo_correcao": "Após o corte, se ainda passar, acrescentar aviso 'limite não alcançado' ou cortar pilhas/exemplares; decidir em RFC-0010 §10.1.",
+      "testes_regressao": "TestMaxBytes com problemas em número que excede o limite mesmo cortado.",
+      "validacao": "Leitura de código de Render (um único corte, sem segunda verificação)."
+    },
+    {
+      "id": "B3",
+      "titulo": "Totals: chave por Name ou por Name/Unit (furo 7) fica com a página lendo as duas",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Latente",
+      "origem": "furo do acervo 7",
+      "area": "render/html/top.go:33-41 · analysis/profiles.go",
+      "descricao": "analysis grava Totals por Name; o godoc de SampleType e DER-02 dizem Name/Unit. A página lê as duas, o que é robusto, mas o contrato de JSON segue ambíguo.",
+      "impacto": "Consumidor do JSON que seguir DER-02 não acha o total.",
+      "como_reproduzir": "Ler report.json e procurar totals['cpu/nanoseconds'].",
+      "exemplo_correcao": "Recomendação: manter Name como chave (os nomes de tipo de amostra são únicos dentro de um perfil do pprof) e corrigir o doc de SampleType e DER-02 para Name. Mudar a chave para Name/Unit alteraria o JSON publicado (DER-02 §5 é contrato) e pediria SchemaVersion 2, goldens e exportadores; a leitura dupla da página pode ficar até o owner decidir.",
+      "testes_regressao": "Teste de report que fixa a chave de Totals.",
+      "validacao": "grep em analysis/profiles.go e DER-02; decisão do owner."
+    },
+    {
+      "id": "B4",
+      "titulo": "Erro do formulário sem script aparece como JSON no navegador",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "RFC-0010 §5 R2",
+      "area": "httpapi/routes.go:118-157",
+      "descricao": "POST /sessions pelo formulário que recebe 400, 409 ou 429 responde o JSON de §6 (registrado no §10.1, item 2). Sem script, a pessoa vê JSON cru em vez de uma página. É o que o registro diz, então não é desvio; é a aresta de usabilidade.",
+      "impacto": "Mensagem de ocupado ou de limite pouco legível para quem usa só o formulário (a página inicial já desabilita o botão quando ocupado).",
+      "como_reproduzir": "Enviar o formulário com a janela 'abc'.",
+      "exemplo_correcao": "Para form+Accept HTML, renderizar uma página de erro curta com link de volta, em tarefa posterior.",
+      "testes_regressao": "TestCreateForm com Accept HTML espera página no lugar do JSON.",
+      "validacao": "TestCreateForm confere o JSON hoje."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "CSRF/origem no formulário urlencoded",
+      "area": "httpapi/handler.go:74",
+      "motivo": "Refutado: securityHeaders(authorize(checkOrigin(api))) vale para todo POST sem olhar o Content-Type. Prova: TestCreateFormRefusals (novo) falha se checkOrigin ou authorize saem da cadeia."
+    },
+    {
+      "id": "D2",
+      "titulo": "Location relativo do 303 quebra sob BasePath",
+      "area": "httpapi/routes.go:152",
+      "motivo": "Refutado: sessions/{id}/report resolvido contra /<prefixo>/sessions dá /<prefixo>/sessions/{id}/report. Prova: TestFormRedirectUnderPrefix (novo)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Limite de corpo não vale para formulário",
+      "area": "httpapi/routes.go:361",
+      "motivo": "Refutado: MaxBytesReader é aplicado antes de ParseForm; a mutação que o remove falha TestCreateForm."
+    },
+    {
+      "id": "D4",
+      "titulo": "template.HTML novo, recurso externo ou hash de CSP quebrado",
+      "area": "render/html/templates",
+      "motivo": "Refutado: nenhum template.HTML/JS/URL no diff, nenhuma URL http(s) nas páginas gravadas, digestSource do style da página inicial confere com StyleSource (index_test.go:219)."
+    },
+    {
+      "id": "D5",
+      "titulo": "Tabela de topo diverge do pprof",
+      "area": "render/html/top.go",
+      "motivo": "Refutado: go tool pprof -top -unit=ns no perfil gravado dá os mesmos cinco valores e a mesma ordem; a parcela confere (5,31%, 4,90%...)."
+    }
+  ]
+}

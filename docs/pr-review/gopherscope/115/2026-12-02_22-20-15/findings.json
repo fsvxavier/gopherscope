@@ -1,0 +1,65 @@
+{
+  "pr": {
+    "numero": 115,
+    "titulo": "fix(tracex): testes com integration e -race com folga no limite de 30 s (M2 da revisão do PR #110)",
+    "url": "https://github.com/fsvxavier/gopherscope/pull/115",
+    "base": "develop",
+    "head": "fix/tracex-test-time"
+  },
+  "execution": {
+    "agent": "Claude Code",
+    "model": "claude-sonnet-5-5"
+  },
+  "items": [
+    {
+      "id": "B1",
+      "titulo": "Comentário do t.Parallel em TestSummaryGolden dá a razão errada (a ordem dos testes)",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5), foco: t.Parallel e medição de heap",
+      "area": "tracex/summary_units_test.go:728",
+      "descricao": "O comentário diz que os testes de memória constante 'run before, not alongside' os subtestes. A garantia real não é a ordem: pela semântica de testing.T.Parallel, um subteste paralelo só retoma quando a função do pai retorna e o pai só termina depois dele, e o próximo teste de nível superior (sequencial) só começa depois do pai. Os testes de nível superior paralelos ficam pausados até todos os sequenciais terminarem. Os três TestConstantMemory* não chamam t.Parallel, então nunca se sobrepõem aos subtestes, em qualquer ordem de arquivo.",
+      "impacto": "Nenhum hoje. Se alguém marcar um TestConstantMemory* como paralelo, o comentário sugere que a ordem protege, e não protege: o pico de heap (runtime.GC e ReadMemStats em summary_integration_test.go:189-193) seria contaminado pelos subtestes do golden.",
+      "como_reproduzir": "Leitura: go doc testing.T.Parallel; grep t.Parallel em summary_integration_test.go (nenhum).",
+      "exemplo_correcao": "-\t\t\tt.Parallel() // no heap measure here: the constant-memory tests run before, not alongside, these subtests\n+\t\t\tt.Parallel() // safe next to the heap measures: they are sequential top-level tests, and these subtests finish inside TestSummaryGolden",
+      "testes_regressao": "Nenhum necessário; o archtest poderia proibir t.Parallel em arquivo com runtime.GC, mas é desproporcional.",
+      "validacao": "Confirmado por leitura de go doc testing.T.Parallel e grep. Não bloqueia."
+    },
+    {
+      "id": "B2",
+      "titulo": "Nome de subteste é o caminho do arquivo, com barras e '..'",
+      "severidade": "Baixo",
+      "prioridade": "P3",
+      "estado": "Confirmado",
+      "origem": "revisão manual (Sonnet 5.5)",
+      "area": "tracex/waitkey_test.go:164",
+      "descricao": "t.Run(path, ...) usa 'testdata/go1.26/hotpath.trace' e '../detector/rt/...' como nome. O testing trata '/' como separador de níveis, então -run 'TestAppendWaitKeyMatchesReference/hotpath' não seleciona um trace de forma óbvia, e o '..' é reescrito na saída.",
+      "impacto": "Só ergonomia ao depurar um trace; a falha continua atribuída ao subteste certo e a mensagem do Fatalf traz o caminho.",
+      "como_reproduzir": "go test -v -run TestAppendWaitKeyMatchesReference ./tracex/ e ler os nomes.",
+      "exemplo_correcao": "t.Run(strings.TrimPrefix(filepath.ToSlash(path), \"../detector/rt/testdata/recorded/\"), ...) ou usar ver+\"/\"+filepath.Base(path), como TestSummaryGolden.",
+      "testes_regressao": "Nenhum.",
+      "validacao": "Leitura do diff e execução com -v."
+    }
+  ],
+  "discarded": [
+    {
+      "id": "D1",
+      "titulo": "A chave de dedup poderia colidir e pular uma pilha em silêncio",
+      "area": "tracex/waitkey_test.go:100-125",
+      "motivo": "Refutado: a chave escreve cada texto com o comprimento e termina cada quadro com ';', então a análise é única (injetiva). Provado por argumento e por TestAppendDedupKeyInjective (adicionado nesta revisão; falha se o comprimento sair). Contagem de pilhas distintas igual à de refWaitKey nos 16 traces."
+    },
+    {
+      "id": "D2",
+      "titulo": "t.Parallel em TestSummaryGolden interfere na medição de heap",
+      "area": "tracex/summary_units_test.go:728",
+      "motivo": "Refutado: os testes de memória são de nível superior sequenciais e nunca rodam junto dos subtestes (ver B1 para o comentário)."
+    },
+    {
+      "id": "D3",
+      "titulo": "Mutação em appendWaitKey deixou de ser pega",
+      "area": "tracex/summary.go:718",
+      "motivo": "Refutado: três mutações (separador 0 para 1, ':' para ';', linha fixa em 0) falham em TestAppendWaitKeyMatchesReference; revertidas."
+    }
+  ]
+}
